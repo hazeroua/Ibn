@@ -1,17 +1,18 @@
 ---
 name: nouvelle-carte
-description: Crée une nouvelle carte dans `Projet/`, avec données, génération, points de vue, budgets et tests.
+description: Crée un nouveau niveau Unreal (zone, ville, région ou niveau de test) selon les conventions du projet - données JSON, constructeur Python déterministe, points de vue, budget, tests automatisés. À utiliser quand une tâche demande une nouvelle zone ou un niveau de test.
 ---
-# Créer une carte `<carte>`
+# Créer un niveau `<niveau>`
 
-Emplacements : scène et script dans `Projet/world/<carte>/`, données dans `Projet/data/<carte>/`, budget dans `Projet/data/budgets/<carte>.json`, entrée dans le catalogue `Projet/data/config/boot.json`, tests dans `Projet/tests/unit/`. Modèle : `world/terrain_test/`. Ne jamais reprendre les chemins de l'ancien dossier `Game/`.
+Emplacements : données dans `Jeu/Data/<niveau>/`, constructeur dans `Jeu/Constructeurs/<niveau>.py`, niveau produit dans `Jeu/Content/Niveaux/<niveau>/`, budget dans `Jeu/Data/budgets/<niveau>.json`, entrée dans le catalogue `Jeu/Data/config/niveaux.json`, tests dans `Jeu/Source/IbnKhaldounTests/`. Modèle : le niveau `terrain_test` créé par U2. Ne jamais reprendre les scènes de l'archive Godot.
 
-Nom en minuscules, chiffres et `_`. La carte doit posséder des données sources, un générateur déterministe, au moins trois points de vue, un budget et des tests.
+Identifiant en minuscules, chiffres et `_`. Le niveau doit posséder des données sources, un constructeur déterministe, au moins trois points de vue, un budget et des tests.
 
 ## Règles
-- Ressources partagées : un maillage par forme et taille, un matériau par apparence ; répétitions en `MultiMeshInstance3D`.
-- Tous les nœuds reçoivent `owner = racine` avant l'empaquetage.
+- **Le niveau n'est jamais édité à la main** : toute correction passe par ses données ou son constructeur, puis par une reconstruction.
+- World Partition pour tout niveau extérieur ; taille des cellules et distances de chargement écrites dans les données et justifiées par une mesure.
+- Ressources partagées : un maillage par forme, une instance de matériau par apparence ; répétitions en instances hiérarchiques ou par PCG avec graine fixe.
 - Au moins 3 points de vue : vue générale, vue au sol, vue du pire cas (zone la plus dense).
 - Budgets fixés **avant** de construire, avec l'agent `garant-performance`.
-- Test de charge : construire la carte avec le volume maximal prévu et vérifier le partage des ressources et le temps de construction.
-- Valider avec la skill `valider` et la commande unique du nouveau socle.
+- Test de charge : construire le niveau avec le volume maximal prévu et vérifier le partage des ressources, le temps de construction et le temps de chargement.
+- Valider avec la skill `valider`.

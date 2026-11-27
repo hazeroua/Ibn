@@ -1,6 +1,8 @@
-# Direction artistique du Sahara (ticket #66)
+# Direction artistique du Sahara (ticket U5)
 
-Ce document fixe l'identité visuelle du premier jalon : lumière, ciel, brume sèche, vent, poussière et chaleur. Il complète la section « Direction artistique » de `03-game-design.md`. Les valeurs exactes sont dans `Projet/data/sahara/atmosphere.json` ; ce document en donne l'intention.
+Ce document fixe l'identité visuelle du premier jalon : lumière, ciel, brume sèche, vent, poussière et chaleur. Il complète la section « Direction artistique » de `03-game-design.md`. Ce document en donne l'intention ; les valeurs exactes vivront dans `Jeu/Data/sahara/atmosphere.json` (ticket U5).
+
+> Ce document a été écrit pour la version Godot (ticket #66, archivée). L'intention, la palette et les trois moments restent la référence du projet Unreal. Les valeurs de couleur des sols ont été mesurées sur les textures Poly Haven utilisées sous Godot : elles seront remesurées sous Unreal, où l'exposition et l'étalonnage diffèrent.
 
 ## Intention
 
@@ -46,9 +48,9 @@ Lieu et date du calcul solaire : 33° N, 8° E (sud de l'actuelle Tunisie), 15 a
 
 ## Effets et lisibilité
 
-- **Ciel et soleil** : Sky3D (Tokisan Games), à heure fixe. Nuages cumulus et cirrus légers, poussés par le même vent que les dunes (nord-est, 6 m/s).
-- **Brume sèche** : brouillard de profondeur de Godot avec perspective aérienne, teinté par moment (beige clair le matin et à midi, orangé en fin de journée). Elle commence à 220–300 m, ne dépasse jamais 45 % d'opacité et ne masque donc jamais le premier plan. Les massifs restent identifiables à 3 km.
-- **Poussière** : trois couches de particules qui suivent la caméra et sont portées par le vent. Elles disparaissent en fondu près de la caméra (aucun voile collé à l'écran) et au loin.
+- **Ciel et soleil** : Sky Atmosphere d'Unreal et soleil directionnel à heure fixe. Nuages cumulus et cirrus légers, poussés par le même vent que les dunes (nord-est, 6 m/s) ; nuages volumétriques seulement si la mesure de U1 le permet, sinon couche de nuages peinte.
+- **Brume sèche** : brouillard de hauteur exponentiel d'Unreal avec perspective aérienne de Sky Atmosphere, teinté par moment (beige clair le matin et à midi, orangé en fin de journée). Elle commence à 220–300 m, ne dépasse jamais 45 % d'opacité et ne masque donc jamais le premier plan. Les massifs restent identifiables à 3 km.
+- **Poussière** : trois couches de particules Niagara qui suivent la caméra et sont portées par le vent. Elles disparaissent en fondu près de la caméra (aucun voile collé à l'écran) et au loin.
   - voiles : grands nuages légers, 96 au plus, opacité 14 % ;
   - grains : grains soulevés au ras du sol, 220 au plus ;
   - poussière fine : poussière fine en suspension dans la lumière, 400 au plus.
@@ -57,7 +59,7 @@ Lieu et date du calcul solaire : 33° N, 8° E (sud de l'actuelle Tunisie), 15 a
 
 ## Captures comparables
 
-La mesure automatique (`Projet/valider.bat`) photographie chaque moment depuis les cinq mêmes points de vue : vue générale, erg au sol, oued, gara, reg vers les pitons. Elle compose aussi une planche comparative `planche_moments.png`, avec une ligne par moment et une colonne par point de vue. Le temps d'image de chaque prise est chronométré, et la plus coûteuse est comparée au budget (`worst_viewpoint_frame_ms`).
+La mesure automatique (`Jeu/valider.bat`) photographie chaque moment depuis les cinq mêmes points de vue : vue générale, erg au sol, oued, gara, reg vers les pitons. Elle compose aussi une planche comparative `planche_moments.png`, avec une ligne par moment et une colonne par point de vue. Le temps d'image de chaque prise est chronométré, et la plus coûteuse est comparée au budget (`worst_viewpoint_frame_ms`).
 
 ## Ressources utilisées
 

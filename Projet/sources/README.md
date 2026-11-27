@@ -1,5 +1,7 @@
 # Sources versionnées
 
+> **Archive Godot.** Ces fichiers appartiennent au projet Godot abandonné le 27 novembre 2026. Leurs licences restent valables : une réutilisation dans le jeu Unreal passe par le manifeste `Jeu/Data/ressources.json` et `Docs/credits.md`.
+
 Fichiers libres conservés dans le dépôt (Git LFS) parce qu'aucune adresse de téléchargement figée n'existe pour eux. Ils ne sont pas importés tels quels par Godot (`.gdignore`) : la chaîne de validation les transforme ou les copie dans `generated/`.
 
 | Fichier | Contenu | Auteur | Licence | Origine |

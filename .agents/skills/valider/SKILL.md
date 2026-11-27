@@ -1,17 +1,15 @@
 ---
 name: valider
-description: "Exécuter et diagnostiquer la validation complète du projet : qualité GDScript, ressources, C++, import, scènes, tests, mesures et captures. À utiliser après toute modification avant de rendre la main."
+description: "Exécuter et diagnostiquer la validation complète du projet Unreal : compilation C++, constructeurs Python, tests automatisés, empaquetage, mesures, captures et budgets. À utiliser après toute modification avant de rendre la main."
 ---
 
 # Valider le projet
 
-Utiliser le pipeline partagé :
+Lire `.claude/skills/valider/SKILL.md` pour la procédure complète.
 
-- Windows : `powershell -NoProfile -ExecutionPolicy Bypass -File Scripts/Pipeline/valider.ps1`
-- macOS : `pwsh -NoProfile -File Scripts/Pipeline/valider.ps1`
+- Ticket U1 : protocole de `Reboot/UnrealValidation/`.
+- Depuis U2 : `Jeu\valider.bat` sous Windows, `pwsh -NoProfile -File Jeu/Outils/valider.ps1` sous macOS.
 
-Options : `-SansRendu`, `-SansBudgets` uniquement hors machine cible, et `-Cartes sandbox,…`.
+Corriger toute erreur puis relancer la chaîne complète. Une ligne `Error:`, un `Fatal error`, un échec de `check` ou d'`ensure` est un échec même avec un code de sortie nul. Ne jamais masquer le message ni détendre un budget sans accord explicite.
 
-Corriger toute erreur puis relancer la chaîne complète. Une ligne Godot `ERROR:`, `SCRIPT ERROR:`, `USER ERROR:` ou `Parse Error:` est un échec même avec un code de sortie nul. Ne jamais masquer le message ni détendre un budget sans accord explicite.
-
-Lire `Mesures/tests/tests.log`, `junit.xml` et les journaux concernés pour diagnostiquer. Lorsque des captures sont produites, les ouvrir et vérifier qu'elles ne sont ni noires, ni uniformes, ni magenta et que le résultat correspond à la demande.
+Lire `Jeu/Rapports/derniere-validation.txt`, les `rapport.json` et les journaux concernés pour diagnostiquer. Ouvrir les captures et vérifier qu'elles ne sont ni noires, ni uniformes, ni à damier ou magenta, et que le résultat correspond à la demande. Les mesures Godot (`Mesures/`, `Projet/rapports/`) ne valident rien.

@@ -1,174 +1,163 @@
-# 05 — Technologies et architecture du reboot
+# 05 — Technologies et architecture (Unreal Engine 5.8)
 
-## État actuel
+> Décision et raisons : [reboot-unreal.md](reboot-unreal.md). Ce document décrit l'architecture **cible** du nouveau projet. Tant que le ticket U2 n'a pas créé le socle, aucun de ces dossiers n'existe encore : la première implémentation doit suivre ce document ou le mettre à jour dans le même ticket.
 
-Le jeu se trouve dans `Projet/`, socle créé par le ticket #63. Le prototype `Reboot/Terrain3DValidation/` du ticket #62 est conservé comme référence de mesure. Le projet historique dans `Game/`, ses extensions C++ et ses scènes restent présents pour consultation, mais ne sont pas des dépendances autorisées du nouveau projet.
+## État actuel (27 novembre 2026)
+
+- Le nouveau projet Unreal n'existe pas encore. Le premier ticket est **U1 — porte technique**.
+- `Projet/`, `Reboot/Terrain3DValidation/`, `Game/`, `Extensions/` et `Scripts/Pipeline/` contiennent l'ancien travail Godot. Ils sont **archivés** : aucune dépendance, aucune copie automatique, aucune commande de ces dossiers ne valide un ticket Unreal.
+- Les scripts d'installation de `Tools/` sont adaptés à Unreal par le ticket U1 ; la CI GitHub (`.github/workflows/ci.yml`) et les hooks de `.claude/hooks/`, encore prévus pour Godot, sont remplacés par le ticket U2.
 
 ## Versions figées
 
-| Élément | Version ou choix |
+| Élément | Choix |
 |---|---|
-| Godot | 4.7.2 stable |
-| Terrain3D | 1.1.0 |
-| Sky3D | 2.1.0 (ciel, soleil, nuages ; empreinte dans `Tools/versions.json`) |
-| Rendu | Forward+ sous Vulkan (choisi au ticket #62) |
-| Physique | Jolt |
-| Mise à l'échelle | FSR 2, rendu interne à 67 % |
-| Résolution cible | 1 920 × 1 080 |
-| Plateforme minimale | Windows, Intel Arc intégrée |
-| Langage principal | GDScript typé statiquement |
-| Chemins chauds futurs | C++ via GDExtension uniquement si une mesure le justifie |
+| Moteur | **Unreal Engine 5.8**, version binaire de l'Epic Games Launcher ; le correctif exact (5.8.x) est figé dans `Tools/versions.json` par U1 |
+| Compilateur Windows | Visual Studio 2022 (charge de travail « Développement de jeux en C++ »), MSVC et SDK Windows exigés par la 5.8 |
+| Compilateur macOS | Xcode exigé par la 5.8 |
+| Langage | **C++** (norme du moteur) pour toute la logique ; **Python** de l'éditeur pour construire assets et niveaux |
+| Blueprints | **Aucune logique.** Seules des classes de données vides, créées par script, sont tolérées quand le moteur les exige |
+| API graphique | DirectX 12 (SM6) sous Windows, Metal sous macOS |
+| Profil de rendu | Choisi et mesuré par U1 (voir plus bas) ; figé dans `Jeu/Config/DefaultEngine.ini` et `DefaultScalability.ini` |
+| Mise à l'échelle | TSR, XeSS ou FSR : choix de U1 ; sortie 1 920 × 1 080 |
+| Monde | Landscape + World Partition ; PCG pour la répartition du décor |
+| Physique | Chaos |
+| Entrées | Enhanced Input |
+| Tests | Automation Test Framework (tests unitaires et fonctionnels), Gauntlet pour les mesures sur version empaquetée |
+| Plateforme minimale | Windows, Intel Core Ultra 7, puce Intel Arc intégrée |
+| Plateforme secondaire | macOS Apple silicon pour développer et lancer, sans remplacer la cible ni les budgets Windows |
 
-Les versions sont définies dans `Tools/versions.json`. Elles ne changent pas sans décision explicite.
+Les versions changent uniquement sur décision explicite du porteur du projet.
 
-## Architecture
+## Règles d'architecture
 
-```text
-Projet/                       Le jeu (Godot 4.7.2, Terrain3D 1.1.0)
-├── project.godot             Forward+, Vulkan, Jolt, 1080p (FSR 2 à 67 % appliqué à la fenêtre par data/config/graphics.json)
-├── core/
-│   ├── boot/                 Démarrage, options de lancement, catalogue des scènes
-│   ├── config/               Configuration graphique (data/config/graphics.json)
-│   ├── data/                 Lecture et validation des JSON
-│   ├── input/                Actions clavier, souris, manette (data/config/input.json)
-│   ├── log/                  Journal du jeu (user://logs/ibn.log)
-│   └── perf/                 Sonde de mesure, statistiques d'image, budgets
-├── world/<scène>/            Scènes, générateurs et constructeurs (data/<scène>/)
-├── world/common/             Éclairage, aide, corps de test des collisions
-├── data/                     Toutes les données ; budgets dans data/budgets/<scène>.json
-├── tests/unit/               Tests GUT
-├── outils/                   valider.ps1 (pipeline, lancé par valider.bat), construire.gd
-├── ressources/telechargees/  Textures libres téléchargées et vérifiées (non versionnées)
-├── generated/<scène>/        Régions Terrain3D et textures construites (non versionnées)
-├── addons/, build/, rapports/   Générés, non versionnés
-└── README.md                 Organisation, commandes et pires cas
+1. **Le texte est la source de vérité.** Code C++, scripts Python, configuration `.ini` et données JSON sont versionnés et relisibles. Un `.uasset` ou un `.umap` est toujours le **produit** d'un script.
+2. **Aucun réglage à la main dans l'éditeur.** Un niveau, un matériau, une table de données ou un paysage est construit par un constructeur Python lancé sans fenêtre (`UnrealEditor-Cmd.exe <projet> -run=pythonscript -script=<constructeur>`). Le constructeur est déterministe : mêmes données, même graine, même version du moteur → même résultat.
+3. **Aucune logique en Blueprint.** Les Blueprints ne se relisent pas, ne se fusionnent pas et cachent des coûts par image.
+4. **C++ partout, sans allocation par image** : capacités réservées à l'initialisation (`Reserve`, `TInlineAllocator`, tampons réutilisés), structures contiguës, complexité choisie pour le pire cas, `Tick` désactivé par défaut et activé seulement avec une fréquence justifiée.
+5. **Avertissements traités comme des erreurs** dans les modules du jeu ; aucun `ensure` ou `check` ignoré.
+6. **Toute ligne de journal `Error:`, tout `Fatal error`, tout échec de `check` ou d'`ensure` fait échouer la validation**, même si le processus rend le code 0.
+7. **Mesures sur version empaquetée** (configuration Development ou Test), jamais dans l'éditeur.
+8. Noms de code en anglais (convention d'Epic : préfixes `A`, `U`, `F`, `E`, `I`) ; commentaires et textes du jeu en français, traduisibles (`FText`, tables de chaînes).
 
-Reboot/Terrain3DValidation/   Prototype du ticket #62, référence de mesure
-Docs/                         Sources de vérité et conception durable
-Game/, Extensions/, Scripts/  Ancien projet, non réutilisé automatiquement
-Tools/                        Outils et versions figées partagés
-```
-
-### Démarrage
-
-`core/boot/boot.tscn` est la scène principale. Elle lit les options passées après `--`, applique `data/config/graphics.json` et `data/config/input.json`, puis ouvre la scène demandée du catalogue `data/config/boot.json` (scène par défaut : `terrain_test`). Toute donnée invalide est signalée par une erreur explicite et ferme le jeu avec le code 1.
+## Arborescence cible
 
 ```text
-IbnKhaldoun.exe -- [--scene=<id>] [--measure --report-dir=<dossier> [--duration=30] [--warmup=5]]
+Jeu/                                  Le jeu (Unreal Engine 5.8), créé par U2
+├── IbnKhaldoun.uproject
+├── Config/                           DefaultEngine.ini, DefaultGame.ini, DefaultInput.ini, DefaultScalability.ini…
+├── Source/
+│   ├── IbnKhaldoun/                  Module du jeu (runtime)
+│   │   ├── Core/                     Démarrage, catalogue des niveaux, options de lancement, journal
+│   │   ├── Data/                     Lecture et validation des JSON (erreurs explicites, aucune valeur par défaut silencieuse)
+│   │   ├── Perf/                     Sonde de mesure, histogramme préalloué, comparaison aux budgets
+│   │   ├── Player/                   Personnage, caméra, entrées
+│   │   └── World/                    Systèmes du monde (atmosphère, décor…)
+│   ├── IbnKhaldounEditor/            Module éditeur : commandlets et utilitaires appelés par les constructeurs
+│   ├── IbnKhaldounTests/             Tests automatisés et tests de charge
+│   ├── IbnKhaldoun.Target.cs
+│   └── IbnKhaldounEditor.Target.cs
+├── Data/                             Toutes les données JSON versionnées
+│   ├── config/                       Catalogue des niveaux, graphismes, entrées
+│   ├── budgets/<niveau>.json         Budget de chaque niveau
+│   ├── <niveau>/                     Données propres à un niveau (relief, atmosphère, décor)
+│   ├── ressources.json               Manifeste des ressources libres (adresse, licence, page)
+│   └── ressources.lock.json          Empreintes SHA-256
+├── Constructeurs/                    Scripts Python de l'éditeur (un par niveau ou famille d'assets)
+├── Content/                          Produit par les constructeurs ; non édité à la main
+├── Outils/                           valider.ps1, mesurer.ps1, utilitaires du pipeline
+├── valider.bat / lancer.bat          Commandes uniques Windows
+├── Ressources/                       Téléchargements vérifiés (non versionnés)
+├── Build/, Rapports/                 Générés (non versionnés)
+└── README.md                         Organisation, commandes, pires cas
+
+Docs/                                 Sources de vérité
+Tools/                                Installation, versions figées, outils transverses
+Import/                               Ressources déposées à la main (non versionnées)
+Reboot/UnrealValidation/              Prototype de la porte U1, référence de mesure
+Projet/, Reboot/Terrain3DValidation/, Game/, Extensions/, Scripts/   Archive Godot, non réutilisée
 ```
 
-En mode `--measure`, la sonde `PerformanceProbe` attend que la scène soit prête, laisse passer le préchauffage, enregistre une capture, mesure chaque image sans allocation (histogramme préalloué de 0,1 ms), écrit `rapport.json`, le compare au budget de la scène et ferme le jeu : code 0 si le budget est respecté, 2 sinon. Les scènes ajoutent leurs propres mesures (par exemple les collisions manquées) avec `report_metric`.
+`Content/` est régénérable. U2 décide, mesure à l'appui, ce qui est versionné en Git LFS (assets longs à produire) et ce qui est reconstruit à chaque validation ; dans les deux cas, le constructeur reste la référence. `Saved/`, `Intermediate/`, `DerivedDataCache/`, `Binaries/` et `Build/` ne sont jamais versionnés.
 
-## Responsabilités de Terrain3D
+## Démarrage et mesure
 
-Terrain3D doit gérer :
+Le jeu démarre sur une carte d'amorçage minuscule qui lit `Data/config/`, applique les graphismes et les entrées, puis ouvre le niveau demandé du catalogue.
 
-- le relief de 4 × 4 km ;
-- les niveaux de détail ;
-- les textures de sol ;
-- les collisions autour du joueur ;
-- l'instanciation future de la végétation et des rochers.
+```text
+IbnKhaldoun.exe [-Level=<id>] [-Measure -ReportDir=<dossier> [-Duration=30] [-Warmup=5]] [-Moment=<id>]
+```
 
-Le relief est déterministe : une même graine et une même version doivent produire le même terrain. Aucun travail lourd ni allocation évitable ne doit être effectué à chaque image.
-
-### Atmosphère (#66)
-
-`world/common/atmosphere.gd` (classe `Atmosphere`) donne son identité visuelle à une scène extérieure, à partir de `data/<scène>/atmosphere.json` :
-
-- **ciel, soleil, nuages** : Sky3D à heure fixe (temps arrêté), position solaire calculée pour 33° N, 8° E, le 15 avril 1352 ; lune, étoiles et Voie lactée éteintes ; ombres du soleil limitées à 250 m ;
-- **brume sèche** : brouillard de profondeur de Godot (début, fin, courbe, opacité maximale, couleur, diffusion solaire, perspective aérienne par moment), calculé dans le rendu des objets ; le brouillard plein écran de Sky3D est désactivé (passe et copie de profondeur en moins) ;
-- **moments** : matin, midi, fin de journée ; chacun fixe l'heure, l'énergie et les couleurs du soleil, les teintes du ciel, les nuages, la brume, l'étalonnage (saturation, contraste), la densité et la couleur de la poussière, et l'intensité de la chaleur ; touche T en jeu, `-- --moment=<id>` au lancement ;
-- **poussière** : trois `GPUParticles3D` (voiles, grains, poussière fine, shader `dust_particle.gdshader` sans lecture de l'écran ni de la profondeur) de 96, 220 et 400 particules au plus, portés par le vent, avec fondu près de la caméra et au loin ; la densité d'un moment agit sur `amount_ratio`, sans réallocation ;
-- **chaleur** : quadrilatère plein écran (`heat_haze.gdshader`) qui déforme l'image seulement au-delà de 180 m et près de l'horizon ; masqué quand l'intensité est nulle, ce qui supprime la copie de l'écran.
-
-Seul `_process` déplace les trois émetteurs avec la caméra, sans allocation.
-
-La mise à l'échelle 3D n'est **jamais** réglée dans `project.godot` : elle y deviendrait la valeur par défaut de toutes les `SubViewport`. La vue de 2 × 2 pixels que Terrain3D utilise pour viser le sol tomberait alors à 1 × 1 et, dès qu'un matériau lit l'écran (la chaleur), Godot échouerait à créer ses textures (« Too many mipmaps requested »). `graphics_settings.gd` l'applique à la seule fenêtre principale.
-
-### Personnage joueur (#65)
-
-Le personnage définitif est confié au binôme du porteur du projet. `Projet/player/` contient, à sa demande, une copie du personnage de la première version (`Game/player/`) : contrôleur `CharacterBody3D` (allures, arrêts, virages, saut, marches, pentes), machine d'animation, caméra à la troisième personne avec bras anti-collision. Le modèle est le mannequin de l'Universal Animation Library de Quaternius (CC0), préparé par Blender (`Projet/outils/blender/preparer_personnage.py`) pendant `valider.bat`. Blender est installé par `Tools/installer.ps1` (chemin noté dans `Tools/outils.json`) ; sa version entre dans l'empreinte qui décide de relancer la préparation. Pires cas repris de la première version : 1 000 obstacles autour du joueur (calcul d'une image : moyenne ≤ 1 ms, p95 ≤ 2 ms), images de 2 à 100 ms, changement de direction à chaque image.
-
-### Cheval (#106)
-
-Cheval original (forme `outils/blender/cheval/forme.py`, textures cuites `textures.py`) animé par le squelette et les animations du cheval de Quaternius (`squelette.py`, `sources/cheval/`), préparé par Blender pendant `valider.bat` ; conduite, monte, sifflet, empreintes et sons copiés de la première version (`Projet/horse/`, `Projet/audio/`). Détails : `Docs/cheval-jouable.md`.
+En mode mesure, la sonde attend que le niveau soit prêt (streaming terminé, shaders et PSO préchauffés), laisse passer le préchauffage, mesure chaque image sans allocation, écrit `rapport.json` (temps d'image, temps du thread de jeu, du thread de rendu et **du GPU**, mémoire vidéo et RAM, appels de dessin, primitives, identité du GPU), enregistre les captures des points de vue, compare au budget du niveau et quitte : code 0 si le budget est respecté, 2 sinon. Le profileur CSV d'Unreal est activé en parallèle pour l'analyse.
 
 ## Pipeline : commande unique
 
 ```powershell
-Projet\valider.bat [-Scene terrain_test] [-Renderer vulkan|d3d12|opengl3] [-DurationSeconds 30] [-SansMesure] [-SansExport] [-SansSon]
+Jeu\valider.bat [-Niveau <id>] [-Profil <profil>] [-DurationSeconds 30] [-SansMesure] [-SansEmpaquetage]
 ```
 
-Le même script tourne sous macOS et Linux (`pwsh -NoProfile -File Projet/outils/valider.ps1`, pilote par défaut : Metal sur Apple silicon, Vulkan ailleurs). Hors Windows, les budgets sont affichés sans bloquer (`-BudgetsBloquants` pour bloquer) et, tant que le préréglage d'export du système manque (#100, #101), la mesure lance le projet avec Godot. Toutes les différences entre systèmes sont dans la table `$PlatformSpecs` du script ; explications et dépannage : `Docs/validation-multi-os.md` (#99).
+Le même script tourne sous macOS avec `pwsh -NoProfile -File Jeu/Outils/valider.ps1`. Étapes, avec arrêt à la première erreur :
 
-Étapes, avec arrêt à la première erreur ou à la première ligne `ERROR:` d'un journal :
+1. vérification du moteur et des outils aux versions de `Tools/versions.json` ;
+2. téléchargement des ressources libres de `Data/ressources.json`, vérifiées par SHA-256 ;
+3. compilation C++ du jeu et de l'éditeur (Unreal Build Tool), avertissements = erreurs ;
+4. analyse statique et format du C++ (règles fixées par U2) ;
+5. constructeurs Python sans fenêtre ; un constructeur ne refait rien si ses données, ses ressources et son code n'ont pas changé ;
+6. tests automatisés (`Automation RunTests IbnKhaldoun`) ;
+7. cuisson et empaquetage Windows (`RunUAT BuildCookRun`) dans `Jeu/Build/` ;
+8. mesure de chaque niveau sur le GPU de la machine, captures, comparaison au budget.
 
-1. installation de Terrain3D et GUT aux versions de `Tools/versions.json` ;
-2. téléchargement des ressources de `data/ressources.json` (textures à quatre cartes et fichiers isolés), vérifiées par leurs empreintes SHA-256 (`data/ressources.lock.json`, enregistrées au premier téléchargement) ;
-3. gdlint et gdformat (140 colonnes) ;
-4. import du projet ;
-5. constructeurs des scènes (`outils/construire.gd`, clé `builder` du catalogue), puis import de ce qu'ils produisent ; un constructeur ne refait rien si ses données, ses ressources et son code n'ont pas changé ;
-6. tests GUT ;
-7. export Windows dans `Projet/build/` ;
-8. mesure de chaque scène du catalogue sur le GPU de la machine, captures et comparaison au budget.
+Résultats : `Jeu/Rapports/<date>-<profil>/<niveau>/` (`jeu.log`, `rapport.json`, profil CSV, captures) et `Jeu/Rapports/derniere-validation.txt`, qui se termine par « VALIDATION RÉUSSIE » ou par la cause de l'échec.
 
-Résultats : `Projet/rapports/<date>-<moteur>/` (journaux du pipeline, puis un dossier par scène avec `jeu.log`, `rapport.json`, `capture.png` et les captures des points de vue) et `Projet/rapports/derniere-validation.txt`.
+## Rendu sur puce intégrée
 
-### Le Sahara (#64)
+Unreal Engine 5 est conçu pour des cartes graphiques dédiées. Le profil de rendu n'est donc **pas supposé : il est mesuré par U1**. Profils comparés :
 
-`SaharaBuilder` génère hors du jeu, en 15 s environ, le relief 2 048 × 2 048 (2 m entre sommets), la carte de contrôle Terrain3D (sol dominant, sol secondaire, mélange) et la carte de couleur, puis enregistre 16 régions dans `generated/sahara/terrain/`. Les textures Poly Haven sont empaquetées au format Terrain3D (albédo + hauteur, normale OpenGL + rugosité) en 2 048 px et importées en compression GPU avec mipmaps. La scène charge ces régions en environ 200 ms.
+| Profil | Éclairage global | Ombres | Géométrie | Idée |
+|---|---|---|---|---|
+| A — Lumen moyen | Lumen en qualité moyenne (bêta 5.8), logiciel | Ombres virtuelles | Nanite | Le plus beau, le plus risqué |
+| B — Sans Lumen | Lumière du ciel + occlusion par champs de distance | Ombres en cascade limitées | Nanite | Compromis probable |
+| C — Léger | Lumière du ciel, ambiance précalculée | Ombres en cascade limitées | Maillages classiques + LOD | Le plus sûr |
 
-Contrôles de qualité du relief :
+Chaque profil est mesuré avec chacun des systèmes de mise à l'échelle disponibles (TSR, XeSS, FSR) et deux résolutions internes. Le profil retenu est le **plus beau qui tient tous les budgets**, pas le plus beau tout court.
 
-- torsion maximale d'une cellule praticable (pente < 45°) : 0,30 m, vérifiée par le constructeur. C'est l'écart maximal entre surface affichée et surface de collision, qui ne découpent pas les cellules selon la même diagonale ; les massifs reçoivent un léger flou gaussien pour qu'aucune arête ne soit plus fine qu'une cellule ;
-- collisions : test GUT sur le vrai terrain (capsule à 1,6 m/s puis 70 m/s, aucune traversée ni blocage) et même parcours pendant la mesure.
+Règles valables quel que soit le profil : pas de nuages volumétriques ni de brouillard volumétrique sans mesure ; lumières dynamiques avec ombres comptées et justifiées ; un seul effet plein écran de déformation (chaleur), désactivable ; translucidité limitée ; matériaux partagés par instances de matériaux ; niveaux de détail et imposteurs pour le lointain.
 
-Aucune extension C++ n'existe encore dans `Projet/`. La première extension justifiée par une mesure créera `Projet/extensions/<nom>/` et ajoutera sa compilation au pipeline.
+## Le Sahara (cible U3 à U7)
 
-## Pipeline du prototype #62
-
-Depuis `Reboot/Terrain3DValidation/` :
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-validation.ps1 -Renderer vulkan -ToolchainRoot C:\Projets\IbnKhaldoun
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-validation.ps1 -Renderer d3d12 -ToolchainRoot C:\Projets\IbnKhaldoun
-```
-
-Chaque exécution copie localement Terrain3D, importe le projet, produit un export Windows, lance le parcours automatique et écrit dans `reports/` :
-
-- un rapport JSON ;
-- le journal Godot ;
-- une capture 1 920 × 1 080.
-
-Les artefacts générés ne sont pas versionnés.
+- **Relief** : 4 × 4 km, généré hors du jeu par un générateur déterministe (C++ du module éditeur ou Python) en carte de hauteur 16 bits, importé dans un Landscape découpé par World Partition. Contrôles : torsion des cellules praticables, aucune arête plus fine qu'une cellule, collisions testées à 1,6 m/s et 70 m/s.
+- **Sols** : couches de matériau du Landscape (sable des dunes, reg, terre des oueds, roche), textures libres en 2K au plus, mélange piloté par cartes générées.
+- **Décor** : PCG avec graine fixe ; instances hiérarchiques ; plafonds par catégorie fixés avec l'agent `garant-performance` ; corridor de navigation vide.
+- **Atmosphère** : Sky Atmosphere, soleil directionnel calculé pour 33° N, 8° E le 15 avril 1352, Exponential Height Fog pour la brume sèche, poussière Niagara portée par le vent, déformation de chaleur au lointain ; trois moments (matin, midi, fin de journée) définis dans `Data/sahara/atmosphere.json`. Intention : [direction-artistique-sahara.md](direction-artistique-sahara.md).
 
 ## Budgets
 
-Le budget de chaque scène est dans `Projet/data/budgets/<scène>.json`. Ceux de `terrain_test` et `sahara` reprennent les limites du ticket #62 et ajoutent un temps de démarrage maximal de 5 secondes ; celui du Sahara exige en plus zéro traversée du sol et zéro blocage du corps de test, et au moins 500 m parcourus.
-
-### Budgets du ticket #62
+Le budget de chaque niveau est dans `Jeu/Data/budgets/<niveau>.json`. Limites communes, reprises de la cible du projet :
 
 | Mesure | Limite |
 |---|---:|
 | Temps d'image p99 | 16,6 ms maximum |
 | Image isolée après préchauffage | moins de 50 ms |
-| Appels de rendu | 300 maximum |
-| Mémoire vidéo du prototype | 512 Mio maximum |
+| Temps GPU p99 | fixé par U1 (marge sous 16,6 ms) |
+| Mémoire vidéo, RAM résidente | fixées par U1, approuvées par le porteur du projet |
 | Collisions manquées | 0 |
-| Erreurs Godot, crashs ou corruption | 0 |
-| Durée de validation | 30 secondes par moteur de rendu après 5 s de préchauffage (décision du porteur du projet, 21/11/2026) |
+| Erreurs, `ensure`, crashs, corruption | 0 |
+| Démarrage jusqu'au niveau jouable | fixé par U2 |
+| Durée de mesure | 30 secondes après 5 secondes de préchauffage, par niveau et par profil |
 
-Le rapport doit aussi conserver les temps CPU disponibles, la RAM résidente, les primitives et l'identité du GPU. Godot 4.7 n'expose pas le temps GPU par image : décision documentée pour #62, le temps d'image total (moyenne, p99, pire image) sert de mesure de référence.
+Un budget n'est **jamais** assoupli sans l'accord écrit du porteur du projet. Tout dépassement est signalé immédiatement.
 
-## Règles pour le socle neuf
+## Assets et ressources
 
-- Aucune dépendance implicite au dossier `Game/` historique.
-- Toute réutilisation est examinée composant par composant après #68.
-- Les scènes complexes sont générées par script à partir de données versionnées.
-- GDScript reste typé et formaté ; le C++ est réservé aux chemins chauds démontrés par profilage.
-- Les tests, budgets, captures et exports doivent être exécutables par une commande unique.
-- La cible 60 images par seconde dans le pire cas n'est jamais assouplie pour faire passer un test.
+- Sources préférées : Poly Haven (CC0, téléchargeable par script), Kenney, Quaternius (règle conservatrice : [licences/quaternius.md](licences/quaternius.md)), Freesound et BigSoundBank (CC0). Le contenu Fab et Quixel Megascans est autorisé dans un jeu Unreal selon ses conditions, mais demande un compte : il passe par [ressources-a-telecharger.md](ressources-a-telecharger.md) et ne se redistribue jamais en sources dans le dépôt public.
+- Toute archive tierce passe par la [quarantaine](quarantaine-archives-3d.md) avant Blender ou Unreal. Un projet Unreal fourni par un vendeur (`.uproject`, `.uasset`, plugin) n'est jamais ouvert dans le projet principal.
+- Import : FBX ou glTF préparé par un script Blender versionné, puis importé par un constructeur Python (`unreal.AssetImportTask`) avec des réglages écrits dans les données.
+- Toute ressource livrée avec le jeu entre dans [credits.md](credits.md).
+
+## Extensions et dépendances
+
+Un plugin tiers (code) n'est pas une ressource : il entre dans `Tools/versions.json` avec version, adresse et empreinte, **après accord du porteur du projet**. Les plugins livrés avec le moteur (PCG, Niagara, Enhanced Input, Python Editor Script Plugin, Gauntlet…) sont activés explicitement dans `IbnKhaldoun.uproject` ; les autres sont désactivés pour réduire la taille et le temps de démarrage.
 
 ## Décisions remplacées
 
-L'ancienne décision d'abandonner Terrain3D reposait sur un crash du rendu logiciel Linux de l'ancien pipeline. Elle ne gouverne plus le projet : le reboot évalue Terrain3D nativement sous Windows sur la machine cible. Les documents et mesures de cette période sont conservés dans `Docs/archive/` uniquement pour l'historique.
+Godot 4.7, Terrain3D, Sky3D, le rendu Vulkan choisi au ticket #62, le GDScript typé et le pipeline `Projet/valider.bat` sont abandonnés le 27 novembre 2026. Leur documentation est rangée dans [archive/godot/](archive/godot/).

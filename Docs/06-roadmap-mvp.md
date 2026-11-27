@@ -1,47 +1,88 @@
-# 06 — Feuille de route active : reboot Terrain3D
+# 06 — Feuille de route active : reprise sous Unreal Engine 5.8
 
-Cette feuille de route remplace les anciens MVP. Le projet repart de zéro et avance par sept tickets ordonnés. La cible du premier jalon est une boucle jouable courte dans le Sahara, stable à 60 images par seconde en 1080p avec FSR 2 sur Intel Arc intégrée.
+Cette feuille de route remplace celle du reboot Terrain3D (tickets #62 à #68, Godot), rangée dans [archive/godot/](archive/godot/). Le projet repart de zéro le 27 novembre 2026 ([décision](reboot-unreal.md)) et avance par sept tickets ordonnés, **U1 à U7**.
+
+La cible du premier jalon ne change pas : une boucle jouable courte dans le Sahara, stable à 60 images par seconde en 1080p sur la puce Intel Arc intégrée, dans une version Windows empaquetée.
 
 ## Règles
 
-- Terrain3D est la fondation du monde extérieur.
-- Le nouveau socle ne dépend pas du code de l'ancien jeu.
-- L'ancien dossier `Game/` est une archive ; le jeu se trouve dans `Projet/`.
-- Chaque ticket produit une scène essayable, des tests, des mesures et une commande reproductible.
-- Un ticket n'est fermé que lorsque tous ses critères d'acceptation sont vérifiés.
-- Les tickets 3 et 4 peuvent avancer en parallèle après le ticket 2. Tous les autres suivent leurs dépendances.
+- On ne travaille que sur **le premier ticket non bloqué**.
+- Le nouveau projet (`Jeu/`) ne dépend d'aucun fichier Godot (`Projet/`, `Reboot/Terrain3DValidation/`, `Game/`, `Extensions/`, `Scripts/Pipeline/`).
+- Chaque ticket produit un niveau essayable, des tests automatisés, des mesures sur version empaquetée et une commande reproductible.
+- Un ticket n'est fermé que lorsque tous ses critères d'acceptation sont vérifiés et que l'agent `verificateur` a rendu **ACCEPTÉ**.
+- Les tickets U3 et U4 peuvent avancer en parallèle après U2. Tous les autres suivent leurs dépendances.
+- Les tickets GitHub correspondants sont **à créer** après accord du porteur du projet ; leur numéro sera ajouté ici.
 
 ## Ordre de réalisation
 
-| Ordre | Ticket | État au 21 novembre 2026 | Résultat attendu |
+| Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | [#62 — Valider Terrain3D](https://github.com/hazeroua/Ibn/issues/62) | Terminé (Vulkan retenu) | Décision mesurée Vulkan/D3D12 sur la machine cible |
-| 2 | [#63 — Créer le socle neuf](https://github.com/hazeroua/Ibn/issues/63) | Terminé : socle `Projet/` | Nouveau projet Godot indépendant de l'ancien code |
-| 3 | [#64 — Construire le terrain saharien](https://github.com/hazeroua/Ibn/issues/64) | Terminé : scène `sahara` | Dunes, zones rocheuses et oueds sur 4 × 4 km |
-| 4 | [#65 — Refaire le personnage et la caméra](https://github.com/hazeroua/Ibn/issues/65) | Premier personnage jouable livré (copie de la première version) ; personnage définitif confié au binôme | Déplacement troisième personne neuf et stable |
-| 5 | [#66 — Définir l'identité visuelle](https://github.com/hazeroua/Ibn/issues/66) | Terminé : atmosphère Sky3D, trois moments | Lumière, ciel, brume, vent et poussière |
-| 6 | [#67 — Ajouter rochers, végétation et oasis](https://github.com/hazeroua/Ibn/issues/67) | Bloqué par #63 et #64 | Oasis et instanciation du décor |
-| 7 | [#68 — Livrer la première boucle jouable](https://github.com/hazeroua/Ibn/issues/68) | Bloqué par #64 à #67 | Parcours camp–oasis–camp exporté sous Windows |
+| 1 | **U1 — Valider Unreal Engine 5.8 sur la machine cible** | À faire (premier ticket) | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
+| 2 | **U2 — Créer le socle `Jeu/`** | Bloqué par U1 | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
+| 3 | **U3 — Construire le terrain saharien** | Bloqué par U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
+| 4 | **U4 — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
+| 5 | **U5 — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
+| 6 | **U6 — Rochers, végétation et oasis** | Bloqué par U3 | Décor réparti par PCG, oasis du Zab |
+| 7 | **U7 — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
 
 ```text
-#62 Validation Terrain3D
-└── #63 Socle neuf
-    ├── #64 Terrain saharien ──┬── #66 Identité visuelle ─┐
-    │                          └── #67 Oasis et décor ────┤
-    └── #65 Joueur et caméra ─────────────────────────────┴── #68 Boucle jouable
+U1 Porte technique Unreal
+└── U2 Socle Jeu/
+    ├── U3 Terrain saharien ──┬── U5 Identité visuelle ─┐
+    │                         └── U6 Oasis et décor ────┤
+    └── U4 Joueur et caméra ────────────────────────────┴── U7 Boucle jouable
 ```
 
-## Porte de décision du ticket 1
+## U1 — Valider Unreal Engine 5.8 sur la machine cible
 
-Le prototype se trouve dans `Reboot/Terrain3DValidation/`. Les tests de 30 secondes Vulkan et D3D12 sont réussis (p99 8,3 ms, 0 image au-delà de 16,7 ms, 0 collision manquée, 0 erreur). Le porteur du projet a décidé le 21/11/2026 de fermer #62 sur la base des tests de 30 secondes, sans sessions de 30 minutes.
+**But :** savoir, mesures à l'appui, si Unreal tient la cible sur la puce intégrée, et avec quel profil de rendu.
 
-Décision : **Vulkan** est le moteur de rendu du nouveau socle (pire image 10,6 ms contre 12,9 ms, mémoire vidéo 276 Mio contre 292 Mio). La porte est franchie ; le ticket suivant est #63.
+Contenu : un projet C++ isolé (`Reboot/UnrealValidation/`), construit par script, sans asset tiers :
+
+- Landscape de 4 096 × 4 096 m (2 m entre sommets), relief procédural de dunes et de massifs, World Partition ;
+- caméra automatique à 70 m/s sur un cercle de 3,5 km, vérification des collisions chaque seconde ;
+- ciel, soleil, brouillard de hauteur, 1 000 instances de rochers simples et une couche de particules, pour approcher le coût du jalon ;
+- les trois profils de rendu de [05-technologies.md](05-technologies.md) × les mises à l'échelle disponibles × deux résolutions internes ;
+- version Windows empaquetée, 5 s de préchauffage puis 30 s de mesure par combinaison.
+
+Critères d'acceptation :
+
+- au moins une combinaison respecte : p99 ≤ 16,6 ms, aucune image > 50 ms après préchauffage, 0 collision manquée, 0 erreur ou crash ;
+- rapport par combinaison : temps d'image, temps GPU, threads de jeu et de rendu, VRAM, RAM, appels de dessin, primitives, identité du GPU (Intel Arc attendu), capture 1 920 × 1 080 relue ;
+- correctif exact d'Unreal 5.8, version de Visual Studio et du SDK figés dans `Tools/versions.json` ; `Tools/installer.ps1` et `Tools/installer-macos.command` adaptés à Unreal ;
+- tableau comparatif des profils, recommandation, et **décision écrite du porteur du projet** (profil retenu, budgets de VRAM et de RAM) ajoutée à ce document.
+
+Si aucune combinaison ne tient : l'agent s'arrête, présente les chiffres et les options (cible abaissée, autre machine minimale, autre moteur). Il ne poursuit pas vers U2.
+
+## U2 — Créer le socle `Jeu/`
+
+Projet `Jeu/IbnKhaldoun.uproject` conforme à [05-technologies.md](05-technologies.md) : modules C++ jeu, éditeur et tests ; configuration du profil retenu ; carte d'amorçage et catalogue des niveaux ; lecture validée des JSON ; journal ; sonde de mesure et budgets ; pipeline `Jeu/valider.bat` et `Jeu/lancer.bat` (et leurs équivalents macOS) ; `.gitattributes` (Git LFS pour `.uasset` et `.umap`) et `.gitignore` Unreal ; CI GitHub remplacée ; hooks `.claude/hooks/` adaptés au C++ ; un niveau `terrain_test` mesuré.
+
+## U3 — Construire le terrain saharien
+
+Niveau `sahara` : relief 4 × 4 km déterministe (erg, dune étoilée, reg, oueds, gara, crête, pitons), couches de sol à partir de textures libres, collisions testées (capsule à 1,6 m/s puis 70 m/s, aucune traversée ni blocage), cinq points de vue mesurés. Budget du niveau écrit avant la construction.
+
+## U4 — Personnage et caméra
+
+Personnage C++ (allures, arrêts, virages, saut, pentes), Enhanced Input clavier, souris et manette, caméra à la troisième personne avec bras anti-collision. Pire cas : 1 000 obstacles autour du joueur, images de 2 à 100 ms, changement de direction à chaque image. Le personnage définitif reste confié au binôme du porteur du projet ; U4 livre le contrôleur et un mannequin libre.
+
+## U5 — Identité visuelle
+
+Atmosphère du Sahara selon [direction-artistique-sahara.md](direction-artistique-sahara.md) : trois moments dans `Data/sahara/atmosphere.json`, touche T pour en changer, planche comparative des moments × points de vue, temps d'image de chaque prise comparé au budget. Validation par l'agent `directeur-artistique`.
+
+## U6 — Rochers, végétation et oasis
+
+Décor réparti par PCG avec graine fixe ; espèces conformes au [guide de l'oasis du Zab](oasis-zab-guide-historique.md) ; assets admis par le [catalogue](catalogue-assets-3d-reboot.md) et la quarantaine ; rapports séparés pour la composition normale et le test de charge. Validation par les agents `historien` et `directeur-artistique`.
+
+## U7 — Première boucle jouable
+
+Parcours camp–oasis–camp à pied, guidé par le relief et la lumière sans mini-carte, version Windows empaquetée, mesurée sur tout le parcours, tous systèmes actifs. Critère : le porteur du projet joue la boucle et la juge agréable et stable.
 
 ## Hors périmètre du premier jalon
 
 - Tunis et la médina ;
 - Barq et le gameplay monté ;
-- foules, routines et missions historiques ;
-- reprise automatique d'un système de l'ancien projet.
+- foules, routines, dialogues et missions historiques ;
+- toute reprise d'un système de l'ancien projet Godot.
 
-Après la réussite du ticket 7, un nouveau jalon décidera explicitement quels éléments historiques, narratifs, sonores ou artistiques peuvent être réutilisés.
+Après U7, un nouveau jalon décidera explicitement quels éléments historiques, narratifs, sonores ou artistiques sont produits ensuite. Le cheval (Barq) est le premier candidat.

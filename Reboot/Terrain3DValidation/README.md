@@ -1,5 +1,7 @@
 # Validation Terrain3D
 
+> **Archive Godot.** Prototype du ticket #62 (Terrain3D), conservé pour l'historique. Depuis le 27 novembre 2026, la porte technique du projet est le ticket U1 sous Unreal Engine 5.8 ([feuille de route](../../Docs/06-roadmap-mvp.md)).
+
 Prototype isolé du ticket 1 du reboot. Il génère un terrain Terrain3D de 4 × 4 km, déplace une caméra à 70 m/s pendant 30 minutes, vérifie les collisions chaque seconde et écrit les mesures dans `reports/terrain3d-validation-<renderer>.json`.
 
 La mesure est précédée de cinq secondes de préchauffage exclues des statistiques. Une capture PNG et le journal Godot sont écrits à côté de chaque rapport. Le script ajoute au JSON le pic de mémoire résidente du processus exporté.

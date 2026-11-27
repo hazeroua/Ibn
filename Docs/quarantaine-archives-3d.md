@@ -1,6 +1,6 @@
 # Quarantaine des archives 3D
 
-Outil du ticket [#74](https://github.com/hazeroua/Ibn/issues/74). Il inspecte uniquement les archives ZIP avant Blender ou Godot et n'exécute aucun contenu tiers.
+Outil du ticket [#74](https://github.com/hazeroua/Ibn/issues/74). Il inspecte uniquement les archives ZIP avant Blender ou Unreal et n'exécute aucun contenu tiers. L'outil ne dépend d'aucun moteur et reste en service après le passage à Unreal Engine (27 novembre 2026).
 
 ## Commande
 
@@ -25,7 +25,7 @@ Une décision « accepté » signifie seulement que les contrôles automatiques 
 ## Garanties
 
 1. le SHA-256 et la taille de l'archive sont calculés avant ouverture ;
-2. les membres sont listés avec `ZipArchive` sans Blender, Godot ou shell ;
+2. les membres sont listés avec `ZipArchive` sans Blender, Unreal, Godot ou shell ;
 3. chemins absolus, `../`, segments relatifs, caractères ambigus, noms Windows réservés, collisions de casse et doublons sont refusés ;
 4. liens symboliques et points de réanalyse sont refusés ;
 5. scripts, exécutables, bibliothèques et projets Godot, Unity ou Unreal sont refusés ;

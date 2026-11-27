@@ -1,12 +1,14 @@
 # Évaluation — Stylized Nature MegaKit Standard
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 État au 21 novembre 2026. Cette évaluation répond au ticket [#76](https://github.com/hazeroua/Ibn/issues/76). Elle porte sur l'archive Standard gratuite distribuée par la [boutique officielle Godot](https://store.godotengine.org/asset/quaternius/stylized-nature-megakit/) par Quaternius, après autorisation explicite de téléchargement.
 
 ## Verdict
 
 Le pack améliore immédiatement les zones rocheuses et fournit des graminées de prototype, mais **ne peut pas constituer l'oasis à lui seul** : la version Standard ne contient aucun palmier-dattier. Deux graminées sèches sont retenues. Les trois gros rochers, cinq galets ronds, deux graminées irriguées et un buisson restent adaptables. Les arbres tempérés/fantasy, plantes tropicales ambiguës, fleurs, champignons et chemins de pierres sont refusés pour cette tranche.
 
-Aucun fichier source du pack n'est versionné. Le laboratoire Godot charge les glTF depuis `Projet/assets_local/`, ignoré par Git, et reste hors du catalogue de démarrage du jeu. Le profil réutilisable [oasis_nature_profile.json](../Projet/data/assets/oasis_nature_profile.json) contient la sélection, les corrections de pivot et les budgets de densité/LOD.
+Aucun fichier source du pack n'est versionné. Le laboratoire Godot charge les glTF depuis `Projet/assets_local/`, ignoré par Git, et reste hors du catalogue de démarrage du jeu. Le profil réutilisable [oasis_nature_profile.json](../../../Projet/data/assets/oasis_nature_profile.json) contient la sélection, les corrections de pivot et les budgets de densité/LOD.
 
 ## Provenance, licence et sécurité
 
@@ -24,7 +26,7 @@ La quarantaine a inspecté 459 entrées, 122 116 746 octets décompressés décl
 
 ## Mesures techniques
 
-L'analyse statique reproductible de [stylized-nature-standard-analysis.json](references/stylized-nature-standard-analysis.json) couvre les 68 glTF : 216 582 sommets, 148 947 triangles, 88 primitives, aucune animation. Les URI externes et chemins traversants sont refusés par l'outil.
+L'analyse statique reproductible de [stylized-nature-standard-analysis.json](../../references/stylized-nature-standard-analysis.json) couvre les 68 glTF : 216 582 sommets, 148 947 triangles, 88 primitives, aucune animation. Les URI externes et chemins traversants sont refusés par l'outil.
 
 Les 15 textures PNG réellement référencées vont de 512² à 2048² et leurs dimensions/octets figurent dans le rapport. L'archive contient aussi `Rocks_Desert_Diffuse.png` (2048², 2 095 731 octets), non référencée par les glTF : le mode dense l'applique explicitement aux rochers à la place de la texture vert-gris, sans modifier les sources.
 
@@ -64,7 +66,7 @@ Les plafonds initiaux du micro-biome sont 45 rochers, 240 galets, 1 800 touffes 
 
 ## Lacunes et suite
 
-Le dattier (`Phoenix dactylifera`) et la végétation de rive restent obligatoires selon le [guide de l'oasis du Zab](oasis-zab-guide-historique.md). L'[évaluation du pack Ultimate](evaluation-ultimate-stylized-nature.md) fournit désormais des proxies de dattier sans réintroduire les familles déjà refusées ; la végétation de rive reste manquante. Les personnages ne sont pas concernés par ces packs : leurs rigs, tenues et performances sont traités dans les tickets dédiés afin de ne pas mélanger licences, validation historique et squelettes.
+Le dattier (`Phoenix dactylifera`) et la végétation de rive restent obligatoires selon le [guide de l'oasis du Zab](../../oasis-zab-guide-historique.md). L'[évaluation du pack Ultimate](evaluation-ultimate-stylized-nature.md) fournit désormais des proxies de dattier sans réintroduire les familles déjà refusées ; la végétation de rive reste manquante. Les personnages ne sont pas concernés par ces packs : leurs rigs, tenues et performances sont traités dans les tickets dédiés afin de ne pas mélanger licences, validation historique et squelettes.
 
 ## Reproduire sans publier les sources
 

@@ -1,18 +1,12 @@
 ---
 name: nouvelle-carte
-description: Créer une zone, ville, région ou scène de test selon les conventions de données, constructeur, points de vue, budgets et tests du projet.
+description: Créer un niveau Unreal (zone, ville, région ou test) avec données JSON, constructeur Python déterministe, points de vue, budget et tests, selon les conventions du dépôt.
 ---
 
-# Créer une carte
+# Créer un niveau
 
-Pour `<carte>` en minuscules, chiffres et `_` :
-
-- source de vérité : `Game/data/<carte>/<carte>.json` ;
-- vues : `Game/data/<carte>/viewpoints.json` ;
-- logique : `Game/world/<carte>/<carte>_builder.gd` ;
-- entrée pipeline : `Game/tools/builders/build_<carte>.gd` ;
-- scène générée et ignorée par Git : `Game/world/<carte>/<carte>.tscn` ;
-- budgets : `Game/tests/perf/budgets/<carte>.json` ;
-- tests : `Game/tests/unit/test_<carte>_builder.gd`.
-
-Suivre `sandbox`. Partager maillages et matériaux, utiliser MultiMesh pour les répétitions, définir les budgets avant la construction et fournir au moins une vue générale, une vue au sol et une vue du pire cas. Tester la construction au volume maximal et valider avec `Scripts/Pipeline/valider.ps1 -Cartes <carte>`.
+- Lire `.claude/skills/nouvelle-carte/SKILL.md` pour les emplacements et les règles complètes.
+- Données dans `Jeu/Data/<niveau>/`, constructeur dans `Jeu/Constructeurs/<niveau>.py`, budget dans `Jeu/Data/budgets/<niveau>.json`, entrée dans `Jeu/Data/config/niveaux.json`, tests dans `Jeu/Source/IbnKhaldounTests/`.
+- Le niveau produit n'est jamais édité à la main ; World Partition pour l'extérieur ; maillages et matériaux partagés ; répétitions instanciées ou réparties par PCG avec graine fixe.
+- Trois points de vue au moins (générale, sol, pire cas) ; budget fixé avant de construire ; test de charge au volume maximal.
+- Terminer avec le skill `valider`.

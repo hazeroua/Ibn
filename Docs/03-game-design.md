@@ -71,7 +71,7 @@ Les villes doivent paraître **habitées**, pas décorées.
 ### Trois niveaux de PNJ
 1. **Personnages principaux** : visages uniques (générés avec MakeHuman puis stylisés), dialogues complets, doublés.
 2. **PNJ nommés** (marchands, imams, artisans) : routines, quelques dialogues, missions annexes.
-3. **Foule** : ambiance, répliques courtes, réactions simples (simulation de foule en C++, affichage par MultiMesh au loin).
+3. **Foule** : ambiance, répliques courtes, réactions simples (simulation de foule en C++, par exemple avec Mass Entity d'Unreal ; affichage instancié et animations simplifiées au loin).
 
 ### Missions émergentes
 Une partie des missions annexes naît **des rencontres** : une rumeur entendue au souk, un enfant qui demande de l'aide, une dispute à arbitrer. Le joueur n'a pas besoin de marqueurs partout sur la carte : il découvre les missions en vivant dans la ville.

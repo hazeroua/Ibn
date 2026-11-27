@@ -1,6 +1,8 @@
 # Catalogue des assets 3D du reboot
 
-État au 21 novembre 2026. Ce document recense les ressources candidates pour le reboot Terrain3D. Il ne vaut ni autorisation d'achat, ni autorisation de téléchargement, ni validation historique. Les deux packs Nature ont depuis été acquis avec autorisation, inspectés et importés localement ; les autres restent non acquis.
+État au 21 novembre 2026. Ce document recense les ressources candidates du projet (écrit pendant le reboot Terrain3D sous Godot ; il reste valable pour le projet Unreal, voir l'encadré ci-dessous). Il ne vaut ni autorisation d'achat, ni autorisation de téléchargement, ni validation historique. Les deux packs Nature ont depuis été acquis avec autorisation, inspectés et importés localement ; les autres restent non acquis.
+
+> **Depuis le 27 novembre 2026 (passage à Unreal Engine 5.8)** : licences, sécurité et procédure d'admission restent valables. Les évaluations et mesures faites dans Godot sont archivées dans [archive/godot/](archive/godot/) ; les choix de modèles qu'elles contiennent servent de point de départ au ticket U6, mais toute mesure doit être refaite dans Unreal. Les tickets GitHub cités ci-dessous (#65, #67, #68…) appartiennent à la feuille de route Godot ; leurs équivalents sont U4, U6 et U7. Fab et Quixel Megascans deviennent des sources possibles (compte requis, contenu jamais redistribué en sources).
 
 ## Décision immédiate
 
@@ -21,7 +23,7 @@ Ordre d'évaluation proposé :
 - [#65 — Personnage et caméra](https://github.com/hazeroua/Ibn/issues/65) : bases humanoïdes, vêtements modulaires et animations ;
 - [#72 — Architecture de Tunis et Fès](https://github.com/hazeroua/Ibn/issues/72) : évaluation différée des kits 3D Tudor et Medieval Village.
 
-Le backlog détaillé est découpé dans [#73 à #88](https://github.com/hazeroua/Ibn/issues?q=is%3Aissue%20state%3Aopen%20%22%5BASSETS%22) : licences, quarantaine, références historiques, un ticket par pack, conversion Blender, scènes Godot, performances et manifeste de provenance.
+Le backlog détaillé est découpé dans [#73 à #88](https://github.com/hazeroua/Ibn/issues?q=is%3Aissue%20state%3Aopen%20%22%5BASSETS%22) : licences, quarantaine, références historiques, un ticket par pack, conversion Blender, scènes Godot (désormais niveaux Unreal), performances et manifeste de provenance.
 
 ## Statut des licences
 
@@ -35,8 +37,8 @@ Le pack 3D Tudor utilise une licence commerciale propriétaire décrite sur sa f
 
 | Priorité | Ressource officielle | Contenu utile | Formats annoncés | Licence affichée | Décision pour le reboot |
 |---|---|---|---|---|---|
-| P0 | [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html) | 68 glTF dans l'édition Standard inspectée : rochers, arbres, plantes et fleurs | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; aucune licence interne, donc QAL conservatrice | [Évalué](evaluation-stylized-nature-megakit.md) : 2 modèles conservés, 11 à adapter, 55 refusés ; aucun palmier-dattier |
-| P0 | [Ultimate Stylized Nature Pack](https://quaternius.com/packs/ultimatestylizednature.html) | 63 FBX officiels ; cinq palmiers et cinq rochers inspectés en détail | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; licence absente des ZIP, donc QAL conservatrice | [Évalué](evaluation-ultimate-stylized-nature.md) : palmiers adaptés, un repère sombre, doublons refusés, sources hors Git |
+| P0 | [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html) | 68 glTF dans l'édition Standard inspectée : rochers, arbres, plantes et fleurs | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; aucune licence interne, donc QAL conservatrice | [Évalué sous Godot](archive/godot/evaluation-stylized-nature-megakit.md) : 2 modèles conservés, 11 à adapter, 55 refusés ; aucun palmier-dattier |
+| P0 | [Ultimate Stylized Nature Pack](https://quaternius.com/packs/ultimatestylizednature.html) | 63 FBX officiels ; cinq palmiers et cinq rochers inspectés en détail | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; licence absente des ZIP, donc QAL conservatrice | [Évalué sous Godot](archive/godot/evaluation-ultimate-stylized-nature.md) : palmiers adaptés, un repère sombre, doublons refusés, sources hors Git |
 | P1 | [Fantasy Props MegaKit](https://quaternius.com/packs/fantasypropsmegakit.html) | Mobilier, outils, contenants et accessoires pouvant fournir quelques objets de camp | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; QAL globale à clarifier | N'importer que des objets quotidiens plausibles après validation historique ; écarter armes, objets magiques et ornements fantasy |
 | P2 | [Arabic Desert City — 3D Tudor](https://3dtudor.itch.io/arabic-desert-city-modular-pack) | 143 objets annoncés : murs, portes, tours, arches, balcons, toits, marché et accessoires | GLB, FBX + textures, Blend, projet UE5 | Licence commerciale propriétaire de la fiche | Achat manuel requis ; différer après le jalon Sahara ; peut servir de kit de prototypage, jamais de preuve d'authenticité pour Tunis ou Fès |
 | P2 | [Medieval Village MegaKit](https://quaternius.com/packs/medievalvillagemegakit.html) | Modules de murs, sols, escaliers, toits et accessoires | FBX, OBJ, Blend, glTF | CC0 sur la fiche ; QAL globale à clarifier | Réserve de formes neutres uniquement ; l'étiquette « médiéval » ne le rend pas maghrébin |
@@ -59,9 +61,9 @@ Le pack 3D Tudor utilise une licence commerciale propriétaire décrite sur sa f
 - arbustes bas, touffes sèches et végétation de rive ;
 - rochers de tailles différentes et variantes de teinte ;
 - matériaux compatibles avec l'éclairage du projet, idéalement regroupés dans un atlas ;
-- densité testée avec l'instanciation de Terrain3D sans modifier Terrain3D lui-même.
+- densité testée avec les instances hiérarchiques et PCG d'Unreal (ticket U6).
 
-La sélection botanique ne doit pas être improvisée à partir des noms commerciaux des packs. Le [guide historique et visuel de la petite oasis du Zab](oasis-zab-guide-historique.md) définit les espèces obligatoires, optionnelles et exclues, sépare les faits historiques des plausibilités écologiques et des choix artistiques, et fournit la grille de tri à appliquer aux modèles Quaternius dans le ticket #67.
+La sélection botanique ne doit pas être improvisée à partir des noms commerciaux des packs. Le [guide historique et visuel de la petite oasis du Zab](oasis-zab-guide-historique.md) définit les espèces obligatoires, optionnelles et exclues, sépare les faits historiques des plausibilités écologiques et des choix artistiques, et fournit la grille de tri à appliquer aux modèles Quaternius dans le ticket U6 (anciennement #67).
 
 ### Architecture ultérieure : Tunis et Fès
 
@@ -81,10 +83,10 @@ Niveau de confiance proposé :
 |---|---|---|
 | GLB/glTF, FBX, OBJ et images provenant de la fiche officielle | Faible à modéré | Acceptable après contrôle de l'archive, empreinte SHA-256, antivirus et import dans une copie isolée du projet |
 | Fichier `.blend` | Modéré | Ouvrir uniquement avec l'exécution automatique Python désactivée, par exemple Blender avec `--factory-startup --disable-autoexec`, sans accepter d'activer les scripts |
-| Projet Godot, Unity ou Unreal, add-on, script, shader complexe ou générateur fourni | Élevé | Ne pas ouvrir ni exécuter dans l'environnement principal ; extraire uniquement les données nécessaires après revue manuelle |
+| Projet Godot, Unity ou Unreal (`.uproject`, `.uasset`, plugin), add-on, script, shader complexe ou générateur fourni | Élevé | Ne pas ouvrir ni exécuter dans le projet principal ; un projet Unreal fourni par un vendeur ne s'ouvre que dans une copie isolée, réseau coupé, pour en extraire des données après revue manuelle |
 | Archive 3D Tudor non encore acquise | Inconnu | Ne pas acheter ou télécharger sans autorisation ; privilégier les deux GLB ou `FBX & Textures`, éviter initialement le projet UE5 et les fichiers Blend |
 
-Même les formats de données passent par des parseurs Blender ou Godot et ne sont donc jamais sans risque. La réputation du fournisseur et HTTPS réduisent le risque de chaîne d'approvisionnement, mais ne remplacent pas le contrôle local.
+Même les formats de données passent par des parseurs Blender ou Unreal et ne sont donc jamais sans risque. La réputation du fournisseur et HTTPS réduisent le risque de chaîne d'approvisionnement, mais ne remplacent pas le contrôle local.
 
 ## Procédure d'admission d'une archive
 
@@ -94,7 +96,7 @@ Le contrôle automatique du ticket #74 s'exécute avec `Tools/inspecter-archive-
 2. Télécharger uniquement depuis la fiche officielle ; ne pas utiliser de miroir inconnu.
 3. Placer l'archive dans une zone de quarantaine hors du projet actif.
 4. Enregistrer URL finale, date, taille, nom exact et SHA-256 avant extraction.
-5. Lister l'archive sans l'ouvrir dans Blender ou Godot ; refuser exécutables, scripts inattendus, liens symboliques et chemins sortant du dossier d'extraction.
+5. Lister l'archive sans l'ouvrir dans Blender ou Unreal ; refuser exécutables, scripts inattendus, liens symboliques et chemins sortant du dossier d'extraction.
 6. Scanner l'archive et son contenu avec les protections disponibles sur la machine.
 7. Préférer GLB/glTF, puis FBX/OBJ et textures. Ne jamais lancer un exécutable ou script fourni par le vendeur.
 8. Inspecter géométrie, matériaux, textures, unités, axes, pivots, squelette et animations dans une copie isolée avec réseau coupé et auto-exécution désactivée.

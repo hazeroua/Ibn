@@ -2,6 +2,8 @@
 
 État au 21 novembre 2026. Ce guide répond au ticket [#75](https://github.com/hazeroua/Ibn/issues/75) et sert de grille de tri aux modèles des deux packs Nature suivis dans [#67](https://github.com/hazeroua/Ibn/issues/67). Il ne valide aucun fichier précis : les archives n'ont pas été acquises ni ouvertes.
 
+> Depuis le passage à Unreal Engine 5.8 (27 novembre 2026), ce guide reste la référence botanique et historique de l'oasis. Il s'applique au ticket U6 ; les tickets #67, #87 et #88 cités ici appartiennent à l'ancienne feuille de route Godot.
+
 ## Périmètre et degré de certitude
 
 La scène représente une **petite oasis fictive inspirée des Ziban, autour de Biskra, au XIVe siècle**. Ce n'est ni la restitution d'un lieu fouillé, ni Qalʿat Ibn Salama, située dans un autre contexte géographique. Les sources médiévales décrivent les Ziban comme un ensemble d'oasis centré sur Biskra ; al-Bakrī, Ibn Khaldūn et al-Numayrī permettent d'en restituer le territoire, mais pas une parcelle végétale précise [S1].

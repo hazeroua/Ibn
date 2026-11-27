@@ -1,6 +1,8 @@
 # Évaluation — Ultimate Stylized Nature Pack
 
-État au 21 novembre 2026. Cette évaluation répond au ticket [#77](https://github.com/hazeroua/Ibn/issues/77) et complète le MegaKit sans réintroduire ses doublons. La référence de game design est la traversée semi-aride décrite dans [direction-artistique-sahara-game-design.md](direction-artistique-sahara-game-design.md).
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
+État au 21 novembre 2026. Cette évaluation répond au ticket [#77](https://github.com/hazeroua/Ibn/issues/77) et complète le MegaKit sans réintroduire ses doublons. La référence de game design est la traversée semi-aride décrite dans [direction-artistique-sahara-game-design.md](../../direction-artistique-sahara-game-design.md).
 
 ## Verdict
 
@@ -45,7 +47,7 @@ La composition ajoute un bosquet de cinq palmiers à gauche de la route et un re
 
 À 1 920 × 1 080, Forward+, Metal, sur Apple M4, la composition finale atteint 60 appels de rendu, 10 214 primitives au pic, 8,72 ms en moyenne et 12,5 ms au p99 sur 330 images. Le stress test atteint 50 appels, 6 863 primitives, 8,33 ms en moyenne et 8,35 ms au p99. Ces mesures valident l'import, le regroupement et la marge sur cette machine ; elles **ne remplacent pas** la validation Intel Arc à 60 FPS.
 
-Le profil reproductible est [ultimate_nature_profile.json](../Projet/data/assets/ultimate_nature_profile.json). Le laboratoire s'ouvre explicitement avec `--ultimate`; il ne modifie ni Terrain3D ni la scène de démarrage.
+Le profil reproductible est [ultimate_nature_profile.json](../../../Projet/data/assets/ultimate_nature_profile.json). Le laboratoire s'ouvre explicitement avec `--ultimate`; il ne modifie ni Terrain3D ni la scène de démarrage.
 
 Le preset d'export exclut explicitement `assets_local/*`, le laboratoire et l'inspecteur. Un test automatisé protège cette règle afin que les sources de travail ne puissent pas glisser dans un build public.
 

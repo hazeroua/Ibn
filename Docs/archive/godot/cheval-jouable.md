@@ -1,5 +1,7 @@
 # Le cheval jouable (ticket #106)
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 Ce document explique comment le cheval du ticket #106 est devenu montable dans le jeu, ce qui vient de la première version du jeu, et où chercher en cas de bug.
 
 ## Ce que fait le joueur

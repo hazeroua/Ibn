@@ -1,5 +1,7 @@
 # Cheval Sahara — itération visuelle 2
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 ## Direction retenue
 
 La planche fournie le 22 novembre 2026 par le porteur du projet fait référence :

@@ -1,5 +1,7 @@
 # Cheval Sahara — itération 3 : textures (ticket #106)
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 ## Demande
 
 Retour du porteur du projet sur l'itération 2 : « le cheval est encore lisse, il n'y a aucune texture ; c'est le travail sur lequel tu dois te concentrer ». Cette itération ne touche pas à la forme du cheval (celle de l'itération 2) : elle lui donne de vraies textures, cuites dans des images et exportées dans le GLB.

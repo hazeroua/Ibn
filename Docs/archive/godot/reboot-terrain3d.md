@@ -1,8 +1,10 @@
 # Décision — Reconstruire le projet autour de Terrain3D
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 - **Date :** 21 novembre 2026
 - **État :** adoptée, sous réserve de la porte technique #62
-- **Feuille de route :** [06-roadmap-mvp.md](06-roadmap-mvp.md)
+- **Feuille de route :** [06-roadmap-mvp.md](roadmap-terrain3d.md)
 
 ## Décision
 

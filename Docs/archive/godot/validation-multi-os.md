@@ -1,5 +1,7 @@
 # Validation du jeu sous Windows, macOS et Linux (ticket #99)
 
+> **Archive Godot** (rangé le 27 novembre 2026). Ce document décrit le projet Godot abandonné ; il ne guide plus l'implémentation. Projet actif : [Unreal Engine 5.8](../../reboot-unreal.md).
+
 Ce document explique **comment** la commande de validation du jeu (`Projet/outils/valider.ps1`) a été rendue identique sur les trois systèmes, **ce qui diffère** d'un système à l'autre, et **où chercher** en cas de panne. Il sert de carnet de bord : chaque choix y est justifié pour qu'un bug puisse être compris sans relire tout le script.
 
 > Rappel : la machine cible du jeu et des budgets reste **Windows sur Intel Arc intégrée**. macOS et Linux servent à développer et à jouer ; leurs mesures sont enregistrées mais ne bloquent pas la validation (voir « Budgets »).

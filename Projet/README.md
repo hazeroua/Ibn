@@ -1,5 +1,7 @@
 # Projet — le jeu
 
+> **Archive Godot.** Depuis le 27 novembre 2026, le projet repart de zéro sous Unreal Engine 5.8 ([décision](../Docs/reboot-unreal.md)). Ce dossier n'est plus développé et ne valide aucun ticket ; le jeu Unreal sera créé dans `Jeu/` par le ticket U2.
+
 Projet Godot du jeu, créé par le ticket [#63](https://github.com/hazeroua/Ibn/issues/63). Il ne dépend d'aucun fichier de l'ancien dossier `Game/` : le personnage joueur de `player/` en est une copie, faite à la demande du porteur du projet (voir plus bas).
 
 ## Essayer

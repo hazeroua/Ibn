@@ -23,7 +23,7 @@ La composition cible combine :
 | Plein jour | Navigation et lecture maximale du terrain | ciel bleu franc, sol ocre clair, ombres douces mais présentes |
 | Coucher de soleil | Retour, tension et émerveillement | ciel mauve/rouge, sol rouille, reliefs presque en silhouette |
 
-Les valeurs reproductibles sont dans [sahara_game_design_profile.json](../Projet/data/assets/sahara_game_design_profile.json). Un changement de lumière ne doit pas nécessiter de dupliquer les modèles ou les textures.
+Les valeurs reproductibles ont été écrites pour Godot dans `Projet/data/assets/sahara_game_design_profile.json` (archive) ; le ticket U6 les reprend dans `Jeu/Data/`. Un changement de lumière ne doit pas nécessiter de dupliquer les modèles ou les textures.
 
 ## Conséquences pour les assets
 
@@ -41,7 +41,7 @@ Les valeurs reproductibles sont dans [sahara_game_design_profile.json](../Projet
 
 - Corridor de navigation de 10 m de large, aligné sur l'axe du trajet, sans rocher ni touffe haute.
 - Distribution déterministe en plaques par bruit spatial ; mêmes données et même graine, même résultat.
-- Composition artistique : 650 touffes, 120 galets, 24 rochers, cinq palmiers et un repère sombre, soit 800 instances dans le laboratoire de 72 × 72 m.
+- Composition artistique : 650 touffes, 120 galets, 24 rochers, cinq palmiers et un repère sombre, soit 800 instances dans le laboratoire de 72 × 72 m (mesuré sous Godot ; à refaire sous Unreal au ticket U6).
 - Stress test séparé : 1 000 touffes, 200 galets, 50 rochers, dix palmiers et deux repères sombres, soit 1 262 instances.
 - Les petits assets ne doivent jamais couper la ligne d'horizon depuis la caméra de jeu.
 - Les repères principaux sont espacés et identifiables ; multiplier des variantes équivalentes est interdit.
