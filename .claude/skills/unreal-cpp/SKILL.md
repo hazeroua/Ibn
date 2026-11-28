@@ -15,6 +15,7 @@ description: Conventions Unreal Engine 5.8 du projet - C++ sans Blueprint, const
 - Modifier un `.uasset` ou un `.umap` autrement que par son constructeur.
 
 ## Commandes (sans fenêtre)
+- Porte U1 : `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1`. Sous Windows, elle empaquette Win64 et mesure DX12/Intel Arc ; sous macOS Apple silicon, elle compile et construit seulement, avec un résultat secondaire non substitutif.
 - Compilation : `Engine\Build\BatchFiles\Build.bat IbnKhaldounEditor Win64 Development -Project=<uproject> -WaitMutex`.
 - Constructeur Python : `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<Jeu/Constructeurs/x.py> -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput`.
 - Tests : `UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests IbnKhaldoun; Quit" -unattended -nullrhi -stdout` (rendu réel pour les tests qui en ont besoin).

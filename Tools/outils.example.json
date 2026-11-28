@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-11-28T00:00:00Z",
+  "platform": "Windows|macOS",
+  "architecture": "x64|arm64",
+  "unreal": {
+    "root": "LOCAL_ABSOLUTE_PATH",
+    "version": "5.8.4",
+    "editor": "LOCAL_ABSOLUTE_PATH",
+    "automation_tool": "LOCAL_ABSOLUTE_PATH"
+  },
+  "tools": {
+    "git": { "path": "LOCAL_ABSOLUTE_PATH", "version": "2.56.1" },
+    "git_lfs": { "path": "LOCAL_ABSOLUTE_PATH", "version": "3.8.1" },
+    "powershell": { "path": "LOCAL_ABSOLUTE_PATH", "version": "7.6.6" },
+    "python": { "path": "LOCAL_ABSOLUTE_PATH", "version": "3.14.10" },
+    "blender": { "path": "LOCAL_ABSOLUTE_PATH", "version": "4.5.x" },
+    "compiler": { "path": "LOCAL_ABSOLUTE_PATH", "version": "LOCAL_VERSION" }
+  }
+}

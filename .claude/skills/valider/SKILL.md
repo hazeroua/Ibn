@@ -6,7 +6,7 @@ description: Lance la chaîne complète de vérification du projet Unreal (compi
 
 ## Ticket U1 — porte technique
 
-Depuis `Reboot/UnrealValidation/`, lancer le protocole créé par U1 pour chaque combinaison de profil de rendu, de mise à l'échelle et de résolution interne (voir `Docs/06-roadmap-mvp.md`). Contrôler pour chaque combinaison :
+Lancer `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1` pour chaque combinaison de profil de rendu, de mise à l'échelle et de résolution interne (voir `Docs/06-roadmap-mvp.md`). `-SourceOnly` ne constitue pas une mesure. Sous macOS Apple silicon, la commande compile et construit, puis signale explicitement que son résultat est secondaire ; seul Windows empaqueté, DX12 et Intel Arc peut accepter U1. Contrôler pour chaque combinaison Windows :
 
 - version empaquetée Windows, code de sortie nul ;
 - aucune ligne `Error:`, `Fatal error`, échec de `check` ou d'`ensure` ;

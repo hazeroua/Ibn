@@ -12,9 +12,9 @@
 
 | Élément | Choix |
 |---|---|
-| Moteur | **Unreal Engine 5.8**, version binaire de l'Epic Games Launcher ; le correctif exact (5.8.x) est figé dans `Tools/versions.json` par U1 |
-| Compilateur Windows | Visual Studio 2022 (charge de travail « Développement de jeux en C++ »), MSVC et SDK Windows exigés par la 5.8 |
-| Compilateur macOS | Xcode exigé par la 5.8 |
+| Moteur | **Unreal Engine 5.8.4**, version binaire de l'Epic Games Launcher ; version confirmée dans `Engine/Build/Build.version` par l'installateur U1 |
+| Compilateur Windows | Visual Studio Build Tools 2022 **17.14**, charge de travail « Développement de jeux en C++ », SDK Windows **10.0.26100.0** |
+| Compilateur macOS | Xcode **26.1** sur Apple silicon ; macOS reste non substitutif pour les budgets Windows |
 | Langage | **C++** (norme du moteur) pour toute la logique ; **Python** de l'éditeur pour construire assets et niveaux |
 | Blueprints | **Aucune logique.** Seules des classes de données vides, créées par script, sont tolérées quand le moteur les exige |
 | API graphique | DirectX 12 (SM6) sous Windows, Metal sous macOS |
@@ -116,8 +116,8 @@ Unreal Engine 5 est conçu pour des cartes graphiques dédiées. Le profil de re
 | Profil | Éclairage global | Ombres | Géométrie | Idée |
 |---|---|---|---|---|
 | A — Lumen moyen | Lumen en qualité moyenne (bêta 5.8), logiciel | Ombres virtuelles | Nanite | Le plus beau, le plus risqué |
-| B — Sans Lumen | Lumière du ciel + occlusion par champs de distance | Ombres en cascade limitées | Nanite | Compromis probable |
-| C — Léger | Lumière du ciel, ambiance précalculée | Ombres en cascade limitées | Maillages classiques + LOD | Le plus sûr |
+| B — Sans Lumen | SkyLight mobile + occlusion par champs de distance | Ombres en cascade limitées | Nanite | Compromis probable |
+| C — Léger | SkyLight mobile, sans occlusion par champs de distance | Ombres en cascade limitées | Maillages classiques + LOD | Le plus sûr ; aucune donnée précalculée n'est supposée |
 
 Chaque profil est mesuré avec chacun des systèmes de mise à l'échelle disponibles (TSR, XeSS, FSR) et deux résolutions internes. Le profil retenu est le **plus beau qui tient tous les budgets**, pas le plus beau tout court.
 

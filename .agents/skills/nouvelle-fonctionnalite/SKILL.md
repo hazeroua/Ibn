@@ -14,4 +14,6 @@ description: Réaliser un ticket du projet Unreal, depuis le cadrage et la branc
 7. Obtenir une revue indépendante du diff si les sous-agents sont disponibles ; ajouter une revue historique, artistique, gameplay ou performance lorsque le domaine l'exige.
 8. Rendre compte en français simple : changements, pires cas, mesures, commande unique d'essai et ressources manuelles éventuelles.
 
-Sous Windows, la commande d'essai est `Jeu\lancer.bat` (à partir du ticket U2).
+Pour U1, la commande unique est `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1` après l'installateur de la plateforme. Seul Windows empaqueté, DX12 et Intel Arc constitue une preuve d'acceptation ; macOS Apple silicon compile et construit le même prototype, mais son résultat reste secondaire et non substitutif.
+
+Sous Windows, la commande d'essai est `Jeu\lancer.bat` à partir du ticket U2.

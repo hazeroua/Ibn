@@ -92,3 +92,21 @@ __pycache__/
 /Projet/generated/
 /Projet/ressources/telechargees/
 /Projet/assets_local/
+
+# Unreal Engine et porte U1 : chemins, téléchargements et sorties régénérables
+/Tools/_downloads/
+/Tools/_install/
+**/Binaries/
+**/Build/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+**/.vs/
+**/*.sln
+**/*.slnx
+**/*.xcodeproj
+/Reboot/UnrealValidation/Reports/
+/Reboot/UnrealValidation/Packaged/
+/Reboot/UnrealValidation/Content/Generated/
+*.pyc
+.DS_Store
