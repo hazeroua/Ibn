@@ -31,7 +31,7 @@ Git LFS est nécessaire (les fichiers binaires d'Unreal y sont stockés) ; le sc
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\Projets\IbnKhaldoun\Tools\installer.ps1
 ```
 
-Le script est relançable. Il installe ou vérifie, aux versions de `Tools/versions.json` :
+Le script, recréé par le ticket U1, est relançable. Il installe ou vérifie, aux versions de `Tools/versions.json` :
 
 - Visual Studio 2022 (Build Tools suffisent) avec la charge de travail C++ de jeu, MSVC et le SDK Windows exigés par Unreal 5.8 ;
 - Git LFS, PowerShell 7, Python, Blender ;
@@ -39,7 +39,7 @@ Le script est relançable. Il installe ou vérifie, aux versions de `Tools/versi
 
 Une invite d'autorisation Windows (UAC) peut apparaître : il suffit de l'accepter.
 
-> Tant que le ticket U1 n'est pas terminé, `Tools/installer.ps1` installe encore les outils Godot. U1 l'adapte à Unreal ; jusque-là, l'agent vérifie les outils lui-même.
+> Tant que le ticket U1 n'est pas terminé, `Tools/installer.ps1` n'existe pas : l'agent vérifie les outils lui-même.
 
 ### 4. Valider et jouer (à partir du ticket U2)
 
@@ -66,7 +66,7 @@ macOS sert à développer et à lancer le jeu. Les budgets officiels restent ceu
 
 ## Ancien projet Godot
 
-Les commandes de `Projet/`, `Reboot/Terrain3DValidation/` et `Scripts/Pipeline/` concernent l'ancien projet Godot archivé. Elles ne valident aucun ticket U1 à U7. Leur mode d'emploi est conservé dans [archive/godot/](archive/godot/).
+Le code Godot a été retiré du dépôt ; il reste consultable dans le tag Git `archive-godot`. Ses commandes ne valident aucun ticket U1 à U7. Leur mode d'emploi est conservé dans [archive/godot/](archive/godot/).
 
 ## En cas d'échec
 

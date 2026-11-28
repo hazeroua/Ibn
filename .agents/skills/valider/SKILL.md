@@ -12,4 +12,4 @@ Lire `.claude/skills/valider/SKILL.md` pour la procédure complète.
 
 Corriger toute erreur puis relancer la chaîne complète. Une ligne `Error:`, un `Fatal error`, un échec de `check` ou d'`ensure` est un échec même avec un code de sortie nul. Ne jamais masquer le message ni détendre un budget sans accord explicite.
 
-Lire `Jeu/Rapports/derniere-validation.txt`, les `rapport.json` et les journaux concernés pour diagnostiquer. Ouvrir les captures et vérifier qu'elles ne sont ni noires, ni uniformes, ni à damier ou magenta, et que le résultat correspond à la demande. Les mesures Godot (`Mesures/`, `Projet/rapports/`) ne valident rien.
+Lire `Jeu/Rapports/derniere-validation.txt`, les `rapport.json` et les journaux concernés pour diagnostiquer. Ouvrir les captures et vérifier qu'elles ne sont ni noires, ni uniformes, ni à damier ou magenta, et que le résultat correspond à la demande. Les mesures Godot ne valident rien.

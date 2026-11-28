@@ -5,8 +5,8 @@
 ## État actuel (27 novembre 2026)
 
 - Le nouveau projet Unreal n'existe pas encore. Le premier ticket est **U1 — porte technique**.
-- `Projet/`, `Reboot/Terrain3DValidation/`, `Game/`, `Extensions/` et `Scripts/Pipeline/` contiennent l'ancien travail Godot. Ils sont **archivés** : aucune dépendance, aucune copie automatique, aucune commande de ces dossiers ne valide un ticket Unreal.
-- Les scripts d'installation de `Tools/` sont adaptés à Unreal par le ticket U1 ; la CI GitHub (`.github/workflows/ci.yml`) et les hooks de `.claude/hooks/`, encore prévus pour Godot, sont remplacés par le ticket U2.
+- Le dépôt ne contient que la documentation : tout le code Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/`, `Tools/`, CI, hooks) a été retiré le 28 novembre 2026. Il reste consultable dans le tag Git `archive-godot` : aucune dépendance, aucune copie automatique, aucune de ses commandes ne valide un ticket Unreal.
+- `Tools/` (installation, versions figées) est recréé par le ticket U1 ; la CI GitHub et les hooks de `.claude/hooks/` par le ticket U2.
 
 ## Versions figées
 
@@ -75,7 +75,7 @@ Docs/                                 Sources de vérité
 Tools/                                Installation, versions figées, outils transverses
 Import/                               Ressources déposées à la main (non versionnées)
 Reboot/UnrealValidation/              Prototype de la porte U1, référence de mesure
-Projet/, Reboot/Terrain3DValidation/, Game/, Extensions/, Scripts/   Archive Godot, non réutilisée
+(code Godot : retiré, tag Git archive-godot)
 ```
 
 `Content/` est régénérable. U2 décide, mesure à l'appui, ce qui est versionné en Git LFS (assets longs à produire) et ce qui est reconstruit à chaque validation ; dans les deux cas, le constructeur reste la référence. `Saved/`, `Intermediate/`, `DerivedDataCache/`, `Binaries/` et `Build/` ne sont jamais versionnés.

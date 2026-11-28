@@ -1,6 +1,6 @@
 # CLAUDE.md — Les Chemins d'Ibn Khaldoun
 
-Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Tout le travail Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/Pipeline/`) est une archive et ne doit pas être repris automatiquement. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
+Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Le dépôt ne contient plus que la documentation (28 novembre 2026) : tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
 
 **Machine Windows de développement = configuration minimale du jeu :** Intel Core Ultra 7, **puce graphique intégrée Intel Arc**, aucune carte graphique dédiée. macOS Apple silicon est aussi pris en charge pour développer et lancer le jeu, sans remplacer la cible ni les budgets Windows.
 
@@ -23,7 +23,7 @@ Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ib
 
 | Besoin | Commande |
 |---|---|
-| Installer / vérifier les outils | `Tools/installer.ps1` (versions figées : `Tools/versions.json`, chemins : `Tools/outils.json`) — adapté à Unreal par le ticket U1 |
+| Installer / vérifier les outils | `Tools/installer.ps1` (versions figées : `Tools/versions.json`, chemins : `Tools/outils.json`) — à créer par le ticket U1 |
 | Porte technique U1 | `Reboot/UnrealValidation/` (créé par U1, protocole dans `Docs/06-roadmap-mvp.md`) |
 | **Tout valider** (outils, ressources, compilation C++, constructeurs Python, tests automatisés, empaquetage Windows, mesure de chaque niveau, captures, budgets) | `Jeu/valider.bat` ou `Jeu/Outils/valider.ps1 [-Niveau <id>] [-Profil <profil>] [-DurationSeconds 30] [-SansMesure]` — créé par U2 |
 | Lancer la dernière version empaquetée | `Jeu/lancer.bat` — créé par U2 |
@@ -32,14 +32,15 @@ Windows : `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. macOS 
 
 Rapports : `Jeu/Rapports/<date>-<profil>/<niveau>/` ; compte rendu de la dernière validation : `Jeu/Rapports/derniere-validation.txt`.
 
-Les commandes de `Projet/`, `Reboot/Terrain3DValidation/` et `Scripts/Pipeline/` concernent l'archive Godot et ne valident aucun ticket.
+Aucune de ces commandes n'existe encore : le dépôt ne contient que la documentation. Les anciennes commandes Godot (tag `archive-godot`) ne valident aucun ticket.
 
 ## Où se trouvent les choses
 - `Docs/` : sources de vérité ; `Docs/archive/` (dont `archive/godot/`) : anciens projets, non contractuels.
 - `Docs/06-roadmap-mvp.md` : **ne travailler que sur le premier ticket non bloqué**.
 - `Jeu/` : **le jeu Unreal** (créé par U2) — `Source/` (modules C++ jeu, éditeur, tests), `Config/`, `Data/` (toutes les données JSON, dont `Data/budgets/<niveau>.json`), `Constructeurs/` (Python de l'éditeur), `Content/` (produit par les constructeurs), `Outils/` (pipeline). Architecture : `Docs/05-technologies.md`.
-- `Tools/` : installation, versions figées, outils transverses (inspection des archives 3D).
-- `Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/Pipeline/` : archive Godot, consultation seulement.
+- `Tools/` : installation, versions figées, outils transverses (inspection des archives 3D) — à créer par U1.
+- `Import/` : dépôt des ressources téléchargées à la main (non versionnées).
+- Code Godot : retiré du dépôt, consultable seulement dans le tag Git `archive-godot`.
 
 ## Documents à lire selon la tâche
 - Toujours : `Docs/README.md`, `Docs/reboot-unreal.md` et le ticket actif de `Docs/06-roadmap-mvp.md`.
@@ -51,7 +52,7 @@ Les commandes de `Projet/`, `Reboot/Terrain3DValidation/` et `Scripts/Pipeline/`
 - Skills : `nouvelle-fonctionnalite` (méthode obligatoire de chaque tâche), `valider`, `unreal-cpp`, `nouvelle-carte`, `ressource-libre`, `nouvelle-mission`, `fin-de-mvp` (manuelle).
 - Claude Code charge les skills depuis `.claude/skills/` ; Codex charge leurs équivalents depuis `.agents/skills/` et les règles de `AGENTS.md`. Maintenir les deux variantes.
 - Agents : `verificateur` (**obligatoire avant d'annoncer qu'un travail est fini**), `garant-performance` (avant tout système par image ou à grand nombre d'objets), `historien` (tout contenu historique), `directeur-artistique` (tout visuel), `concepteur-gameplay` (missions et systèmes de jeu).
-- Les hooks de `.claude/hooks/` ciblent encore le GDScript ; le ticket U2 les adapte au C++ et au Python.
+- Les hooks de `.claude/hooks/` (refus des marqueurs interdits, contrôle du code) ont été retirés avec le code Godot ; le ticket U2 les recrée pour le C++ et le Python, avec `.claude/settings.json`.
 
 ## Code
 - **C++** pour toute la logique, selon la convention d'Epic (préfixes `A`/`U`/`F`/`E`/`I`) ; avertissements traités comme des erreurs ; `Tick` désactivé par défaut.

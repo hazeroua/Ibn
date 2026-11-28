@@ -1,6 +1,6 @@
 # Documentation — Les Chemins d'Ibn Khaldoun
 
-Le 27 novembre 2026, le projet repart **de zéro sous Unreal Engine 5.8**. Tout le travail Godot (ancien jeu `Game/`, reboot Terrain3D `Projet/` et `Reboot/Terrain3DValidation/`) reste dans le dépôt comme archive consultable ; il ne guide plus l'implémentation.
+Le 27 novembre 2026, le projet repart **de zéro sous Unreal Engine 5.8**. Le 28 novembre 2026, tout le code Godot (ancien jeu `Game/`, reboot Terrain3D `Projet/` et `Reboot/Terrain3DValidation/`, extensions, pipeline, outils) a été retiré du dépôt, qui ne contient plus que la documentation. Ce code reste consultable dans le tag Git `archive-godot` ; il ne guide plus l'implémentation.
 
 ## Commencer ici
 

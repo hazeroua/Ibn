@@ -2,6 +2,8 @@
 
 Ce dossier conserve les décisions, contrats et mesures des projets Godot abandonnés. Depuis le 27 novembre 2026, le projet est repris de zéro sous Unreal Engine 5.8 ([décision](../reboot-unreal.md)).
 
+Le code correspondant a été retiré du dépôt le 28 novembre 2026 ; il reste consultable dans le tag Git `archive-godot` (`git checkout archive-godot`).
+
 Ces documents servent uniquement à comprendre l'historique. Ils ne définissent ni le périmètre actuel, ni l'architecture, ni les critères de fermeture des tickets U1 à U7.
 
 ## Contenu

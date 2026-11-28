@@ -7,7 +7,7 @@ La cible du premier jalon ne change pas : une boucle jouable courte dans le Saha
 ## Règles
 
 - On ne travaille que sur **le premier ticket non bloqué**.
-- Le nouveau projet (`Jeu/`) ne dépend d'aucun fichier Godot (`Projet/`, `Reboot/Terrain3DValidation/`, `Game/`, `Extensions/`, `Scripts/Pipeline/`).
+- Le nouveau projet (`Jeu/`) ne dépend d'aucun code Godot ; celui-ci a été retiré du dépôt et n'existe plus que dans le tag Git `archive-godot`.
 - Chaque ticket produit un niveau essayable, des tests automatisés, des mesures sur version empaquetée et une commande reproductible.
 - Un ticket n'est fermé que lorsque tous ses critères d'acceptation sont vérifiés et que l'agent `verificateur` a rendu **ACCEPTÉ**.
 - Les tickets U3 et U4 peuvent avancer en parallèle après U2. Tous les autres suivent leurs dépendances.
@@ -49,7 +49,7 @@ Critères d'acceptation :
 
 - au moins une combinaison respecte : p99 ≤ 16,6 ms, aucune image > 50 ms après préchauffage, 0 collision manquée, 0 erreur ou crash ;
 - rapport par combinaison : temps d'image, temps GPU, threads de jeu et de rendu, VRAM, RAM, appels de dessin, primitives, identité du GPU (Intel Arc attendu), capture 1 920 × 1 080 relue ;
-- correctif exact d'Unreal 5.8, version de Visual Studio et du SDK figés dans `Tools/versions.json` ; `Tools/installer.ps1` et `Tools/installer-macos.command` adaptés à Unreal ;
+- correctif exact d'Unreal 5.8, version de Visual Studio et du SDK figés dans `Tools/versions.json` ; `Tools/installer.ps1` et `Tools/installer-macos.command` recréés pour Unreal ;
 - tableau comparatif des profils, recommandation, et **décision écrite du porteur du projet** (profil retenu, budgets de VRAM et de RAM) ajoutée à ce document.
 
 Si aucune combinaison ne tient : l'agent s'arrête, présente les chiffres et les options (cible abaissée, autre machine minimale, autre moteur). Il ne poursuit pas vers U2.

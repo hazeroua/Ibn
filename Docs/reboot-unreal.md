@@ -10,7 +10,7 @@
 
 Le projet repart **de zéro sous Unreal Engine 5.8**. Les résultats obtenus avec Godot 4.7 et Terrain3D n'ont pas convaincu le porteur du projet ; il a décidé le 27 novembre 2026 d'abandonner Godot.
 
-Rien du code Godot n'est repris : ni le socle `Projet/`, ni le prototype `Reboot/Terrain3DValidation/`, ni l'ancien jeu `Game/` et ses extensions. Ces dossiers restent dans Git uniquement comme archive consultable.
+Rien du code Godot n'est repris : ni le socle `Projet/`, ni le prototype `Reboot/Terrain3DValidation/`, ni l'ancien jeu `Game/` et ses extensions. Ils ont été retirés du dépôt le 28 novembre 2026 et restent consultables uniquement dans le tag Git `archive-godot`.
 
 Le premier jalon reste le même dans son intention : une **boucle Sahara camp–oasis–camp**, belle, stable et mesurée, avant toute reprise de Tunis, de Barq, des foules ou des missions historiques.
 
@@ -41,7 +41,7 @@ Le premier jalon reste le même dans son intention : une **boucle Sahara camp–
 - la direction artistique du Sahara : palette, trois moments, intentions de brume, de poussière et de chaleur ([direction-artistique-sahara.md](direction-artistique-sahara.md)) ;
 - le guide historique de l'oasis du Zab, les décisions de licence Quaternius, le catalogue des assets et la procédure de quarantaine des archives 3D ;
 - les règles de travail : aucun raccourci, le porteur du projet ne manipule rien, pires cas écrits et testés, vérification indépendante ;
-- les outils transverses de `Tools/` qui ne dépendent pas de Godot (inspection des archives 3D, analyse des packs glTF).
+- la conception des outils transverses qui ne dépendent pas de Godot (inspection des archives 3D, analyse des packs glTF) ; leur code, retiré avec le reste, peut être repris depuis le tag Git `archive-godot` après revue.
 
 ## Ce qui est abandonné
 

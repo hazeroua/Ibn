@@ -23,7 +23,7 @@ La composition cible combine :
 | Plein jour | Navigation et lecture maximale du terrain | ciel bleu franc, sol ocre clair, ombres douces mais présentes |
 | Coucher de soleil | Retour, tension et émerveillement | ciel mauve/rouge, sol rouille, reliefs presque en silhouette |
 
-Les valeurs reproductibles ont été écrites pour Godot dans `Projet/data/assets/sahara_game_design_profile.json` (archive) ; le ticket U6 les reprend dans `Jeu/Data/`. Un changement de lumière ne doit pas nécessiter de dupliquer les modèles ou les textures.
+Les valeurs reproductibles ont été écrites pour Godot dans `Projet/data/assets/sahara_game_design_profile.json` (retiré, tag `archive-godot`) ; le ticket U6 les reprend dans `Jeu/Data/`. Un changement de lumière ne doit pas nécessiter de dupliquer les modèles ou les textures.
 
 ## Conséquences pour les assets
 

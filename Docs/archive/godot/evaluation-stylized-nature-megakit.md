@@ -8,7 +8,7 @@
 
 Le pack améliore immédiatement les zones rocheuses et fournit des graminées de prototype, mais **ne peut pas constituer l'oasis à lui seul** : la version Standard ne contient aucun palmier-dattier. Deux graminées sèches sont retenues. Les trois gros rochers, cinq galets ronds, deux graminées irriguées et un buisson restent adaptables. Les arbres tempérés/fantasy, plantes tropicales ambiguës, fleurs, champignons et chemins de pierres sont refusés pour cette tranche.
 
-Aucun fichier source du pack n'est versionné. Le laboratoire Godot charge les glTF depuis `Projet/assets_local/`, ignoré par Git, et reste hors du catalogue de démarrage du jeu. Le profil réutilisable [oasis_nature_profile.json](../../../Projet/data/assets/oasis_nature_profile.json) contient la sélection, les corrections de pivot et les budgets de densité/LOD.
+Aucun fichier source du pack n'est versionné. Le laboratoire Godot charge les glTF depuis `Projet/assets_local/`, ignoré par Git, et reste hors du catalogue de démarrage du jeu. Le profil réutilisable oasis_nature_profile.json (retiré du dépôt, tag `archive-godot`) contient la sélection, les corrections de pivot et les budgets de densité/LOD.
 
 ## Provenance, licence et sécurité
 

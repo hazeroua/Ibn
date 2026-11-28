@@ -5,9 +5,9 @@ description: Conventions Unreal Engine 5.8 du projet - C++ sans Blueprint, const
 # Unreal Engine 5.8 dans ce projet
 
 ## Version et chemins
-- Moteur **figé** (`Tools/versions.json`, chemin du moteur dans `Tools/outils.json`). Ne jamais changer de version sans décision explicite du porteur du projet.
+- Moteur **figé** (`Tools/versions.json`, chemin du moteur dans `Tools/outils.json`, créés par U1). Ne jamais changer de version sans décision explicite du porteur du projet.
 - Le jeu est `Jeu/IbnKhaldoun.uproject` (architecture : `Docs/05-technologies.md`). Avant le ticket U2, il n'existe pas : seule la porte U1 (`Reboot/UnrealValidation/`) est autorisée.
-- `Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/` : archive Godot, ne rien y ajouter ni en copier.
+- Le code Godot n'est plus dans le dépôt (tag `archive-godot`) : ne rien en recopier sans revue explicite.
 
 ## Ce qui est interdit
 - Ouvrir l'éditeur pour régler quoi que ce soit à la main, ou le demander au porteur du projet.

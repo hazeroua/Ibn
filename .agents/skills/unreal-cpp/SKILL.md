@@ -10,4 +10,4 @@ description: "Écrire ou modifier le C++ Unreal Engine 5.8, un constructeur Pyth
 - Toute la logique en C++ (convention d'Epic), aucune logique en Blueprint. Tout `.uasset`/`.umap` est produit par un constructeur Python sans fenêtre (`UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=…`), jamais réglé à la main.
 - Avertissements = erreurs, `Tick` désactivé par défaut, aucune allocation par image, données JSON validées à la lecture.
 - Passer par `Jeu/valider.bat` (Windows) ou `pwsh -NoProfile -File Jeu/Outils/valider.ps1` (macOS) pour compiler, construire, tester, empaqueter et mesurer.
-- Les dossiers Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`) sont une archive.
+- Le code Godot n'est plus dans le dépôt (tag `archive-godot`) ; ne rien en recopier sans revue.

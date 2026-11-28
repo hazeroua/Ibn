@@ -11,7 +11,7 @@ description: Ajoute une ressource graphique ou sonore libre (Poly Haven, Quatern
 
 ## Import dans `Jeu/`
 - Déclarer la ressource dans `Jeu/Data/ressources.json` (source, page, licence, adresses https). `valider.bat` la télécharge dans `Jeu/Ressources/<clé>/` et enregistre son empreinte SHA-256 dans `Jeu/Data/ressources.lock.json` au premier téléchargement : relire le fichier (Read pour une image) avant de committer le verrou.
-- Toute archive passe d'abord par la quarantaine (`Tools/inspecter-archive-3d.ps1`, `Docs/quarantaine-archives-3d.md`). Un projet Unreal, un plugin ou un `.uasset` fourni par un tiers n'est **jamais** ouvert dans le projet principal.
+- Toute archive passe d'abord par la quarantaine (`Tools/inspecter-archive-3d.ps1` (à rétablir depuis le tag `archive-godot` avant le premier usage), `Docs/quarantaine-archives-3d.md`). Un projet Unreal, un plugin ou un `.uasset` fourni par un tiers n'est **jamais** ouvert dans le projet principal.
 - L'importer par un constructeur Python (`unreal.AssetImportTask`, réglages d'import écrits dans les données : échelle, axes, collisions, LOD, compression des textures, groupe de textures), jamais à la main.
 - Les fichiers sources téléchargés restent non versionnés si le manifeste, la licence, l'empreinte et les réglages d'import permettent de les reproduire. Les sources sous licence restrictive (QAL, Fab, achats) ne vont jamais dans le dépôt public, même en Git LFS.
 

@@ -90,7 +90,7 @@ Même les formats de données passent par des parseurs Blender ou Unreal et ne s
 
 ## Procédure d'admission d'une archive
 
-Le contrôle automatique du ticket #74 s'exécute avec `Tools/inspecter-archive-3d.ps1` et produit un rapport JSON. Son fonctionnement, ses décisions et ses limites sont décrits dans [quarantaine-archives-3d.md](quarantaine-archives-3d.md).
+Le contrôle automatique du ticket #74 s'exécutait avec `Tools/inspecter-archive-3d.ps1` (retiré du dépôt, à rétablir depuis le tag `archive-godot` avant le ticket U6) et produit un rapport JSON. Son fonctionnement, ses décisions et ses limites sont décrits dans [quarantaine-archives-3d.md](quarantaine-archives-3d.md).
 
 1. Obtenir l'autorisation explicite avant téléchargement ou achat.
 2. Télécharger uniquement depuis la fiche officielle ; ne pas utiliser de miroir inconnu.

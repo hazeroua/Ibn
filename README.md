@@ -4,7 +4,7 @@ Jeu d'action-aventure en monde ouvert, en 3D stylisée sous **Unreal Engine 5.8*
 
 > **Damas, 1401.** Encerclé par l'armée de Tamerlan, un vieil historien se fait descendre par une corde le long des remparts pour affronter le conquérant. Pour sauver la ville, il va lui raconter sa vie.
 
-Le projet repart de zéro sous Unreal Engine depuis le 27 novembre 2026 ([décision](Docs/reboot-unreal.md)). Les dossiers `Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/` et `Scripts/Pipeline/` contiennent l'ancien travail Godot, archivé.
+Le projet repart de zéro sous Unreal Engine depuis le 27 novembre 2026 ([décision](Docs/reboot-unreal.md)). Le dépôt ne contient plus que la documentation : tout le code Godot a été retiré le 28 novembre 2026 et reste consultable dans le tag Git `archive-godot`.
 
 - Dossier de conception : [`Docs/`](Docs/README.md)
 - Feuille de route : [`Docs/06-roadmap-mvp.md`](Docs/06-roadmap-mvp.md)

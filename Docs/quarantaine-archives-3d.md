@@ -1,5 +1,7 @@
 # Quarantaine des archives 3D
 
+> **Outil retiré du dépôt le 28 novembre 2026** avec le reste du code. Ce document décrit son comportement attendu ; le script et ses tests sont à rétablir depuis le tag Git `archive-godot` (après revue) avant toute admission d'archive, au plus tard au ticket U6.
+
 Outil du ticket [#74](https://github.com/hazeroua/Ibn/issues/74). Il inspecte uniquement les archives ZIP avant Blender ou Unreal et n'exécute aucun contenu tiers. L'outil ne dépend d'aucun moteur et reste en service après le passage à Unreal Engine (27 novembre 2026).
 
 ## Commande

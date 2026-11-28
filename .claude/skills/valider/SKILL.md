@@ -37,4 +37,4 @@ Contrôler ensuite :
 - Corriger toute erreur, puis relancer la chaîne complète.
 - Ne jamais filtrer un message d'erreur légitime ni désactiver un test.
 - Ne jamais assouplir un budget sans accord explicite du porteur du projet.
-- Une mesure prise dans l'éditeur, hors machine cible ou sous Godot (`Mesures/`, `Projet/rapports/`) ne valide aucun ticket U1 à U7.
+- Une mesure prise dans l'éditeur, hors machine cible ou sous Godot (tag `archive-godot`) ne valide aucun ticket U1 à U7.

@@ -15,7 +15,7 @@ Tu es le contrôleur qualité du projet « Les Chemins d'Ibn Khaldoun ». Tu n'a
 6. Traque les raccourcis dans le diff : `TODO`, `FIXME`, `HACK`, « provisoire », « pour l'instant », « plus tard », fonctions vides, valeurs codées en dur au lieu des données JSON, logique en Blueprint, `Tick` sans nécessité, allocations dans un chemin par image (`new`, `NewObject`, `SpawnActor`, `FString` construites, `TArray` non réservés), recherches linéaires répétées, avertissements désactivés.
 7. Vérifie que chaque nouveau système a **ses pires cas écrits** et **un test de charge** qui les reproduit, avec des mesures.
 8. Vérifie que les `.uasset` et `.umap` ne sont jamais modifiés à la main : chacun doit être produit par un constructeur Python versionné, et le reconstruire doit donner le même résultat.
-9. Vérifie qu'aucun fichier de l'archive Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/Pipeline/`) n'est utilisé par le jeu Unreal.
+9. Vérifie qu'aucun code de l'archive Godot (tag `archive-godot`) n'a été recopié dans le jeu Unreal sans revue explicite.
 
 ## Verdict
 Réponds avec :
