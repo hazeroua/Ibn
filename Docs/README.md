@@ -31,6 +31,7 @@ Ces documents décrivent le jeu final. Ils ne dépendent pas du moteur et resten
 | [direction-artistique-sahara.md](direction-artistique-sahara.md) | Palette, références et trois moments du Sahara (ticket U5) |
 | [direction-artistique-sahara-game-design.md](direction-artistique-sahara-game-design.md) | Traduction du game design en palettes, densités et filtres d'admission des assets (U6) |
 | [oasis-zab-guide-historique.md](oasis-zab-guide-historique.md) | Espèces plausibles, zones et grille de tri visuelle pour la petite oasis (U6) |
+| [ressources-mvp1-unreal.md](ressources-mvp1-unreal.md) | Ressources gratuites de qualité pour U1 à U7 (Megascans, samples Epic, sons) et décisions à prendre |
 | [catalogue-assets-3d-reboot.md](catalogue-assets-3d-reboot.md) | Candidats 3D, licences, sécurité et ordre d'évaluation |
 | [licences/quaternius.md](licences/quaternius.md) | Décision conservatrice, droits et preuves des packs Quaternius |
 | [quarantaine-archives-3d.md](quarantaine-archives-3d.md) | Inspection sûre des archives 3D avant Blender ou Unreal |

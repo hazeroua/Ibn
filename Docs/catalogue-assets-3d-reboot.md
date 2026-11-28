@@ -4,6 +4,8 @@
 
 > **Depuis le 27 novembre 2026 (passage à Unreal Engine 5.8)** : licences, sécurité et procédure d'admission restent valables. Les évaluations et mesures faites dans Godot sont archivées dans [archive/godot/](archive/godot/) ; les choix de modèles qu'elles contiennent servent de point de départ au ticket U6, mais toute mesure doit être refaite dans Unreal. Les tickets GitHub cités ci-dessous (#65, #67, #68…) appartiennent à la feuille de route Godot ; leurs équivalents sont U4, U6 et U7. Fab et Quixel Megascans deviennent des sources possibles (compte requis, contenu jamais redistribué en sources).
 
+> **28 novembre 2026** : Megascans étant redevenu entièrement gratuit, la priorité des packs Quaternius ci-dessous est révisée. Voir [ressources-mvp1-unreal.md](ressources-mvp1-unreal.md).
+
 ## Décision immédiate
 
 La première tranche jouable utilise uniquement les familles nécessaires au camp saharien, aux rochers et à la petite oasis. Tunis, Fès et les personnages historiques sont documentés pour plus tard, mais ne doivent pas être intégrés au premier jalon.
