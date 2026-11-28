@@ -11,19 +11,19 @@ La cible du premier jalon ne change pas : une boucle jouable courte dans le Saha
 - Chaque ticket produit un niveau essayable, des tests automatisés, des mesures sur version empaquetée et une commande reproductible.
 - Un ticket n'est fermé que lorsque tous ses critères d'acceptation sont vérifiés et que l'agent `verificateur` a rendu **ACCEPTÉ**.
 - Les tickets U3 et U4 peuvent avancer en parallèle après U2. Tous les autres suivent leurs dépendances.
-- Les tickets GitHub correspondants sont **à créer** après accord du porteur du projet ; leur numéro sera ajouté ici.
+- Les tickets GitHub sont #109 à #115, regroupés dans le milestone « MVP 1 Unreal — Socle et boucle Sahara ». L'ancien backlog Godot a été fermé le 28 novembre 2026.
 
 ## Ordre de réalisation
 
 | Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | **U1 — Valider Unreal Engine 5.8 sur la machine cible** | À faire (premier ticket) | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
-| 2 | **U2 — Créer le socle `Jeu/`** | Bloqué par U1 | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
-| 3 | **U3 — Construire le terrain saharien** | Bloqué par U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
-| 4 | **U4 — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
-| 5 | **U5 — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
-| 6 | **U6 — Rochers, végétation et oasis** | Bloqué par U3 | Décor réparti par PCG, oasis du Zab |
-| 7 | **U7 — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
+| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Valider Unreal Engine 5.8 sur la machine cible** | À faire (premier ticket) | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
+| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Bloqué par U1 | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
+| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Bloqué par U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
+| 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
+| 5 | **[U5](https://github.com/hazeroua/Ibn/issues/113) — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
+| 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Bloqué par U3 | Décor réparti par PCG, oasis du Zab |
+| 7 | **[U7](https://github.com/hazeroua/Ibn/issues/115) — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
 
 ```text
 U1 Porte technique Unreal
