@@ -17,7 +17,7 @@ La cible du premier jalon ne change pas : une boucle jouable courte dans le Saha
 
 | Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Valider Unreal Engine 5.8 sur la machine cible** | À faire (premier ticket) | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
+| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Valider Unreal Engine 5.8 sur la machine cible** | Prototype et protocole prêts ; mesure Windows Intel Arc requise | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
 | 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Bloqué par U1 | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Bloqué par U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
 | 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
@@ -39,7 +39,7 @@ U1 Porte technique Unreal
 
 Contenu : un projet C++ isolé (`Reboot/UnrealValidation/`), construit par script, sans asset tiers :
 
-- Landscape de 4 096 × 4 096 m (2 m entre sommets), relief procédural de dunes et de massifs, World Partition ;
+- Landscape de 4 032 × 4 032 m (2 m entre sommets), relief procédural de dunes et de massifs, World Partition. Le cahier des charges demandait 4 096 m : cette dimension et l'espacement exact de 2 m sont incompatibles avec les tailles de composants Landscape valides. La taille 2 017 × 2 017 sommets (16 × 16 composants de 126 quads) conserve l'espacement et couvre plus de 4 × 4 km ;
 - caméra automatique à 70 m/s sur un cercle de 3,5 km, vérification des collisions chaque seconde ;
 - ciel, soleil, brouillard de hauteur, 1 000 instances de rochers simples et une couche de particules, pour approcher le coût du jalon ;
 - les trois profils de rendu de [05-technologies.md](05-technologies.md) × les mises à l'échelle disponibles × deux résolutions internes ;
@@ -53,6 +53,21 @@ Critères d'acceptation :
 - tableau comparatif des profils, recommandation, et **décision écrite du porteur du projet** (profil retenu, budgets de VRAM et de RAM) ajoutée à ce document.
 
 Si aucune combinaison ne tient : l'agent s'arrête, présente les chiffres et les options (cible abaissée, autre machine minimale, autre moteur). Il ne poursuit pas vers U2.
+
+### État de la porte au 28 novembre 2026
+
+- Unreal Engine est figé en **5.8.4** ; Visual Studio Build Tools 2022 en **17.14**, SDK Windows en **10.0.26100.0**. Les chemins réels et la version du moteur lue dans `Engine/Build/Build.version` sont écrits localement dans `Tools/outils.json`, jamais dans Git.
+- Le prototype C++, le constructeur Python, les installateurs Windows/macOS, les tests de contrat et le protocole de mesure sont versionnés dans `Reboot/UnrealValidation/`.
+- La machine de préparation est un Mac Apple silicon sans Unreal 5.8 installé. Elle ne peut ni empaqueter Win64, ni mesurer DX12/Intel Arc. **Aucune mesure de performance et aucun budget mémoire ne sont donc déclarés ici.**
+- U2 reste bloqué jusqu'à l'exécution de `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1` sur la machine Windows cible, la relecture des captures, le verdict final du `verificateur` et la décision écrite du porteur.
+
+| Profil | Upscaler | 67 % interne | 50 % interne | État |
+|---|---|---:|---:|---|
+| A — Lumen moyen | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
+| B — Sans Lumen | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
+| C — Léger | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
+
+La recommandation de profil et les plafonds de VRAM/RAM seront remplis exclusivement depuis les rapports Windows. Aucun plugin XeSS ou FSR absent n'est téléchargé automatiquement : son ajout demanderait l'accord prévu par [05-technologies.md](05-technologies.md).
 
 ## U2 — Créer le socle `Jeu/`
 

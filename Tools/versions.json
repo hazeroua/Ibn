@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-11-28",
+  "unreal_engine": {
+    "version": "5.8.4",
+    "launcher_slot": "UE_5.8",
+    "windows_default": "C:\\Program Files\\Epic Games\\UE_5.8",
+    "macos_default": "/Users/Shared/Epic Games/UE_5.8",
+    "install": "manual_epic_games_launcher"
+  },
+  "windows": {
+    "visual_studio": {
+      "product": "Microsoft.VisualStudio.2022.BuildTools",
+      "version_line": "17.14",
+      "workload": "Microsoft.VisualStudio.Workload.NativeGame",
+      "components": [
+        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+        "Microsoft.VisualStudio.Component.Windows11SDK.26100",
+        "Component.Unreal.Ide"
+      ]
+    },
+    "windows_sdk": "10.0.26100.0"
+  },
+  "macos": {
+    "architecture": "arm64",
+    "xcode": "26.1"
+  },
+  "tools": {
+    "powershell": { "version": "7.6.6", "winget_id": "Microsoft.PowerShell", "brew_cask": "powershell" },
+    "python": { "version": "3.14.10", "winget_id": "Python.Python.3.14", "brew_formula": "python@3.14" },
+    "git": { "version": "2.56.1", "winget_id": "Git.Git", "brew_formula": "git" },
+    "git_lfs": { "version": "3.8.1", "winget_id": "GitHub.GitLFS", "brew_formula": "git-lfs" },
+    "blender": { "version": "4.5", "winget_id": "BlenderFoundation.Blender.LTS", "brew_cask": "blender@lts" }
+  }
+}

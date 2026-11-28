@@ -17,3 +17,5 @@ description: Méthode obligatoire pour réaliser un ticket du projet Unreal (U1 
    - les pires cas traités et leurs mesures ;
    - **la commande unique pour essayer** ;
    - les ressources à télécharger, s'il y en a.
+
+Pour U1, la commande unique est `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1` après l'installateur de la plateforme. Seul Windows empaqueté, DX12 et Intel Arc constitue une preuve d'acceptation ; macOS Apple silicon compile et construit le même prototype, mais ne remplace jamais les mesures Windows.

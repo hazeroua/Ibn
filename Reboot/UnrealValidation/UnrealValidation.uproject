@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Validation",
+  "Description": "Porte technique U1, sans ressource tierce ni logique Blueprint.",
+  "Modules": [
+    { "Name": "UnrealValidation", "Type": "Runtime", "LoadingPhase": "PreDefault" },
+    { "Name": "UnrealValidationEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
+  ],
+  "Plugins": [
+    { "Name": "Niagara", "Enabled": true },
+    { "Name": "PythonScriptPlugin", "Enabled": true },
+    { "Name": "EditorScriptingUtilities", "Enabled": true }
+  ],
+  "TargetPlatforms": ["Windows", "Mac"]
+}
