@@ -17,7 +17,7 @@ Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sah
 
 | Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Synthèse faite (6 décembre) ; décision du porteur attendue sur le profil et les budgets RAM/VRAM ; installateur macOS à écrire | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
+| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Synthèse faite et profil décidé (6 décembre : Lumen Lite + TAAU 67 %, RAM ≤ 6 Go, VRAM ≤ 3,5 Go) ; installateur macOS à écrire | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
 | 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Fusionné le 6 décembre 2026 (PR #119) ; essai Mac et vérification indépendante restants | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
 | 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Après U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
@@ -93,7 +93,9 @@ Si aucune combinaison ne tient le repère de 60 i/s sur la machine actuelle, l'a
 
 **Budgets mémoire proposés pour le jalon Sahara** (à décider par le porteur) : RAM ≤ 6 Go et mémoire vidéo ≤ 3,5 Go pour le processus, soit environ 45 % de marge au-dessus des pics observés avec tout le terrain chargé.
 
-**Reste à faire pour fermer U1 :** décision écrite du porteur (profil, budgets RAM et mémoire vidéo), installateur macOS (`Tools/installer-macos.command`), verdict `verificateur`. La PR #116, réécriture du prototype faite sur Mac et jamais exécutée sur la machine Windows, est remplacée par le prototype mesuré ci-dessus.
+**Décision du porteur (6 décembre 2026).** Profil de départ : **Lumen Lite + TAAU à 67 %**. Budgets du jalon Sahara pour le processus du jeu : **RAM ≤ 6 Go, mémoire vidéo ≤ 3,5 Go**. Le profil reste révisable sur mesure : avant de le figer dans `Jeu/Config/`, refaire trois mesures avec la méthode de U2 et le préchargement des PSO, puis corriger les marches des ombres.
+
+**Reste à faire pour fermer U1 :** installateur macOS (`Tools/installer-macos.command`), verdict `verificateur`. La PR #116, réécriture du prototype faite sur Mac et jamais exécutée sur la machine Windows, est remplacée par le prototype mesuré ci-dessus.
 
 ## U2 — Créer le socle `Jeu/`
 
