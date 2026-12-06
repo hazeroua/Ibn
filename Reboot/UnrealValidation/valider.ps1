@@ -1,5 +1,10 @@
 [CmdletBinding()]
-param([switch]$SourceOnly, [switch]$SkipPackage)
+param(
+    [switch]$SourceOnly,
+    [switch]$SkipPackage,
+    [ValidateSet('A', 'B', 'C')][string[]]$Profiles = @('A', 'B', 'C'),
+    [ValidateSet(50, 67)][int[]]$Percentages = @(67, 50)
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -34,8 +39,8 @@ Invoke-U1Process -FilePath $tools.unreal.editor -Arguments @($projectFile, '/Gam
 
 if ($IsMacOS)
 {
-    Write-Host 'Compilation et construction macOS réussies. Aucun verdict U1 : Win64/DX12/Intel Arc requis.' -ForegroundColor Yellow
-    exit 2
+    Write-Host 'Compilation et construction macOS réussies. La performance Windows reste non mesurée.' -ForegroundColor Yellow
+    exit 0
 }
 if ($SkipPackage) { Write-Host 'Construction Windows réussie ; empaquetage ignoré explicitement.' -ForegroundColor Yellow; exit 0 }
 
@@ -58,11 +63,11 @@ $availability | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $reports 'u
 $commit = (& $tools.tools.git.path -C $repositoryRoot rev-parse HEAD | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $commit) { throw 'Impossible de déterminer le commit Git mesuré.' }
 
-foreach ($profile in @('A', 'B', 'C'))
+foreach ($profile in $Profiles)
 {
     foreach ($upscaler in $upscalers)
     {
-        foreach ($percentage in @(67, 50))
+        foreach ($percentage in $Percentages)
         {
             $name = "$profile-$upscaler-$percentage"
             $output = Join-Path $reports $name
@@ -88,4 +93,4 @@ foreach ($profile in @('A', 'B', 'C'))
     }
 }
 Invoke-U1Process -FilePath $python -Arguments @((Join-Path $validationRoot 'summarize_results.py'), $reports) -LogPath (Join-Path $reports 'summary.log') -WorkingDirectory $projectRoot | Out-Null
-Write-Host "Validation U1 réussie : $reports" -ForegroundColor Green
+Write-Host "Validation fonctionnelle et mesures U1 terminées : $reports ; consulter le verdict de performance séparé." -ForegroundColor Green

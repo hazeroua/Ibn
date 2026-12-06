@@ -297,5 +297,5 @@ void AValidationProbe::WriteReports() const
     const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Json);
     FJsonSerializer::Serialize(Root, Writer);
     FFileHelper::SaveStringToFile(Json, *FPaths::Combine(OutputDir, TEXT("report.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-    UE_LOG(LogValidationProbe, Display, TEXT("Mesure terminée : p99 %.3f ms, GPU %.3f ms, >50 ms %d, collisions manquées %d, verdict %s."), FrameP99, GpuP99, FramesOver50, CollisionMisses, bPassed ? TEXT("ACCEPTE") : TEXT("REFUSE"));
+    UE_LOG(LogValidationProbe, Display, TEXT("Mesure terminée : p99 %.3f ms, GPU %.3f ms, >50 ms %d, collisions manquées %d, repères internes %s. Le verdict fonctionnel est établi séparément."), FrameP99, GpuP99, FramesOver50, CollisionMisses, bPassed ? TEXT("tenus") : TEXT("non tenus"));
 }

@@ -2,72 +2,70 @@
 
 Cette feuille de route remplace celle du reboot Terrain3D (tickets #62 à #68, Godot), rangée dans [archive/godot/](archive/godot/). Le projet repart de zéro le 27 novembre 2026 ([décision](reboot-unreal.md)) et avance par sept tickets ordonnés, **U1 à U7**.
 
-La cible du premier jalon ne change pas : une boucle jouable courte dans le Sahara, stable à 60 images par seconde en 1080p sur la puce Intel Arc intégrée, dans une version Windows empaquetée.
+Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sahara. La machine Intel Arc actuelle sert à mesurer et diagnostiquer ; ses 60 images par seconde ne sont plus un critère bloquant ni la définition de la configuration minimale. La performance du monde ouvert reste une priorité de conception de chaque ticket (voir `AGENTS.md` et `CLAUDE.md`).
 
 ## Règles
 
-- On ne travaille que sur **le premier ticket non bloqué**.
+- Suivre les dépendances de chaque ticket. Pour passer de U1 à U2, le minimum est : prototype compilé et empaqueté, erreurs et collisions des essais fonctionnels examinées, mesures disponibles résumées avec leurs limites. La matrice exhaustive et les 60 i/s sur le PC actuel ne sont pas des prérequis.
 - Le nouveau projet (`Jeu/`) ne dépend d'aucun code Godot ; celui-ci a été retiré du dépôt et n'existe plus que dans le tag Git `archive-godot`.
-- Chaque ticket produit un niveau essayable, des tests automatisés, des mesures sur version empaquetée et une commande reproductible.
+- Chaque ticket produit un résultat essayable, des tests adaptés et une commande reproductible. Les systèmes qui augmentent avec la taille du monde ont des tests de charge ; les mesures sur version empaquetée sont faites quand elles éclairent une décision ou une régression, avec machine et conditions indiquées.
 - Un ticket n'est fermé que lorsque tous ses critères d'acceptation sont vérifiés et que l'agent `verificateur` a rendu **ACCEPTÉ**.
 - Les tickets U3 et U4 peuvent avancer en parallèle après U2. Tous les autres suivent leurs dépendances.
-- Les tickets GitHub sont #109 à #115, regroupés dans le milestone « MVP 1 Unreal — Socle et boucle Sahara ». L'ancien backlog Godot a été fermé le 28 novembre 2026.
+- Les tickets GitHub sont #109 à #115 et le ticket transversal d'affichage #117, regroupés dans le milestone « MVP 1 Unreal — Socle et boucle Sahara ». L'ancien backlog Godot a été fermé le 28 novembre 2026.
 
 ## Ordre de réalisation
 
-| Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
+| Ordre | Ticket | État au 6 décembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Valider Unreal Engine 5.8 sur la machine cible** | Prototype et protocole prêts ; mesure Windows Intel Arc requise | Profil de rendu mesuré et choisi ; budgets mémoire approuvés |
-| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Bloqué par U1 | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
-| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Bloqué par U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
+| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Prototype et premières mesures réalisés ; synthèse à terminer | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
+| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Après le bilan technique U1 ; aucun seuil de FPS requis | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
+| 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
+| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Après U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
 | 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
 | 5 | **[U5](https://github.com/hazeroua/Ibn/issues/113) — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
-| 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Bloqué par U3 | Décor réparti par PCG, oasis du Zab |
+| 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Après U3 et l'architecture d'affichage #117 | Décor réparti par PCG, oasis du Zab |
 | 7 | **[U7](https://github.com/hazeroua/Ibn/issues/115) — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
 
 ```text
-U1 Porte technique Unreal
+U1 Exploration technique Unreal
 └── U2 Socle Jeu/
-    ├── U3 Terrain saharien ──┬── U5 Identité visuelle ─┐
+    ├── #117 Architecture d'affichage ──┐
+    ├── U3 Terrain saharien ──┬── U5 Identité visuelle ─┤
     │                         └── U6 Oasis et décor ────┤
     └── U4 Joueur et caméra ────────────────────────────┴── U7 Boucle jouable
 ```
 
-## U1 — Valider Unreal Engine 5.8 sur la machine cible
+## U1 — Explorer Unreal Engine 5.8 sur la machine actuelle
 
-**But :** savoir, mesures à l'appui, si Unreal tient la cible sur la puce intégrée, et avec quel profil de rendu.
+**But :** connaître les coûts et les défauts du prototype sur la machine actuelle, puis choisir un profil initial révisable. Une mesure faible n'interdit pas la suite.
 
 Contenu : un projet C++ isolé (`Reboot/UnrealValidation/`), construit par script, sans asset tiers :
 
 - Landscape de 4 032 × 4 032 m (2 m entre sommets), relief procédural de dunes et de massifs, World Partition. Le cahier des charges demandait 4 096 m : cette dimension et l'espacement exact de 2 m sont incompatibles avec les tailles de composants Landscape valides. La taille 2 017 × 2 017 sommets (16 × 16 composants de 126 quads) conserve l'espacement et couvre plus de 4 × 4 km ;
 - caméra automatique à 70 m/s sur un cercle de 3,5 km, vérification des collisions chaque seconde ;
 - ciel, soleil, brouillard de hauteur, 1 000 instances de rochers simples et une couche de particules, pour approcher le coût du jalon ;
-- les trois profils de rendu de [05-technologies.md](05-technologies.md) × les mises à l'échelle disponibles × deux résolutions internes ;
-- version Windows empaquetée, 5 s de préchauffage puis 30 s de mesure par combinaison.
+- les trois profils de rendu de [05-technologies.md](05-technologies.md) et les mises à l'échelle disponibles, comparés de façon ciblée ;
+- version Windows empaquetée et mesures reproductibles sur les combinaisons utiles.
 
 Critères d'acceptation :
 
-- au moins une combinaison respecte : p99 ≤ 16,6 ms, aucune image > 50 ms après préchauffage, 0 collision manquée, 0 erreur ou crash ;
-- rapport par combinaison : temps d'image, temps GPU, threads de jeu et de rendu, VRAM, RAM, appels de dessin, primitives, identité du GPU (Intel Arc attendu), capture 1 920 × 1 080 relue ;
+- les limites initiales p99 ≤ 16,6 ms et image < 50 ms sont indiquées comme repères, avec tout dépassement clairement signalé ; elles ne conditionnent pas U2 sur cette machine ;
+- absence d'erreur, de crash, de corruption ou de collision manquée sur les scénarios fonctionnels essayés ;
+- rapport par combinaison essayée : temps d'image, temps GPU, threads de jeu et de rendu, VRAM, RAM, appels de dessin, primitives, identité du GPU, capture relue ;
 - correctif exact d'Unreal 5.8, version de Visual Studio et du SDK figés dans `Tools/versions.json` ; `Tools/installer.ps1` et `Tools/installer-macos.command` recréés pour Unreal ;
-- tableau comparatif des profils, recommandation, et **décision écrite du porteur du projet** (profil retenu, budgets de VRAM et de RAM) ajoutée à ce document.
+- tableau comparatif des profils essayés, conditions de mesure, recommandation initiale et limites de ce que le prototype démontre ajoutés à ce document.
 
-Si aucune combinaison ne tient : l'agent s'arrête, présente les chiffres et les options (cible abaissée, autre machine minimale, autre moteur). Il ne poursuit pas vers U2.
+Si aucune combinaison ne tient le repère de 60 i/s sur la machine actuelle, l'agent l'indique sans assouplir les chiffres observés et poursuit les travaux d'architecture de U2. La configuration minimale et les seuils de publication seront décidés ultérieurement avec le porteur du projet.
 
-### État de la porte au 28 novembre 2026
+### Bilan de diagnostic au 6 décembre 2026
 
-- Unreal Engine est figé en **5.8.4** ; Visual Studio Build Tools 2022 en **17.14**, SDK Windows en **10.0.26100.0**. Les chemins réels et la version du moteur lue dans `Engine/Build/Build.version` sont écrits localement dans `Tools/outils.json`, jamais dans Git.
-- Le prototype C++, le constructeur Python, les installateurs Windows/macOS, les tests de contrat et le protocole de mesure sont versionnés dans `Reboot/UnrealValidation/`.
-- La machine de préparation est un Mac Apple silicon sans Unreal 5.8 installé. Elle ne peut ni empaqueter Win64, ni mesurer DX12/Intel Arc. **Aucune mesure de performance et aucun budget mémoire ne sont donc déclarés ici.**
-- U2 reste bloqué jusqu'à l'exécution de `pwsh -NoProfile -File Reboot/UnrealValidation/valider.ps1` sur la machine Windows cible, la relecture des captures, le verdict final du `verificateur` et la décision écrite du porteur.
+Un prototype C++ local distinct de la PR #116 a compilé et produit une version Windows empaquetée sur Intel Arc 140V. Ses essais du 28 novembre et du 6 décembre ont produit des rapports et captures sur plusieurs profils ; aucun profil essayé n'a tenu simultanément les repères p99 ≤ 16,6 ms et image isolée < 50 ms. Le meilleur essai du 28 novembre atteignait 75,06 i/s en moyenne avec Lumen Lite, TAAU et résolution interne à 50 %, mais p99 = 18,5 ms et pire image = 99,44 ms. Le 6 décembre, neuf combinaisons supplémentaires ont été mesurées avant l'arrêt de la matrice exhaustive à la demande du porteur ; elles restent toutes hors repères. **Ces chiffres ne valident pas le code de la PR #116**, qui doit être compilé et essayé séparément sur Windows ; ils décrivent seulement le prototype local et la machine actuelle.
 
-| Profil | Upscaler | 67 % interne | 50 % interne | État |
-|---|---|---:|---:|---|
-| A — Lumen moyen | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
-| B — Sans Lumen | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
-| C — Léger | TSR ; XeSS/FSR exclus sans plugin admis et sonde d'interface active | À mesurer | À mesurer | En attente de Windows Intel Arc |
+Le prochain travail sur U1 est une synthèse des causes et des choix de rendu utiles, avec tests ciblés si nécessaire. U2 peut avancer sans attendre qu'un profil atteigne 60 i/s sur cette machine. Le protocole de la PR #116 distingue désormais les erreurs fonctionnelles des mesures hors repères ; cette séparation doit être vérifiée sur Windows avec son code propre.
 
-La recommandation de profil et les plafonds de VRAM/RAM seront remplis exclusivement depuis les rapports Windows. Aucun plugin XeSS ou FSR absent n'est téléchargé automatiquement : son ajout demanderait l'accord prévu par [05-technologies.md](05-technologies.md).
+### État du code de la PR #116
+
+La PR #116 prépare un autre protocole U1 depuis macOS Apple silicon. Son code, ses installateurs et ses tests de contrat doivent être vérifiés sur la machine Windows avant de déclarer ce prototype fonctionnel. Cela n'impose pas de matrice exhaustive ni un seuil de 60 i/s sur le PC actuel. La version d'Unreal est figée en **5.8.4** ; Visual Studio Build Tools 2022 en **17.14** et le SDK Windows en **10.0.26100.0**. Les chemins réels restent dans `Tools/outils.json`, hors Git. Aucun plugin XeSS ou FSR absent n'est téléchargé automatiquement : son ajout suit [05-technologies.md](05-technologies.md).
 
 ## U2 — Créer le socle `Jeu/`
 

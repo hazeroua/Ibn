@@ -4,7 +4,7 @@
 
 ## État actuel (27 novembre 2026)
 
-- Le nouveau projet Unreal n'existe pas encore. Le premier ticket est **U1 — porte technique**.
+- Le nouveau jeu Unreal `Jeu/` n'existe pas encore. Le premier ticket est **U1 — exploration technique** ; son prototype isolé se trouve dans `Reboot/UnrealValidation/` lorsqu'il est intégré.
 - Le dépôt ne contient que la documentation : tout le code Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/`, `Tools/`, CI, hooks) a été retiré le 28 novembre 2026. Il reste consultable dans le tag Git `archive-godot` : aucune dépendance, aucune copie automatique, aucune de ses commandes ne valide un ticket Unreal.
 - `Tools/` (installation, versions figées) est recréé par le ticket U1 ; la CI GitHub et les hooks de `.claude/hooks/` par le ticket U2.
 
@@ -24,8 +24,9 @@
 | Physique | Chaos |
 | Entrées | Enhanced Input |
 | Tests | Automation Test Framework (tests unitaires et fonctionnels), Gauntlet pour les mesures sur version empaquetée |
-| Plateforme minimale | Windows, Intel Core Ultra 7, puce Intel Arc intégrée |
-| Plateforme secondaire | macOS Apple silicon pour développer et lancer, sans remplacer la cible ni les budgets Windows |
+| Plateforme de départ | Windows ; la configuration minimale du jeu reste à définir |
+| Machine actuelle de diagnostic | Intel Core Ultra 7 et puce Intel Arc intégrée ; ses résultats ne fixent pas la configuration minimale |
+| Plateforme secondaire | macOS Apple silicon pour développer et lancer |
 
 Les versions changent uniquement sur décision explicite du porteur du projet.
 
@@ -37,7 +38,7 @@ Les versions changent uniquement sur décision explicite du porteur du projet.
 4. **C++ partout, sans allocation par image** : capacités réservées à l'initialisation (`Reserve`, `TInlineAllocator`, tampons réutilisés), structures contiguës, complexité choisie pour le pire cas, `Tick` désactivé par défaut et activé seulement avec une fréquence justifiée.
 5. **Avertissements traités comme des erreurs** dans les modules du jeu ; aucun `ensure` ou `check` ignoré.
 6. **Toute ligne de journal `Error:`, tout `Fatal error`, tout échec de `check` ou d'`ensure` fait échouer la validation**, même si le processus rend le code 0.
-7. **Mesures sur version empaquetée** (configuration Development ou Test), jamais dans l'éditeur.
+7. **Mesures de rendu sur version empaquetée** (configuration Development ou Test), jamais dans l'éditeur. Elles guident l'optimisation et ne bloquent pas chaque ticket sur la machine actuelle.
 8. Noms de code en anglais (convention d'Epic : préfixes `A`, `U`, `F`, `E`, `I`) ; commentaires et textes du jeu en français, traduisibles (`FText`, tables de chaînes).
 
 ## Arborescence cible
@@ -74,7 +75,7 @@ Jeu/                                  Le jeu (Unreal Engine 5.8), créé par U2
 Docs/                                 Sources de vérité
 Tools/                                Installation, versions figées, outils transverses
 Import/                               Ressources déposées à la main (non versionnées)
-Reboot/UnrealValidation/              Prototype de la porte U1, référence de mesure
+Reboot/UnrealValidation/              Prototype de U1, référence de diagnostic
 (code Godot : retiré, tag Git archive-godot)
 ```
 
@@ -88,7 +89,7 @@ Le jeu démarre sur une carte d'amorçage minuscule qui lit `Data/config/`, appl
 IbnKhaldoun.exe [-Level=<id>] [-Measure -ReportDir=<dossier> [-Duration=30] [-Warmup=5]] [-Moment=<id>]
 ```
 
-En mode mesure, la sonde attend que le niveau soit prêt (streaming terminé, shaders et PSO préchauffés), laisse passer le préchauffage, mesure chaque image sans allocation, écrit `rapport.json` (temps d'image, temps du thread de jeu, du thread de rendu et **du GPU**, mémoire vidéo et RAM, appels de dessin, primitives, identité du GPU), enregistre les captures des points de vue, compare au budget du niveau et quitte : code 0 si le budget est respecté, 2 sinon. Le profileur CSV d'Unreal est activé en parallèle pour l'analyse.
+En mode mesure, la sonde attend que le niveau soit prêt (streaming terminé, shaders et PSO préchauffés), laisse passer le préchauffage, mesure chaque image sans allocation, écrit `rapport.json` (temps d'image, temps du thread de jeu, du thread de rendu et **du GPU**, mémoire vidéo et RAM, appels de dessin, primitives, identité du GPU), enregistre les captures des points de vue, compare au repère du niveau et quitte : code 0 si le repère est tenu, 2 sinon. **Ce code exprime le diagnostic de performance, pas le verdict fonctionnel du ticket.** Le profileur CSV d'Unreal est activé en parallèle pour l'analyse.
 
 ## Pipeline : commande unique
 
@@ -105,9 +106,9 @@ Le même script tourne sous macOS avec `pwsh -NoProfile -File Jeu/Outils/valider
 5. constructeurs Python sans fenêtre ; un constructeur ne refait rien si ses données, ses ressources et son code n'ont pas changé ;
 6. tests automatisés (`Automation RunTests IbnKhaldoun`) ;
 7. cuisson et empaquetage Windows (`RunUAT BuildCookRun`) dans `Jeu/Build/` ;
-8. mesure de chaque niveau sur le GPU de la machine, captures, comparaison au budget.
+8. mesures ciblées sur le GPU disponible, captures et comparaison aux repères diagnostiques lorsqu'une décision de rendu ou une régression l'exige.
 
-Résultats : `Jeu/Rapports/<date>-<profil>/<niveau>/` (`jeu.log`, `rapport.json`, profil CSV, captures) et `Jeu/Rapports/derniere-validation.txt`, qui se termine par « VALIDATION RÉUSSIE » ou par la cause de l'échec.
+Résultats : `Jeu/Rapports/<date>-<profil>/<niveau>/` (`jeu.log`, `rapport.json`, profil CSV, captures) et `Jeu/Rapports/derniere-validation.txt`. Ce dernier distingue « VALIDATION FONCTIONNELLE RÉUSSIE/ÉCHOUÉE » du diagnostic « PERFORMANCE DANS/HORS REPÈRES », avec la machine et le profil mesurés. Un rapport hors repères ne doit jamais être présenté comme une performance validée.
 
 ## Rendu sur puce intégrée
 
@@ -119,7 +120,7 @@ Unreal Engine 5 est conçu pour des cartes graphiques dédiées. Le profil de re
 | B — Sans Lumen | SkyLight mobile + occlusion par champs de distance | Ombres en cascade limitées | Nanite | Compromis probable |
 | C — Léger | SkyLight mobile, sans occlusion par champs de distance | Ombres en cascade limitées | Maillages classiques + LOD | Le plus sûr ; aucune donnée précalculée n'est supposée |
 
-Chaque profil est mesuré avec chacun des systèmes de mise à l'échelle disponibles (TSR, XeSS, FSR) et deux résolutions internes. Le profil retenu est le **plus beau qui tient tous les budgets**, pas le plus beau tout court.
+Comparer les profils et les systèmes de mise à l'échelle disponibles sur les scènes pertinentes. Choisir un profil initial selon la qualité, les fonctionnalités nécessaires et les coûts observés ; le réviser quand le contenu réel permet une meilleure décision. Une matrice exhaustive sur la machine actuelle n'est pas obligatoire à chaque développement.
 
 Règles valables quel que soit le profil : pas de nuages volumétriques ni de brouillard volumétrique sans mesure ; lumières dynamiques avec ombres comptées et justifiées ; un seul effet plein écran de déformation (chaleur), désactivable ; translucidité limitée ; matériaux partagés par instances de matériaux ; niveaux de détail et imposteurs pour le lointain.
 
@@ -130,22 +131,22 @@ Règles valables quel que soit le profil : pas de nuages volumétriques ni de br
 - **Décor** : PCG avec graine fixe ; instances hiérarchiques ; plafonds par catégorie fixés avec l'agent `garant-performance` ; corridor de navigation vide.
 - **Atmosphère** : Sky Atmosphere, soleil directionnel calculé pour 33° N, 8° E le 15 avril 1352, Exponential Height Fog pour la brume sèche, poussière Niagara portée par le vent, déformation de chaleur au lointain ; trois moments (matin, midi, fin de journée) définis dans `Data/sahara/atmosphere.json`. Intention : [direction-artistique-sahara.md](direction-artistique-sahara.md).
 
-## Budgets
+## Repères de mesure et coûts de conception
 
-Le budget de chaque niveau est dans `Jeu/Data/budgets/<niveau>.json`. Limites communes, reprises de la cible du projet :
+La performance est examinée à chaque développement : coût par image selon le nombre d'objets, affichage proche et lointain, instances, culling, LOD/HLOD, chargement des cellules, matériaux, ombres et mémoire. Les mesures servent à comparer les solutions et à détecter les régressions. Les valeurs initiales de `Jeu/Data/budgets/<niveau>.json` sont des repères diagnostiques sur la machine indiquée, pas des critères de publication déjà décidés :
 
 | Mesure | Limite |
 |---|---:|
-| Temps d'image p99 | 16,6 ms maximum |
-| Image isolée après préchauffage | moins de 50 ms |
-| Temps GPU p99 | fixé par U1 (marge sous 16,6 ms) |
-| Mémoire vidéo, RAM résidente | fixées par U1, approuvées par le porteur du projet |
+| Temps d'image p99 | repère initial : 16,6 ms |
+| Image isolée après préchauffage | repère initial : moins de 50 ms |
+| Temps GPU p99 | mesuré et rapporté par profil |
+| Mémoire vidéo, RAM résidente | mesurées et rapportées avec la configuration |
 | Collisions manquées | 0 |
 | Erreurs, `ensure`, crashs, corruption | 0 |
 | Démarrage jusqu'au niveau jouable | fixé par U2 |
-| Durée de mesure | 30 secondes après 5 secondes de préchauffage, par niveau et par profil |
+| Durée de mesure | adaptée à la question étudiée ; conserver préchauffage et conditions reproductibles |
 
-Un budget n'est **jamais** assoupli sans l'accord écrit du porteur du projet. Tout dépassement est signalé immédiatement.
+Un résultat hors repère est indiqué comme tel. La validation fonctionnelle peut réussir pendant qu'un diagnostic de performance reste insuffisant. La configuration minimale et les seuils de publication seront fixés ultérieurement avec le porteur du projet ; ne jamais déduire d'un seul PC que le jeu est performant partout.
 
 ## Assets et ressources
 

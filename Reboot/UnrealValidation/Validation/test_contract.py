@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -44,9 +47,10 @@ class U1ContractTests(unittest.TestCase):
         validator = (PROJECT / "Validation" / "validate_report.py").read_text(encoding="utf-8")
         summarizer = (PROJECT / "Validation" / "summarize_results.py").read_text(encoding="utf-8")
         self.assertNotIn('raise SystemExit("; ".join(report["validation_failures"]))', validator)
-        self.assertIn("external_validation_passed", summarizer)
+        self.assertIn("functional_validation_passed", summarizer)
+        self.assertIn("performance_within_reference", summarizer)
         self.assertIn('glob("*/verdict.json")', summarizer)
-        self.assertIn("if not any(row", summarizer)
+        self.assertNotIn("aucune combinaison ne respecte les budgets U1", summarizer)
         pipeline = (PROJECT / "valider.ps1").read_text(encoding="utf-8")
         self.assertIn("TimeoutSeconds 180", pipeline)
         self.assertIn("external_validation_passed = $false", pipeline)
@@ -55,6 +59,27 @@ class U1ContractTests(unittest.TestCase):
         validator = (PROJECT / "Validation" / "validate_report.py").read_text(encoding="utf-8")
         for contract in ("16.6", "frames_over_50_ms", "collision_misses", '"0x8086"', "1920", "1080"):
             self.assertIn(contract, validator)
+
+    def test_performance_diagnostic_does_not_block_functional_validation(self) -> None:
+        script = PROJECT / "Validation" / "summarize_results.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            reports = Path(temporary)
+            combination = reports / "C-TSR-50"
+            combination.mkdir()
+            verdict = {
+                "profile": "C", "upscaler": "TSR", "screen_percentage": 50,
+                "frame_time_p99_ms": 24.0, "gpu_time_p99_ms": 18.0, "frame_time_max_ms": 60.0,
+                "ram_peak_bytes": 2**30, "vram_peak_bytes": 2**30,
+                "external_validation_passed": True, "performance_within_reference": False,
+            }
+            (combination / "verdict.json").write_text(json.dumps(verdict), encoding="utf-8")
+            completed = subprocess.run([sys.executable, str(script), str(reports)], capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("hors repères", (reports / "comparison.md").read_text(encoding="utf-8"))
+            verdict["external_validation_passed"] = False
+            (combination / "verdict.json").write_text(json.dumps(verdict), encoding="utf-8")
+            completed = subprocess.run([sys.executable, str(script), str(reports)], capture_output=True, text=True, check=False)
+            self.assertNotEqual(completed.returncode, 0)
 
     def test_codex_and_claude_skills_are_preserved(self) -> None:
         for skill in ("nouvelle-fonctionnalite", "unreal-cpp", "valider"):

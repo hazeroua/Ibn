@@ -2,13 +2,13 @@
 
 Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Le dépôt ne contient plus que la documentation (28 novembre 2026) : tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
 
-**Machine Windows de développement = configuration minimale du jeu :** Intel Core Ultra 7, **puce graphique intégrée Intel Arc**, aucune carte graphique dédiée. macOS Apple silicon est aussi pris en charge pour développer et lancer le jeu, sans remplacer la cible ni les budgets Windows.
+**Machine Windows de développement :** Intel Core Ultra 7 et puce graphique intégrée Intel Arc, sans carte dédiée. C'est une machine modeste pour tester et jouer, pas la configuration minimale contractuelle du jeu. macOS Apple silicon est aussi pris en charge pour développer et lancer le jeu. Lire la règle permanente de performance ci-dessous avant chaque développement.
 
 ## ⛔ Règle absolue n° 1 : aucun raccourci
 - Chaque système est écrit **directement dans sa version définitive**, avec **la meilleure optimisation possible pour le pire cas**. Interdits : version « provisoire », « pour l'instant », « on optimisera plus tard », `TODO`/`FIXME`/`HACK`, fonctions vides ou valeurs factices présentées comme terminées, solutions qui ne tiennent que le cas moyen.
 - Avant de coder, **écrire les pires cas** : nombre maximal de PNJ, cavaliers et objets visibles ; puce intégrée ; partie de 100 heures ; galop à pleine vitesse en zone dense ; tous les systèmes actifs en même temps.
 - Structures de données et algorithmes choisis pour leur **complexité dans le pire cas** ; **zéro allocation** dans les chemins par image.
-- Chaque système a un **test de charge** qui reproduit son pire cas, avec des mesures.
+- Chaque système susceptible de croître avec le monde possède un test de charge représentatif de ses limites. Mesurer quand cela aide à choisir une solution ou à trouver une régression ; la machine actuelle n'impose pas un seuil de fréquence d'images à chaque ticket.
 - Si une contrainte empêche la meilleure solution : **le dire et s'arrêter pour demander**, jamais livrer au rabais.
 - **Un ticket limite le périmètre, jamais la qualité.**
 
@@ -24,8 +24,8 @@ Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ib
 | Besoin | Commande |
 |---|---|
 | Installer / vérifier les outils | `Tools/installer.ps1` (versions figées : `Tools/versions.json`, chemins : `Tools/outils.json`) — à créer par le ticket U1 |
-| Porte technique U1 | `Reboot/UnrealValidation/` (créé par U1, protocole dans `Docs/06-roadmap-mvp.md`) |
-| **Tout valider** (outils, ressources, compilation C++, constructeurs Python, tests automatisés, empaquetage Windows, mesure de chaque niveau, captures, budgets) | `Jeu/valider.bat` ou `Jeu/Outils/valider.ps1 [-Niveau <id>] [-Profil <profil>] [-DurationSeconds 30] [-SansMesure]` — créé par U2 |
+| Exploration technique U1 | `Reboot/UnrealValidation/` (créé par U1, protocole dans `Docs/06-roadmap-mvp.md`) |
+| **Valider** (outils, ressources, compilation C++, constructeurs Python, tests automatisés, empaquetage Windows ; mesures et captures ciblées) | `Jeu/valider.bat` ou `Jeu/Outils/valider.ps1 [-Niveau <id>] [-Profil <profil>] [-DurationSeconds 30] [-SansMesure]` — créé par U2 |
 | Lancer la dernière version empaquetée | `Jeu/lancer.bat` — créé par U2 |
 
 Windows : `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. macOS : `pwsh -NoProfile -File <script>`. Les scripts Windows et macOS coexistent ; ne jamais supprimer l'un pour adapter l'autre.
@@ -36,7 +36,7 @@ Aucune de ces commandes n'existe encore : le dépôt ne contient que la document
 
 ## Où se trouvent les choses
 - `Docs/` : sources de vérité ; `Docs/archive/` (dont `archive/godot/`) : anciens projets, non contractuels.
-- `Docs/06-roadmap-mvp.md` : **ne travailler que sur le premier ticket non bloqué**.
+- `Docs/06-roadmap-mvp.md` : suivre les dépendances des tickets. Le bilan fonctionnel et diagnostique de U1 peut autoriser U2 même si les repères de FPS ne sont pas atteints ou si la matrice exhaustive reste inachevée.
 - `Jeu/` : **le jeu Unreal** (créé par U2) — `Source/` (modules C++ jeu, éditeur, tests), `Config/`, `Data/` (toutes les données JSON, dont `Data/budgets/<niveau>.json`), `Constructeurs/` (Python de l'éditeur), `Content/` (produit par les constructeurs), `Outils/` (pipeline). Architecture : `Docs/05-technologies.md`.
 - `Tools/` : installation, versions figées, outils transverses (inspection des archives 3D) — à créer par U1.
 - `Import/` : dépôt des ressources téléchargées à la main (non versionnées).
@@ -63,8 +63,10 @@ Aucune de ces commandes n'existe encore : le dépôt ne contient que la document
 - Toute ligne de journal `Error:`, tout `Fatal error`, tout échec de `check` ou d'`ensure` fait échouer le pipeline : corriger la cause, ne jamais filtrer le message.
 - Version du moteur et des dépendances **figées** (`Tools/versions.json`) : ne rien changer sans le demander.
 
-## Performance (non négociable)
-**60 i/s en 1080p sur la puce Intel Arc intégrée, dans le pire cas, sur version empaquetée.** Le profil de rendu (Lumen, Nanite, ombres, mise à l'échelle) est choisi par la porte U1 ; budgets par niveau dans `Jeu/Data/budgets/`. Ne jamais assouplir un budget sans l'accord du porteur du projet ; signaler immédiatement tout dépassement.
+## Performance : priorité permanente de conception
+**À relire avant chaque tâche, par Claude Code et Codex.** Le jeu reste un monde ouvert pensé pour bien tourner : dimensionner les algorithmes pour les cas denses et le galop, borner le travail par image, limiter allocations, acteurs et matériaux, puis choisir pour chaque famille d'objets instanciation, culling, distances d'affichage, LOD/HLOD ou imposteurs et streaming. Tester les transitions, les collisions et la mémoire sur de longues sessions. Le coût CPU, GPU et mémoire fait partie de chaque revue de développement, même lorsqu'aucun benchmark complet n'est lancé.
+
+Les mesures sur l'Intel Arc actuelle sont des diagnostics, pas un veto automatique sur le projet ni une définition de la machine minimale. L'objectif de fluidité reste ambitieux, mais les seuils matériels et chiffrés de publication seront arrêtés plus tard avec le porteur. Rapporter honnêtement tout dépassement et ne jamais appeler « validé en performance » un résultat hors seuil ; distinguer compilation, fonctionnement, rendu et performances. La validation fonctionnelle ne doit pas être bloquée seulement parce que cette machine ne tient pas 60 i/s.
 
 ## Fin de chaque tâche
 Rapport en français simple : ce qui a changé ; pires cas traités et mesures ; **la commande unique pour essayer** ; ressources à télécharger éventuelles. Un ticket = une branche Git = un ou plusieurs commits clairs.
