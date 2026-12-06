@@ -2,7 +2,7 @@
 
 - **Date :** 27 novembre 2026
 - **Décideur :** le porteur du projet
-- **État :** adoptée, sous réserve de la porte technique U1 (performance sur la machine cible)
+- **État :** adoptée ; U1 examine les coûts et les risques techniques sans faire de la machine actuelle une porte bloquante de fréquence d'images (précision du 6 décembre 2026)
 - **Remplace :** la décision Godot du 15 novembre 2026 et le reboot Terrain3D du 21 novembre 2026 ([archive](archive/godot/reboot-terrain3d.md))
 - **Feuille de route :** [06-roadmap-mvp.md](06-roadmap-mvp.md)
 
@@ -21,17 +21,17 @@ Le premier jalon reste le même dans son intention : une **boucle Sahara camp–
 - **Animation** : retargeting, Control Rig, Motion Matching, outils d'animation intégrés à l'éditeur ; indispensable pour le joueur, Barq et les foules.
 - **Outillage de mesure** : temps GPU par passe, Unreal Insights, profileur CSV, tests automatisés et Gauntlet pour mesurer une version empaquetée sans intervention humaine. Godot 4.7 n'exposait pas le temps GPU par image.
 - **Pilotage par un agent** : tout le projet peut être construit en ligne de commande (compilation C++, scripts Python de l'éditeur, cuisson, empaquetage, tests). La 5.8 ajoute aussi un serveur MCP officiel qui permet à un agent d'interroger et de piloter l'éditeur.
-- **Pérennité** : la 5.8 est la dernière version majeure prévue d'Unreal Engine 5 ; Epic continue d'y corriger les défauts pendant la préparation d'Unreal Engine 6. Elle reste donc stable pendant tout le premier jalon.
+- **Version figée** : la version 5.8 est choisie pour le premier jalon et son correctif exact est enregistré dans `Tools/versions.json`. Toute mise à jour est évaluée séparément avec ses coûts et sa compatibilité.
 
 ## Ce que cette décision coûte (à garder en tête)
 
 | Risque | Conséquence | Réponse |
 |---|---|---|
-| **Puce Intel Arc intégrée** | Unreal Engine 5 est nettement plus lourd que Godot. 60 i/s en 1080p sur une puce intégrée n'est possible qu'avec un profil de rendu choisi et mesuré. | Le ticket U1 est une **porte** : s'il échoue, on s'arrête et le porteur du projet décide (abaisser la cible, changer de machine minimale, ou renoncer). Aucun budget n'est assoupli en silence. |
+| **Puce Intel Arc intégrée** | Unreal Engine 5 est lourd sur la machine actuelle du porteur. Ses mesures ne définissent pas la configuration minimale du jeu. | U1 compare les coûts des profils et documente les limites ; un échec au seuil de 60 i/s sur cette machine ne bloque pas U2. La performance reste une priorité de conception de chaque ticket. |
 | **Pas open source** | Unreal est fourni avec son code source, mais sous la licence d'Epic (CLUF), pas sous une licence libre. Le souhait « le plus open source possible » ne s'applique plus au moteur. | Les outils autour du moteur (Blender, Python, PowerShell) restent libres. Les conditions commerciales du CLUF (redevance au-delà d'un seuil de revenus) sont à relire avant toute publication. |
 | **Fichiers binaires** | Les `.uasset` et `.umap` sont binaires : ni lisibles ni fusionnables par Git, ni relisibles par l'agent. | **Aucune logique en Blueprint.** Le code est en C++, les données en JSON versionné, et les assets et niveaux sont produits par des scripts Python de l'éditeur. Les fichiers binaires restants passent par Git LFS. |
 | **Taille et temps** | Moteur d'environ 60 Go, compilation des shaders longue au premier lancement, cache dérivé volumineux. | Installation hors OneDrive, cache local partagé, mesures toujours faites sur une version empaquetée et préchauffée. |
-| **Saccades de compilation** | La première apparition d'un matériau peut figer une image (compilation d'état de pipeline). | Cache PSO préparé pendant la validation ; toute image de plus de 50 ms après préchauffage fait échouer la mesure. |
+| **Saccades de compilation** | La première apparition d'un matériau peut figer une image (compilation d'état de pipeline). | Préparer le cache PSO et signaler les images lentes ; les traiter comme des problèmes à analyser, sans en faire un veto automatique sur la machine actuelle. |
 | **Compte Epic** | Le moteur s'installe par l'Epic Games Launcher, derrière un compte. | Seule action manuelle du porteur : installer le launcher, se connecter et installer Unreal Engine 5.8 (voir [00-installation.md](00-installation.md)). Tout le reste est scripté. |
 
 ## Ce qui est conservé
@@ -52,16 +52,11 @@ Le premier jalon reste le même dans son intention : une **boucle Sahara camp–
 
 Une ressource libre déjà utilisée sous Godot (texture Poly Haven, squelette Quaternius, son CC0) peut être réintroduite, mais seulement par le nouveau manifeste de ressources, avec sa licence et son empreinte, et après mesure dans Unreal.
 
-## Porte technique U1
+## Exploration technique U1
 
-Le projet continue seulement si un **profil de rendu Unreal** tient, dans une version empaquetée Windows, sur la puce Intel Arc intégrée :
+U1 mesure une version empaquetée Windows sur la machine actuelle pour comparer les profils de rendu, le coût CPU/GPU, la mémoire et les saccades. Les seuils initiaux de 16,6 ms au p99 et de 50 ms pour une image isolée restent des **repères diagnostiques** : un dépassement est rapporté, pas maquillé en réussite, et ne bloque pas à lui seul U2. Les erreurs, crashs, corruptions et défauts de collision restent des défauts à corriger.
 
-- 60 i/s en sortie 1 920 × 1 080, temps d'image p99 ≤ 16,6 ms ;
-- aucune image isolée de plus de 50 ms après préchauffage ;
-- zéro collision manquée à 70 m/s sur un terrain de 4 × 4 km ;
-- zéro erreur, crash, corruption ou croissance anormale de la mémoire.
-
-Les budgets de mémoire vidéo et de RAM sont fixés par U1 à partir des mesures, puis **approuvés par le porteur du projet** avant le ticket U2. Détail du protocole : [06-roadmap-mvp.md](06-roadmap-mvp.md).
+Avant chaque développement, Codex et Claude appliquent la règle permanente de [AGENTS.md](../AGENTS.md) et [CLAUDE.md](../CLAUDE.md) : travail borné par image, instanciation, distances d'affichage, culling, LOD/HLOD ou imposteurs, streaming et mémoire prévus dès la conception. La configuration minimale et les seuils de publication seront décidés plus tard avec le porteur du projet. Détail du protocole : [06-roadmap-mvp.md](06-roadmap-mvp.md).
 
 ## Conséquence documentaire
 

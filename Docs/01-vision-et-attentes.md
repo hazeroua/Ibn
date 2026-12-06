@@ -7,7 +7,7 @@
 - On **marche** librement dans les villes et les campagnes, on entre dans les bâtiments, on **interagit avec les PNJ** (parler, commercer, aider, observer), et le monde réagit.
 - Un **cheval** pour les grandes distances : on fait la **traversée** soi-même.
 - Un rendu **beau et soigné**, dans un **style stylisé haut de gamme** (lumière travaillée, couleurs fortes, matières peintes). *Le rendu photoréaliste « Assassin's Creed » visé au départ a été abandonné le 15/11/2026 : la machine de développement n'a pas de carte graphique dédiée. Le projet est passé sous Godot 4, puis, le 27/11/2026, repart de zéro sous Unreal Engine 5.8 ; le style reste stylisé, la lumière et les matières profitent du moteur.*
-- Le jeu doit **tourner sur un PC sans carte graphique dédiée** (puce intégrée Intel Arc), ce qui le rend jouable par presque tout le monde.
+- Le jeu doit être conçu pour bien tourner sur des machines modestes. La puce Intel Arc intégrée du porteur sert aux diagnostics de développement ; elle ne fixe pas à elle seule la configuration minimale du jeu.
 - Suivre **toute la vie d'Ibn Khaldoun** : dans chaque ville, des **missions** inspirées de ce qu'il a réellement fait.
 - Les missions doivent **expliquer l'histoire de la région** (dynasties, sociétés, idées).
 - **C'est un jeu qui doit être joué avant de faire apprendre.** Une histoire attachante (personnages, suspense, trahisons, pertes) et **beaucoup de missions variées** qui donnent envie de rester. Pas une histoire factuelle (voir `08-synopsis.md`).
@@ -17,7 +17,7 @@
 - Le jeu doit être **le plus optimisé possible**.
 - **Aucun raccourci dans le code** : jamais de « on fera un meilleur système plus tard » ni de « ça suffit pour l'instant, on optimisera plus tard ». Tout est écrit avec la meilleure optimisation possible **pour tenir les pires cas**.
 - Le développement est **entièrement vibe codé** : **tout se fait avec Claude Code**. Je ne manipule rien moi-même, sauf **télécharger les ressources graphiques** (personnages, tenues, textures, modèles) quand c'est nécessaire.
-- Avancer par **jalons vérifiables** : d'abord la porte technique Unreal et une boucle Sahara, ensuite les systèmes de voyage, puis l'histoire.
+- Avancer par **jalons vérifiables** : d'abord l'exploration technique Unreal et une boucle Sahara, ensuite les systèmes de voyage, puis l'histoire.
 
 ## Ce que le joueur doit ressentir
 
@@ -55,15 +55,15 @@ Un grand jeu en monde ouvert mobilise habituellement des dizaines, voire des cen
 
 ## Critères de réussite
 
-- **Premier jalon :** parcourir le Sahara à pied entre un camp et une oasis est agréable et stable à 60 i/s.
+- **Premier jalon :** parcourir le Sahara à pied entre un camp et une oasis est agréable et stable ; les mesures de performance sont rapportées avec la configuration testée, sans faire de la machine actuelle un seuil bloquant.
 - **Tranche verticale :** un joueur qui ne connaît pas Ibn Khaldoun termine Tunis 1348 en voulant la suite, et peut expliquer ce qu'est la peste noire au Maghreb et qui gouvernait Tunis.
 - **Long terme :** le jeu complet couvre les 8 grandes étapes de la vie d'Ibn Khaldoun.
 - **Fin du jeu :** le joueur sait expliquer avec ses mots les 20 idées principales d'Ibn Khaldoun et le grand cycle *désert → cohésion → pouvoir → ville → luxe → déclin*.
 
 ## Questions ouvertes
 
-- [x] Moteur : **Unreal Engine 5.8**, piloté entièrement par Claude Code ou Codex (décision du 27/11/2026, voir `reboot-unreal.md`), sous réserve de la porte technique U1. Godot 4 (décision du 15/11/2026) est abandonné.
-- [x] Machine de développement : Intel Core Ultra 7, puce graphique intégrée = configuration minimale du jeu.
+- [x] Moteur : **Unreal Engine 5.8**, piloté entièrement par Claude Code ou Codex (décision du 27/11/2026, précisée le 06/12/2026 dans `reboot-unreal.md`). Godot 4 (décision du 15/11/2026) est abandonné.
+- [x] Machine de développement : Intel Core Ultra 7 et puce graphique intégrée ; ce n'est pas la configuration minimale contractuelle du jeu.
 - [ ] Mémoire vive de la machine de développement : 16 Go minimum, 32 Go idéal (à vérifier).
 - [ ] Plateformes cibles : PC Windows au départ ; Linux et Steam Deck possibles ensuite avec Unreal, à mesurer ?
 - [ ] Langues : français, arabe, anglais ? Doublage ou sous-titres ?

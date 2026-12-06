@@ -6,8 +6,14 @@ Depuis le 27 novembre 2026, le projet repart de zéro sous **Unreal Engine 5.8**
 
 ## Plateformes
 
-- Windows reste la cible minimale du jeu et de la CI : Intel Arc intégrée, 1080p, 60 images par seconde, version empaquetée.
-- macOS Apple silicon est une plateforme de développement et d'exécution supplémentaire. Elle ne remplace ni les scripts, ni l'empaquetage, ni les budgets Windows.
+- Windows reste la plateforme de départ du jeu et de la CI. La machine actuelle du porteur, avec Intel Arc intégrée, est une machine de développement modeste, pas une configuration minimale contractuelle ni un seuil de 60 images par seconde à atteindre avant chaque ticket.
+- macOS Apple silicon est une plateforme de développement et d'exécution supplémentaire. Les mesures sur une machine donnée décrivent cette machine ; elles ne certifient pas les performances sur toutes les autres.
+
+## Priorité permanente : performance par conception
+
+**À relire avant chaque tâche de développement, par Codex et Claude Code.** Prévoir dès la conception les volumes et vitesses du monde ouvert : objets visibles, végétation, PNJ, cheval au galop, chargement des cellules et longues sessions. Choisir des algorithmes bornés et des données compactes ; éviter les allocations et les travaux inutiles par image. Pour le rendu, prévoir instanciation des objets répétés, distance d'affichage, culling, LOD/HLOD ou imposteurs, streaming et budgets mémoire adaptés à chaque famille d'objets. Comparer les options sur le contenu réel avant de les généraliser.
+
+Les tests de charge et mesures servent à détecter les régressions et à guider les choix. Une mesure faible sur la machine actuelle est signalée et analysée, mais ne bloque pas à elle seule le développement ni ne définit la configuration minimale du jeu. Ne jamais présenter un résultat hors budget comme une réussite ; distinguer validation fonctionnelle, qualité visuelle et performance mesurée. La cible matérielle et les seuils de publication seront fixés plus tard avec le porteur du projet.
 - Le pipeline partagé est `Jeu/Outils/valider.ps1` (créé par le ticket U2). Sous macOS, l'appeler avec PowerShell 7 (`pwsh`) ; ne pas créer une seconde implémentation divergente en shell.
 
 ## Skills Codex
