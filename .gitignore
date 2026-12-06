@@ -24,6 +24,9 @@
 /Reboot/UnrealValidation/Saved/
 /Reboot/UnrealValidation/Reports/
 /Reboot/UnrealValidation/Packaged/
+/Reboot/UnrealValidation/Rapports/
+/Reboot/UnrealValidation/Content/
+/Tools/pont/
 /.codex/
 __pycache__/
 Thumbs.db

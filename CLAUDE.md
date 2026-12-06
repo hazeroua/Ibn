@@ -1,6 +1,6 @@
 # CLAUDE.md — Les Chemins d'Ibn Khaldoun
 
-Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. La branche U2 crée le nouveau socle `Jeu/`. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
+Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. Le socle `Jeu/` existe depuis U2 (fusionné le 6 décembre 2026). Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
 
 **Machine Windows de développement :** Intel Core Ultra 7 et puce graphique intégrée Intel Arc, sans carte dédiée. C'est une machine modeste pour tester et jouer, pas la configuration minimale contractuelle du jeu. macOS Apple silicon est aussi pris en charge pour développer et lancer le jeu. Lire la règle permanente de performance ci-dessous avant chaque développement.
 
@@ -23,8 +23,8 @@ Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ib
 
 | Besoin | Commande |
 |---|---|
-| Installer / vérifier les outils | `Tools/installer.ps1` (versions figées : `Tools/versions.json`, chemins : `Tools/outils.json`) — à créer par le ticket U1 |
-| Exploration technique U1 | `Reboot/UnrealValidation/` (créé par U1, protocole dans `Docs/06-roadmap-mvp.md`) |
+| Installer / vérifier les outils | `Tools/installer.ps1` (Windows ; versions figées : `Tools/versions.json`, chemins : `Tools/outils.json`) ; installateur macOS à écrire (U1) |
+| Exploration technique U1 | `Reboot/UnrealValidation/protocole.ps1` (synthèse dans `Docs/06-roadmap-mvp.md`) |
 | **Valider** (outils, ressources, compilation C++, constructeurs Python, tests automatisés, empaquetage Windows ; mesures et captures ciblées) | `Jeu/valider.bat` ou `Jeu/Outils/valider.ps1 [-Niveau <id>] [-Profil <profil>] [-DurationSeconds 30] [-SansMesure]` — créé par U2 |
 | Lancer la dernière version empaquetée | `Jeu/lancer.bat` — créé par U2 |
 
@@ -32,13 +32,13 @@ Windows : `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. macOS 
 
 Rapports : `Jeu/Rapports/<date>-<profil>/<niveau>/` ; compte rendu de la dernière validation : `Jeu/Rapports/derniere-validation.txt`.
 
-Sur la branche U2, `Jeu/` et ses commandes existent. La chaîne complète passe sur version empaquetée Windows (6 décembre 2026 : fonctionnel réussi, performance diagnostique hors repères) ; la vérification indépendante et l'essai sur Mac restent à faire avant de déclarer U2 terminé. Les anciennes commandes Godot (tag `archive-godot`) ne valident aucun ticket.
+`Jeu/` et ses commandes existent sur `main`. La chaîne complète passe sur version empaquetée Windows (6 décembre 2026 : fonctionnel réussi, performance diagnostique hors repères) ; l'essai sur Mac et la vérification indépendante de U2 restent à faire. Les anciennes commandes Godot (tag `archive-godot`) ne valident aucun ticket.
 
 ## Où se trouvent les choses
 - `Docs/` : sources de vérité ; `Docs/archive/` (dont `archive/godot/`) : anciens projets, non contractuels.
 - `Docs/06-roadmap-mvp.md` : suivre les dépendances des tickets. Le bilan fonctionnel et diagnostique de U1 peut autoriser U2 même si les repères de FPS ne sont pas atteints ou si la matrice exhaustive reste inachevée.
 - `Jeu/` : **le jeu Unreal** (créé par U2) — `Source/` (modules C++ jeu, éditeur, tests), `Config/`, `Data/` (toutes les données JSON, dont `Data/budgets/<niveau>.json`), `Constructeurs/` (Python de l'éditeur), `Content/` (produit par les constructeurs), `Outils/` (pipeline). Architecture : `Docs/05-technologies.md`.
-- `Tools/` : installation, versions figées, outils transverses (inspection des archives 3D) — à créer par U1.
+- `Tools/` : installation Windows, versions figées, inventaire de la machine, pont Windows ; l'installateur macOS reste à écrire (U1).
 - `Import/` : dépôt des ressources téléchargées à la main (non versionnées).
 - Code Godot : retiré du dépôt, consultable seulement dans le tag Git `archive-godot`.
 

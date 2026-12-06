@@ -1,0 +1,54 @@
+{
+  "description": "Profils de rendu comparés par la porte U1. Chaque variable est posée au lancement avec la priorité « console », au-dessus des réglages de qualité.",
+  "communes": {
+    "r.VSync": "0",
+    "t.MaxFPS": "0",
+    "r.SkyLight.RealTimeReflectionCapture": "1",
+    "r.MotionBlurQuality": "0",
+    "r.DepthOfFieldQuality": "0"
+  },
+  "profils": {
+    "A_lumen_lite": {
+      "libelle": "A — Lumen Lite (qualité moyenne, 5.8) + Nanite + ombres virtuelles",
+      "variables": {
+        "sg.GlobalIlluminationQuality": "1", "sg.ReflectionQuality": "1", "sg.ShadowQuality": "2", "sg.PostProcessQuality": "2",
+        "sg.EffectsQuality": "2", "sg.FoliageQuality": "2", "sg.TextureQuality": "2", "sg.ViewDistanceQuality": "2",
+        "r.DynamicGlobalIlluminationMethod": "1", "r.ReflectionMethod": "1", "r.Shadow.Virtual.Enable": "1",
+        "r.Nanite": "1", "r.DistanceFieldAO": "1"
+      }
+    },
+    "A_lumen_haut": {
+      "libelle": "A+ — Lumen haute qualité + Nanite + ombres virtuelles (référence visuelle)",
+      "variables": {
+        "sg.GlobalIlluminationQuality": "2", "sg.ReflectionQuality": "2", "sg.ShadowQuality": "2", "sg.PostProcessQuality": "2",
+        "sg.EffectsQuality": "2", "sg.FoliageQuality": "2", "sg.TextureQuality": "2", "sg.ViewDistanceQuality": "2",
+        "r.DynamicGlobalIlluminationMethod": "1", "r.ReflectionMethod": "1", "r.Shadow.Virtual.Enable": "1",
+        "r.Nanite": "1", "r.DistanceFieldAO": "1"
+      }
+    },
+    "B_sans_lumen": {
+      "libelle": "B — Sans Lumen : lumière du ciel + occlusion par champs de distance, Nanite, ombres en cascade",
+      "variables": {
+        "sg.GlobalIlluminationQuality": "1", "sg.ReflectionQuality": "1", "sg.ShadowQuality": "2", "sg.PostProcessQuality": "2",
+        "sg.EffectsQuality": "2", "sg.FoliageQuality": "2", "sg.TextureQuality": "2", "sg.ViewDistanceQuality": "2",
+        "r.DynamicGlobalIlluminationMethod": "0", "r.ReflectionMethod": "2", "r.Shadow.Virtual.Enable": "0",
+        "r.Nanite": "1", "r.DistanceFieldAO": "1", "r.Shadow.CSM.MaxCascades": "3"
+      }
+    },
+    "C_leger": {
+      "libelle": "C — Léger : lumière du ciel seule, maillages classiques (Nanite coupé), ombres en cascade réduites",
+      "variables": {
+        "sg.GlobalIlluminationQuality": "1", "sg.ReflectionQuality": "1", "sg.ShadowQuality": "1", "sg.PostProcessQuality": "1",
+        "sg.EffectsQuality": "1", "sg.FoliageQuality": "1", "sg.TextureQuality": "2", "sg.ViewDistanceQuality": "1",
+        "r.DynamicGlobalIlluminationMethod": "0", "r.ReflectionMethod": "2", "r.Shadow.Virtual.Enable": "0",
+        "r.Nanite": "0", "r.DistanceFieldAO": "0", "r.Shadow.CSM.MaxCascades": "2"
+      }
+    }
+  },
+  "mises_a_l_echelle": {
+    "TSR": { "libelle": "Temporal Super Resolution (intégré)", "variables": { "r.AntiAliasingMethod": "4" } },
+    "TAAU": { "libelle": "TAA avec suréchantillonnage (intégré, plus léger)", "variables": { "r.AntiAliasingMethod": "2", "r.TemporalAA.Upsampling": "1" } }
+  },
+  "resolutions_internes_pourcent": [50, 67],
+  "remarque": "XeSS (Intel) et FSR (AMD) sont des plugins tiers : ils ne sont pas inclus sans accord du porteur du projet (Tools/versions.json)."
+}

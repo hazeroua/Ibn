@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Porte technique U1 : mesure d'Unreal Engine 5.8 sur la puce Intel Arc intégrée.",
+	"Modules": [
+		{ "Name": "UnrealValidation", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "UnrealValidationEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true },
+		{ "Name": "ModelingToolsEditorMode", "Enabled": false },
+		{ "Name": "Bridge", "Enabled": false },
+		{ "Name": "Fab", "Enabled": false },
+		{ "Name": "OnlineSubsystemGooglePlay", "Enabled": false },
+		{ "Name": "OnlineSubsystemIOS", "Enabled": false },
+		{ "Name": "AndroidPermission", "Enabled": false }
+	],
+	"TargetPlatforms": [ "Windows" ]
+}

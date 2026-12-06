@@ -17,11 +17,11 @@ Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sah
 
 | Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
-| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Prototype et premières mesures réalisés ; synthèse à terminer | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
-| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Implémentation sur branche `unreal/110-socle-jeu` ; validation et revue en cours | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
+| 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Synthèse faite (6 décembre) ; décision du porteur attendue sur le profil et les budgets RAM/VRAM ; installateur macOS à écrire | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
+| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Fusionné le 6 décembre 2026 (PR #119) ; essai Mac et vérification indépendante restants | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
 | 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Après U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
-| 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |
+| 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Après U2 | Déplacement à la troisième personne stable et agréable |
 | 5 | **[U5](https://github.com/hazeroua/Ibn/issues/113) — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
 | 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Après U3 et l'architecture d'affichage #117 | Décor réparti par PCG, oasis du Zab |
 | 7 | **[U7](https://github.com/hazeroua/Ibn/issues/115) — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
@@ -57,11 +57,43 @@ Critères d'acceptation :
 
 Si aucune combinaison ne tient le repère de 60 i/s sur la machine actuelle, l'agent l'indique sans assouplir les chiffres observés et poursuit les travaux d'architecture de U2. La configuration minimale et les seuils de publication seront décidés ultérieurement avec le porteur du projet.
 
-### Bilan de diagnostic au 6 décembre 2026
+### Synthèse du 6 décembre 2026
 
-Le prototype C++ a compilé et une version Windows a été empaquetée sur Intel Arc 140V. Les essais du 28 novembre et du 6 décembre ont produit des rapports et captures sur plusieurs profils ; aucun profil essayé n'a tenu simultanément les repères p99 ≤ 16,6 ms et image isolée < 50 ms. Le meilleur essai du 28 novembre atteignait 75,06 i/s en moyenne avec Lumen Lite, TAAU et résolution interne à 50 %, mais p99 = 18,5 ms et pire image = 99,44 ms. Le 6 décembre, neuf combinaisons supplémentaires ont été mesurées avant l'arrêt de la matrice exhaustive à la demande du porteur ; elles restent toutes hors repères. Ces chiffres décrivent la machine actuelle et le prototype, pas le futur jeu ni une configuration minimale.
+**Ce qui a été mesuré.** Prototype `Reboot/UnrealValidation/` (commande : `powershell -NoProfile -ExecutionPolicy Bypass -File Reboot\UnrealValidation\protocole.ps1`), version Windows Development empaquetée, Intel Core Ultra 7 258V, Intel Arc 140V (pilote 32.0.101.8626), 32 Go, Unreal 5.8.4. Monde : Landscape 4 × 4 km entièrement chargé (pire cas), 1 000 rochers Nanite, 8 émetteurs Niagara, caméra à 70 m/s. 5 s de préchauffage, 30 s de mesure, sortie 1 920 × 1 080 en plein écran exclusif. Repères : p99 ≤ 16,6 ms, aucune image ≥ 50 ms.
 
-Le prochain travail sur U1 est une synthèse des causes et des choix de rendu utiles, avec tests ciblés si nécessaire. U2 peut avancer sans attendre qu'un profil atteigne 60 i/s sur cette machine. Le protocole doit distinguer une erreur technique, une mesure terminée hors repères et une performance réellement dans les repères.
+| Combinaison (profil, mise à l'échelle, résolution interne) | Date | i/s moyen | p99 image | Pire image | p99 GPU | Images ≥ 50 ms | RAM pic | VRAM pic |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A Lumen Lite, TAAU, 67 % | 6 déc. | 71,0 | 20,1 ms | 57,5 ms | 13,5 ms | 3 | 3,4 Go | 2,4 Go |
+| A Lumen Lite, TAAU, 50 % | 6 déc. | 66,4 | 30,6 ms | 179,2 ms | 17,3 ms | 7 | 3,5 Go | 2,4 Go |
+| A Lumen Lite, TAAU, 50 % | 28 nov. | 75,1 | 18,5 ms | 99,4 ms | 13,8 ms | 1 | 3,5 Go | 2,4 Go |
+| A Lumen Lite, TSR, 50 % | 6 déc. | 59,5 | 29,5 ms | 76,8 ms | 22,7 ms | 5 | 3,8 Go | 2,5 Go |
+| A Lumen Lite, TSR, 67 % | 6 déc. | 32,4 | 87,3 ms | 2 087,6 ms | 39,9 ms | 26 | 3,8 Go | 2,6 Go |
+| A+ Lumen haut, TAAU, 50 % | 6 déc. | 66,2 | 20,9 ms | 62,9 ms | 14,5 ms | 3 | 3,4 Go | 2,5 Go |
+| A+ Lumen haut, TAAU, 67 % | 6 déc. | 59,3 | 29,7 ms | 61,8 ms | 22,7 ms | 1 | 3,7 Go | 2,6 Go |
+| A+ Lumen haut, TSR, 50 % | 6 déc. | 56,8 | 29,1 ms | 63,5 ms | 23,9 ms | 4 | 4,0 Go | 2,7 Go |
+| A+ Lumen haut, TSR, 67 % | 6 déc. | 49,6 | 27,6 ms | 73,0 ms | 22,7 ms | 4 | 4,1 Go | 2,7 Go |
+| B sans Lumen, TSR, 50 % | 6 déc. | 57,6 | 26,5 ms | 48,4 ms | 20,0 ms | 0 | 3,2 Go | 1,9 Go |
+| B sans Lumen, TSR, 67 % | 28 nov.¹ | 51,8 | 30,2 ms | 48,8 ms | 20,3 ms | 0 | 3,4 Go | 1,9 Go |
+
+¹ Version antérieure du parcours (734 m mesurés au lieu de 2 130 m). Le profil C (léger) et B avec TAAU n'ont pas été mesurés : la matrice a été arrêtée à la demande du porteur.
+
+**Fonctionnement.** Sur les 20 essais : 0 erreur de journal, 0 crash, 0 collision manquée (30 tests par essai), GPU Intel confirmé, captures relues (dunes, ciel physique, soleil bas). Aucune combinaison ne tient les deux repères de performance.
+
+**Constats.**
+
+1. **TAAU coûte nettement moins que TSR sur cette puce** : à réglages égaux, 6 à 9 ms de GPU en moins (Lumen Lite 67 % : 13,5 ms contre 20,6 à 39,9 ms). Le socle U2 confirme : avec TSR, une scène presque vide coûte 27,7 ms de GPU pour une sortie 2 880 × 1 800.
+2. **Lumen haute qualité** ajoute jusqu'à 9 ms de GPU par rapport à Lumen Lite, sans gain visible sur ce relief nu.
+3. **Le profil B (sans Lumen)** est le seul sans aucune image ≥ 50 ms et utilise 0,5 Go de mémoire vidéo de moins ; il n'a été mesuré qu'avec TSR.
+4. **Les saccades ≥ 50 ms ne viennent pas seulement du rendu.** Les mesures U1 utilisent le plein écran exclusif ; sur ce portable, Windows le retire en cours de partie (constaté et corrigé dans la sonde de U2, qui mesure désormais sans bordure et invalide les images hors mode). La mesure Lumen Lite + TSR 67 % (pire image 2,1 s, 26 images ≥ 50 ms) en porte la signature. S'y ajoutent les premières compilations de PSO.
+5. **La variabilité est forte** : Lumen Lite + TAAU 50 % passe de p99 18,5 ms (28 nov.) à 30,6 ms (6 déc.). Une seule mesure par combinaison ne suffit pas à départager deux profils proches.
+6. **Rendu** : les ombres virtuelles du profil A dessinent des marches sur les crêtes de dunes ; les ombres en cascade du profil B sont plus douces. Le bord du terrain de 4 km est visible à l'horizon depuis la caméra haute.
+7. **Mémoire** : avec tout le terrain chargé, RAM 3,2 à 4,1 Go et mémoire vidéo 1,9 à 2,7 Go (budget vidéo partagé annoncé par le pilote : 17,7 Go).
+
+**Recommandation initiale, révisable.** Retenir **Lumen Lite + TAAU à 67 %** comme profil de départ : meilleure moyenne (71 i/s), meilleur p99 (20,1 ms) et meilleur temps GPU (13,5 ms) parmi les combinaisons mesurées, avec l'éclairage global qui sert l'identité visuelle de U5. Garder **B + TAAU** comme repli à mesurer. Avant de figer, refaire ces deux combinaisons trois fois chacune avec la méthode de mesure de U2 (plein écran sans bordure, 1 080 lignes rendues) et le préchargement des PSO, puis traiter les marches d'ombre. Le socle `Jeu/` utilise aujourd'hui TSR (`r.AntiAliasingMethod=4`) et aucune lumière globale dynamique : il sera aligné sur le profil décidé.
+
+**Budgets mémoire proposés pour le jalon Sahara** (à décider par le porteur) : RAM ≤ 6 Go et mémoire vidéo ≤ 3,5 Go pour le processus, soit environ 45 % de marge au-dessus des pics observés avec tout le terrain chargé.
+
+**Reste à faire pour fermer U1 :** décision écrite du porteur (profil, budgets RAM et mémoire vidéo), installateur macOS (`Tools/installer-macos.command`), verdict `verificateur`. La PR #116, réécriture du prototype faite sur Mac et jamais exécutée sur la machine Windows, est remplacée par le prototype mesuré ci-dessus.
 
 ## U2 — Créer le socle `Jeu/`
 

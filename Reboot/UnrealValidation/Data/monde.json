@@ -1,0 +1,81 @@
+{
+  "description": "Monde de mesure de la porte U1 : relief procédural déterministe, aucun asset tiers.",
+  "graine": 1352,
+  "paysage": {
+    "composants_par_cote": 16,
+    "quads_par_section": 63,
+    "sections_par_composant": 2,
+    "cote_m": 4096,
+    "echelle_z_pourcent": 100,
+    "composants_par_proxy": 2
+  },
+  "relief": {
+    "altitude_base_m": 20.0,
+    "dunes": {
+      "amplitude_m": 28.0,
+      "longueur_onde_m": 180.0,
+      "direction_vent_deg": 45.0,
+      "irregularite": 0.55
+    },
+    "ondulations": {
+      "amplitude_m": 6.0,
+      "longueur_onde_m": 55.0
+    },
+    "massifs": {
+      "nombre": 9,
+      "rayon_min_m": 120.0,
+      "rayon_max_m": 420.0,
+      "hauteur_min_m": 40.0,
+      "hauteur_max_m": 150.0,
+      "aplatissement": 0.6
+    },
+    "oueds": {
+      "nombre": 3,
+      "largeur_m": 45.0,
+      "profondeur_m": 7.0
+    }
+  },
+  "rochers": {
+    "groupes_par_cote": 4,
+    "instances_total": 1000,
+    "echelle_min": 0.6,
+    "echelle_max": 4.5,
+    "subdivisions": 4
+  },
+  "textures": {
+    "resolution": 2048
+  },
+  "particules": {
+    "emetteurs": 8,
+    "systeme": "/Niagara/DefaultAssets/Templates/Systems/FountainLightweight.FountainLightweight",
+    "distance_camera_m": 25.0
+  },
+  "soleil": {
+    "latitude_deg": 33.0,
+    "longitude_deg": 8.0,
+    "date": "1352-04-15",
+    "heure_locale": 17.75,
+    "fuseau_h": 1,
+    "intensite_lux": 75000.0
+  },
+  "brouillard": {
+    "densite": 0.004,
+    "attenuation_hauteur": 0.18,
+    "debut_m": 250.0,
+    "couleur": [
+      0.86,
+      0.72,
+      0.56
+    ]
+  },
+  "camera": {
+    "vitesse_m_s": 70.0,
+    "rayon_m": 1750.0,
+    "hauteur_sol_m": 30.0,
+    "tangage_deg": -12.0
+  },
+  "streaming": {
+    "portee_chargement_m": 6000.0,
+    "remarque": "Pire cas U1 : portée de chargement de 6 km posée dans le niveau par le constructeur ; tout le terrain de 4 x 4 km est chargé et visible depuis n'importe quel point."
+  }
+}

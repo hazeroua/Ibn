@@ -1,0 +1,13 @@
+{
+  "description": "Critères de la porte U1 (Docs/06-roadmap-mvp.md). VRAM et RAM sont mesurées, pas jugées : leurs budgets seront fixés par le porteur du projet à partir de ces mesures.",
+  "temps_image_p99_ms_max": 16.6,
+  "image_isolee_ms_max": 50.0,
+  "collisions_manquees_max": 0,
+  "erreurs_journal_max": 0,
+  "duree_mesure_s_min": 30.0,
+  "fabricant_gpu_attendu": "Intel",
+  "resolution_sortie": [
+    1920,
+    1080
+  ]
+}
