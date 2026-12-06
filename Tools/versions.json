@@ -1,0 +1,33 @@
+{
+  "description": "Versions figées du projet Unreal (ticket U1). Ne rien changer sans décision du porteur du projet.",
+  "unreal": {
+    "version_majeure": "5.8",
+    "version": "5.8.4",
+    "changelist": 58902052,
+    "dossier_par_defaut": "C:\\Program Files\\Epic Games\\UE_5.8",
+    "source": "Epic Games Launcher (binaire)"
+  },
+  "visual_studio": {
+    "produit": "Visual Studio Build Tools 2022",
+    "plage": "[17.14,18.0)",
+    "version_constatee": "17.14.37906.3",
+    "msvc": "",
+    "sdk_windows": "10.0.26100.0",
+    "composant_sdk": "Microsoft.VisualStudio.Component.Windows11SDK.26100",
+    "composants_requis": [
+      "Microsoft.VisualStudio.Workload.VCTools",
+      "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+      "Microsoft.VisualStudio.Component.Windows11SDK.26100",
+      "Microsoft.Net.Component.4.8.SDK"
+    ]
+  },
+  "git_lfs": "3.7.0",
+  "blender": "5.3",
+  "machine_de_reference": {
+    "cpu": "Intel Core Ultra 7 258V (8 cœurs)",
+    "gpu": "Intel Arc 140V (mémoire partagée, 16 Go)",
+    "pilote_gpu": "32.0.101.8626",
+    "ram_go": 32,
+    "os": "Windows 11 Famille, build 26300"
+  }
+}
