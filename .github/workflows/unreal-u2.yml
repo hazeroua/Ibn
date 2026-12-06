@@ -1,0 +1,33 @@
+name: Unreal U2
+
+on:
+  push:
+    paths:
+      - 'Jeu/**'
+      - '.github/workflows/unreal-u2.yml'
+  pull_request:
+    paths:
+      - 'Jeu/**'
+      - '.github/workflows/unreal-u2.yml'
+
+jobs:
+  sources:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source data
+        shell: pwsh
+        run: ./Jeu/Outils/valider.ps1 -SourceOnly
+
+  unreal:
+    runs-on: [self-hosted, Windows, UE-5.8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Compile, build maps, run tests
+        shell: pwsh
+        run: ./Jeu/Outils/valider.ps1 -SansEmpaquetage

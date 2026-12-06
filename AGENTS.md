@@ -2,7 +2,7 @@
 
 Ce dépôt accepte **Codex et Claude Code**. `CLAUDE.md` reste la référence complète des contraintes du projet ; Codex doit le lire avec les documents qu'il indique et ne doit ni supprimer ni contourner les fichiers `.claude/`.
 
-Depuis le 27 novembre 2026, le projet repart de zéro sous **Unreal Engine 5.8** (`Docs/reboot-unreal.md`). Le dépôt ne contient plus que la documentation ; le code Godot est consultable dans le tag Git `archive-godot` et n'est jamais repris automatiquement.
+Depuis le 27 novembre 2026, le projet repart de zéro sous **Unreal Engine 5.8** (`Docs/reboot-unreal.md`). La branche U2 crée le socle `Jeu/` ; le code Godot est consultable dans le tag Git `archive-godot` et n'est jamais repris automatiquement.
 
 ## Plateformes
 
