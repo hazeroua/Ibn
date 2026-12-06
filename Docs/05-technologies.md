@@ -1,11 +1,11 @@
 # 05 — Technologies et architecture (Unreal Engine 5.8)
 
-> Décision et raisons : [reboot-unreal.md](reboot-unreal.md). Ce document décrit l'architecture **cible** du nouveau projet. Tant que le ticket U2 n'a pas créé le socle, aucun de ces dossiers n'existe encore : la première implémentation doit suivre ce document ou le mettre à jour dans le même ticket.
+> Décision et raisons : [reboot-unreal.md](reboot-unreal.md). Ce document décrit l'architecture **cible** du nouveau projet. La branche U2 crée `Jeu/` et garde ce document aligné sur l'implémentation.
 
-## État actuel (27 novembre 2026)
+## État actuel (6 décembre 2026)
 
-- Le nouveau jeu Unreal `Jeu/` n'existe pas encore. Le premier ticket est **U1 — exploration technique** ; son prototype isolé se trouve dans `Reboot/UnrealValidation/` lorsqu'il est intégré.
-- Le dépôt ne contient que la documentation : tout le code Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/`, `Tools/`, CI, hooks) a été retiré le 28 novembre 2026. Il reste consultable dans le tag Git `archive-godot` : aucune dépendance, aucune copie automatique, aucune de ses commandes ne valide un ticket Unreal.
+- Le nouveau jeu Unreal `Jeu/` est en cours de création sur la branche U2. Le premier ticket est **U1 — exploration technique** ; son prototype isolé se trouve dans `Reboot/UnrealValidation/` lorsqu'il est intégré.
+- Tout le code Godot (`Game/`, `Projet/`, `Reboot/Terrain3DValidation/`, `Extensions/`, `Scripts/`, `Tools/`, CI, hooks) a été retiré le 28 novembre 2026. Il reste consultable dans le tag Git `archive-godot` : aucune dépendance, aucune copie automatique, aucune de ses commandes ne valide un ticket Unreal.
 - `Tools/` (installation, versions figées) est recréé par le ticket U1 ; la CI GitHub et les hooks de `.claude/hooks/` par le ticket U2.
 
 ## Versions figées

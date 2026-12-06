@@ -18,7 +18,7 @@ Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sah
 | Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
 |---:|---|---|---|
 | 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Prototype et premières mesures réalisés ; synthèse à terminer | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
-| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Après le bilan technique U1 ; aucun seuil de FPS requis | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
+| 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Implémentation sur branche `unreal/110-socle-jeu` ; validation et revue en cours | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
 | 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Après U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
 | 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Bloqué par U2 | Déplacement à la troisième personne stable et agréable |

@@ -1,6 +1,6 @@
 # CLAUDE.md — Les Chemins d'Ibn Khaldoun
 
-Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Le dépôt ne contient plus que la documentation (28 novembre 2026) : tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
+Jeu d'action-aventure en monde ouvert sous **Unreal Engine 5.8** sur la vie d'Ibn Khaldoun (1332–1406). Le projet **repart de zéro** sous Unreal depuis le 27 novembre 2026 (`Docs/reboot-unreal.md`) ; la seule feuille de route active est `Docs/06-roadmap-mvp.md` (tickets U1 à U7). Tout le code Godot a été retiré et reste consultable dans le tag Git `archive-godot`, sans reprise automatique. La branche U2 crée le nouveau socle `Jeu/`. Développé par Claude Code ou Codex : **l'agent fait tout** ; le porteur du projet ne fait que télécharger certaines ressources (dont le moteur, derrière un compte Epic) et jouer. Il ne lit pas le code : rends compte en français simple.
 
 **Machine Windows de développement :** Intel Core Ultra 7 et puce graphique intégrée Intel Arc, sans carte dédiée. C'est une machine modeste pour tester et jouer, pas la configuration minimale contractuelle du jeu. macOS Apple silicon est aussi pris en charge pour développer et lancer le jeu. Lire la règle permanente de performance ci-dessous avant chaque développement.
 
@@ -32,7 +32,7 @@ Windows : `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`. macOS 
 
 Rapports : `Jeu/Rapports/<date>-<profil>/<niveau>/` ; compte rendu de la dernière validation : `Jeu/Rapports/derniere-validation.txt`.
 
-Aucune de ces commandes n'existe encore : le dépôt ne contient que la documentation. Les anciennes commandes Godot (tag `archive-godot`) ne valident aucun ticket.
+Sur la branche U2, `Jeu/` et ses commandes existent. La chaîne complète passe sur version empaquetée Windows (6 décembre 2026 : fonctionnel réussi, performance diagnostique hors repères) ; la vérification indépendante et l'essai sur Mac restent à faire avant de déclarer U2 terminé. Les anciennes commandes Godot (tag `archive-godot`) ne valident aucun ticket.
 
 ## Où se trouvent les choses
 - `Docs/` : sources de vérité ; `Docs/archive/` (dont `archive/godot/`) : anciens projets, non contractuels.

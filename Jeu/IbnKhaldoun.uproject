@@ -1,0 +1,19 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Jeu",
+  "Description": "Les Chemins d'Ibn Khaldoun",
+  "DisableEnginePluginsByDefault": true,
+  "Modules": [
+    { "Name": "IbnKhaldoun", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "IbnKhaldounEditor", "Type": "Editor", "LoadingPhase": "Default" },
+    { "Name": "IbnKhaldounTests", "Type": "Editor", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "PythonScriptPlugin", "Enabled": true },
+    { "Name": "EditorScriptingUtilities", "Enabled": true },
+    { "Name": "EnhancedInput", "Enabled": true },
+    { "Name": "Niagara", "Enabled": true },
+    { "Name": "PCG", "Enabled": true }
+  ]
+}

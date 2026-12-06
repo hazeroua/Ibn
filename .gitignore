@@ -1,94 +1,30 @@
-# Outils installés localement (recréés par Tools/installer.ps1)
-/Tools/godot/
-/Tools/_telechargements/
+# Outils installés localement et ressources non redistribuables
 /Tools/outils.json
+/Tools/_telechargements/
 /Tools/blender/
-
-# Godot
-/Game/.godot/
-/Game/export/
-*.translation
-
-# C++ (GDExtension)
-/Extensions/godot-cpp/
-/Extensions/**/*.obj
-/Extensions/**/*.o
-/Extensions/**/*.lib
-/Extensions/**/*.exp
-/Extensions/**/*.pdb
-/Extensions/**/*.ilk
-/Extensions/.sconsign*.dblite
-/Game/bin/*.dll
-/Game/bin/*.dylib
-
-# Ressources en attente d'import
 /Import/*
 !/Import/.gitkeep
 
-# Mesures, captures et vidéos générées
-/Mesures/
+# Unreal : sorties, cache, cartes et assets reconstruits depuis les sources texte
+/Jeu/Binaries/
+/Jeu/Build/
+/Jeu/DerivedDataCache/
+/Jeu/Intermediate/
+/Jeu/Saved/
+/Jeu/Rapports/
+/Jeu/Ressources/
+/Jeu/Content/Data/
+/Jeu/Content/Maps/
 
-# Divers
+# Prototype U1 et espace de travail
+/Reboot/UnrealValidation/Binaries/
+/Reboot/UnrealValidation/Build/
+/Reboot/UnrealValidation/DerivedDataCache/
+/Reboot/UnrealValidation/Intermediate/
+/Reboot/UnrealValidation/Saved/
+/Reboot/UnrealValidation/Reports/
+/Reboot/UnrealValidation/Packaged/
+/.codex/
+__pycache__/
 Thumbs.db
 desktop.ini
-
-# Environnement Python dédié (Tools/dependances.ps1)
-/Tools/venv/
-
-# Plugins Godot installés aux versions figées de Tools/versions.json
-/Game/addons/
-
-# Bibliothèques C++ compilées
-/Game/bin/*.so
-/Game/bin/*.exp
-/Game/bin/*.lib
-/Game/bin/*.pdb
-
-# Ressources téléchargées automatiquement (manifestes dans Game/data/assets/)
-/Game/assets/textures/polyhaven/
-
-# Scènes générées par les constructeurs de Game/tools/builders/ (la source de vérité est le script et ses données)
-/Game/world/sandbox/sandbox.tscn
-
-# Versions exportées
-/Build/
-
-# Carte « collines » générée par Game/tools/builders/build_collines.gd
-/Game/world/collines/collines.tscn
-/Game/world/collines/terrain_data/
-# Personnages 3D préparés par Scripts/Pipeline/importer-personnages.ps1 (manifeste : Game/data/assets/characters.json)
-/Game/assets/characters/*/
-
-# Scène générée de la vitrine du personnage
-/Game/world/vitrine_personnage/vitrine_personnage.tscn
-__pycache__/
-
-# Sons libres téléchargés (manifeste Game/data/assets/sounds.json)
-/Game/assets/sounds/
-/Game/world/jeu/jeu.tscn
-
-# Modèles du désert générés par Scripts/Blender/generer_props_desert.py (manifeste : Game/data/assets/desert_props.json)
-/Game/assets/desert/*.glb
-/Game/assets/desert/*.import
-/Game/assets/desert/*.dds
-# Modèles de la faune générés par Scripts/Blender/generer_faune.py (manifeste : Game/data/assets/fauna_models.json)
-/Game/assets/faune/*.glb
-/Game/assets/faune/*.import
-
-# Scène générée du panneau de temps (Game/tools/builders/build_time_panel.gd)
-/Game/ui/time_panel/time_panel.tscn
-/Game/world/desert_jeu/desert_jeu.tscn
-/Extensions/**/*.os
-
-# Espace de travail local Codex (rapports, scripts et worktrees temporaires)
-/.codex/
-/Game/world/desert/desert.tscn
-
-# Socle du reboot (Projet/) : dépendances installées, cache, exports et rapports
-/Projet/.godot/
-/Projet/addons/
-/Projet/build/
-/Projet/rapports/
-/Projet/generated/
-/Projet/ressources/telechargees/
-/Projet/assets_local/
