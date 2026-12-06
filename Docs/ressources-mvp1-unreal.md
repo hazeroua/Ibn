@@ -17,7 +17,7 @@
 | **A — Réalisme peint** (recommandée) | Matières scannées réelles, lumière et étalonnage très travaillés par moment (heure dorée, poussière), palette resserrée de `direction-artistique-sahara.md` | Toute la bibliothèque Megascans, Megaplants, Game Animation Sample, MetaHuman | Coût mémoire des textures sur puce intégrée : imposer les versions 2K (voire 1K) et Nanite ; à mesurer dès U3 |
 | **B — Stylisé peint** (décision actuelle de `01-vision`) | Formes simplifiées, aplats, contours | Peu de contenu gratuit stylisé de haut niveau ; Substrate Toon Shading existe en 5.8 mais est expérimental | Retomber dans la qualité des packs low-poly ; beaucoup de modélisation sur mesure |
 
-Le style stylisé avait été choisi le 15/11/2026 parce que la machine n'a pas de carte graphique dédiée. Avec Nanite et des textures 2K, l'option A redevient envisageable ; la porte U1 dira si elle tient à 60 i/s. **Tant que le porteur n'a pas tranché, U3 et U6 ne commencent pas l'habillage.**
+Le style stylisé avait été choisi le 15/11/2026 parce que la machine n'a pas de carte graphique dédiée. Avec Nanite et des textures 2K, l'option A mérite une comparaison visuelle et technique ; ces outils ne garantissent pas 60 i/s. Depuis le 6 décembre 2026, U1 ne tranche plus le style à partir d'un seuil de FPS sur la machine actuelle. **Tant que le porteur n'a pas tranché, U3 et U6 ne commencent pas l'habillage.** Les deux options doivent prévoir instanciation, distances d'affichage, culling, LOD/HLOD et mémoire dès leur conception.
 
 ### 2. Dépôt public ou privé
 
