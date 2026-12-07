@@ -1,4 +1,77 @@
 {
   "schema_version": 1,
-  "resources": []
+  "resources": [
+    {
+      "id": "polyhaven_sand_01_diff",
+      "source_type": "cc0",
+      "path": "polyhaven/sand_01/sand_01_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_01/sand_01_diff_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/sand_01",
+      "usage": "sahara : texture couleur 2K"
+    },
+    {
+      "id": "polyhaven_sand_01_nor_gl",
+      "source_type": "cc0",
+      "path": "polyhaven/sand_01/sand_01_nor_gl_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_01/sand_01_nor_gl_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/sand_01",
+      "usage": "sahara : texture normale 2K"
+    },
+    {
+      "id": "polyhaven_sandy_gravel_02_diff",
+      "source_type": "cc0",
+      "path": "polyhaven/sandy_gravel_02/sandy_gravel_02_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_diff_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/sandy_gravel_02",
+      "usage": "sahara : texture couleur 2K"
+    },
+    {
+      "id": "polyhaven_sandy_gravel_02_nor_gl",
+      "source_type": "cc0",
+      "path": "polyhaven/sandy_gravel_02/sandy_gravel_02_nor_gl_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_nor_gl_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/sandy_gravel_02",
+      "usage": "sahara : texture normale 2K"
+    },
+    {
+      "id": "polyhaven_mud_cracked_dry_riverbed_002_diff",
+      "source_type": "cc0",
+      "path": "polyhaven/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_diff_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/mud_cracked_dry_riverbed_002",
+      "usage": "sahara : texture couleur 2K"
+    },
+    {
+      "id": "polyhaven_mud_cracked_dry_riverbed_002_nor_gl",
+      "source_type": "cc0",
+      "path": "polyhaven/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_nor_gl_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_nor_gl_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/mud_cracked_dry_riverbed_002",
+      "usage": "sahara : texture normale 2K"
+    },
+    {
+      "id": "polyhaven_red_laterite_soil_stones_diff",
+      "source_type": "cc0",
+      "path": "polyhaven/red_laterite_soil_stones/red_laterite_soil_stones_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_diff_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "usage": "sahara : texture couleur 2K"
+    },
+    {
+      "id": "polyhaven_red_laterite_soil_stones_nor_gl",
+      "source_type": "cc0",
+      "path": "polyhaven/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_2k.jpg",
+      "license_page": "https://polyhaven.com/license",
+      "asset_page": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "usage": "sahara : texture normale 2K"
+    }
+  ]
 }

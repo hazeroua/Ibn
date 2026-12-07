@@ -2,7 +2,7 @@
 
 Ce document liste toutes les ressources tierces livrées avec le jeu Unreal (`Jeu/`). Il doit figurer, sous une forme adaptée, dans les crédits du jeu empaqueté.
 
-État au 27 novembre 2026 : le projet Unreal n'existe pas encore (ticket U2). Aucune ressource tierce n'est livrée pour l'instant hors du moteur. Les crédits de l'ancien jeu Godot sont archivés dans [archive/godot/credits-godot.md](archive/godot/credits-godot.md).
+État au 6 décembre 2026 : le niveau `sahara` (ticket U3) livre quatre textures Poly Haven. Les crédits de l'ancien jeu Godot sont archivés dans [archive/godot/credits-godot.md](archive/godot/credits-godot.md).
 
 ## Moteur et logiciels
 
@@ -14,6 +14,10 @@ Ce document liste toutes les ressources tierces livrées avec le jeu Unreal (`Je
 
 | Ressource | Auteur | Licence | Utilisation |
 |---|---|---|---|
+| Sandy Gravel 02 | Poly Haven | CC0 1.0 | Sable des dunes (niveau `sahara`) |
+| Sand 01 | Poly Haven | CC0 1.0 | Reg (niveau `sahara`) |
+| Mud Cracked Dry Riverbed 002 | Poly Haven | CC0 1.0 | Lit des oueds (niveau `sahara`) |
+| Red Laterite Soil Stones | Poly Haven | CC0 1.0 | Roche (niveau `sahara`) |
 
 ## Modèles et animations
 
@@ -34,4 +38,4 @@ Ce document liste toutes les ressources tierces livrées avec le jeu Unreal (`Je
 
 ## Texte de crédits à reprendre dans le jeu
 
-> Réalisé avec Unreal Engine.
+> Textures Poly Haven (CC0). Réalisé avec Unreal Engine.

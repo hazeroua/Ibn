@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "description": "Matériau du sol du niveau sahara : une couche de poids du Landscape par sol, dans l'ordre de relief.json (sols.couches). Textures Poly Haven CC0 en 2K, importées par Constructeurs/sahara.py depuis Jeu/Ressources. Teintes en couleur linéaire, issues de Docs/direction-artistique-sahara.md (#FFEAD2, #FFE9D2, #E9DFD2, #EAD9C8 convertis de sRGB). Correspondance des textures reprise de l'ancien projet validé par la direction artistique : Sandy Gravel 02 pour les dunes, Sand 01 pour le reg.",
+  "dossier_textures": "/Game/Niveaux/sahara/Sols",
+  "distance_fondu_m": [
+    25.0,
+    160.0
+  ],
+  "aplatissement_normale_lointaine": 0.7,
+  "couches": [
+    {
+      "nom": "sable",
+      "fichier_couleur": "polyhaven/sandy_gravel_02/sandy_gravel_02_diff_2k.jpg",
+      "fichier_normale": "polyhaven/sandy_gravel_02/sandy_gravel_02_nor_gl_2k.jpg",
+      "taille_motif_m": 4.0,
+      "taille_lointaine_m": 41.0,
+      "teinte": [
+        1.0,
+        0.8148,
+        0.6445
+      ],
+      "rugosite": 0.92
+    },
+    {
+      "nom": "reg",
+      "fichier_couleur": "polyhaven/sand_01/sand_01_diff_2k.jpg",
+      "fichier_normale": "polyhaven/sand_01/sand_01_nor_gl_2k.jpg",
+      "taille_motif_m": 3.0,
+      "taille_lointaine_m": 33.0,
+      "teinte": [
+        1.0,
+        0.8069,
+        0.6445
+      ],
+      "rugosite": 0.88
+    },
+    {
+      "nom": "oued",
+      "fichier_couleur": "polyhaven/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_diff_2k.jpg",
+      "fichier_normale": "polyhaven/mud_cracked_dry_riverbed_002/mud_cracked_dry_riverbed_002_nor_gl_2k.jpg",
+      "taille_motif_m": 3.5,
+      "taille_lointaine_m": 29.0,
+      "teinte": [
+        0.8148,
+        0.7454,
+        0.6445
+      ],
+      "rugosite": 0.85
+    },
+    {
+      "nom": "roche",
+      "fichier_couleur": "polyhaven/red_laterite_soil_stones/red_laterite_soil_stones_diff_2k.jpg",
+      "fichier_normale": "polyhaven/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_2k.jpg",
+      "taille_motif_m": 5.0,
+      "taille_lointaine_m": 47.0,
+      "teinte": [
+        0.8228,
+        0.6939,
+        0.5776
+      ],
+      "rugosite": 0.8
+    }
+  ]
+}

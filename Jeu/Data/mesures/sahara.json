@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "level": "sahara",
+  "description": "Scénario de mesure du niveau sahara (U3). Coordonnées en mètres depuis le centre (X est, Y sud). Les hauteurs sont prises au-dessus du sol réel, lu par un rayon vertical.",
+  "points_de_vue": [
+    { "id": "vue_generale", "position_m": [1280.0, 760.0], "hauteur_sol_m": 6.0, "cible_m": [-1700.0, -1600.0], "cible_hauteur_sol_m": 0.0, "prechauffage_s": 5.0, "duree_s": 12.0 },
+    { "id": "erg_au_sol", "position_m": [-700.0, -650.0], "hauteur_sol_m": 1.7, "cible_m": [-1420.0, -1330.0], "cible_hauteur_sol_m": 30.0, "prechauffage_s": 4.0, "duree_s": 12.0 },
+    { "id": "oued", "position_m": [220.0, -120.0], "hauteur_sol_m": 1.7, "cible_m": [760.0, -560.0], "cible_hauteur_sol_m": 2.0, "prechauffage_s": 4.0, "duree_s": 12.0 },
+    { "id": "gara", "position_m": [650.0, 1050.0], "hauteur_sol_m": 1.7, "cible_m": [1280.0, 760.0], "cible_hauteur_sol_m": 40.0, "prechauffage_s": 4.0, "duree_s": 12.0 },
+    { "id": "reg_vers_pitons", "position_m": [700.0, 1750.0], "hauteur_sol_m": 1.7, "cible_m": [1330.0, 1580.0], "cible_hauteur_sol_m": 20.0, "prechauffage_s": 4.0, "duree_s": 12.0 }
+  ],
+  "parcours": {
+    "description": "Diagonale nord-ouest vers sud-est à 70 m/s, 25 m au-dessus du sol : erg, reg, oued et abords des pitons.",
+    "points_m": [[-1850.0, -1850.0], [1850.0, 1850.0]],
+    "vitesse_m_s": 70.0,
+    "hauteur_sol_m": 25.0,
+    "tangage_deg": -8.0,
+    "prechauffage_s": 3.0,
+    "duree_max_s": 85.0,
+    "distance_min_m": 5000.0
+  },
+  "releve_collisions": {
+    "description": "Capsule de 0,35 m de rayon et 1,8 m de haut (personnage), 8 transects couvrant tout le terrain, à 1,6 m/s puis 70 m/s (images de 1/60 s et de 0,1 s).",
+    "relief": "sahara/relief.json",
+    "rayon_m": 0.35,
+    "demi_hauteur_m": 0.9,
+    "marche_m": 0.45,
+    "jeu_m": 0.05,
+    "pente_praticable_max_deg": 33.0,
+    "tolerance_hauteur_m": 0.03,
+    "pas_par_image": 6000,
+    "vitesses": [
+      { "vitesse_m_s": 1.6, "pas_temps_s": 0.016667 },
+      { "vitesse_m_s": 70.0, "pas_temps_s": 0.016667 },
+      { "vitesse_m_s": 70.0, "pas_temps_s": 0.1 }
+    ],
+    "transects_m": [
+      [[-1880.0, -1300.0], [1880.0, -1300.0]],
+      [[-1880.0, 0.0], [1880.0, 0.0]],
+      [[-1880.0, 1300.0], [1880.0, 1300.0]],
+      [[-1300.0, -1880.0], [-1300.0, 1880.0]],
+      [[0.0, -1880.0], [0.0, 1880.0]],
+      [[1300.0, -1880.0], [1300.0, 1880.0]],
+      [[-1880.0, -1880.0], [1880.0, 1880.0]],
+      [[-1880.0, 1880.0], [1880.0, -1880.0]]
+    ]
+  }
+}

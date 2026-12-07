@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "level": "terrain_test",
+  "description": "Point de vue unique du niveau de test du socle (U2).",
+  "points_de_vue": [
+    { "id": "vue_test", "position_m": [0.0, -15.0], "hauteur_sol_m": 6.0, "cible_m": [0.0, 13.0], "cible_hauteur_sol_m": 0.0, "prechauffage_s": 5.0, "duree_s": 30.0 }
+  ]
+}
