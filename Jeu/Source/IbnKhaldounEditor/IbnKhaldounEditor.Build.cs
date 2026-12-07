@@ -6,6 +6,6 @@ public class IbnKhaldounEditor : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         bWarningsAsErrors = true;
-        PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "UnrealEd", "IbnKhaldoun" });
+        PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "UnrealEd", "AssetRegistry", "Json", "Landscape", "Foliage", "MaterialEditor", "IbnKhaldoun" });
     }
 }

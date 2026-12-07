@@ -20,7 +20,7 @@ Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sah
 | 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Synthèse faite et profil décidé (6 décembre : Lumen Lite + TAAU 67 %, RAM ≤ 6 Go, VRAM ≤ 3,5 Go) ; installateur macOS à écrire | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
 | 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Fusionné le 6 décembre 2026 (PR #119) ; essai Mac et vérification indépendante restants | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
-| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Après U2 | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
+| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Prototype Windows empaqueté et mesuré le 7 décembre ; revue visuelle et décision de streaming encore ouvertes | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
 | 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Après U2 | Déplacement à la troisième personne stable et agréable |
 | 5 | **[U5](https://github.com/hazeroua/Ibn/issues/113) — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
 | 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Après U3 et l'architecture d'affichage #117 | Décor réparti par PCG, oasis du Zab |
@@ -104,6 +104,12 @@ Projet `Jeu/IbnKhaldoun.uproject` conforme à [05-technologies.md](05-technologi
 ## U3 — Construire le terrain saharien
 
 Niveau `sahara` : relief 4 × 4 km déterministe (erg, dune étoilée, reg, oueds, gara, crête, pitons), couches de sol à partir de textures libres, collisions testées (capsule à 1,6 m/s puis 70 m/s, aucune traversée ni blocage), cinq points de vue mesurés. Budget du niveau écrit avant la construction.
+
+**État du prototype au 7 décembre 2026.** La carte générée couvre 4 032 × 4 032 m (2 017 sommets par côté, espacés de 2 m), avec 256 composants et 64 proxies World Partition. Les quatre couches utilisent huit textures Poly Haven CC0 en 2K, importées depuis le manifeste. La même graine produit la même empreinte ; le contrôle donne une pente maximale de 68,0°, une torsion praticable maximale de 0,203 m et aucune arête fine. La version Windows empaquetée a relevé 99,56 km de transects à 1,6 et 70 m/s : aucun trou, écart de hauteur, chevauchement ni blocage. Ce relevé balaie une capsule et compare la collision au relief ; le comportement du personnage avec `CharacterMovement` sera vérifié en U4.
+
+**Mesure diagnostique, Intel Arc 140V.** Cinq vues et une diagonale complète de 5,23 km à 70 m/s ont été capturées. Avec la méthode du socle (écran 2 880 × 1 800, rendu 1 728 × 1 080, TAAU), p99 image 17,26 ms, pire image 34,59 ms, p99 GPU 15,26 ms, 409 appels de dessin au p99, 1,97 million de primitives au p99, pics de 1,31 Go de RAM et 0,79 Go de mémoire vidéo. Les repères image de 16,6 ms et GPU de 14 ms sont dépassés ; les budgets mémoire de 6 et 3,5 Go sont respectés. Ces chiffres décrivent cette machine et ce terrain sans décor, et ne valident pas encore le profil à 67 % de U1 : la sonde fixe ici 1 080 lignes de rendu.
+
+**Reste avant fermeture.** Les cinq captures sont présentes et les couches de sol s'affichent, mais des bandes sombres visibles sur certaines crêtes et dans l'oued demandent une [correction visuelle](https://github.com/hazeroua/Ibn/issues/122). Les proxies du terrain restent toujours chargés : c'est un choix provisoire pour préserver la collision à 70 m/s, appuyé par la faible consommation mémoire du prototype ; il ne démontre ni les distances de chargement ni le streaming du terrain exigés par le ticket. [Comparer les deux stratégies](https://github.com/hazeroua/Ibn/issues/123), puis fixer la règle avant de densifier le décor en U6. La revue artistique et le verdict indépendant final restent à obtenir.
 
 ## U4 — Personnage et caméra
 

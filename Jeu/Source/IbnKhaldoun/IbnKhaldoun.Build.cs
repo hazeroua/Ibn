@@ -8,5 +8,9 @@ public class IbnKhaldoun : ModuleRules
         bWarningsAsErrors = true;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine" });
         PrivateDependencyModuleNames.AddRange(new[] { "Json", "RHI", "RenderCore" });
+        if (Target.Platform == UnrealTargetPlatform.Win64)
+        {
+            PublicSystemLibraries.Add("dxgi.lib");
+        }
     }
 }

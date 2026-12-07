@@ -2,7 +2,7 @@
 param(
     [string]$Niveau = 'terrain_test',
     [ValidateSet('C')][string]$Profil = 'C',
-    [ValidateRange(1, 60)][int]$DurationSeconds = 30,
+    [ValidateRange(0, 120)][int]$DurationSeconds = 0,
     [switch]$SansMesure,
     [switch]$SansEmpaquetage,
     [switch]$SourceOnly
@@ -62,12 +62,16 @@ try {
     }
 
     Invoke-IbnProcess -FilePath $build -Arguments @('IbnKhaldounEditor', $platform, 'Development', "-Project=$project", '-WaitMutex', '-NoHotReload') -LogPath (Join-Path $run 'build-editor.log') -WorkingDirectory $jeu | Out-Null
-    Invoke-IbnProcess -FilePath $editor -Arguments @($project, '-run=pythonscript', "-script=$(Join-Path $jeu 'Constructeurs/construire_socle.py')", '-unattended', '-nop4', '-nosplash', '-stdout', '-FullStdOutLogOutput') -LogPath (Join-Path $run 'constructeur.log') -WorkingDirectory $jeu | Out-Null
+    # Socle d'abord (amorçage et niveau de test), puis chaque niveau, dans l'ordre alphabétique.
+    $builders = @(Get-Item -LiteralPath (Join-Path $jeu 'Constructeurs/construire_socle.py')) + @(Get-ChildItem -LiteralPath (Join-Path $jeu 'Constructeurs') -Filter '*.py' -File | Where-Object { $_.Name -ne 'construire_socle.py' } | Sort-Object Name)
+    foreach ($builder in $builders) {
+        Invoke-IbnProcess -FilePath $editor -Arguments @($project, '-run=pythonscript', "-script=$($builder.FullName)", '-unattended', '-nop4', '-nosplash', '-stdout', '-FullStdOutLogOutput') -LogPath (Join-Path $run "constructeur-$($builder.BaseName).log") -WorkingDirectory $jeu -TimeoutSeconds 3600 | Out-Null
+    }
     Invoke-IbnProcess -FilePath $editor -Arguments @($project, '-run=IbnTests', '-unattended', '-nullrhi', '-nop4', '-stdout', '-FullStdOutLogOutput') -LogPath (Join-Path $run 'tests.log') -WorkingDirectory $jeu | Out-Null
 
     if ($SansEmpaquetage) {
         'VALIDATION FONCTIONNELLE RÉUSSIE (compilation, constructeurs et tests ; empaquetage non exécuté)' | Set-Content -LiteralPath $latest -Encoding UTF8
-        Write-Host 'Validation du socle réussie sans empaquetage.' -ForegroundColor Green
+        Write-Host "Validation du niveau $Niveau réussie sans empaquetage." -ForegroundColor Green
         exit 0
     }
 
@@ -80,22 +84,41 @@ try {
     }
     if (-not $exe) { throw "Exécutable empaqueté absent dans $package" }
 
+    $scenario = Get-Content -LiteralPath (Join-Path $jeu "Data/mesures/$Niveau.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $collisions = 'SANS RELEVÉ'
+    if ($scenario.PSObject.Properties.Name -contains 'releve_collisions') {
+        $surveyArguments = @('-game', '-unattended', '-stdout', '-FullStdOutLogOutput', '-windowed', '-ResX=1280', '-ResY=720', "-Level=$Niveau", '-CollisionSurvey', "-ReportDir=$run")
+        if ($IsWindows) { $surveyArguments = @('-dx12') + $surveyArguments }
+        Invoke-IbnProcess -FilePath $exe.FullName -Arguments $surveyArguments -LogPath (Join-Path $run 'releve.log') -WorkingDirectory $exe.DirectoryName -AllowedExitCodes @(0) -TimeoutSeconds 1800 | Out-Null
+        $surveyPath = Join-Path $run 'collisions.json'
+        if (-not (Test-Path -LiteralPath $surveyPath)) { throw 'Relevé de collisions absent.' }
+        $survey = Get-Content -LiteralPath $surveyPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $collisions = "$([math]::Round($survey.distance_m / 1000, 1)) km parcourus, $($survey.trous) trou(s), $($survey.ecarts_hauteur) écart(s) de hauteur, $($survey.traversees) traversée(s), $($survey.blocages) blocage(s)"
+        if (-not $survey.reussi) { throw "Relevé de collisions en échec : $collisions" }
+    }
+
     $performance = 'NON MESURÉE'
     if (-not $SansMesure) {
-        $gameArguments = @('-game', '-unattended', '-stdout', '-FullStdOutLogOutput', '-windowed', "-Level=$Niveau", '-Measure', "-ReportDir=$run", "-Duration=$DurationSeconds", '-Warmup=5')
+        $gameArguments = @('-game', '-unattended', '-stdout', '-FullStdOutLogOutput', '-windowed', "-Level=$Niveau", '-Measure', "-ReportDir=$run")
+        if ($DurationSeconds -gt 0) { $gameArguments += "-Duration=$DurationSeconds" }
         if ($IsWindows) { $gameArguments = @('-dx12') + $gameArguments }
-        Invoke-IbnProcess -FilePath $exe.FullName -Arguments $gameArguments -LogPath (Join-Path $run 'jeu.log') -WorkingDirectory $exe.DirectoryName -AllowedExitCodes @(0) -TimeoutSeconds 180 | Out-Null
+        Invoke-IbnProcess -FilePath $exe.FullName -Arguments $gameArguments -LogPath (Join-Path $run 'jeu.log') -WorkingDirectory $exe.DirectoryName -AllowedExitCodes @(0) -TimeoutSeconds 1200 | Out-Null
         if (-not (Test-Path -LiteralPath (Join-Path $run 'rapport.json'))) { throw 'Rapport de mesure absent.' }
-        if (-not (Test-Path -LiteralPath (Join-Path $run 'capture.png'))) { throw 'Capture de mesure absente.' }
         $report = Get-Content -LiteralPath (Join-Path $run 'rapport.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($capture in @($report.captures)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $run $capture))) { throw "Capture de mesure absente : $capture" }
+        }
+        if (@($report.captures).Count -ne @($scenario.points_de_vue).Count + $(if ($scenario.PSObject.Properties.Name -contains 'parcours') { 1 } else { 0 })) {
+            throw 'Nombre de captures différent du scénario.'
+        }
         $performance = if (-not $report.measurement_valid) {
-            "NON VALIDE ($($report.display_mode_lost_frames) images hors du mode d'affichage prévu ou sans temps GPU ; relancer sans toucher l'écran)"
+            "NON VALIDE ($($report.display_mode_lost_frames) images hors du mode d'affichage prévu, temps GPU absent ou parcours trop court)"
         } elseif ($report.diagnostic_within_reference) { 'DANS LES REPÈRES' } else { 'HORS REPÈRES' }
         $performance += " (rendu $($report.render_resolution), écran $($report.output_resolution))"
-        if ($report.collision_misses -ne 0) { throw 'Collision manquée dans terrain_test.' }
+        if ($report.collision_misses -ne 0) { throw "Collision manquée pendant la mesure de $Niveau." }
     }
-    "VALIDATION FONCTIONNELLE RÉUSSIE`nPERFORMANCE $performance`nRapport : $run" | Set-Content -LiteralPath $latest -Encoding UTF8
-    Write-Host "Validation fonctionnelle réussie ; performance $performance. Rapports : $run" -ForegroundColor Green
+    "VALIDATION FONCTIONNELLE RÉUSSIE`nCOLLISIONS $collisions`nPERFORMANCE $performance`nRapport : $run" | Set-Content -LiteralPath $latest -Encoding UTF8
+    Write-Host "Validation fonctionnelle réussie ; collisions : $collisions ; performance $performance. Rapports : $run" -ForegroundColor Green
 } catch {
     "VALIDATION FONCTIONNELLE ÉCHOUÉE`n$($_.Exception.Message)`nRapport : $run" | Set-Content -LiteralPath $latest -Encoding UTF8
     throw

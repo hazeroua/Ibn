@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "description": "Relief du niveau sahara (U3). Coordonnées en mètres depuis le centre du terrain : X vers l'est, Y vers le sud (repère d'Unreal vu de dessus). Toute la géographie est écrite ici ; le générateur C++ (FSaharaRelief) ne contient aucune position.",
+  "graine": 1352,
+  "paysage": {
+    "composants_par_cote": 16,
+    "sections_par_composant": 2,
+    "quads_par_section": 63,
+    "espacement_m": 2.0,
+    "composants_par_proxy": 2,
+    "echelle_z_pourcent": 100.0
+  },
+  "reg": {
+    "altitude_m": 30.0,
+    "pente_est": 0.003,
+    "pente_sud": -0.002,
+    "ondulation_amplitude_m": 4.0,
+    "ondulation_longueur_m": 650.0,
+    "rugosite_amplitude_m": 0.5,
+    "rugosite_longueur_m": 36.0
+  },
+  "erg": {
+    "centre_m": [
+      -1000.0,
+      -950.0
+    ],
+    "rayons_m": [
+      1000.0,
+      760.0
+    ],
+    "bordure_m": 320.0,
+    "amplitude_m": 26.0,
+    "longueur_onde_m": 175.0,
+    "direction_vent_deg": 45.0,
+    "irregularite": 0.45,
+    "arrondi_crete_m": 14.0,
+    "ondes_secondaires_amplitude_m": 1.2,
+    "ondes_secondaires_longueur_m": 28.0,
+    "arrondi_creux": 0.08
+  },
+  "dune_etoilee": {
+    "centre_m": [
+      -1420.0,
+      -1330.0
+    ],
+    "rayon_m": 400.0,
+    "hauteur_m": 72.0,
+    "bras": 4,
+    "amplitude_bras": 0.3,
+    "torsion": 0.2
+  },
+  "oueds": [
+    {
+      "id": "oued_principal",
+      "largeur_lit_m": 34.0,
+      "largeur_berges_m": 30.0,
+      "profondeur_m": 5.0,
+      "points_m": [
+        [
+          1880.0,
+          -1700.0
+        ],
+        [
+          1300.0,
+          -1120.0
+        ],
+        [
+          760.0,
+          -560.0
+        ],
+        [
+          220.0,
+          -120.0
+        ],
+        [
+          -380.0,
+          330.0
+        ],
+        [
+          -1100.0,
+          640.0
+        ],
+        [
+          -1880.0,
+          900.0
+        ]
+      ],
+      "meandre_amplitude_m": 70.0,
+      "meandre_longueur_m": 600.0
+    },
+    {
+      "id": "oued_affluent",
+      "largeur_lit_m": 18.0,
+      "largeur_berges_m": 22.0,
+      "profondeur_m": 3.0,
+      "points_m": [
+        [
+          1850.0,
+          420.0
+        ],
+        [
+          1500.0,
+          120.0
+        ],
+        [
+          1150.0,
+          -180.0
+        ],
+        [
+          850.0,
+          -470.0
+        ]
+      ],
+      "meandre_amplitude_m": 35.0,
+      "meandre_longueur_m": 350.0
+    }
+  ],
+  "garas": [
+    {
+      "id": "gara_grande",
+      "centre_m": [
+        1280.0,
+        760.0
+      ],
+      "rayon_m": 310.0,
+      "hauteur_m": 82.0,
+      "plateau": 0.6,
+      "talus_m": 80.0
+    },
+    {
+      "id": "gara_moyenne",
+      "centre_m": [
+        420.0,
+        1360.0
+      ],
+      "rayon_m": 210.0,
+      "hauteur_m": 58.0,
+      "plateau": 0.58,
+      "talus_m": 60.0
+    },
+    {
+      "id": "gara_petite",
+      "centre_m": [
+        1620.0,
+        -620.0
+      ],
+      "rayon_m": 150.0,
+      "hauteur_m": 44.0,
+      "plateau": 0.55,
+      "talus_m": 45.0
+    }
+  ],
+  "cretes": [
+    {
+      "id": "crete_sud",
+      "points_m": [
+        [
+          -1760.0,
+          1700.0
+        ],
+        [
+          -1180.0,
+          1430.0
+        ],
+        [
+          -560.0,
+          1500.0
+        ],
+        [
+          -60.0,
+          1790.0
+        ]
+      ],
+      "hauteur_m": 42.0,
+      "demi_largeur_m": 95.0,
+      "sinuosite_m": 60.0
+    }
+  ],
+  "pitons": [
+    {
+      "centre_m": [
+        1150.0,
+        1520.0
+      ],
+      "rayon_m": 34.0,
+      "hauteur_m": 46.0
+    },
+    {
+      "centre_m": [
+        1330.0,
+        1620.0
+      ],
+      "rayon_m": 28.0,
+      "hauteur_m": 38.0
+    },
+    {
+      "centre_m": [
+        1480.0,
+        1450.0
+      ],
+      "rayon_m": 50.0,
+      "hauteur_m": 46.0
+    },
+    {
+      "centre_m": [
+        1640.0,
+        1700.0
+      ],
+      "rayon_m": 26.0,
+      "hauteur_m": 33.0
+    },
+    {
+      "centre_m": [
+        1010.0,
+        1720.0
+      ],
+      "rayon_m": 30.0,
+      "hauteur_m": 36.0
+    }
+  ],
+  "reperes": {
+    "camp_m": [
+      -460.0,
+      760.0
+    ],
+    "oasis_m": [
+      780.0,
+      -540.0
+    ],
+    "rayon_plat_camp_m": 70.0
+  },
+  "sols": {
+    "couches": [
+      "sable",
+      "reg",
+      "oued",
+      "roche"
+    ],
+    "pente_roche_deg": 36.0,
+    "transition_pente_deg": 6.0,
+    "nappes_sable_couverture": 0.28,
+    "nappes_sable_longueur_m": 260.0,
+    "poids_minimal": 1
+  },
+  "qualite": {
+    "pente_praticable_max_deg": 33.0,
+    "pente_max_deg": 70.0,
+    "torsion_max_m": 0.3,
+    "marge_bord_m": 120.0,
+    "description_torsion": "Torsion |h00 - h10 - h01 + h11| des cellules praticables hors roche (pente <= pente_praticable_max_deg et poids de roche < 0,5)."
+  }
+}

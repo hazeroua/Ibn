@@ -59,7 +59,7 @@ bool FIBNLevelCatalog::Load(const FString& FilePath, TArray<FIBNLevelEntry>& Out
             OutLevels.Reset();
             return false;
         }
-        if (SeenIds.Contains(Entry.Id) || !Entry.Map.StartsWith(TEXT("/Game/Maps/")))
+        if (SeenIds.Contains(Entry.Id) || !(Entry.Map.StartsWith(TEXT("/Game/Maps/")) || Entry.Map.StartsWith(TEXT("/Game/Niveaux/"))))
         {
             OutError = FString::Printf(TEXT("Niveau dupliqué ou chemin de carte interdit : %s"), *Entry.Id);
             OutLevels.Reset();

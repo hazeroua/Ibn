@@ -13,6 +13,7 @@ class SourceContractTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         (self.root / "Data" / "config").mkdir(parents=True)
         (self.root / "Data" / "budgets").mkdir()
+        (self.root / "Data" / "mesures").mkdir()
         self.write("config/niveaux.json", {
             "schema_version": 1,
             "default_level": "test",
@@ -24,6 +25,12 @@ class SourceContractTests(unittest.TestCase):
             "frame_p99_ms": 16.6,
             "frame_max_ms": 50,
             "collision_misses": 0,
+        })
+        self.write("mesures/test.json", {
+            "schema_version": 1,
+            "level": "test",
+            "points_de_vue": [{"id": "vue", "position_m": [0, 0], "hauteur_sol_m": 2, "cible_m": [0, 10],
+                               "cible_hauteur_sol_m": 0, "prechauffage_s": 1, "duree_s": 2}],
         })
         self.write("ressources.json", {"schema_version": 1, "resources": []})
         self.write("ressources.lock.json", {"schema_version": 1, "resources": []})
@@ -41,6 +48,25 @@ class SourceContractTests(unittest.TestCase):
             "levels": [{"id": "test", "map": "/Game/Maps/Test"}],
         })
         with self.assertRaisesRegex(ValueError, "défaut"):
+            validate(self.root)
+
+    def test_valid_sources_pass(self) -> None:
+        validate(self.root)
+
+    def test_route_too_short_fails(self) -> None:
+        self.write("mesures/test.json", {
+            "schema_version": 1,
+            "level": "test",
+            "points_de_vue": [{"id": "vue", "position_m": [0, 0], "hauteur_sol_m": 2, "cible_m": [0, 10],
+                               "cible_hauteur_sol_m": 0, "prechauffage_s": 1, "duree_s": 2}],
+            "parcours": {"points_m": [[0, 0], [100, 0]], "vitesse_m_s": 70, "duree_max_s": 10, "distance_min_m": 500},
+        })
+        with self.assertRaisesRegex(ValueError, "distance minimale"):
+            validate(self.root)
+
+    def test_incomplete_schema_2_budget_fails(self) -> None:
+        self.write("budgets/test.json", {"schema_version": 2, "level": "test", "frame_p99_ms": 16.6, "frame_max_ms": 50, "collision_misses": 0})
+        with self.assertRaisesRegex(ValueError, "gpu_p99_ms"):
             validate(self.root)
 
     def test_asset_path_cannot_escape_resource_directory(self) -> None:

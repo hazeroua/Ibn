@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "level": "sahara",
+  "diagnostic_machine": "Intel Arc 140V",
+  "description": "Écrit avant la construction avec l'agent garant-performance (6 décembre 2026). Temps : repères diagnostiques sur la machine indiquée. gpu_p99_ms part des 13,5 ms mesurés en U1 ; appels de dessin et primitives sont des plafonds de garde, à recaler à la baisse sur la première mesure, jamais à relever. Mémoire : budgets décidés par le porteur (RAM 6 Go, mémoire vidéo 3,5 Go).",
+  "frame_p99_ms": 16.6,
+  "frame_max_ms": 50.0,
+  "gpu_p99_ms": 14.0,
+  "draw_calls_p99": 2500,
+  "primitives_p99": 4000000,
+  "ram_peak_mib": 6144,
+  "gpu_memory_peak_mib": 3584,
+  "collision_misses": 0,
+  "collision_blocks": 0
+}

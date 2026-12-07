@@ -1,5 +1,6 @@
 #include "IbnGameMode.h"
 
+#include "IbnCollisionSurvey.h"
 #include "IbnLevelCatalog.h"
 #include "IbnLog.h"
 #include "IbnProbe.h"
@@ -43,8 +44,19 @@ void AIbnGameMode::StartPlay()
         return;
     }
     UE_LOG(LogIbn, Display, TEXT("Niveau %s chargé depuis %s"), *Entry->Id, *Entry->Map);
-    if (FParse::Param(FCommandLine::Get(), TEXT("Measure")))
+    const bool bMeasure = FParse::Param(FCommandLine::Get(), TEXT("Measure"));
+    const bool bSurvey = FParse::Param(FCommandLine::Get(), TEXT("CollisionSurvey"));
+    if (bMeasure && bSurvey)
     {
-        GetWorld()->SpawnActor<AIbnProbe>(AIbnProbe::StaticClass(), FVector(0, -1500, 600), FRotator(-12, 90, 0));
+        UE_LOG(LogIbn, Fatal, TEXT("-Measure et -CollisionSurvey sont exclusifs : un relevé de collisions fausserait les temps d'image."));
+        return;
+    }
+    if (bMeasure)
+    {
+        GetWorld()->SpawnActor<AIbnProbe>(AIbnProbe::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+    }
+    else if (bSurvey)
+    {
+        GetWorld()->SpawnActor<AIbnCollisionSurvey>(AIbnCollisionSurvey::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
     }
 }

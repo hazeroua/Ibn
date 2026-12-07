@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "description": "Ciel et lumière du niveau sahara. U3 n'utilise qu'un moment (matin), pour lire le relief sur les captures ; U5 ajoute midi et fin de journée et la poussière (Docs/direction-artistique-sahara.md).",
+  "lieu": { "latitude_deg": 33.0, "longitude_deg": 8.0, "fuseau_h": 1.0 },
+  "date": "1352-04-15",
+  "moment_construit": "matin",
+  "moments": {
+    "matin": { "heure_locale": 9.5, "intensite_soleil_lux": 75000.0 }
+  },
+  "brume": {
+    "densite": 0.0018,
+    "attenuation_hauteur": 0.2,
+    "debut_m": 260.0,
+    "couleur_lineaire": [0.72, 0.62, 0.48]
+  }
+}
