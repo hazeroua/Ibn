@@ -10,5 +10,7 @@ class IBNKHALDOUN_API AIbnGameMode final : public AGameModeBase
     GENERATED_BODY()
 
 public:
+    AIbnGameMode();
+    virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
     virtual void StartPlay() override;
 };

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "level": "joueur_test",
+  "diagnostic_machine": "Intel Arc 140V",
+  "frame_p99_ms": 16.6,
+  "frame_max_ms": 50.0,
+  "collision_misses": 0
+}

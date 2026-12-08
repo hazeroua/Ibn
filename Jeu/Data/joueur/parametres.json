@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "locomotion": {
+    "marche_cm_s": 240,
+    "course_cm_s": 520,
+    "acceleration_cm_s2": 1400,
+    "freinage_cm_s2": 1800,
+    "rotation_deg_s": 480,
+    "saut_cm_s": 510,
+    "controle_aerien": 0.25,
+    "pente_max_deg": 44,
+    "marche_max_cm": 45,
+    "capsule_rayon_cm": 42,
+    "capsule_demi_hauteur_cm": 96
+  },
+  "camera": {
+    "distance_cm": 350,
+    "distance_min_cm": 180,
+    "distance_max_cm": 500,
+    "pas_zoom_cm": 40,
+    "lissage_position": 10,
+    "lissage_rotation": 12,
+    "lissage_zoom": 12,
+    "sonde_cm": 12
+  },
+  "entrees": [
+    {"action": "avancer", "touche": "W", "echelle": 1},
+    {"action": "avancer", "touche": "S", "echelle": -1},
+    {"action": "droite", "touche": "D", "echelle": 1},
+    {"action": "droite", "touche": "A", "echelle": -1},
+    {"action": "avancer", "touche": "Gamepad_LeftY", "echelle": 1},
+    {"action": "droite", "touche": "Gamepad_LeftX", "echelle": 1},
+    {"action": "regard_souris_x", "touche": "MouseX", "echelle": 1},
+    {"action": "regard_souris_y", "touche": "MouseY", "echelle": -1},
+    {"action": "regard_manette_x", "touche": "Gamepad_RightX", "echelle": 1},
+    {"action": "regard_manette_y", "touche": "Gamepad_RightY", "echelle": -1},
+    {"action": "courir", "touche": "LeftShift", "echelle": 1},
+    {"action": "courir", "touche": "Gamepad_LeftShoulder", "echelle": 1},
+    {"action": "sauter", "touche": "SpaceBar", "echelle": 1},
+    {"action": "sauter", "touche": "Gamepad_FaceButton_Bottom", "echelle": 1},
+    {"action": "zoom", "touche": "MouseWheelAxis", "echelle": 1}
+  ],
+  "sensibilite_souris": 0.08,
+  "vitesse_regard_manette_deg_s": 150
+}

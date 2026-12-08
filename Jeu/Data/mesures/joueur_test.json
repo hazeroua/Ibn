@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "level": "joueur_test",
+  "description": "Pentes, marches et obstacles du personnage U4.",
+  "releve_joueur": true,
+  "points_de_vue": [
+    {"id": "parcours_joueur", "position_m": [-8.0, -13.0], "hauteur_sol_m": 5.0, "cible_m": [8.0, 0.0], "cible_hauteur_sol_m": 1.0, "prechauffage_s": 5.0, "duree_s": 30.0}
+  ]
+}

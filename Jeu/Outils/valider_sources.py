@@ -38,6 +38,8 @@ def validate_scenario(scenario: dict, level_id: str, data: Path) -> None:
     where = f"Scénario de mesure {level_id}"
     if scenario.get("schema_version") != 1 or scenario.get("level") != level_id:
         fail(f"{where} : schema_version ou level incohérent")
+    if "releve_joueur" in scenario and not isinstance(scenario["releve_joueur"], bool):
+        fail(f"{where} : releve_joueur doit être booléen")
     views = scenario.get("points_de_vue")
     if not isinstance(views, list) or not 1 <= len(views) <= 16:
         fail(f"{where} : 1 à 16 points de vue attendus")

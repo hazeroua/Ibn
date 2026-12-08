@@ -48,6 +48,8 @@ Aucune ressource tierce (règle du ticket). Le prototype est construit par scrip
 | Universal Animation Library (Quaternius) | quaternius.com | CC0 (règle conservatrice : `licences/quaternius.md`) | Repli libre | Qualité inférieure au sample d'Epic |
 | MetaHuman | Intégré à Unreal 5.8 | Licence du moteur | **Après le MVP 1** : Ibn Khaldoun, PNJ, foules (MetaHuman Crowds, expérimental en 5.8) | Coûteux sur puce intégrée : niveaux de détail obligatoires |
 
+**Choix U4.** Le prototype prend Manny et les animations de marche, course et saut du pack de personnages livré avec UE 5.8. Le constructeur copie 50 assets (78,3 Mio de fichiers source) depuis l'installation du moteur ; aucun téléchargement ni compte supplémentaire n'est requis. Le BlendSpace est alimenté en C++ sans Animation Blueprint ni Motion Matching. Le Game Animation Sample reste une bibliothèque candidate pour un futur besoin de locomotion plus riche ; il n'est pas nécessaire au contrôleur U4 testé.
+
 ### U5 — Identité visuelle
 | Ressource | Source | Licence | Usage |
 |---|---|---|---|
