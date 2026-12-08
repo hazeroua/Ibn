@@ -1,13 +1,31 @@
 #include "IbnGameMode.h"
 
 #include "IbnCollisionSurvey.h"
+#include "IbnCharacter.h"
 #include "IbnLevelCatalog.h"
 #include "IbnLog.h"
 #include "IbnProbe.h"
+#include "IbnPlayerSurvey.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "GameFramework/SpectatorPawn.h"
+
+AIbnGameMode::AIbnGameMode()
+{
+    DefaultPawnClass = AIbnCharacter::StaticClass();
+}
+
+UClass* AIbnGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
+{
+    if (GetWorld()->GetMapName().EndsWith(TEXT("Bootstrap"))
+        || FParse::Param(FCommandLine::Get(), TEXT("Measure")) || FParse::Param(FCommandLine::Get(), TEXT("CollisionSurvey")))
+    {
+        return ASpectatorPawn::StaticClass();
+    }
+    return Super::GetDefaultPawnClassForController_Implementation(InController);
+}
 
 void AIbnGameMode::StartPlay()
 {
@@ -46,9 +64,10 @@ void AIbnGameMode::StartPlay()
     UE_LOG(LogIbn, Display, TEXT("Niveau %s chargé depuis %s"), *Entry->Id, *Entry->Map);
     const bool bMeasure = FParse::Param(FCommandLine::Get(), TEXT("Measure"));
     const bool bSurvey = FParse::Param(FCommandLine::Get(), TEXT("CollisionSurvey"));
-    if (bMeasure && bSurvey)
+    const bool bPlayerSurvey = FParse::Param(FCommandLine::Get(), TEXT("PlayerSurvey"));
+    if ((bMeasure && bSurvey) || (bMeasure && bPlayerSurvey) || (bSurvey && bPlayerSurvey))
     {
-        UE_LOG(LogIbn, Fatal, TEXT("-Measure et -CollisionSurvey sont exclusifs : un relevé de collisions fausserait les temps d'image."));
+        UE_LOG(LogIbn, Fatal, TEXT("-Measure, -CollisionSurvey et -PlayerSurvey sont exclusifs."));
         return;
     }
     if (bMeasure)
@@ -58,5 +77,9 @@ void AIbnGameMode::StartPlay()
     else if (bSurvey)
     {
         GetWorld()->SpawnActor<AIbnCollisionSurvey>(AIbnCollisionSurvey::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+    }
+    else if (bPlayerSurvey)
+    {
+        GetWorld()->SpawnActor<AIbnPlayerSurvey>(AIbnPlayerSurvey::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
     }
 }

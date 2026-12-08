@@ -4,5 +4,5 @@ if not exist "%EXE%" (
   echo Jeu empaquete absent. Lancez Jeu\valider.bat.
   exit /b 1
 )
-"%EXE%" -Level=terrain_test %*
+"%EXE%" %*
 exit /b %ERRORLEVEL%

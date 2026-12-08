@@ -97,6 +97,18 @@ try {
         if (-not $survey.reussi) { throw "Relevé de collisions en échec : $collisions" }
     }
 
+    if ($scenario.PSObject.Properties.Name -contains 'releve_joueur' -and $scenario.releve_joueur) {
+        $playerArguments = @('-game', '-unattended', '-stdout', '-FullStdOutLogOutput', '-windowed', '-ResX=1280', '-ResY=720', "-Level=$Niveau", '-PlayerSurvey', "-ReportDir=$run")
+        if ($IsWindows) { $playerArguments = @('-dx12') + $playerArguments }
+        Invoke-IbnProcess -FilePath $exe.FullName -Arguments $playerArguments -LogPath (Join-Path $run 'joueur.log') -WorkingDirectory $exe.DirectoryName -AllowedExitCodes @(0) -TimeoutSeconds 300 | Out-Null
+        $playerPath = Join-Path $run 'joueur.json'
+        if (-not (Test-Path -LiteralPath $playerPath)) { throw 'Relevé U4 absent.' }
+        $playerReport = Get-Content -LiteralPath $playerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not $playerReport.reussi) { throw "Relevé U4 en échec : $($playerReport | ConvertTo-Json -Compress)" }
+        foreach ($picture in @('joueur_depart.png', 'joueur_course.png', 'joueur_saut.png', 'joueur_obstacles.png', 'joueur_pente.png', 'joueur_marches.png')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $run $picture))) { throw "Capture U4 absente : $picture" }
+        }
+    }
     $performance = 'NON MESURÉE'
     if (-not $SansMesure) {
         $gameArguments = @('-game', '-unattended', '-stdout', '-FullStdOutLogOutput', '-windowed', "-Level=$Niveau", '-Measure', "-ReportDir=$run")

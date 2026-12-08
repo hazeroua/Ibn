@@ -15,13 +15,13 @@ Le premier jalon vise une boucle jouable courte, agréable et stable dans le Sah
 
 ## Ordre de réalisation
 
-| Ordre | Ticket | État au 27 novembre 2026 | Résultat attendu |
+| Ordre | Ticket | État au 8 décembre 2026 | Résultat attendu |
 |---:|---|---|---|
 | 1 | **[U1](https://github.com/hazeroua/Ibn/issues/109) — Explorer Unreal Engine 5.8 sur la machine actuelle** | Synthèse faite et profil décidé (6 décembre : Lumen Lite + TAAU 67 %, RAM ≤ 6 Go, VRAM ≤ 3,5 Go) ; installateur macOS à écrire | Coûts des profils documentés, défauts fonctionnels identifiés, recommandation révisable |
 | 2 | **[U2](https://github.com/hazeroua/Ibn/issues/110) — Créer le socle `Jeu/`** | Fusionné le 6 décembre 2026 (PR #119) ; essai Mac et vérification indépendante restants | Projet Unreal en C++, pipeline `valider.bat`, tests, mesure, CI |
 | 2a | **[Architecture d'affichage](https://github.com/hazeroua/Ibn/issues/117)** | Après U2, avant la densification U6 | Règles d'instances, distances, culling, LOD/HLOD et streaming réutilisables |
-| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Prototype Windows empaqueté et mesuré le 7 décembre ; revue visuelle et décision de streaming encore ouvertes | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
-| 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Après U2 | Déplacement à la troisième personne stable et agréable |
+| 3 | **[U3](https://github.com/hazeroua/Ibn/issues/111) — Construire le terrain saharien** | Prototype fusionné le 7 décembre (PR #124) ; chargement du terrain décidé ; bandes sombres #122 et revue artistique encore ouvertes | Dunes, regs, oueds et massifs sur 4 × 4 km, World Partition |
+| 4 | **[U4](https://github.com/hazeroua/Ibn/issues/112) — Personnage et caméra** | Prototype Windows empaqueté et testé ; sensations du porteur et essai Mac restants | Déplacement à la troisième personne stable et agréable |
 | 5 | **[U5](https://github.com/hazeroua/Ibn/issues/113) — Identité visuelle** | Bloqué par U3 | Ciel, soleil, brume, vent, poussière, chaleur ; trois moments |
 | 6 | **[U6](https://github.com/hazeroua/Ibn/issues/114) — Rochers, végétation et oasis** | Après U3 et l'architecture d'affichage #117 | Décor réparti par PCG, oasis du Zab |
 | 7 | **[U7](https://github.com/hazeroua/Ibn/issues/115) — Première boucle jouable** | Bloqué par U3 à U6 | Parcours camp–oasis–camp empaqueté sous Windows |
@@ -116,6 +116,12 @@ Niveau `sahara` : relief 4 × 4 km déterministe (erg, dune étoilée, reg, oued
 ## U4 — Personnage et caméra
 
 Personnage C++ (allures, arrêts, virages, saut, pentes), Enhanced Input clavier, souris et manette, caméra à la troisième personne avec bras anti-collision. Pire cas : 1 000 obstacles autour du joueur, images de 2 à 100 ms, changement de direction à chaque image. Le personnage définitif reste confié au binôme du porteur du projet ; U4 livre le contrôleur et un mannequin libre.
+
+**État du prototype Windows.** `AIbnCharacter` utilise `CharacterMovement`, un bras de caméra avec collision et le BlendSpace Manny fourni avec UE 5.8 ; aucune logique Blueprint n'est exécutée. Le constructeur `joueur.py` installe depuis le moteur 50 assets (78,3 Mio de fichiers source) et produit `joueur_test` avec pente, marches et obstacles. Les valeurs de mouvement, caméra et touches sont dans `Data/joueur/parametres.json`. Le contrôle du paquet passe par les touches clavier/souris et la manette : 23,24 m de course, 1,33 m de saut, 17,4 cm de glissement à l'arrêt, 39,7 cm de zoom, rotation souris constatée, pente et marches franchies. Le bras se raccourcit à 170 cm devant une paroi sans placer la caméra dans le décor. Le relevé crée 1 001 obstacles dans un composant instancié, inverse la direction 305 fois et observe des pas de temps de 0,42 à 188 ms pendant cette phase. Le coût C++ isolé du personnage et de `CharacterMovement` y est de 0,63 ms en moyenne et 1,05 ms au p95 sur 307 échantillons ; il n'inclut pas toute l'animation ni le rendu.
+
+**Mesure diagnostique de `joueur_test`, Intel Arc 140V.** Un essai empaqueté de 5 s à 1 440 × 900 donne p99 image 17,78 ms, p99 GPU 12,40 ms, pics RAM 1,38 Go et VRAM 0,82 Go. Le repère d'image de 16,6 ms est dépassé sur cette machine ; ce n'est pas un seuil matériel de clôture. Le scénario de mesure utilise une caméra libre sans les 1 001 obstacles, tandis que le relevé fonctionnel les instancie et mesure le code du joueur. Les instances sont disposées en anneaux de 6,5 à 20 m ; le relevé ne prouve pas une traversée dense de 1 000 collisions ni le coût GPU de cette scène. Les deux résultats ne doivent pas être confondus. La reconstruction et les collisions du Sahara fusionné passent encore après U4 : 99,6 km, aucun trou ni défaut. Lancement normal du Sahara vérifié dans le paquet.
+
+**Reste avant fermeture.** Faire essayer les sensations au porteur avec `Jeu\lancer.bat -Level=joueur_test`, obtenir le verdict de revue finale et essayer sur Mac. Les bandes sombres du Sahara restent suivies en #122.
 
 ## U5 — Identité visuelle
 

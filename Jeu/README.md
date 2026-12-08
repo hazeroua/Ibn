@@ -1,6 +1,6 @@
-# Jeu Unreal — ticket U2
+# Jeu Unreal — socle U2, terrain U3, joueur U4
 
-`IbnKhaldoun.uproject` est le socle C++ du jeu. Les données sources sont dans `Data/`, les cartes sont générées par `Constructeurs/construire_socle.py` et les sorties locales sont ignorées par Git. Aucune ressource tierce n'est requise pour `terrain_test`.
+`IbnKhaldoun.uproject` est le socle C++ du jeu. Les données sources sont dans `Data/`, les cartes sont générées par les scripts de `Constructeurs/` et les sorties locales sont ignorées par Git. U4 utilise les assets Manny livrés avec UE 5.8, copiés par `Constructeurs/joueur.py` ; aucune intervention dans l'éditeur n'est nécessaire.
 
 ## Cas extrêmes retenus
 
@@ -8,7 +8,7 @@
 - La sonde de mesure préalloue au plus 65 536 échantillons ; une saturation échoue explicitement. Aucun ajout de tableau ni création de chaîne n'a lieu dans le chemin par image.
 - Les données du jeu sont copiées seulement si leur empreinte change. Le constructeur de cartes ne reconstruit pas si ses entrées sont identiques et que les cartes existent.
 - La mesure de la machine Intel Arc actuelle est diagnostique. Un dépassement de fréquence d'images est rapporté séparément ; toute collision manquée, erreur ou crash reste un échec fonctionnel.
-- Le vrai monde ouvert 4 × 4 km et son streaming arrivent dans U3. Le socle ne présume pas que ce niveau de test donne la charge maximale du jeu.
+- Le Sahara 4 × 4 km est construit par U3. `joueur_test` ne remplace ni sa charge de rendu ni le test de collisions du terrain.
 
 ## Commandes
 
@@ -17,6 +17,8 @@ Sous Windows :
 ```powershell
 Jeu\valider.bat
 Jeu\lancer.bat
+Jeu\valider.bat -Niveau joueur_test
+Jeu\lancer.bat -Level=joueur_test
 ```
 
 Sous macOS :
@@ -34,4 +36,4 @@ La sonde mesure en plein écran sans bordure, à la taille native de l'écran ; 
 
 ## Limites en cours de vérification
 
-Le dépôt doit intégrer U1 (#109, PR #116) pour figer l'installation des outils et le choix final du profil de rendu. Le profil C est utilisé par défaut pour ce premier niveau sans asset tiers. La CI Unreal a besoin d'un runner Windows disposant d'Unreal 5.8 ; le contrôle des sources tourne sur les runners GitHub ordinaires.
+Le profil de rendu retenu par U1 est Lumen Lite + TAAU. La CI Unreal a besoin d'un runner Windows disposant d'Unreal 5.8 ; le contrôle des sources tourne sur les runners GitHub ordinaires. L'essai Mac de U4 et les sensations du porteur restent à vérifier ; le défaut visuel #122 concerne le terrain U3.
