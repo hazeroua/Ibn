@@ -33,7 +33,7 @@ Statut       : [H] / [P] / [F]
 |---|---|---|
 | **Missions principales** | L'histoire | 6 à 10 |
 | **Chaînes de quêtes** | Petites histoires en plusieurs épisodes, avec des personnages secondaires attachants | 2 à 4 |
-| **Missions annexes** | Rencontres, rumeurs, services, souvent découvertes en parlant aux PNJ | 10 à 20 |
+| **Missions annexes** | Rencontres, rumeurs, services, souvent découvertes en parlant aux PNJ | 3 à 6 |
 | **Activités** | Mini-jeux et activités qu'on peut refaire | 4 à 6 |
 | **Collections** | Manuscrits, lieux, objets, chevaux | En continu |
 
@@ -213,8 +213,10 @@ Une série de **6 affaires** jouables comme des enquêtes judiciaires : interrog
 |---|---|
 | Missions principales | environ 55 |
 | Chaînes de quêtes | environ 20 (environ 70 épisodes) |
-| Missions annexes | environ 100 |
+| Missions annexes | environ 30, chacune mémorable |
 | Activités | 10 types |
-| Durée | 40 h (histoire), 80 h et plus (complet) |
+| Durée | environ 40 h pour l'histoire ; aucun objectif de durée totale |
 
-**Tranche verticale narrative future :** prologue complet + acte I complet (9 missions principales, 3 chaînes, 10 annexes, échecs, courses), après validation de la boucle Sahara et des systèmes nécessaires.
+**Moins mais mieux** (choix de l'auteur, 29 décembre 2026, à la place de 100 annexes et 80 heures) : une mission annexe n'existe que si on s'en souvient. Elle passe les cinq questions de [CONCEPTION.md](CONCEPTION.md), section 9, et laisse une trace visible dans le monde. En cas de doute, on la retire.
+
+**Tranche verticale narrative future :** prologue complet + acte I complet (9 missions principales, 3 chaînes, 4 ou 5 annexes, échecs, courses), après validation de la boucle Sahara et des systèmes nécessaires.
