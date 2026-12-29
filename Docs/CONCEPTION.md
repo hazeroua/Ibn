@@ -236,6 +236,12 @@ Demande de l'auteur : « des mosquées remplies, les habitants qui laissent leur
 
 Demandés par l'auteur. Chacun sert l'aventure, aucun ne devient une corvée. Pas de chiffres partout, pas de menus en grille : ce qu'on voit doit ressembler à un objet du XIVe siècle.
 
+### La priorité : une carte qui vit
+- Avant tout nouveau système, **ce qui existe doit bouger, réagir et changer** : le temps qu’il fait, l’heure, le jour de la semaine, les habitants, les bêtes, et la trace de ce que le joueur a fait.
+- **Le test** : la même vue de la place, à douze moments pris sur trois jours. On doit deviner l’heure, le temps et le jour sans aucun texte.
+- Les choses arrivent même si le joueur n’est pas là, et on lui en parle ensuite. Ni icône ni message d’événement : on le voit, on l’entend, on suit la foule.
+- Contrats : `ctx.meteo = { etat, vent, pluie, forcer(etat) }`, `ctx.jour = { numero, evenements, lancer(id) }`, événements `meteo`, `jour`, `portes`.
+
 ### Le sac
 - Une **besace de cuir** qu'on vide sur une étoffe : les objets sont posés là, en volume, éclairés, et on les prend en main. Une douzaine de places, jamais de poids ni de jauge.
 - **Un objet sert à quelque chose dans une mission** ou raconte quelqu'un. Il se montre, se donne, s'échange, s'utilise ou se perd. On ne ramasse pas pour remplir.
@@ -246,7 +252,9 @@ Demandés par l'auteur. Chacun sert l'aventure, aucun ne devient une corvée. Pa
 - Une **lampe à huile dans sa lanterne**, tenue à la main, accrochée à la selle quand on monte. Touche L. Lumière chaude, courte, vivante, avec de vraies ombres ; elle attire les papillons de nuit et fait tourner les têtes.
 - Même sans elle, on doit distinguer le chemin, les portes et les gens. Contrat : `ctx.lanterne = { allumee, allumer(), eteindre() }`.
 
-### Se battre
+### Se battre (en pause)
+**Mis de côté par l’auteur le 30 décembre 2026 : « on se focus sur l’essentiel, qui est le dynamisme, une map qui vit ». Rien à construire avant qu’il le redemande ; ces règles sont gardées pour ce jour-là.**
+
 - Ibn Khaldoun est un lettré : il se bat **pour se dégager**, et presque toujours il peut parler, payer, ruser ou fuir. Un combat est court, lisible, tendu. Bâton, poings, plus tard le sabre.
 - Clic gauche frapper, clic droit parer, Espace esquiver, E bousculer. L'adversaire annonce son coup par son corps, jamais par une icône.
 - Les adversaires n'ont pas de points de vie mais du **courage** : ils reculent, lâchent leur arme, s'enfuient, ou se rendent. Ni sang, ni mise à mort. Si l'on tombe, l'histoire continue : on se réveille dépouillé, ou secouru.
@@ -276,7 +284,8 @@ Construites pour les missions à venir, dans l'ordre de l'histoire : **Fès** (a
 |---|---|---|---|---|---|
 | **Sac** | À qui était cet objet ? | Celui à qui on l'a montré ou pris | On peut finir sans presque rien ramasser | Choisir quoi montrer, et à qui | Peu d'objets, beaux, sans tri |
 | **Lanterne** | Qui marche là, sans lumière ? | Le veilleur salue ou se méfie | On peut s'en passer | Lire la nuit | Un cercle chaud dans le noir |
-| **Combat** | Qui les a envoyés ? | Un adversaire épargné revient autrement | Parler, payer, ruser, fuir | Lire un corps avant qu'il frappe | Court, rare, jamais puni |
+| **Temps et jours** | Pourquoi cette boutique est-elle fermée ? | Les passants, le marchand dont on a renversé l’étal | Rien à attendre, rien à rater | Lire le ciel et les habitudes de la ville | L’orage passe, la rue brille |
+| **Combat** (en pause) | Qui les a envoyés ? | Un adversaire épargné revient autrement | Parler, payer, ruser, fuir | Lire un corps avant qu'il frappe | Court, rare, jamais puni |
 | **Voyage** | Qu'y a-t-il au bout de la route ? | L'aubergiste, le caravanier | Route ou carte, au choix | S'orienter sans flèche | Le trajet repose |
 | **Villes** | Que devient-on, ailleurs ? | Les gens parlent d'où l'on vient | On entre et on repart | Reconnaître un pouvoir à sa ville | Chacune a son coin tranquille |
 | **Bêtes** | Que fuient-elles ? | Le chien qu'on a nourri | Rien à chasser d'obligatoire | Lire une trace, un vol d'oiseaux | Elles tiennent compagnie |
