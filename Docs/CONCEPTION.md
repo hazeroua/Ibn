@@ -216,6 +216,7 @@ Un lieu où il n'y a que l'utile sonne faux. Partout, le joueur doit sentir que 
 - En ville, aucun mur nu sur plus de trois mètres au niveau des yeux. À la campagne, quelque chose à regarder tous les trente à quarante mètres, une trace humaine tous les cent mètres.
 - Le vide se mérite : la sebkha et le grand désert restent nus, mais le sol y vit (rides, cailloux, empreintes, os, buisson sec).
 - On garde un passage libre pour courir et sauter, et des zones de repos pour l'œil.
+- **Personne n'est fait en série.** Deux personnes visibles ensemble ne partagent jamais la même silhouette, la même tenue et la même pose. On reconnaît un métier à son corps, à ses mains et à ses taches avant de lire son étal. Chacun a sa place à lui, son heure et sa manie ; aucun rang de gens tournés du même angle.
 - **Rien d'anachronique** : pas de figuier de Barbarie, d'agave, de tomate, de piment, de maïs, de pomme de terre, d'eucalyptus ni de bougainvillier ; ni thé, ni café, ni tabac.
 - Fluidité : objets regroupés par zone, simplifiés avec la distance, sans apparition visible.
 
