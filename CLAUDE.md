@@ -1,0 +1,18 @@
+# CLAUDE.md — Ibn
+
+Jeu en monde ouvert dans le navigateur (Three.js, modules ES, aucun build) sur la vie d'Ibn Khaldoun. Le porteur du projet joue et décide ; il ne lit pas le code : lui rendre compte en français simple.
+
+## Repères
+- `Docs/CONCEPTION.md` fait foi pour la techno, la direction artistique, la géographie et les contrats entre modules.
+- Contenu (mission, dialogue, livret) : `Docs/08-synopsis.md`, `Docs/04-missions.md`, `Docs/07-philosophie.md`, `Docs/02-histoire.md`. Jouer d'abord, apprendre ensuite. Tout contenu porte son statut : [H] historique, [P] plausible, [F] fiction.
+- `Docs/archive/` : anciennes versions (Godot, Unreal), sans valeur pour le code actuel.
+
+## Règles
+- Lancer : `Jouer.bat` ou `node serveur.mjs`. Toujours vérifier dans le jeu réel, avec des captures, avant d'annoncer qu'un travail est fini.
+- Code et commentaires en français, fichiers de moins de 600 lignes, aucune allocation dans les boucles par image, répétitions instanciées. Cible : fluide sur une puce graphique intégrée.
+- Aucune ressource téléchargée à l'exécution.
+
+## Git
+- Une branche par sujet, historique linéaire, un commit par étape logique. Pas de commit « wip » ni de correctif d'un commit pas encore poussé : on le corrige avant.
+- Messages en français : `type(portée): résumé`, avec `feat`, `fix`, `docs`, `refactor`, `perf` ou `chore`. Le corps dit pourquoi.
+- Ne pousser, ouvrir une PR ou fusionner que sur demande.

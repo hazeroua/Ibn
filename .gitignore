@@ -1,32 +1,6 @@
-# Outils installés localement et ressources non redistribuables
-/Tools/outils.json
-/Tools/_telechargements/
-/Tools/blender/
-/Import/*
-!/Import/.gitkeep
-
-# Unreal : sorties, cache, cartes et assets reconstruits depuis les sources texte
-/Jeu/Binaries/
-/Jeu/Build/
-/Jeu/DerivedDataCache/
-/Jeu/Intermediate/
-/Jeu/Saved/
-/Jeu/Rapports/
-/Jeu/Ressources/
-/Jeu/Content/
-
-# Prototype U1 et espace de travail
-/Reboot/UnrealValidation/Binaries/
-/Reboot/UnrealValidation/Build/
-/Reboot/UnrealValidation/DerivedDataCache/
-/Reboot/UnrealValidation/Intermediate/
-/Reboot/UnrealValidation/Saved/
-/Reboot/UnrealValidation/Reports/
-/Reboot/UnrealValidation/Packaged/
-/Reboot/UnrealValidation/Rapports/
-/Reboot/UnrealValidation/Content/
-/Tools/pont/
-/.codex/
-__pycache__/
+node_modules/
+/dist/
+*.log
 Thumbs.db
 desktop.ini
+.DS_Store
