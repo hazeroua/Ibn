@@ -12,6 +12,7 @@ Jeu en monde ouvert dans le navigateur (Three.js, modules ES, aucun build) sur l
 - Code et commentaires en français, fichiers de moins de 600 lignes, aucune allocation dans les boucles par image, répétitions instanciées. Cible : fluide sur une puce graphique intégrée.
 - Aucune ressource téléchargée à l'exécution.
 - Avant d'ajouter ou de changer une mission, un lieu, un personnage ou une mécanique, répondre aux cinq questions de `Docs/CONCEPTION.md` section 9 (donner envie de revenir), et donner les réponses dans le compte rendu. Faire réagir l'existant passe avant ajouter du contenu.
+- Un lieu n'est fini que s'il est habité : les six couches de `Docs/CONCEPTION.md` section 10, objets oubliés et imperfections compris.
 
 ## Git
 - Une branche par sujet, historique linéaire, un commit par étape logique. Pas de commit « wip » ni de correctif d'un commit pas encore poussé : on le corrige avant.

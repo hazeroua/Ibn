@@ -192,3 +192,23 @@ Il faut un vrai oui à la première ou à la deuxième, et aucun non aux questio
 | Ensuite | Barq te fait confiance ; une ville marquée par les événements ; des rencontres de route uniques ; le jour de siroco |
 
 **Comment on vérifie** : à chaque version jouable, l'auteur joue librement, puis répond à deux questions : « Qu'est-ce que tu voulais faire ensuite ? » et « As-tu envie d'y retourner demain ? » S'il n'a rien à répondre à la première, on corrige avant d'ajouter du contenu.
+
+## 10. Des lieux habités
+
+Un lieu où il n'y a que l'utile sonne faux. Partout, le joueur doit sentir que **des gens vivent là, et qu'ils étaient là il y a une minute**. Un lieu n'est pas fini tant qu'il ne répond pas à trois questions : qui vit ici ? que faisait-on juste avant ? qu'est-ce qu'on a oublié ?
+
+**Six couches, à poser dans cet ordre**
+1. **Les gros volumes** : meubles, ballots, charrettes, tas de bois, murets.
+2. **Le travail en cours** : un métier laissé au milieu d'un geste, un repas entamé, du linge qui sèche.
+3. **Les petites choses** : bols, cordes, chiffons, outils, épluchures, sandales près d'une porte.
+4. **L'oubli et l'accident** : une jarre cassée, un panier renversé, une roue sans charrette, un jouet d'enfant sur un toit.
+5. **L'usure** : traces de pas, suie au-dessus des lampes, coulures, plâtre tombé, marche creusée, mur réparé avec d'autres pierres, herbe dans les fissures.
+6. **Le vivant** : mouches, poules, chat endormi, rideau qui bouge, fumée, quelqu'un qui passe au fond.
+
+**Règles de pose**
+- Des groupes qui racontent, jamais un semis régulier. Rien d'aligné, rien de parfaitement droit, pas deux objets pareils côte à côte.
+- En ville, aucun mur nu sur plus de trois mètres au niveau des yeux. À la campagne, quelque chose à regarder tous les trente à quarante mètres, une trace humaine tous les cent mètres.
+- Le vide se mérite : la sebkha et le grand désert restent nus, mais le sol y vit (rides, cailloux, empreintes, os, buisson sec).
+- On garde un passage libre pour courir et sauter, et des zones de repos pour l'œil.
+- **Rien d'anachronique** : pas de figuier de Barbarie, d'agave, de tomate, de piment, de maïs, de pomme de terre, d'eucalyptus ni de bougainvillier ; ni thé, ni café, ni tabac.
+- Fluidité : objets regroupés par zone, simplifiés avec la distance, sans apparition visible.
