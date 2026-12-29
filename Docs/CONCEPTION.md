@@ -112,12 +112,12 @@ ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer l
 
 ### Mission 2 — Trois cent mille cavaliers (enquêter, chevaucher) — le monde ouvert
 - Place de la Zitouna. Un conteur, Bou Saïd, terrifie la foule : *« Le sultan de Fès arrive avec trois cent mille cavaliers ! »* Des gens emballent leurs affaires.
-- Le maître **al-Abili**, malicieux : *« Trois cent mille. Et toi, tu y crois ? »* — *« Tout le monde le dit. »* — *« Tout le monde disait aussi que tu savais lire. Prouve-le-moi. Un cheval mange, un cheval boit, un homme dort quelque part. »* Il lui prête **Barq**, jeune étalon trop nerveux pour lui.
+- Le maître **Ibn Abd al-Salam**, juge sec et redouté, qui rit en dedans. Abd al-Rahman arrive encore en retard à la leçon, sous les nefs de la Zitouna : *« Trois cent mille. Et toi, tu y crois ? »* — *« Tout le monde le dit. »* — *« Tout le monde disait aussi que tu savais lire. Prouve-le-moi. Un cheval mange, un cheval boit, un homme dort quelque part. »* Il lui prête **Barq**, jeune étalon trop nerveux pour lui.
 - Bab Jedid, première monte : moment de grâce, musique, le monde s'ouvre.
 - **Trois preuves, dans l'ordre qu'on veut** : l'eau (gardienne du Vieux Puits : *« En une journée, je tire de l'eau pour quatre cents chevaux. Pas un de plus. »*) ; les feux (bivouac abandonné : compter les foyers, 60 cercles de pierres, dix hommes par feu, avec la touche observer) ; les hommes (chef des Awlad Mhalhal : *« J'ai vu passer leur avant-garde. Ils ne se parlent pas entre eux. Une armée qu'on paie, ce n'est pas une armée qui s'aime. »*, première graine de la 'asabiyya).
 - Retour à Tunis : **le duel devant la foule**. Bou Saïd ment de plus en plus gros ; à chaque mensonge, le joueur sort ce qu'il a vu (le puits, les feux, les hommes). Bonne réponse : la foule bascule. Mauvaise : elle éclate de rire, et on réessaie. Pas de tableau à remplir : l'idée d'Ibn Khaldoun (un récit doit d'abord être possible) se gagne en jouant.
 - Devant la foule, convaincre Bou Saïd par trois arguments à choix. La panique retombe.
-- **Retournement** : tambours. Sur le rempart, Abd al-Rahman et Rachid voient l'armée arriver. Pas trois cent mille, mais trente mille, et c'est assez pour prendre Tunis. RACHID : *« Tu avais raison. »* ABD AL-RAHMAN : *« Ça ne sert à rien d'avoir raison. »* RACHID, les yeux brillants : *« Regarde-les. Moi, je veux être de ce côté-là. »*
+- **Retournement** : tambours. Sur le rempart, Abd al-Rahman et Rachid voient l'armée arriver. Pas trois cent mille, mais trente mille, et c'est assez pour prendre Tunis. RACHID : *« Tu avais raison. »* ABD AL-RAHMAN : *« Ça ne sert à rien d'avoir raison. »* RACHID, les yeux brillants : *« Regarde-les. Moi, je veux être de ce côté-là. »* Rachid regarde les étendards ; Abd al-Rahman, lui, voit à la queue du cortège **un vieil homme qui lit sur une mule**, le seul que rien n'impressionne. C'est **al-Abili**, qui entre à Tunis avec l'armée [H]. Première rencontre courte et drôle, qui donne envie de la suite.
 - Retour dans la tente : TAMERLAN : *« Ton ami avait compris avant toi. »* — *« Non. Il avait choisi avant moi. »* Carton : **Fin du premier chapitre**. Puis on rend la main : **balade libre**.
 
 ### Balade libre
@@ -127,7 +127,7 @@ ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer l
 
 ## 7. Rigueur
 
-Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tamerlan, al-Abili, la prise de Tunis par Abu al-Hasan en 1347, la critique des chiffres d'armées. [F] Rachid, Hamdan, Bou Saïd, Barq. Le Carnet affiche ce statut. Lieux de culte et prière : section 11.
+Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tamerlan, Ibn Abd al-Salam, al-Abili et son arrivée avec l'armée, la prise de Tunis par Abu al-Hasan en 1347, la critique des chiffres d'armées. [F] Rachid, Hamdan, Bou Saïd, Barq. Le Carnet affiche ce statut. Lieux de culte et prière : section 11.
 
 ## 8. Musique : rare, et toujours au bon moment
 

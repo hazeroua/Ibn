@@ -36,7 +36,8 @@ Alors **Ibn Khaldoun raconte sa vie.** Et le joueur la vit.
 | **Abd al-Rahman Ibn Khaldoun** | Le héros. Brillant, ambitieux, curieux de tout, parfois arrogant. Il veut comprendre le pouvoir, et il est souvent tenté de s'en servir. | [H] |
 | **Rachid** | Son **ami d'enfance**, orphelin de la peste comme lui. Ils se jurent fidélité sur les toits de Tunis. Rachid choisit le pouvoir plutôt que la vérité : espion, intrigant, il sert toujours le camp qui gagne. On le recroise à chaque acte, allié ou ennemi. **Il est dans le camp de Tamerlan.** | [F] |
 | **Barq** (« l'Éclair ») | Le cheval de sa jeunesse, puis sa **lignée** : le joueur monte au fil du jeu le poulain, puis le petit-poulain de Barq. | [F] |
-| **Al-Abili** | Le maître : un vieux savant malicieux qui lui apprend à **douter**. Il le suit jusqu'à Fès. | [H] |
+| **Ibn Abd al-Salam** | Le premier maître : un juge sec et redouté, qui rit en dedans. C'est lui qui envoie son élève compter une armée au lieu de le punir. | [H], caractère inventé |
+| **Al-Abili** | Le maître décisif : un vieux savant malicieux qui lui apprend à **douter**. Il arrive à Tunis **avec l'armée ennemie**. Ibn Khaldoun le suivra jusqu'à Fès. | [H], caractère inventé |
 | **Amina** | Sa femme, rencontrée à Tunis. Fille d'un chef militaire, elle a un caractère de feu et elle est sa vraie conseillère. | [P] mariage historique, nom inventé |
 | **Ibn al-Khatib** | Le **meilleur ami** de l'âge adulte : poète et vizir de Grenade, brillant et drôle. Banni, il sera assassiné dans une prison de Fès. | [H] |
 | **Pierre Iᵉʳ de Castille** | Le roi chrétien qui veut le garder à son service, fascinant et inquiétant. | [H] |
@@ -63,8 +64,8 @@ De nuit, sous les feux du camp ennemi, le vieil homme descend les remparts. Il t
 ---
 
 ### Acte I — L'orphelin (Tunis, 1347–1352)
-Abd al-Rahman a 15 ans. Il passe ses journées à courir sur les toits avec Rachid, à voler des figues au souk et à faire enrager son maître al-Abili.
-- **La ville change de maître :** l'armée du sultan de Fès entre dans Tunis. Les deux garçons espionnent les nouveaux venus pour s'amuser… et découvrent un complot.
+Abd al-Rahman a 15 ans. Il passe ses journées à courir sur les toits avec Rachid, à voler des figues au souk et à arriver en retard aux leçons d'Ibn Abd al-Salam.
+- **La ville change de maître :** l'armée du sultan de Fès entre dans Tunis. Tout le monde regarde les cavaliers ; lui remarque, à la queue du cortège, un vieil homme qui lit sur une mule. C'est al-Abili, et il va changer sa vie. Les deux garçons espionnent les nouveaux venus pour s'amuser… et découvrent un complot.
 - **Barq :** il gagne son premier cheval en battant un marchand aux échecs.
 - **La peste arrive.** La ville se vide. Il perd **ses deux parents**, et Rachid perd toute sa famille. Sur le toit, devant la ville qui brûle ses morts, ils se jurent de ne jamais se perdre.
 - **La rencontre avec Amina**, pendant une course à cheval interdite.

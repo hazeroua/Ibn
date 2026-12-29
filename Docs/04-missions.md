@@ -55,7 +55,7 @@ Statut       : [H] / [P] / [F]
 | # | Mission | Verbe | Accroche | Statut |
 |---|---|---|---|---|
 | 1 | **Les toits de Tunis** | Courir, poursuivre | Une course-poursuite sur les toits avec Rachid après un vol de figues. Tutoriel de déplacement. | [F] |
-| 2 | **Le maître qui se moque** | Enquêter | Al-Abili lance un défi : prouver qu'une histoire racontée au souk est fausse. Premier usage du regard critique. | [P] |
+| 2 | **Trois cent mille cavaliers** | Enquêter, chevaucher | Ibn Abd al-Salam, au lieu de punir un retard, envoie son élève vérifier une rumeur du souk. À la fin, l'armée arrive, et avec elle un vieil homme sur une mule : al-Abili. | [F], maîtres [H] |
 | 3 | **Les nouveaux maîtres** | Espionner | L'armée de Fès entre dans la ville. Les deux garçons suivent un officier et découvrent un complot. | [H] conquête / [F] complot |
 | 4 | **Échec et cheval** | Jouer | Gagner Barq en battant un marchand aux échecs (shatranj). | [F] |
 | 5 | **La course interdite** | Chevaucher | Course de nuit hors des remparts. Rencontre avec Amina, qui gagne. | [F] |

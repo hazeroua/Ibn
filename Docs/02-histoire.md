@@ -24,10 +24,10 @@
 
 ### Chapitre 1 — Tunis, la jeunesse (1332–1352)
 - Naissance en 1332 dans une famille de hauts fonctionnaires de la dynastie **hafside**.
-- Études : Coran, hadith, droit malékite, langue arabe ; il suit l'enseignement du savant **al-Abili** (logique, mathématiques, philosophie).
-- **1347** : le sultan **mérinide** Abu al-Hasan (Maroc) conquiert Tunis. De nombreux savants marocains arrivent à sa suite.
+- Études à Tunis : Coran avec **Ibn Burral**, poésie avec **Ibn Bahr**, droit malékite avec **Ibn Abd al-Salam**, hadith, langue arabe avec son père.
+- **1347** : le sultan **mérinide** Abu al-Hasan (Maroc) conquiert Tunis. De nombreux savants arrivent à sa suite, dont **al-Abili** (logique, mathématiques, philosophie), qui devient le maître décisif d'Ibn Khaldoun. Il n'était pas à Tunis avant l'armée.
 - **1348–1349** : la **peste noire** frappe Tunis. Ibn Khaldoun perd ses **deux parents** et beaucoup de ses maîtres. Événement fondateur.
-- **1352** : il entre au service du pouvoir hafside comme secrétaire, puis quitte Tunis.
+- **1352** : il entre au service du pouvoir hafside comme secrétaire. Il accompagne l'armée de Tunis, battue à **Marmajanna**, et s'enfuit à Ubba.
 
 ### Chapitre 2 — Fès, la cour et la prison (1354–1362)
 - À **Fès**, capitale **mérinide**, il entre dans le cercle des savants du sultan Abu Inan et devient secrétaire.
@@ -42,6 +42,7 @@
 - À **Béjaïa**, il devient **chambellan** (*hajib*), la plus haute charge, au service de l'émir hafside Abu Abdallah.
 - **1366** : l'émir est tué par son cousin. Ibn Khaldoun se réfugie à **Biskra** et chez les **tribus arabes** du désert.
 - Pendant des années, il **négocie avec les tribus** et les recrute pour le compte de différents souverains (Tlemcen, Fès, Tunis). C'est là qu'il observe la *'asabiyya* de près.
+- **Fin 1372**, à Ras al-Ayn : une embuscade, qu'il raconte lui-même. Jeté à bas de son cheval et dépouillé, il passe deux jours dans le désert avant de retrouver ses compagnons.
 
 ### Chapitre 5 — Qal'at Ibn Salama, la retraite (1375–1378)
 - Retraite dans la forteresse de **Qal'at Ibn Salama** (ouest de l'Algérie actuelle), sous la protection de la tribu des Awlad 'Arif.
