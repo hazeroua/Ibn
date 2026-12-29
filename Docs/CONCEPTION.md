@@ -165,3 +165,30 @@ Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tame
 **En arrière-plan, par le code** : deux ou trois notes de luth grave sur « Tu as vieilli, Abd al-Rahman. », des mains qui claquent sur les toits quand Hamdan est tout près, une phrase courte à chaque preuve.
 
 **Dans le monde ouvert** : galoper, marcher et explorer se font **sans musique**. Une phrase d'oud ou de ney, de vingt à quarante secondes, peut accompagner un moment fort (un sommet, l'oasis au couchant), au plus une fois toutes les dix minutes et jamais deux fois au même endroit. Sinon, la musique vient de gens qu'on croise : un musicien au funduq, un berger, une veillée de nomades. On peut s'arrêter pour l'écouter, ou passer son chemin. Devant la Zitouna, aucune musique.
+
+## 9. Donner envie de revenir
+
+Tiré de l'étude [09-monde-vivant.md](09-monde-vivant.md). Le but : que le joueur se sente bien, et qu'en éteignant le jeu il ait **une bonne raison d'y retourner**. On le retient par l'envie, jamais par l'obligation.
+
+**Cinq questions avant d'ajouter quoi que ce soit** (mission, lieu, personnage, mécanique, son)
+1. **Quelle question laisse-t-il ouverte ?** Une chose qu'on voudra savoir demain.
+2. **Qui s'en souviendra ?** Une personne, une rue, un animal ou un lieu change, et le joueur le voit.
+3. **Le joueur est-il libre ?** Il peut l'ignorer, le faire autrement ou plus tard, sans être puni.
+4. **Que comprend-il, ou que sait-il mieux faire ?** La récompense est là, pas dans un objet de plus.
+5. **Est-ce qu'on s'y sent bien ?** Un temps calme suit un temps fort, rien ne presse, l'écran reste dégagé.
+
+Il faut un vrai oui à la première ou à la deuxième, et aucun non aux questions 3 et 5. Sinon, on simplifie ou on retire. Entre agrandir le monde et faire réagir ce qui existe, on fait réagir.
+
+**Dans chaque mission** : elle se termine sur une question ou un lien, jamais sur un simple « terminé ». Au moins un habitant en reparle ensuite. Quand on relance le jeu, on retrouve sa dernière question.
+
+**Ce qu'on refuse** : récompenses de connexion, peur de rater, hasard payant, corvées répétées, missions fabriquées à la chaîne, carte couverte d'icônes, tours qui révèlent la carte, faim et soif du héros.
+
+**Où en sont les dix idées**
+
+| Quand | Idées |
+|---|---|
+| Premier chapitre | La rue sait ce que tu as fait ; le Carnet des questions ; Tunis a des heures |
+| Juste après | Bou Saïd raconte ta journée en l'exagérant ; des signes dans le paysage plutôt que des icônes ; le toit du serment, un lieu à soi |
+| Ensuite | Barq te fait confiance ; une ville marquée par les événements ; des rencontres de route uniques ; le jour de siroco |
+
+**Comment on vérifie** : à chaque version jouable, l'auteur joue librement, puis répond à deux questions : « Qu'est-ce que tu voulais faire ensuite ? » et « As-tu envie d'y retourner demain ? » S'il n'a rien à répondre à la première, on corrige avant d'ajouter du contenu.

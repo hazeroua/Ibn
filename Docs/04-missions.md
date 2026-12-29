@@ -202,7 +202,7 @@ Une série de **6 affaires** jouables comme des enquêtes judiciaires : interrog
 | **Joutes poétiques et débats** | Duels verbaux, de plus en plus durs |
 | **Hammam** | Rumeurs, rencontres, missions secrètes |
 | **Commerce** | Marchandage dans les souks, routes commerciales |
-| **Points de vue** | Minarets et sommets à atteindre pour révéler la carte |
+| **Points de vue** | Minarets et sommets à atteindre pour la vue : le joueur repère lui-même où aller, la carte ne se révèle pas |
 | **Les énigmes d'al-Abili** | Énigmes laissées par le maître dans plusieurs villes, même après sa mort |
 
 ---
