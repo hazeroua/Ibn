@@ -9,9 +9,12 @@ Priorité absolue : **la sensation de voyage et de liberté** (marcher dans une 
 - JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : **toute la géométrie, les motifs et les sons sont générés par le code**.
 - Cible : 60 images/s en 1080p sur une puce **Intel Arc intégrée**. Donc : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
 
-## 2. Direction artistique : « enluminure low-poly »
+## 2. Direction artistique : « figurines peintes »
 
-Simple et assumée : formes facettées (`flatShading`), **couleurs par sommet, pas de textures** (sauf motifs zellige dessinés sur canvas), et tout le budget dans **la lumière, le ciel et la brume**.
+Des **formes douces et arrondies**, comme des figurines d'argile peintes à la main. Le joueur ne doit jamais voir de facettes ni de blocs. Tout le budget va dans la silhouette, **la lumière, le ciel et la brume**.
+- **Ombrage lisse** : normales adoucies, arêtes vives seulement où la matière en a (bord d'un mur, lame, pierre taillée). `flatShading` interdit. Profils ronds, assez de segments pour que le contour reste courbe à la distance où on le voit, puis moins au loin.
+- **Matière peinte** : dégradés de couleur par sommet, ombres du creux des plis, léger liseré de lumière sur le contour. Pas de damier ni de couleurs alternées d'une face à l'autre. Pas de textures, sauf motifs zellige dessinés sur canvas.
+- **Architecture** : volumes simples de chaux et de terre, mais **angles usés et arrondis**, murs légèrement irréguliers, arcs et coupoles bien ronds. Dunes et collines en courbes continues.
 - Lumière dorée rasante, ombres bleu-violet, brouillard teinté par le soleil (plus chaud dans sa direction), horizon qui se fond dans le ciel.
 - Palette : ocre `#d9a35b`, sable `#e8c98f`, chaux `#f4ead6`, terre cuite `#b5623c`, vert olivier `#7c8450`, bleu de Tunis `#2f6f8f`, turquoise zellige `#2a9d8f`, indigo nuit `#1d2347`, safran `#e9a21b`, grenat `#8c2f39`.
 - Interface : parchemin, filets dorés, étoile à huit branches, polices Amiri (texte) et Reem Kufi (titres) embarquées. Écran presque vide en jeu.
