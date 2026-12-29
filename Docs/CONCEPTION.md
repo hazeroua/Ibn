@@ -6,20 +6,31 @@ Priorité absolue : **la sensation de voyage et de liberté** (marcher dans une 
 ## 1. Techno
 
 - **Three.js, modules ES, aucun build.** `index.html` + import map vers `vendor/three/`. `Jouer.bat` lance `serveur.mjs` (Node, zéro dépendance) et ouvre le navigateur.
-- JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : **toute la géométrie, les motifs et les sons sont générés par le code**.
+- JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : la géométrie, les motifs et les sons sont générés par le code, à partir de deux bases libres embarquées (corps MakeHuman, matières Poly Haven).
 - Cible : 60 images/s en 1080p sur une puce **Intel Arc intégrée**. Donc : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
 
-## 2. Direction artistique : « figurines peintes »
+## 2. Direction artistique : « clair-obscur »
 
-Des **formes douces et arrondies**, comme des figurines d'argile peintes à la main. Le joueur ne doit jamais voir de facettes ni de blocs. Tout le budget va dans la silhouette, **la lumière, le ciel et la brume**.
-- **Ombrage lisse** : normales adoucies, arêtes vives seulement où la matière en a (bord d'un mur, lame, pierre taillée). `flatShading` interdit. Profils ronds, assez de segments pour que le contour reste courbe à la distance où on le voit, puis moins au loin.
-- **Matière peinte** : dégradés de couleur par sommet, ombres du creux des plis, léger liseré de lumière sur le contour. Pas de damier ni de couleurs alternées d'une face à l'autre. Pas de textures, sauf motifs zellige dessinés sur canvas.
-- **Architecture** : volumes simples de chaux et de terre, mais **angles usés et arrondis**, murs légèrement irréguliers, arcs et coupoles bien ronds. Dunes et collines en courbes continues.
-- Lumière dorée rasante, ombres bleu-violet, brouillard teinté par le soleil (plus chaud dans sa direction), horizon qui se fond dans le ciel.
-- Palette : ocre `#d9a35b`, sable `#e8c98f`, chaux `#f4ead6`, terre cuite `#b5623c`, vert olivier `#7c8450`, bleu de Tunis `#2f6f8f`, turquoise zellige `#2a9d8f`, indigo nuit `#1d2347`, safran `#e9a21b`, grenat `#8c2f39`.
-- Interface : parchemin, filets dorés, étoile à huit branches, polices Amiri (texte) et Reem Kufi (titres) embarquées. Écran presque vide en jeu.
-- Personnages : silhouettes lisibles (djellaba, burnous, turban, voile), visage simple mais vivant (yeux, sourcils, barbe), jamais des capsules.
-- Vent visible partout : palmiers, tissus, herbes, poussière.
+Un monde **grave, tactile et habité par la lumière**. Références : Georges de La Tour et Rembrandt pour les intérieurs, les peintres orientalistes (Fromentin, Guillaumet) pour la poussière et le soleil, *Ghost of Tsushima* pour le vent et la couleur du ciel. Ni dessin animé, ni jouet, ni image de synthèse lisse et brillante.
+
+**Lumière : elle raconte la scène**
+- Toute lumière a une **source visible ou nommée** : soleil, lune, braise, lampe à huile, porte entrouverte. Aucun éclairage d'ambiance uniforme.
+- Intérieurs et nuit : **l'ombre domine**. Au moins 60 % de l'image sous 20 % de luminosité, une source principale, un seul contre-jour froid. Un visage a un côté éclairé et un côté perdu.
+- Le feu vacille, décroît vite avec la distance, projette de vraies ombres et teinte ce qu'il touche. La fumée et la poussière rendent les rayons visibles.
+- Extérieurs : ombres longues, profondes, bleutées ; occlusion dans les creux ; ruelles sombres coupées de lames de soleil ; éblouissement en sortant d'un passage.
+
+**Couleur : des pigments, pas des feutres**
+- Chaux salie, ocre, terre d'ombre, garance sourde, indigo passé, vert-de-gris, noyer, or vieilli. Saturation moyenne sous 45 %. **Une seule couleur vive par image**, et elle a un sens : le foulard safran de Rachid, le burnous bleu du héros.
+- Motifs petits, usés, irréguliers : jamais de grands losanges ni d'aplats.
+
+**Matière : on doit deviner le toucher**
+- Matières photographiées et libres (Poly Haven, CC0), teintées par notre palette : chaux, pierre, laine, cuir, tapis, bois, sable. Relief et rugosité partout. Usure, taches, réparations, plis, neige qui fond sur la laine.
+
+**Corps et visages : des adultes crédibles**
+- Proportions réelles (7,5 têtes), crâne, orbites, paupières et mains justes, à partir du corps libre de MakeHuman (CC0). Âge, fatigue et caractère lisibles. Pas de grands yeux ronds, pas de sourire figé. Tissus lourds qui tombent.
+
+**Image**
+- Exposition filmique, étalonnage par lieu et par heure, léger grain, vignettage discret. Cadres décentrés, avant-plans, silhouettes. Interface presque invisible, polices Amiri et Reem Kufi, parchemin sombre et or vieilli.
 
 ## 3. Repère et géographie
 
