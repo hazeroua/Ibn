@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Atelier des personnages</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #e6c79a; overflow: hidden; font: 15px/1.4 Georgia, serif; color: #3a2418; }
+  canvas { display: block; }
+  aside { position: fixed; top: 0; left: 0; bottom: 0; width: 250px; box-sizing: border-box; overflow: auto; padding: 16px; background: #f4ead6ee; border-right: 2px solid #c9973f; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 13px; margin: 16px 0 6px; color: #8c2f39; font-weight: normal; }
+  button { font: inherit; font-size: 13px; margin: 0 4px 5px 0; padding: 3px 9px; border: 1px solid #c9973f; border-radius: 3px; background: #fffaf0; color: inherit; cursor: pointer; }
+  button:hover { background: #f3dfb4; } button.actif { background: #2f6f8f; border-color: #2f6f8f; color: #fff; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #8c2f39; }
+  input[type=range] { width: 100%; accent-color: #2f6f8f; } #info { font-size: 12px; opacity: .8; }
+  .nu aside { display: none; }
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<aside>
+  <h1>Atelier</h1>
+  <div id="info"></div>
+  <h2>Humains</h2><div id="humains"></div>
+  <h2>Bêtes</h2><div id="betes"></div>
+  <h2>Vitesse : <output id="lv">0</output> m/s</h2><input id="vitesse" type="range" min="0" max="15" step="0.1" value="0" aria-label="Vitesse">
+  <h2>Virage</h2><input id="tourne" type="range" min="-3" max="3" step="0.1" value="0" aria-label="Virage">
+  <h2>États</h2><div id="etats"></div>
+  <h2>Gestes</h2><div id="gestes"></div>
+  <h2>Variation</h2><button id="graine">Autre graine</button><button id="detail">Version allégée</button>
+</aside>
+<script type="module" src="/src/personnages/corps/atelier.js"></script>
+</body>
+</html>
