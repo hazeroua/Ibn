@@ -128,3 +128,40 @@ ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer l
 ## 7. Rigueur
 
 Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tamerlan, al-Abili, la prise de Tunis par Abu al-Hasan en 1347, la critique des chiffres d'armées. [F] Rachid, Hamdan, Bou Saïd, Barq. Le Carnet affiche ce statut. Lieux de culte traités avec respect : la Zitouna se voit et se longe, on n'y court pas ; aucun appel à la prière synthétisé.
+
+## 8. Musique : rare, et toujours au bon moment
+
+**L'idée centrale vient d'Ibn Khaldoun.** Dans la *Muqaddima*, il écrit que l'art du chant est le dernier qu'une civilisation acquiert, et le premier qu'elle perd quand elle décline [H]. Dans le jeu, **la musique est donc la santé du monde** : une ville prospère joue, une ville qui a peur baisse la voix, une ville frappée par la peste se tait. Le joueur l'entend avant de le comprendre.
+
+**Couleur.** Tradition arabo-andalouse de Tunis (malouf et ses modes, les *tubû'*), chants et flûtes bédouins, musique de cour persane chez Tamerlan, dont le grand théoricien Abd al-Qadir al-Maraghi fréquenta la cour [H]. Oud, ney, gasba, qanun, rebab, bendir, darbuka, naqqara. Vrais quarts de ton, ornements, respiration, rythmes boiteux. Presque aucune partition d'époque n'existe : c'est une évocation [P], jamais une reconstitution. Pas de nappes de film, pas d'orchestre, pas d'exotisme de carte postale.
+
+**Des thèmes qui racontent**
+
+| Qui, quoi | Instrument | Ce que ça raconte |
+|---|---|---|
+| Abd al-Rahman | Oud | Cinq notes qui montent et restent en suspens : une question |
+| Rachid | Ney | **Les mêmes cinq notes, renversées**. Les deux thèmes s'accordent sur le toit du serment, et ne s'accordent plus à la fin du chapitre |
+| Al-Abili | Qanun | Vif, moqueur, plein de fausses pistes |
+| Barq | Aucun | Ses sabots, son souffle et le cuir de la selle suffisent |
+| Tamerlan | Luth grave seul, tambour très espacé | Du silence, surtout. On attend la note suivante comme on attend sa décision |
+| L'armée | Naqqara et trompes au loin | D'abord une vibration dans le sol |
+
+**La règle : le silence d'abord.** Par défaut, on n'entend que le monde : vent, pas, sabots, souffle du cheval, cuir, eau, voix. La musique n'entre que si le moment le mérite, avec **un seul instrument**, elle dit une chose, puis elle s'en va. Si une scène tient sans elle, on l'enlève. C'est parce qu'elle est rare qu'elle touche.
+
+**Deux familles, à ne pas mélanger**
+- **Le discret, fabriqué par le code** : sons du monde et, de loin en loin, quelques notes en arrière-plan. Le joueur ne doit presque pas le remarquer.
+- **Les grands moments, de vrais morceaux enregistrés**, choisis par l'auteur du jeu. Chacun a un emplacement prêt dans `ressources/musiques/`. Tant que le fichier manque, le moment se joue avec les seuls sons du monde. Un morceau n'entre dans le jeu qu'avec sa source et ses droits notés dans `ressources/LICENCES.md`.
+
+| Emplacement | Moment | Durée | Ce qu'il doit porter |
+|---|---|---|---|
+| `titre` | Écran titre | 1 à 2 min | Gravité, attente ; une voix ou un oud seul |
+| `serment` | Le toit, le coucher de soleil, les figues | 60 à 90 s | L'amitié, déjà un peu perdue |
+| `premiere_sortie` | L'horizon s'ouvre après Bab Jedid, une seule fois | 30 à 40 s | La liberté |
+| `idee` | L'idée naît au tableau | 20 à 30 s | La clarté |
+| `armee` | L'armée apparaît | 40 à 60 s | Le poids, la peur |
+| `separation` | « Je veux être de ce côté-là. » | 30 à 45 s | La rupture |
+| `generique` | Fin du premier chapitre | 2 à 3 min | Ce qui reste |
+
+**En arrière-plan, par le code** : deux ou trois notes de luth grave sur « Tu as vieilli, Abd al-Rahman. », des mains qui claquent sur les toits quand Hamdan est tout près, une phrase courte à chaque preuve.
+
+**Dans le monde ouvert** : galoper, marcher et explorer se font **sans musique**. Une phrase d'oud ou de ney, de vingt à quarante secondes, peut accompagner un moment fort (un sommet, l'oasis au couchant), au plus une fois toutes les dix minutes et jamais deux fois au même endroit. Sinon, la musique vient de gens qu'on croise : un musicien au funduq, un berger, une veillée de nomades. On peut s'arrêter pour l'écouter, ou passer son chemin. Devant la Zitouna, aucune musique.
