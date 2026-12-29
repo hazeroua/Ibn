@@ -92,7 +92,7 @@ Fabriques : `src/coeur/*` et `src/monde/{terrain,ciel,eau,vegetation}.js` (SOCLE
 
 ## 5. Commandes
 
-ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer lock) · Maj : courir, galoper · Espace : sauter, grimper un muret · E : agir, parler · F : monter, descendre · H : siffler Barq · C (maintenu) : observer · Tab : Carnet · M : carte · Échap : pause. Manette standard prise en charge.
+ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer lock) · Maj : courir, galoper · Espace : sauter, grimper un muret · E : agir, parler · F : monter, descendre · H : siffler Barq · C (maintenu) : observer · Tab : Carnet · I : sac · L : lanterne · M : carte · clic gauche : frapper · clic droit : parer · Échap : pause. Manette standard prise en charge.
 
 ## 6. Histoire jouable
 
@@ -231,3 +231,53 @@ Demande de l'auteur : « des mosquées remplies, les habitants qui laissent leur
 - **Respect** : l'appel et les récitations sont de vrais enregistrements, jamais une voix de synthèse ; aucune musique par-dessus ; aucune plaisanterie sur la prière ou le Coran ; ni verset affiché, ni fausse écriture arabe.
 - **Justesse** : rite malikite à Tunis et à Fès, usages différents au Caire et à Damas. Ce qui n'est pas sûr est noté [P] et relu par quelqu'un qui connaît.
 - **L'école fait partie de l'histoire** : Ibn Khaldoun a été cet élève-là, sur ces nattes-là. On la montre par la vie du groupe, les retards et les fous rires, jamais par un cours donné au joueur.
+
+## 12. Les grands systèmes (décidés le 30 décembre 2026)
+
+Demandés par l'auteur. Chacun sert l'aventure, aucun ne devient une corvée. Pas de chiffres partout, pas de menus en grille : ce qu'on voit doit ressembler à un objet du XIVe siècle.
+
+### Le sac
+- Une **besace de cuir** qu'on vide sur une étoffe : les objets sont posés là, en volume, éclairés, et on les prend en main. Une douzaine de places, jamais de poids ni de jauge.
+- **Un objet sert à quelque chose dans une mission** ou raconte quelqu'un. Il se montre, se donne, s'échange, s'utilise ou se perd. On ne ramasse pas pour remplir.
+- Un objet **montré à un habitant** le fait réagir. Dans la mission 2, les preuves sont de vrais objets, et on les sort devant la foule pendant le duel.
+- Contrat : `ctx.sac = { ajouter(id, n), retirer(id, n), possede(id), nombre(id), ouvrir(), montrer(id, pnj) }`, événement `objet`. Touche I.
+
+### La lanterne
+- Une **lampe à huile dans sa lanterne**, tenue à la main, accrochée à la selle quand on monte. Touche L. Lumière chaude, courte, vivante, avec de vraies ombres ; elle attire les papillons de nuit et fait tourner les têtes.
+- Même sans elle, on doit distinguer le chemin, les portes et les gens. Contrat : `ctx.lanterne = { allumee, allumer(), eteindre() }`.
+
+### Se battre
+- Ibn Khaldoun est un lettré : il se bat **pour se dégager**, et presque toujours il peut parler, payer, ruser ou fuir. Un combat est court, lisible, tendu. Bâton, poings, plus tard le sabre.
+- Clic gauche frapper, clic droit parer, Espace esquiver, E bousculer. L'adversaire annonce son coup par son corps, jamais par une icône.
+- Les adversaires n'ont pas de points de vie mais du **courage** : ils reculent, lâchent leur arme, s'enfuient, ou se rendent. Ni sang, ni mise à mort. Si l'on tombe, l'histoire continue : on se réveille dépouillé, ou secouru.
+- Jamais dans une mosquée, jamais contre un passant ou un enfant. Contrat : `ctx.combat = { defier(adversaires, options) -> Promise<'gagne'|'fuite'|'tombe'|'parole'>, enCours }`.
+
+### La carte et les voyages
+- **Deux cartes** dans l'esprit d'al-Idrissi : celle du pays où l'on est, et la **grande carte** du monde d'Ibn Khaldoun, de Séville à Damas. On peut la retourner, sud en haut, comme au XIIe siècle [H].
+- Le monde est fait de **régions** compactes, une ou deux villes chacune, chargées une par une (`src/regions/<id>/`). L'Ifriqiya de Tunis est la première.
+- **On voyage à cheval** : dans une région, toujours possible. Entre deux régions, on choisit : chevaucher une étape de la route, avec ses rencontres, ou laisser la carte raconter le trajet.
+- **On ne se transporte d'un coup que vers un lieu déjà visité**, et jamais pendant une poursuite, un combat ou une prière. Le temps passe quand même.
+- Contrat : `ctx.voyage = { region, lieuxConnus, aller(region, lieu, 'route'|'carte'), decouvrir(lieu) }`.
+
+### Les villes suivantes
+Construites pour les missions à venir, dans l'ordre de l'histoire : **Fès** (acte II), **Grenade** (acte III), **Béjaïa** puis **Biskra** (acte IV), **Le Caire** (acte VI). Chacune a sa silhouette, sa pierre, sa lumière, ses métiers et ses bruits : on la reconnaît d'un seul regard. Une ville ouverte trop tôt et vide vaut moins qu'une ville absente.
+
+### Les bêtes
+- Chaque espèce vit **là où elle vivrait vraiment** : milieu, heure, saison, eau, voisinage des hommes. Elle mange, dort, fuit, chasse, suit son troupeau. Personne ne doit la voir apparaître.
+- Le vivant se mérite : un lion ou une hyène est une rencontre rare, pas une décoration.
+
+### La langue arabe
+- Le jeu se joue **en français ou en arabe**, au choix, dans toute l'interface, les dialogues et le Carnet, écrit de droite à gauche. Un arabe clair et vivant, pas une traduction mot à mot. `ctx.langue = { code, t(cle) }`.
+- Dans les deux langues, la ville est **écrite en arabe** : enseignes, stucs, manuscrits. Aucune inscription inventée au hasard, et aucun verset en décor de pacotille ni par terre.
+
+### Les cinq questions, système par système
+
+| | Question ouverte | Qui s'en souvient | Libre | Ce qu'on sait mieux faire | S'y sent-on bien |
+|---|---|---|---|---|---|
+| **Sac** | À qui était cet objet ? | Celui à qui on l'a montré ou pris | On peut finir sans presque rien ramasser | Choisir quoi montrer, et à qui | Peu d'objets, beaux, sans tri |
+| **Lanterne** | Qui marche là, sans lumière ? | Le veilleur salue ou se méfie | On peut s'en passer | Lire la nuit | Un cercle chaud dans le noir |
+| **Combat** | Qui les a envoyés ? | Un adversaire épargné revient autrement | Parler, payer, ruser, fuir | Lire un corps avant qu'il frappe | Court, rare, jamais puni |
+| **Voyage** | Qu'y a-t-il au bout de la route ? | L'aubergiste, le caravanier | Route ou carte, au choix | S'orienter sans flèche | Le trajet repose |
+| **Villes** | Que devient-on, ailleurs ? | Les gens parlent d'où l'on vient | On entre et on repart | Reconnaître un pouvoir à sa ville | Chacune a son coin tranquille |
+| **Bêtes** | Que fuient-elles ? | Le chien qu'on a nourri | Rien à chasser d'obligatoire | Lire une trace, un vol d'oiseaux | Elles tiennent compagnie |
+| **Arabe** | — | — | Se change à tout moment | Lire les mots de la ville | On joue dans sa langue |
