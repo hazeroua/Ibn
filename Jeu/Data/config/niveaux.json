@@ -1,8 +1,0 @@
-{
-  "schema_version": 1,
-  "default_level": "terrain_test",
-  "levels": [
-    { "id": "terrain_test", "map": "/Game/Maps/TerrainTest" },
-    { "id": "sahara", "map": "/Game/Niveaux/sahara/Sahara" }
-  ]
-}
