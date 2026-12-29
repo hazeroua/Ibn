@@ -19,6 +19,7 @@ Le 29 décembre 2026, le projet repart de zéro : même vision, technique plus s
 | [07-philosophie.md](07-philosophie.md) | Transmission de la pensée d'Ibn Khaldoun par le jeu |
 | [08-synopsis.md](08-synopsis.md) | Récit, personnages et actes |
 | [09-monde-vivant.md](09-monde-vivant.md) | Étude des autres mondes ouverts et dix idées classées pour Ibn |
+| [10-plus-tard.md](10-plus-tard.md) | Idées mises de côté, avec de quoi les reprendre |
 | [direction-artistique-sahara.md](direction-artistique-sahara.md) | Palette et moments du Sahara, comme source d'inspiration |
 | [oasis-zab-guide-historique.md](oasis-zab-guide-historique.md) | Espèces et usages plausibles d'une oasis |
 
