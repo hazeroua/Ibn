@@ -127,7 +127,7 @@ ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer l
 
 ## 7. Rigueur
 
-Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tamerlan, al-Abili, la prise de Tunis par Abu al-Hasan en 1347, la critique des chiffres d'armées. [F] Rachid, Hamdan, Bou Saïd, Barq. Le Carnet affiche ce statut. Lieux de culte traités avec respect : la Zitouna se voit et se longe, on n'y court pas ; aucun appel à la prière synthétisé.
+Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tamerlan, al-Abili, la prise de Tunis par Abu al-Hasan en 1347, la critique des chiffres d'armées. [F] Rachid, Hamdan, Bou Saïd, Barq. Le Carnet affiche ce statut. Lieux de culte et prière : section 11.
 
 ## 8. Musique : rare, et toujours au bon moment
 
@@ -218,3 +218,15 @@ Un lieu où il n'y a que l'utile sonne faux. Partout, le joueur doit sentir que 
 - On garde un passage libre pour courir et sauter, et des zones de repos pour l'œil.
 - **Rien d'anachronique** : pas de figuier de Barbarie, d'agave, de tomate, de piment, de maïs, de pomme de terre, d'eucalyptus ni de bougainvillier ; ni thé, ni café, ni tabac.
 - Fluidité : objets regroupés par zone, simplifiés avec la distance, sans apparition visible.
+
+## 11. La foi, dans la vie de tous les jours
+
+Demande de l'auteur : « des mosquées remplies, les habitants qui laissent leurs affaires pour faire la prière, comme la réalité ». La prière n'est pas un décor : elle donne son rythme à la ville, dans chaque région du jeu.
+
+- **Cinq fois par jour, la ville change** : l'appel, les affaires laissées sur place, les ablutions, les rangs, puis chacun reprend où il s'était arrêté. Les heures suivent le soleil du jeu.
+- **Les mosquées sont pleines** à la prière et vivantes le reste du temps : cercles d'élèves, lecteurs, dormeurs. On peut entrer à la Zitouna, en marchant.
+- **Tout le monde ne fait pas la même chose** : boutique, terrasse, champ, maison ; gardes, malades, voyageurs ; habitants juifs, marchands chrétiens.
+- **Le joueur est libre** : regarder, attendre, se joindre au rang ou passer son chemin. Ni point, ni récompense, ni punition, ni mini-jeu, ni reproche.
+- **Respect** : l'appel et les récitations sont de vrais enregistrements, jamais une voix de synthèse ; aucune musique par-dessus ; aucune plaisanterie sur la prière ou le Coran ; ni verset affiché, ni fausse écriture arabe.
+- **Justesse** : rite malikite à Tunis et à Fès, usages différents au Caire et à Damas. Ce qui n'est pas sûr est noté [P] et relu par quelqu'un qui connaît.
+- **L'école fait partie de l'histoire** : Ibn Khaldoun a été cet élève-là, sur ces nattes-là. On la montre par la vie du groupe, les retards et les fous rires, jamais par un cours donné au joueur.
