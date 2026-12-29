@@ -28,3 +28,7 @@ Ce qu'on a décidé de ne pas faire dans cette version, avec de quoi reprendre s
 | Ibn Khaldoun, 69 ans | Alors… il faut commencer par les figues. | إذن… علينا أن نبدأَ بالتّين. |
 
 **Avant de décider :** écouter la même réplique en texte seul, avec un comédien et avec le modèle, dans la vraie scène de la tente.
+
+## Réglages pour les petits ordinateurs
+
+Décision de l'auteur, le 29 décembre 2026 : le jeu peut être un peu lourd. Les bons ordinateurs l'affichent dans sa pleine qualité ; les plus petits pourront la baisser dans les réglages. À faire après le premier chapitre : trois niveaux de qualité essayés sur de vraies machines modestes, et un choix automatique au premier lancement.

@@ -7,7 +7,7 @@ Priorité absolue : **la sensation de voyage et de liberté** (marcher dans une 
 
 - **Three.js, modules ES, aucun build.** `index.html` + import map vers `vendor/three/`. `Jouer.bat` lance `serveur.mjs` (Node, zéro dépendance) et ouvre le navigateur.
 - JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : la géométrie, les motifs et les sons sont générés par le code, à partir de deux bases libres embarquées (corps MakeHuman, matières Poly Haven).
-- Cible : 60 images/s en 1080p sur une puce **Intel Arc intégrée**. Donc : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
+- Cible : la beauté d'abord. Au moins 30 images/s en 1080p, qualité haute, sur l'ordinateur de l'auteur (**Intel Arc 140V**), et 60 sur une bonne carte. Les réglages pour petits ordinateurs viendront plus tard. On évite quand même le gaspillage que personne ne voit. Repères, à dépasser si l'image le mérite : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
 
 ## 2. Direction artistique : « clair-obscur »
 
@@ -115,13 +115,13 @@ ZQSD et WASD (par `event.code`) ou stick : bouger · souris : caméra (pointer l
 - Le maître **al-Abili**, malicieux : *« Trois cent mille. Et toi, tu y crois ? »* — *« Tout le monde le dit. »* — *« Tout le monde disait aussi que tu savais lire. Prouve-le-moi. Un cheval mange, un cheval boit, un homme dort quelque part. »* Il lui prête **Barq**, jeune étalon trop nerveux pour lui.
 - Bab Jedid, première monte : moment de grâce, musique, le monde s'ouvre.
 - **Trois preuves, dans l'ordre qu'on veut** : l'eau (gardienne du Vieux Puits : *« En une journée, je tire de l'eau pour quatre cents chevaux. Pas un de plus. »*) ; les feux (bivouac abandonné : compter les foyers, 60 cercles de pierres, dix hommes par feu, avec la touche observer) ; les hommes (chef des Awlad Mhalhal : *« J'ai vu passer leur avant-garde. Ils ne se parlent pas entre eux. Une armée qu'on paie, ce n'est pas une armée qui s'aime. »*, première graine de la 'asabiyya).
-- Retour chez al-Abili : **le tableau des idées**. Relier les bonnes observations. Une mauvaise combinaison ne punit pas : *« Non… il manque quelque chose. »* L'idée naît : **« Avant de croire un récit, demande-toi s'il est possible. »**, livret 16.
+- Retour à Tunis : **le duel devant la foule**. Bou Saïd ment de plus en plus gros ; à chaque mensonge, le joueur sort ce qu'il a vu (le puits, les feux, les hommes). Bonne réponse : la foule bascule. Mauvaise : elle éclate de rire, et on réessaie. Pas de tableau à remplir : l'idée d'Ibn Khaldoun (un récit doit d'abord être possible) se gagne en jouant.
 - Devant la foule, convaincre Bou Saïd par trois arguments à choix. La panique retombe.
 - **Retournement** : tambours. Sur le rempart, Abd al-Rahman et Rachid voient l'armée arriver. Pas trois cent mille, mais trente mille, et c'est assez pour prendre Tunis. RACHID : *« Tu avais raison. »* ABD AL-RAHMAN : *« Ça ne sert à rien d'avoir raison. »* RACHID, les yeux brillants : *« Regarde-les. Moi, je veux être de ce côté-là. »*
 - Retour dans la tente : TAMERLAN : *« Ton ami avait compris avant toi. »* — *« Non. Il avait choisi avant moi. »* Carton : **Fin du premier chapitre**. Puis on rend la main : **balade libre**.
 
 ### Balade libre
-- Douze **observations** à découvrir dans le monde (une par lieu, plus la caravane), chacune avec une phrase d'Abd al-Rahman. Quatre d'entre elles forment une deuxième idée au tableau : *« L'homme ne peut pas vivre seul »* (livret 1).
+- Douze **observations** à découvrir dans le monde (une par lieu, plus la caravane), chacune avec une phrase d'Abd al-Rahman. Une observation est une surprise, une blague ou un secret, jamais une maxime.
 - Rencontres : le porteur d'eau, la marchande d'épices, le berger, le pêcheur du lac, le guide de la caravane, l'enfant au chat.
 - Cycle jour-nuit de 24 minutes, s'asseoir et contempler, siffler Barq n'importe où, pas de danger de mort.
 
@@ -157,7 +157,7 @@ Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tame
 | `titre` | Écran titre | 1 à 2 min | Gravité, attente ; une voix ou un oud seul |
 | `serment` | Le toit, le coucher de soleil, les figues | 60 à 90 s | L'amitié, déjà un peu perdue |
 | `premiere_sortie` | L'horizon s'ouvre après Bab Jedid, une seule fois | 30 à 40 s | La liberté |
-| `idee` | L'idée naît au tableau | 20 à 30 s | La clarté |
+| `idee` | La foule bascule pendant le duel | 20 à 30 s | La clarté |
 | `armee` | L'armée apparaît | 40 à 60 s | Le poids, la peur |
 | `separation` | « Je veux être de ce côté-là. » | 30 à 45 s | La rupture |
 | `generique` | Fin du premier chapitre | 2 à 3 min | Ce qui reste |
@@ -178,6 +178,12 @@ Tiré de l'étude [09-monde-vivant.md](09-monde-vivant.md). Le but : que le joue
 5. **Est-ce qu'on s'y sent bien ?** Un temps calme suit un temps fort, rien ne presse, l'écran reste dégagé.
 
 Il faut un vrai oui à la première ou à la deuxième, et aucun non aux questions 3 et 5. Sinon, on simplifie ou on retire. Entre agrandir le monde et faire réagir ce qui existe, on fait réagir.
+
+**Un jeu d'aventure pour tout le monde, jamais un cours.** On vient pour l'amitié, le danger, les secrets, le rire et les chevauchées. On peut finir le jeu sans avoir ouvert le Carnet une seule fois, et sans avoir l'impression de rater quelque chose.
+- Une question est **une intrigue**, pas une réflexion : « Qui a prévenu Hamdan ? », « Où va Rachid, la nuit ? », « Pourquoi ce puits est-il gardé ? ». Un enfant de douze ans la comprend du premier coup.
+- La réponse se **vit** : quelqu'un l'avoue, on la surprend, on la découvre sur place. Elle n'est jamais expliquée par un texte.
+- Les idées d'Ibn Khaldoun passent dans ce qui arrive aux gens, sans être nommées. Les livrets restent dans un coin, pour les curieux.
+- Pas plus d'une phrase pensive par mission. À voix haute, si ça sonne comme une leçon ou une maxime, on coupe.
 
 **Dans chaque mission** : elle se termine sur une question ou un lien, jamais sur un simple « terminé ». Au moins un habitant en reparle ensuite. Quand on relance le jeu, on retrouve sa dernière question.
 
