@@ -23,7 +23,7 @@ function allegerVille(ctx) {
 export async function armee(ctx, m, k) {
   const a = m.ancres.ancre('rempart_ouest'), L = repere(a), [rx, ry, rz] = L(0.68, 0, 0.1), r = { x: rx, y: ry, z: rz, angle: a.angle };
   ctx.temps.reglerHeure(17.55); ctx.temps.vitesse = 0;
-  const rendre = doubler(ctx, ['ibn', 'rachid'], k), foule = creerArmee(ctx);
+  const rendre = doubler(ctx, ['ibn', 'rachid'], k), foule = await creerArmee(ctx).catch((e) => { rendre(); throw e; });
   const ibn = diriger(comedien(ctx.scene, { tenue: 'etudiant', graine: 1332 }, a)), rachid = diriger(comedien(ctx.scene, { tenue: 'gamin', graine: 7 }, r));
   // Les boucles de Rachid comptent plus de triangles que toute la tête de colonne : elles se passent d'ombre
   const couperOmbre = (o) => { if (o.customDepthMaterial || o.material?.name === 'peau-gros-plan') o.castShadow = false; };

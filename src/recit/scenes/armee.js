@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { creerHasard } from '../../coeur/hasard.js';
+import { attendre, demander } from '../../coeur/programmes.js';
 import { creerCheval } from '../../personnages/cheval.js';
 import { creerHumain } from '../../personnages/humain.js';
 import { poussiere } from './outils.js';
@@ -16,8 +17,13 @@ const TRAJET = 120, PAS = 2;
 const COLS = 4, LIGNES = 2, COTE = 256, LARGEUR = 3.5, HAUTEUR = 3.9;
 const ROBES = ['bai', 'gris', 'noir', 'alezan'];
 
+const bete = (i) => creerCheval({ robe: ROBES[i % 4], graine: 20 + i, detail: 1 }), soldat = (i) => creerHumain({ tenue: 'soldat', graine: 200 + i, detail: 1 });
 /** Un vrai cavalier : cheval au pas et soldat en selle. */
-export const monter = (i) => enSelle(creerCheval({ robe: ROBES[i % 4], graine: 20 + i, detail: 1 }), creerHumain({ tenue: 'soldat', graine: 200 + i, detail: 1 }));
+export const monter = (i) => enSelle(bete(i), soldat(i));
+/** Rend la main au jeu : l'attente reste vivante sous le noir. */
+const souffle = () => new Promise((ok) => setTimeout(ok, 0));
+/** Le même, en rendant la main entre la bête et l'homme. */
+async function monterDoucement(i) { await souffle(); const c = bete(i); await souffle(); const h = soldat(i); await souffle(); return enSelle(c, h); }
 /** Met un homme sur une bête ; `maj(dt, allure)` les fait vivre ensemble. */
 export function enSelle(c, h) {
   const groupe = new THREE.Group(); groupe.add(c.groupe, h.groupe);
@@ -32,22 +38,32 @@ export function enSelle(c, h) {
   };
 }
 
-/** Photographie quatre cavaliers, de face ou presque, sur fond transparent. */
-function photographier(renderer) {
+/** Photographie quatre cavaliers, de face ou presque, sur fond transparent. Le jeu dessine entre deux : on lui rend ses réglages à chaque pause. */
+async function photographier(renderer) {
   const cible = new THREE.WebGLRenderTarget(COLS * COTE, LIGNES * COTE, { type: THREE.HalfFloatType, samples: 4 });
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-LARGEUR / 2, LARGEUR / 2, HAUTEUR, 0, 0.1, 30);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a78, 2.6)); cam.position.set(0, 0, 12);
-  const avant = { cible: renderer.getRenderTarget(), couleur: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, ombres: renderer.shadowMap.autoUpdate };
-  renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(cible); renderer.clear();
+  const avant = { couleur: new THREE.Color() };
+  const prendre = () => {
+    avant.cible = renderer.getRenderTarget(); renderer.getClearColor(avant.couleur); avant.alpha = renderer.getClearAlpha(); avant.auto = renderer.autoClear; avant.ombres = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(cible);
+  };
+  const rendre = () => { renderer.setRenderTarget(avant.cible); renderer.setClearColor(avant.couleur, avant.alpha); renderer.autoClear = avant.auto; renderer.shadowMap.autoUpdate = avant.ombres; };
+  /** Un travail sur le rendu, sans pause dedans : même s'il échoue, le jeu retrouve ses réglages. */
+  const avec = (fn) => { prendre(); try { return fn(); } finally { rendre(); } };
+  avec(() => renderer.clear());
   for (let i = 0; i < COLS; i++) {
-    const v = monter(i); v.groupe.rotation.y = 0.32 - i * 0.2; scene.add(v.groupe); for (let k = 0; k < 40; k++) v.maj(1 / 30);
-    for (let j = 0; j < LIGNES; j++) {
-      cible.viewport.set(i * COTE, j * COTE, COTE, COTE); cible.scissor.copy(cible.viewport); cible.scissorTest = true; renderer.setRenderTarget(cible);
-      renderer.render(scene, cam); for (let k = 0; k < 13; k++) v.maj(1 / 30);
-    }
-    v.liberer();
+    const v = await monterDoucement(i);
+    try {
+      v.groupe.rotation.y = 0.32 - i * 0.2; scene.add(v.groupe); for (let k = 0; k < 40; k++) v.maj(1 / 30);
+      // Les programmes d'abord, sans bloquer : dessiner sans eux figerait la page
+      avec(() => demander(renderer, scene, cam)); await attendre(renderer, null, 6000);
+      for (let j = 0; j < LIGNES; j++) {
+        avec(() => { cible.viewport.set(i * COTE, j * COTE, COTE, COTE); cible.scissor.copy(cible.viewport); cible.scissorTest = true; renderer.setRenderTarget(cible); renderer.render(scene, cam); });
+        for (let k = 0; k < 13; k++) v.maj(1 / 30); await souffle();
+      }
+    } finally { v.liberer(); }
   }
-  renderer.setRenderTarget(avant.cible); renderer.setClearColor(avant.couleur, avant.alpha); renderer.autoClear = avant.auto; renderer.shadowMap.autoUpdate = avant.ombres;
   return cible;
 }
 
@@ -74,8 +90,9 @@ function matiereCavaliers(image) {
 /**
  * @param {object} ctx @param {{nombre?:number}} o
  * Rangs serrés, par bataillons séparés de couloirs ; tête en x = TETE, le reste derrière, vers l'ouest.
+ * Une promesse : douze cavaliers d'un bloc figeaient l'image plusieurs secondes.
  */
-export function creerArmee(ctx, { nombre = 5200 } = {}) {
+export async function creerArmee(ctx, { nombre = 5200 } = {}) {
   const H = (x, z) => Math.max(0.05, ctx.terrain.hauteur(x, z)), r = creerHasard(1347), groupe = new THREE.Group(), col = new THREE.Color(); groupe.name = 'armee';
   const TETE = -345, CZ = 20, FILES = 24, PAR = 240;
   /** i-ième place : bataillons de 10 rangs sur 24 files, cinq de front. */
@@ -85,7 +102,7 @@ export function creerArmee(ctx, { nombre = 5200 } = {}) {
   }
 
   // La masse
-  const photos = photographier(ctx.renderer), g = new THREE.InstancedBufferGeometry(), carre = new THREE.PlaneGeometry(LARGEUR, HAUTEUR).translate(0, HAUTEUR / 2, 0);
+  const photos = await photographier(ctx.renderer), g = new THREE.InstancedBufferGeometry(), carre = new THREE.PlaneGeometry(LARGEUR, HAUTEUR).translate(0, HAUTEUR / 2, 0);
   for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, carre.attributes[a]); g.setIndex(carre.index);
   { const pl = new Float32Array(nombre * 4), ha = new Float32Array(nombre * 4), al = new Float32Array(nombre * 2), o = {};
     for (let i = 0; i < nombre; i++) { placer(i, o); pl.set([o.x, o.z, Math.floor(r() * COLS), 0.94 + r() * 0.12], i * 4); al.set([r(), r()], i * 2); for (let k = 0; k < 4; k++) ha[i * 4 + k] = H(o.x + (TRAJET * k) / 3, o.z); }
@@ -95,7 +112,7 @@ export function creerArmee(ctx, { nombre = 5200 } = {}) {
   // Le premier rang : assez près pour qu'on voie les naseaux
   const premiers = [], rang = new THREE.Group(); let axe = CZ; groupe.add(rang); rang.visible = false;
   for (let i = 0; i < 8; i++) {
-    const v = monter(i + 4), derriere = i > 4; v.x = TETE + (derriere ? 2.5 : 8) + r() * 2.2; v.dz = derriere ? (i - 6) * 4.4 + 1.2 : (i - 2) * 3.3 + (r() - 0.5);
+    const v = await monterDoucement(i + 4), derriere = i > 4; v.x = TETE + (derriere ? 2.5 : 8) + r() * 2.2; v.dz = derriere ? (i - 6) * 4.4 + 1.2 : (i - 2) * 3.3 + (r() - 0.5);
     v.groupe.rotation.y = Math.PI / 2 + (r() - 0.5) * 0.12; rang.add(v.groupe); if (derriere) v.groupe.traverse((o) => { o.castShadow = false; }); for (let k = 0; k < 12 + i * 3; k++) v.maj(1 / 30); premiers.push(v);
   }
 
