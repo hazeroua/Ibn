@@ -243,7 +243,7 @@ function image(ctx, dt, reel) {
   vivre('sac', ctx.sac, reel);
   vivre('interface', ctx.interface, dt);
   vivre('son', ctx.son, dt);
-  ctx.qualite.mesurer(reel);
+  if (ctx.recit?.demarre || !ctx.recit?.occupe) ctx.qualite.mesurer(reel); // pas sur le titre : on y prépare le film, et changer la netteté arrête l'image
   // Une cinématique peut afficher sa propre scène en posant ctx.sceneActive
   ctx.renderer.render(ctx.sceneActive ?? ctx.scene, ctx.cameraActive ?? ctx.camera);
   ctx.entrees.finImage();
