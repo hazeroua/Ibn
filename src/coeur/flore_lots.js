@@ -82,9 +82,9 @@ export class Forme3D {
       const g = G[Math.min(k, G.length - 1)], portee = new THREE.Vector4(); this.portees.push(portee); const o = { portee, basse, pierre };
       this.lots.push(new Lot(groupe, g, capacites[k], matiereFlore(o), null, k * 3));
     });
-    if (ombre) { // un seul lot pour les ombres, taillé dans la forme moyenne ; à l'écran il ne dessine rien
+    if (ombre) { // un seul lot pour les ombres, taillé dans la forme la plus simple ; à l'écran il ne dessine rien
       const portee = (this.pOmbre = new THREE.Vector4()), o = { portee, basse, pierre }; this.ombre = ombre;
-      const l = (this.lotOmbre = new Lot(groupe, G[Math.min(1, G.length - 1)], capacites[0] + capacites[1], this.lots[0].mesh.material, ombreFlore(o)));
+      const l = (this.lotOmbre = new Lot(groupe, G[G.length - 1], capacites[0] + capacites[1], this.lots[0].mesh.material, ombreFlore(o)));
       l.mesh.onBeforeShadow = () => { l.mesh.count = l.n; }; l.mesh.onAfterShadow = () => { l.mesh.count = 0; };
     }
     if (loin) this.rang = loin.inscrire(nom, G[G.length - 1]);

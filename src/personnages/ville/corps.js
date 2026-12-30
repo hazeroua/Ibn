@@ -17,9 +17,8 @@ export function creerCorps(ctx, fabrique, atelier = {}, max = 24, HABITS = HABIT
   function fabriquer(opt, habit, g) {
     const humain = fabrique(opt); humain.groupe.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     humain.groupe.visible = false; ctx.scene.add(humain.groupe);
-    humain.grosPlan?.(false); const cr = { humain, habit, a: g, pris: false, detail: suivreDetail(humain), retard: 0, ombre: true, regarde: false }; reserve.push(cr); if (g) g.sien = cr; return cr;
+    humain.grosPlan?.(false); const cr = { humain, habit, a: g, pris: false, detail: suivreDetail(humain), retard: 0, regarde: false }; reserve.push(cr); if (g) g.sien = cr; return cr;
   }
-  function ombrer(cr, oui) { if (cr.ombre === oui) return; cr.ombre = oui; cr.humain.groupe.traverse((o) => { if (o.isMesh) o.castShadow = oui; }); }
   function rendre(g) { const cr = g.corps; if (!cr) return; cr.pris = false; cr.humain.groupe.visible = false; cr.humain.geste(null); cr.humain.parler(false); g.corps = null; const i = actifs.indexOf(g); if (i >= 0) { actifs[i] = actifs[actifs.length - 1]; actifs.pop(); } }
   function prendre(g) {
     let cr = g.sien ?? null;
@@ -73,7 +72,7 @@ export function creerCorps(ctx, fabrique, atelier = {}, max = 24, HABITS = HABIT
     animer(g, d, dt, boucle, vers) {
       const cr = g.corps, H = cr.humain; H.groupe.position.set(g.x, g.y, g.z); H.groupe.rotation.y = g.angle;
       cr.retard += dt; if (d > 15 && cr.retard < 0.045) return;
-      const pas = Math.min(0.1, cr.retard); cr.retard = 0; cr.detail(d * 1.17); /* le plus fin sous 12 m */ ombrer(cr, d < 14);
+      const pas = Math.min(0.1, cr.retard); cr.retard = 0; cr.detail(d * 1.17); /* le plus fin sous 12 m */
       if (boucle !== g.geste || (boucle && H.gesteActuel === null)) H.geste(boucle, BOUCLE);
       g.geste = boucle;
       if (vers) { H.regarder(vers); cr.regarde = true; } else if (cr.regarde) { H.regarder(null); cr.regarde = false; }

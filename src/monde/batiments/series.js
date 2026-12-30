@@ -80,7 +80,7 @@ class Lot {
     this.n = this.M.length / 16; this.M = Float32Array.from(this.M); this.C1 = Float32Array.from(this.C1); this.C2 = Float32Array.from(this.C2);
     const o = (this.mesh = new THREE.InstancedMesh(this.geo, this.loin ? T.loin : T.pres, this.n)), tampon = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
     o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.t1 = tampon(4); this.t2 = tampon(4); this.geo.setAttribute('aTeinte1', this.t1); this.geo.setAttribute('aTeinte2', this.t2);
-    o.name = `serie ${nom}`; o.count = 0; o.visible = false; o.castShadow = !this.loin; if (!this.loin) o.renderOrder = -50; /* avant les murs : ce qui est derrière n’est pas peint */ o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false;
+    o.name = `serie ${nom}`; o.count = 0; o.visible = false; if (!this.loin) o.renderOrder = -50; /* avant les murs : ce qui est derrière n’est pas peint */ o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false;
     this.triangles = this.geo.attributes.position.count / 3; return o;
   }
   regler(p, w) {

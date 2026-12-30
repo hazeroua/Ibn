@@ -167,15 +167,19 @@ export function installerBrume() {
       .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 clPlus = lireClarte( geometryPosition, geometryNormal );\n\tvec3 irradiance = getAmbientLightIrradiance( ambientLightColor ) + clPlus;')
       .replace(hemi, hemi.replace(' );', ' ) * ( clCiel * clSens );'))
       .replace('vec3 clearcoatRadiance = vec3( 0.0 );', 'radiance = radiance * clCiel + clPlus * RECIPROCAL_PI;' + REFLET_CIEL + '\n\tvec3 clearcoatRadiance = vec3( 0.0 );');
-    // Sans ombres portées (qualité basse), ce que l'on voit du ciel dit si le soleil peut entrer
+    // Sans ombres portées (qualité basse) ou au bout de la carte, ce que l'on voit du ciel dit si le soleil peut entrer
     C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `$&
-		#ifndef USE_SHADOWMAP
+		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+			if ( max( abs( vDirectionalShadowCoord[ 0 ].x - 0.5 ), abs( vDirectionalShadowCoord[ 0 ].y - 0.5 ) ) > 0.32 ) lireClarte( geometryPosition, geometryNormal );
+		#else
 			lireClarte( geometryPosition, geometryNormal ); directLight.color *= smoothstep( 0.22, 0.6, clCiel );
 		#endif`);
     C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', '$&\n\t\tdirectLight.color *= clNuage( geometryPosition );');
   } else console.warn('Brume : éclairage de Three.js modifié, carte de lumière inactive.');
-  // Au bord de la carte, l’ombre du soleil se fond : coupée net, son bord glissait sur les toits avec la caméra
-  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 brB = abs( shadowCoord.xy - 0.5 ); return mix( 1.0, shadow, shadowIntensity * ( uClOrigine.w < 0.5 ? 1.0 : 1.0 - smoothstep( 0.45, 0.5, max( brB.x, brB.y ) ) ) );');
+  // Vers le bord de la carte, l’ombre se fond sur quinze mètres dans ce que l’on voit du ciel : rien ne surgit, une ruelle lointaine reste sombre
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 brB = abs( shadowCoord.xy - 0.5 ); return uClOrigine.w < 0.5 ? mix( 1.0, shadow, shadowIntensity ) : mix( shadow, smoothstep( 0.22, 0.6, clCiel ), max( 1.0 - shadowIntensity, smoothstep( 0.32, 0.5, max( brB.x, brB.y ) ) ) );');
+  // Un corps donne son ombre au sol, pas à lui-même : il la lit un mètre plus près du soleil. Habits et robes ne se rayent plus
+  C.shadowmap_vertex = C.shadowmap_vertex.replace('vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;', '$&\n#ifdef USE_SKINNING\n\t\t\tvDirectionalShadowCoord[ i ].z -= 0.0023;\n#endif');
   for (const nom of Object.keys(THREE.ShaderLib)) {
     const u = THREE.ShaderLib[nom].uniforms;
     if (u && u.fogColor) Object.assign(u, uBrume, uClarte);

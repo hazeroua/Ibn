@@ -53,7 +53,7 @@ export function nuit(heure) {
  * Fond des mailles en un seul maillage à trois niveaux, choisis par la plage de dessin. Un quartier est fait de K tranches, qui passent
  * de près par un bout ou par l'autre : [ près 0…K | objets 0…K | murs K…0 ]. Cet ordre garde les plages d'un seul tenant ; quand une
  * partie seulement est proche, un second maillage, sur les mêmes tampons, dessine le reste.
- * De loin seuls les murs restent ; ce sont eux aussi qui portent l'ombre, sauf tout près où les objets ont la leur.
+ * De loin seuls les murs restent ; ce sont eux aussi qui portent l'ombre.
  */
 function fondre(tranches, matiere, ombre, tissu, base) {
   const K = tranches.length, parts = [], P = [], O = [], W = []; let n = 0;
@@ -82,9 +82,9 @@ function fondre(tranches, matiere, ombre, tissu, base) {
     if (matiere === matieres.mur) { const f = new THREE.Mesh(geo, matieres.fond); f.renderOrder = -60; f.matrixAutoUpdate = false; f.name = 'fond-bati'; o.add(f); } // mêmes tampons, même plage de dessin, visible avec son mur
     return o;
   };
-  const objets = O[0], M = { o: creer(g, ombre), g, o2: null, g2: null, K, P, O, W, n, objets, murs, boites: tranches.map(t => boite(t.pres, t.objets, t.murs)), pris: new Uint8Array(K), niveau: -1, proche: true, portee: Infinity, debut: 0, nombre: 0 };
+  const objets = O[0], M = { o: creer(g, ombre), g, o2: null, g2: null, K, P, O, W, n, objets, murs, boites: tranches.map(t => boite(t.pres, t.objets, t.murs)), pris: new Uint8Array(K), niveau: -1, portee: Infinity, debut: 0, nombre: 0 };
   if (K > 1) { M.g2 = new THREE.BufferGeometry(); for (const nom in g.attributes) M.g2.setAttribute(nom, g.attributes[nom]); M.g2.boundingSphere = g.boundingSphere; M.o2 = creer(M.g2, false); }
-  M.o.onBeforeShadow = () => { const d = M.proche || murs === n ? objets : murs; g.setDrawRange(d, n - d); };
+  M.o.onBeforeShadow = () => { const d = murs === n ? objets : murs; g.setDrawRange(d, n - d); }; // les murs, toujours les mêmes ; les toiles entières
   M.o.onAfterShadow = () => g.setDrawRange(M.debut, M.nombre);
   M.o.userData.poids = [objets / 3, (murs - objets) / 3, (n - murs) / 3]; regler(M, 0);
   return M;
@@ -122,7 +122,7 @@ export function reglerDetail(morceaux, p, pres, moyen, cache = Infinity) {
   for (let i = 0; i < morceaux.length; i++) {
     const M = morceaux[i], K = M.K; let d = Infinity, a = K, z = -1;
     for (let k = 0; k < K; k++) { const e = ecart(M.boites[k], p); if (e < d) d = e; if (e < (M.pris[k] ? pres + RETOUR : pres)) { M.pris[k] = 1; if (a === K) a = k; z = k; } else M.pris[k] = 0; }
-    M.proche = d < 8; if (M.o.children.length) { const f = d < FOND; M.o.children[0].visible = f; if (M.o2) M.o2.children[0].visible = f; }
+    if (M.o.children.length) { const f = d < FOND; M.o.children[0].visible = f; if (M.o2) M.o2.children[0].visible = f; }
     let n = d < (M.niveau === 1 ? moyen + RETOUR : moyen) ? 1 : d < cache && d < M.portee ? 2 : 3;
     if (z >= 0) { const debut = z + 1, fin = K - a; n = Math.min(debut, fin) === K ? 0 : debut <= fin ? 10 + debut : 20 + a; }
     if (n !== M.niveau) regler(M, n);

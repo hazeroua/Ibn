@@ -10,7 +10,7 @@ import { LOIN, PRES } from './arbres_vus.js';
 
 /** genre → [forme, taille, teinte, réglages] : modèles scannés, à la place des arbres du socle. */
 const PASSAGE = 72; // au-delà, une photo de l'arbre remplace le modèle
-const GRAND = { bornes: [15, PASSAGE], fondu: 6, ombre: 82, loin: true }, PETIT = { bornes: [6, 60], fondu: 3, ombre: 26 };
+const GRAND = { bornes: [15, PASSAGE], fondu: 6, ombre: 66, loin: true }, PETIT = { bornes: [6, 60], fondu: 3 };
 const SCANS = {
   olivier: ['olivier_a', 1.18, [0.84, 0.87, 0.68], GRAND], oranger: ['pistachier', 0.88, [0.72, 0.95, 0.62], GRAND], cypres: ['cypres', 1, [2.1, 1.9, 1.5], { ...GRAND, bornes: [20, PASSAGE] }], palmier: ['palmier_a', 0.95, [1, 1, 1], { ...GRAND, bornes: [26, PASSAGE] }],
   touffe: ['lentisque_e', 1.05, [1, 1, 1], PETIT], laurier: ['laurier', 1, [1, 1, 1], PETIT],
@@ -89,7 +89,7 @@ export class Plantation {
         const k = g.userData.ombre; o.onBeforeShadow = () => g.setDrawRange(0, k); o.onAfterShadow = () => g.setDrawRange(0, Infinity);
         this.groupe.add(o); return o;
       };
-      this.lots.push({ n, mat, col, seuil, portee, pres: creer(pres, Math.min(n, 90), true), loin: creer(loin, n, ombreLoin) });
+      this.lots.push({ n, mat, col, seuil, portee, pres: creer(pres, Math.min(n, 90), ombreLoin), loin: creer(loin, n, ombreLoin) });
     }
     return this;
   }
@@ -100,8 +100,8 @@ export class Plantation {
     uContre.value = 0.3 * (1 - nuit); const vues = this.vues?.lire(p) ?? null; let rang = 0; // `vues` : ce que les murs ne cachent pas (arbres_vus.js), pour la ville seulement
     this.loin?.vider();
     for (const { n, mat, col, forme } of this.scans ?? []) { forme.vider(); for (let i = 0; i < n; i++) { const d = Math.hypot(p.x - mat[i * 16 + 12], p.z - mat[i * 16 + 14]);
-      if (vues && d > PRES && d < LOIN && !vues[rang + i]) { if (forme.lotOmbre && d < forme.ombre * forme.k + 9) forme.lotOmbre.ajouter(mat, i, col, i); } // caché, mais son ombre peut tomber dans la rue
-      else if (forme.loin || d < forme.fin + 9) forme.ajouter(mat, i, col, i, d); } forme.valider(p.x, p.z); rang += n; }
+      if (vues && d > PRES && d < LOIN && !vues[rang + i]) continue; // caché par les murs, ombre comprise
+      if (forme.loin || d < forme.fin + 9) forme.ajouter(mat, i, col, i, d); } forme.valider(p.x, p.z); rang += n; }
     this.loin?.valider();
     for (const l of this.lots) {
       let a = 0, b = 0; const A = l.pres, B = l.loin, cap = A.instanceMatrix.count;

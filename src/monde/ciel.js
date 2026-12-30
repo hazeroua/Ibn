@@ -174,7 +174,7 @@ export function creerCiel(ctx) {
 
   // Lumière unique à ombres : soleil le jour, lune la nuit
   const lumiere = new THREE.DirectionalLight(0xffffff, 3);
-  const DEMI_OMBRE = 52, MAILLES = 2560; // mailles de 4 cm : au-dessus, l’ombre se décolle des pieds et tout le monde flotte
+  const DEMI_OMBRE = 44, MAILLES = 2048; // mailles de 4 cm : au-dessus, l’ombre se décolle des pieds et tout le monde flotte
   const sc = lumiere.shadow.camera;
   sc.left = sc.bottom = -DEMI_OMBRE; sc.right = sc.top = DEMI_OMBRE; sc.near = 1; sc.far = 520;
   lumiere.shadow.mapSize.set(MAILLES, MAILLES);
@@ -191,20 +191,13 @@ export function creerCiel(ctx) {
   const axeX = new THREE.Vector3(), axeY = new THREE.Vector3(), centre = new THREE.Vector3(), avant = new THREE.Vector3(), ancre = new THREE.Vector3();
   const HAUT = new THREE.Vector3(0, 1, 0);
 
-  let attenteOmbre = 0; const vuJ = new THREE.Vector3();
-  /**
-   * Cale le centre des ombres sur la grille de texels : aucun scintillement en marchant. La carte n'est redessinée
-   * qu'une image sur deux (une sur quatre sous la lune) : c'est la moitié du dessin de la ville en moins. Dès que l'on court ou
-   * galope, elle l'est à chaque image : sinon l'ombre de Barq sautait de 30 cm derrière lui, une image sur deux.
-   */
+  /** Cale le centre des ombres sur la grille de mailles : rien ne scintille en marchant. Refaite à chaque image, l’ombre suit ce qui court. */
   function placerOmbres() {
-    const j = ctx.joueur?.position ?? ctx.camera.position, vite = j.distanceToSquared(vuJ) > 0.0036; vuJ.copy(j); // plus de 6 cm par image
-    if (--attenteOmbre > 0 && !vite) return;
-    attenteOmbre = ciel.nuit > 0.9 ? 4 : 2; lumiere.shadow.needsUpdate = ctx.qualite.ombres || !lumiere.shadow.map;
+    const j = ctx.joueur?.position ?? ctx.camera.position; lumiere.shadow.needsUpdate = ctx.qualite.ombres || !lumiere.shadow.map;
     ctx.camera.getWorldDirection(avant);
     avant.y = 0;
     centre.copy(ctx.camera.position).distanceToSquared(j) > 3600 ? centre.copy(ctx.camera.position) : centre.copy(j);
-    centre.addScaledVector(avant, 26);
+    centre.addScaledVector(avant, 22);
     axeX.crossVectors(HAUT, dirLumiere).normalize();
     axeY.crossVectors(dirLumiere, axeX);
     const texel = (2 * DEMI_OMBRE) / MAILLES;
@@ -235,9 +228,9 @@ export function creerCiel(ctx) {
       const souffle = temps_?.vent ?? 1; u.derive.value.x += dt * 0.00055 * souffle;
       u.derive.value.y += dt * 0.0002 * souffle;
 
-      // Les ombres suivent le soleil sans à-coups : par crans, celle d’un mur sautait de 20 cm chaque seconde. Près du couchant, elles ne s’allongent plus
+      // Les ombres suivent le soleil sans à-coups : par crans, celle d’un mur sautait de 20 cm chaque seconde. Sous 30°, elles ne s’allongent plus : elles glisseraient de 25 cm par seconde
       dirLumiere.copy(h > 5.3 && h < 18.95 ? dirS : dirL);
-      dirLumiere.y = Math.max(dirLumiere.y, 0.3); dirLumiere.normalize();
+      dirLumiere.y = Math.max(dirLumiere.y, 0.577 * Math.hypot(dirLumiere.x, dirLumiere.z)); dirLumiere.normalize();
 
       lumiere.color.setRGB(pal.lumiere.x, pal.lumiere.y, pal.lumiere.z);
       lumiere.intensity = pal.force * (1 + 0.8 * ciel.nuit);

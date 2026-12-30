@@ -31,14 +31,14 @@ const SORTES = {
 };
 
 /** Réglages d'affichage : bornes des niveaux (m), capacités, portée des ombres. */
-const ARBRE = { bornes: [24, 92], fondu: 7, capacites: [70, 420], ombre: 92, loin: 'arbres' };
-const BUISSON = { bornes: [11, 44], fondu: 5, capacites: [90, 460], ombre: 44, loin: 'buissons' };
-const HAUTE = { bornes: [10, 44], fondu: 5, capacites: [90, 700], ombre: 26, basse: true, loin: 'buissons' };
-const HERBE = { bornes: [5, 26], fondu: 3, capacites: [240, 1500], ombre: 9, basse: true };
-const CROIX = { bornes: [16, 120], fondu: 10, capacites: [900, 2200], ombre: 22, basse: true };
-const BLOC = { bornes: [14, 55, 300], fondu: 5, capacites: [90, 420, 1600], ombre: 55, pierre: true };
-const PIERRE = { bornes: [6, 22, 28], fondu: 3, capacites: [90, 500, 1500], ombre: 22, pierre: true };
-const CAILLOU = { bornes: [3.5, 11, 40], fondu: 1.6, capacites: [200, 900, 3000], ombre: 7, pierre: true };
+const ARBRE = { bornes: [24, 92], fondu: 7, capacites: [70, 420], ombre: 66, loin: 'arbres' };
+const BUISSON = { bornes: [11, 44], fondu: 5, capacites: [90, 460], loin: 'buissons' };
+const HAUTE = { bornes: [10, 44], fondu: 5, capacites: [90, 700], basse: true, loin: 'buissons' };
+const HERBE = { bornes: [5, 26], fondu: 3, capacites: [240, 1500], basse: true };
+const CROIX = { bornes: [16, 120], fondu: 10, capacites: [900, 2200], basse: true };
+const BLOC = { bornes: [14, 55, 300], fondu: 5, capacites: [90, 420, 1600], ombre: 66, pierre: true };
+const PIERRE = { bornes: [6, 22, 28], fondu: 3, capacites: [90, 500, 1500], pierre: true };
+const CAILLOU = { bornes: [3.5, 11, 40], fondu: 1.6, capacites: [200, 900, 3000], pierre: true };
 const REGLAGES = [
   [/^(olivier|pistachier|caroubier|figuier|tamaris|pin|mort|cypres|palmier)/, ARBRE], [/^(lentisque|laurier|epineux)/, BUISSON], [/^tige/, HAUTE],
   [/^(chardon|fenouil|ferule)$/, CROIX], [/^(bloc|tronc_mort)/, BLOC], [/^pierre/, PIERRE], [/^(caillou|debris)/, CAILLOU], [/./, HERBE],
