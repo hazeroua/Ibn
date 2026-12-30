@@ -144,7 +144,7 @@ const TENUES = {
     t.manches = { ample: 1.4, parement: '#3a3d40' };
     t.burnous = { couleur: '#343a44', bord: '#4d5157', bas: 0.14, ouverture: 0.76, capuche: 'basse' }; t.port = { mains: 7, pied: 0, a: 0.7, b: 0.3, c: 0.5, d: 0.4 };
     t.ceinture = { couleur: '#3a3d40', pan: false };
-    t.coiffe = { type: 'turban', couleur: '#8f8878', accent: '#5d5a50', volume: 1.32, haut: 1.12, pan: false, linge: { couleur: '#a69f8e', longueur: 0.07, ouvert: 0.02 } };
+    t.coiffe = { type: 'turban', couleur: '#8f8878', accent: '#5d5a50', volume: 1.32, haut: 1.12, pan: false };
     t.jambes = { couleur: '#8d8271', chausses: '#33221a' };
   },
   // Rachid à 69 ans : interprète et soldat, sec, balafré, casque cabossé, ce qui reste du foulard safran au cou.
