@@ -1,0 +1,89 @@
+extends Node3D
+## Charge les modules un par un, pose le héros, puis laisse jouer. Un module absent ou cassé n'arrête pas les autres.
+
+## Ordre de chargement. Le nom est celui du dossier et de sa scène : res://<nom>/<nom>.tscn.
+const MODULES: Array[StringName] = [&"lumiere", &"terre", &"ville", &"decors", &"cheval", &"foule", &"sons"]
+const NOMS: Dictionary[StringName, String] = {
+	&"lumiere": "Le ciel", &"terre": "Les champs", &"ville": "Tunis", &"decors": "Les étals",
+	&"cheval": "Barq", &"foule": "Les gens", &"sons": "Les bruits",
+}
+
+var _sans_fenetre := DisplayServer.get_name() == "headless"
+
+@onready var _menu: Menu = $Menu
+
+
+func _ready() -> void:
+	get_tree().paused = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var presents := PackedStringArray()
+	for i in MODULES.size():
+		var nom := MODULES[i]
+		_menu.avancer(NOMS[nom], float(i) / MODULES.size())
+		await get_tree().process_frame
+		if await _installer(nom):
+			presents.append(nom)
+		else:
+			_remplacer(nom)
+	print("modules présents : ", ", ".join(presents))
+	var heros := (load("res://heros/heros.tscn") as PackedScene).instantiate() as Heros
+	_ajouter(heros)
+	# Les collisions n'existent pour les requêtes qu'après un pas de physique, arrêté pendant la pause.
+	get_tree().paused = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	heros.placer(Monde.DEPART, PI / 2.0)
+	if Monde.barq:
+		_placer_barq(Monde.DEPART + Vector3(-3.0, 0.0, -5.0))
+	heros.camera.make_current()
+	Monde.pret.emit()
+	var arguments := OS.get_cmdline_user_args()
+	if "--essai" in arguments:
+		_ajouter((load("res://outils/essai.gd") as GDScript).new() as Node)
+	if _sans_fenetre or "--jouer" in arguments:
+		_menu.jouer()
+	else:
+		_menu.ouvrir()
+
+
+func _installer(nom: StringName) -> bool:
+	var debut := Time.get_ticks_msec()
+	var scene := await _charger("res://%s/%s.tscn" % [nom, nom])
+	var n := scene.instantiate() if scene else null
+	if n == null:
+		return false
+	_ajouter(n)
+	print("module %s : %d ms" % [nom, Time.get_ticks_msec() - debut])
+	return true
+
+
+## La scène principale continue pendant la pause ; ce qu'elle porte s'arrête.
+func _ajouter(n: Node) -> void:
+	n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(n)
+
+
+func _charger(chemin: String) -> PackedScene:
+	if not ResourceLoader.exists(chemin):
+		return null
+	# Sans fenêtre, les images défilent trop vite pour attendre un chargement en arrière-plan.
+	if _sans_fenetre:
+		return load(chemin) as PackedScene
+	ResourceLoader.load_threaded_request(chemin)
+	while ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(chemin) as PackedScene
+
+
+func _placer_barq(p: Vector3) -> void:
+	p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
+	Monde.barq.global_position = p
+	Monde.barq.rotation.y = PI / 2.0
+	Monde.barq.reset_physics_interpolation()
+
+
+func _remplacer(nom: StringName) -> void:
+	if nom == &"lumiere":
+		_ajouter(Provisoire.lumiere())
+	elif nom == &"terre":
+		_ajouter(Provisoire.sol())

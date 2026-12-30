@@ -1,0 +1,67 @@
+; Ibn : le monde ouvert. Réglages du projet, voir CONTRATS.md.
+config_version=5
+
+[application]
+
+config/name="Ibn"
+config/description="Tunis, 1347. Un monde ouvert à parcourir à pied et à cheval."
+run/main_scene="res://principal/principal.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.07, 0.05, 0.04, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Reglages="*res://commun/reglages.gd"
+Entrees="*res://commun/entrees.gd"
+Heure="*res://commun/heure.gd"
+Monde="*res://commun/monde.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[importer_defaults]
+
+texture={
+"compress/mode": 2,
+"mipmaps/generate": true
+}
+
+[internationalization]
+
+locale/fallback="fr"
+
+[layer_names]
+
+3d_physics/layer_1="decor"
+3d_physics/layer_2="heros"
+3d_physics/layer_3="betes"
+3d_physics/layer_4="passants"
+3d_physics/layer_5="objets"
+3d_physics/layer_6="zones"
+3d_navigation/layer_1="gens"
+3d_navigation/layer_2="betes"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=14.0
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+scaling_3d/mode=2
+scaling_3d/scale=0.67
+anti_aliasing/quality/msaa_3d=0
+occlusion_culling/use_occlusion_culling=true
+textures/default_filters/anisotropic_filtering_level=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2

@@ -1,0 +1,162 @@
+class_name Heros
+extends CharacterBody3D
+## Le héros : marcher, courir, sauter, monter Barq, s'asseoir. L'image du corps vient du module `corps`.
+
+enum Etat { A_PIED, EN_SELLE, ASSIS }
+
+const CORPS := "res://corps/corps_heros.tscn"
+const POSES: Array[StringName] = [&"debout", &"en_selle", &"assis"]
+const MARCHE := 1.9
+const COURSE := 5.4
+const SAUT := 5.4
+const PORTEE_MONTURE := 3.2
+## Tolérance du saut : juste après le bord, juste avant de toucher le sol (s).
+const INDULGENCE := 0.12
+
+var etat := Etat.A_PIED
+var monture: CharacterBody3D
+var corps: Node3D
+
+var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _en_l_air := 0.0
+var _saut_demande := 1.0
+
+@onready var camera: CameraSuivi = $Camera
+@onready var forme: CollisionShape3D = $Forme
+
+
+func _ready() -> void:
+	add_to_group(&"heros")
+	Monde.heros = self
+	# Après la monture : la selle est déjà à sa place pour ce pas.
+	process_physics_priority = 10
+	corps = _habiller()
+	add_child(corps)
+
+
+func _habiller() -> Node3D:
+	if ResourceLoader.exists(CORPS):
+		var scene := load(CORPS) as PackedScene
+		if scene:
+			return scene.instantiate() as Node3D
+	return Provisoire.bonhomme()
+
+
+func _physics_process(delta: float) -> void:
+	match etat:
+		Etat.A_PIED:
+			_marcher(delta)
+		Etat.EN_SELLE:
+			_chevaucher()
+		Etat.ASSIS:
+			_rester_assis()
+	if Input.is_action_just_pressed(&"siffler") and etat != Etat.EN_SELLE and Monde.barq and Monde.barq.has_method(&"venir"):
+		Monde.remous.emit(global_position, 0.3, &"siffler")
+		Monde.barq.call(&"venir", self)
+	if corps.has_method(&"animer"):
+		corps.call(&"animer", global_basis.inverse() * velocity, etat == Etat.EN_SELLE or is_on_floor(), delta)
+	if global_position.y < Monde.hauteur(global_position.x, global_position.z) - 15.0:
+		placer(global_position)
+
+
+func _marcher(delta: float) -> void:
+	var d := _direction_monde()
+	var allure := COURSE if Input.is_action_pressed(&"courir") else MARCHE
+	var au_sol := is_on_floor()
+	var plan := Vector3(velocity.x, 0.0, velocity.z).move_toward(d * allure, (16.0 if au_sol else 5.0) * delta)
+	_en_l_air = 0.0 if au_sol else _en_l_air + delta
+	_saut_demande = 0.0 if Input.is_action_just_pressed(&"sauter") else _saut_demande + delta
+	var chute := 0.0 if au_sol else velocity.y - _gravite * delta
+	if _saut_demande < INDULGENCE and _en_l_air < INDULGENCE:
+		chute = SAUT
+		_en_l_air = INDULGENCE
+		_saut_demande = INDULGENCE
+	velocity = Vector3(plan.x, chute, plan.z)
+	move_and_slide()
+	if d.length_squared() > 0.01:
+		rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-11.0 * delta))
+	if Input.is_action_just_pressed(&"monter"):
+		_chercher_monture()
+	elif Input.is_action_just_pressed(&"asseoir") and au_sol:
+		_changer(Etat.ASSIS)
+
+
+func _rester_assis() -> void:
+	if Entrees.direction().length() > 0.3 or Input.is_action_just_pressed(&"asseoir") or Input.is_action_just_pressed(&"sauter"):
+		_changer(Etat.A_PIED)
+
+
+func _chevaucher() -> void:
+	if not is_instance_valid(monture):
+		_changer(Etat.A_PIED)
+		return
+	monture.call(&"conduire", _direction_monde(), Input.is_action_pressed(&"courir"), Input.is_action_just_pressed(&"sauter"))
+	var selle: Node3D = monture.get(&"selle")
+	global_transform = selle.global_transform.orthonormalized()
+	velocity = monture.velocity
+	if Input.is_action_just_pressed(&"monter") and monture.velocity.length() < 3.0:
+		_descendre()
+
+
+func _direction_monde() -> Vector3:
+	var e := Entrees.direction()
+	return Vector3(e.x, 0.0, e.y).rotated(Vector3.UP, camera.lacet)
+
+
+func _chercher_monture() -> void:
+	var proche: CharacterBody3D = null
+	var distance := PORTEE_MONTURE
+	for m: Node in get_tree().get_nodes_in_group(&"monture"):
+		var c := m as CharacterBody3D
+		if c and global_position.distance_to(c.global_position) < distance:
+			proche = c
+			distance = global_position.distance_to(c.global_position)
+	if proche:
+		monture = proche
+		monture.call(&"recevoir", self)
+		_changer(Etat.EN_SELLE)
+		Monde.en_selle.emit(monture)
+
+
+## On descend du côté libre, le gauche d'abord ; sans place, on reste en selle.
+func _descendre() -> void:
+	for cote: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK * 1.6]:
+		var p := monture.global_position + monture.global_basis * cote * 1.15
+		p.y = Monde.sol_sous(p) + 0.05
+		if absf(p.y - monture.global_position.y) < 1.2 and _libre(p):
+			monture.call(&"liberer")
+			monture = null
+			global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p)
+			_changer(Etat.A_PIED)
+			reset_physics_interpolation()
+			Monde.a_pied.emit()
+			return
+
+
+func _libre(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forme.shape
+	q.transform = Transform3D(Basis.IDENTITY, p + forme.position + Vector3.UP * 0.08)
+	q.collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_PASSANTS | Monde.COUCHE_OBJETS
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _changer(nouvel_etat: Etat) -> void:
+	etat = nouvel_etat
+	velocity = Vector3.ZERO
+	forme.set_deferred(&"disabled", etat == Etat.EN_SELLE)
+	camera.en_selle = etat == Etat.EN_SELLE
+	if etat != Etat.EN_SELLE:
+		rotation = Vector3(0.0, rotation.y, 0.0)
+	if corps.has_method(&"poser"):
+		corps.call(&"poser", POSES[etat])
+
+
+## Pose le héros quelque part, d'un coup, sur le sol.
+func placer(p: Vector3, angle := rotation.y) -> void:
+	p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
+	global_transform = Transform3D(Basis(Vector3.UP, angle), p)
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	camera.rejoindre(angle)
