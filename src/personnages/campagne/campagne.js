@@ -2,7 +2,6 @@
 // Même principe qu'en ville : personne n'apparaît sous les yeux du joueur, et tout corps est prêté puis rendu.
 import { amortir, amortirAngle, ecartAngle } from '../../coeur/hasard.js';
 import { suivreDetail } from '../../coeur/detail.js';
-import { creerAne, creerChat, creerChevre } from '../animaux.js';
 import { creerChien } from '../campagne_betes.js';
 import { creerDromadaire } from '../dromadaire.js';
 import { fiche, vetir } from '../ville/habitants.js';
@@ -26,7 +25,7 @@ export function creerCampagne(ctx, corps, { fabrique, creerFoule }) {
   }
   const sol = (x, z) => ctx.collisions.sol(x, H(x, z) + 1.4, z, 0.4);
   const convois = creerConvois(ctx, corps, reserve, { fiche, dire }), caravane = creerCaravane(ctx, corps, reserve, fabrique, fiche, dire), troupeaux = creerTroupeaux(ctx, corps, reserve, reserve.preparer(creerChien({ graine: 7, detail: 1 })), fiche, dire), faune = creerPetiteFaune(ctx, reserve);
-  const scenes = creerScenes(ctx, SCENES_CHAMPS.map((s) => (typeof s.lieu === 'function' ? { ...s, lieu: s.lieu(H) } : s)), { fiche, sol, cle: 'scenes_champs', betes: { creerAne, creerChat, creerChevre, creerChien } }); scenes.monter();
+  const scenes = creerScenes(ctx, SCENES_CHAMPS.map((s) => (typeof s.lieu === 'function' ? { ...s, lieu: s.lieu(H) } : s)), { fiche, sol }); scenes.monter();
   // Au campement des nomades, les bêtes sont couchées là où le camp leur a fait place
   const couches = (ctx.ANCRES_LIEUX?.dromadaires ?? []).slice(0, 6).map((a, i) => { const b = creerDromadaire({ couche: true, charge: false, selle: i === 1, graine: i + 3, detail: 0 }); b.groupe.position.set(a.x, a.y, a.z); b.groupe.rotation.y = a.angle ?? 0; b.groupe.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); b.groupe.visible = false; ctx.scene.add(b.groupe); return { b, x: a.x, z: a.z, detail: suivreDetail(b), etat: { vitesse: 0, tourne: 0 }, retard: 0 }; });
   const gens = [...convois.gens, ...caravane.gens, ...troupeaux.gens, ...scenes.gens];

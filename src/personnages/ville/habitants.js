@@ -1,4 +1,4 @@
-// Qui vit à Tunis, à quelles heures, et les endroits où l'on s'arrête. Les mêmes gens reviennent chaque jour. [F]
+// Qui l'on croise à Tunis, et les endroits où l'on s'arrête. Les passants sont des figurants : un visage et des habits, tirés une fois, sans vie à eux. [F]
 import { creerHasard } from '../../coeur/hasard.js';
 import { creerVariete } from '../corps/variete.js';
 import { VENDEURS, placerVendeur } from './vendeurs.js';
@@ -31,18 +31,13 @@ const RUE = ['femme', 'marchand', 'porteur', 'femme', 'marchand', 'savant', 'fem
 
 /** Genre de personne de chaque habit, pour variete.js. */
 const GENRES = ['homme', 'homme', 'peuple', 'homme', 'homme', 'vieux', 'homme', 'ado', 'femme', 'femme', 'femme', 'vieille', 'femme', 'femme', 'porteur', 'porteur', 'enfant', 'savant', 'nomade', 'garde', 'enfant', 'enfant', 'fillette', 'etudiant', 'etudiant', 'etudiant', 'porteur', 'porteur', 'vieux', 'savant'];
-/** Il va tendre le bras vers quelqu'un (verbe « avec » des scènes) : le burnous est rejeté dans le dos, le grand voile devient un châle. */
-function liberer(f) {
-  if (f?.burnous && !f.burnous.rejete) { f.burnous.rejete = true; if (f.burnous.capuche === 'haute') f.burnous.capuche = 'basse'; f.port.couvert = false; }
-  if (f?.coiffe?.type === 'voile' && !f.coiffe.style) f.coiffe = { type: 'voile', couleur: f.coiffe.couleur, accent: f.coiffe.accent, style: 'chale', bas: 0.94, recul: 0.05 };
-}
-/** Donne à chacun son propre modèle (g.modele) : le plus différent possible des quarante précédents. Les mêmes gens reviennent chaque jour. */
+/** Donne à chacun son propre modèle (g.modele) : le plus différent possible des quarante précédents. */
 export function vetir(gens, graine) {
   const tirer = creerVariete(graine), h = creerHasard(graine * 13 + 5);
   gens.forEach((g, i) => {
     if (g.modele) return; const s = GENRES[g.habit] ?? 'homme';
     if (s === 'garde') { g.modele = { tenue: 'garde', graine: 60 + i, taille: 1.74 + h() * 0.12, fiche: { large: 0.95 + h() * 0.12, port: { mains: 0, pied: Math.floor(h() * 5), a: h(), b: h(), c: h(), d: h(), pas: h(), tempo: 0.9 + h() * 0.2 } } }; return; }
-    const outre = g.role === 'eau' || (g.habit === 14 && g.role === 'passant' && !g.porte), t = HABITS[g.habit].taille; g.modele = tirer(s, { passant: g.role === 'passant' && !g.porte && !g.lampe && !outre, ...(t && t < 1.4 ? { taille: t * (0.95 + h() * 0.1) } : null), ...(outre ? { fiche: { objets: [['outre']] } } : null) }); if (g.touche) liberer(g.modele.fiche);
+    const outre = g.habit === 14 && g.role === 'passant' && !g.porte, t = HABITS[g.habit].taille; g.modele = tirer(s, { passant: g.role === 'passant' && !g.porte && !g.lampe && !outre, ...(t && t < 1.4 ? { taille: t * (0.95 + h() * 0.1) } : null), ...(outre ? { fiche: { objets: [['outre']] } } : null) });
   });
 }
 
@@ -68,7 +63,7 @@ function haltes(posts) {
   const cercle = (x, z, n, t, r = 0.55 + n * 0.07) => { for (let k = 0; k < n; k++) { const a = t + (k * 2 * PI) / n + 0.25 * Math.sin(k * 5 + x), q = r * (0.9 + 0.2 * Math.abs(Math.sin(k * 3 + z))); l.push({ type: 'causette', x: x + Math.sin(a) * q, z: z + Math.cos(a) * q, angle: a + PI }); } };
   for (const [x, z, n, t] of [[25.4, -20.6, 4, 0.2], [17.9, -6.9, 4, 2.2], [36.2, 21.2, 4, 0.5], [22.6, 18.2, 3, 0.1], [27.8, 90, 2, 0.7], [-49.4, 28, 2, 1.1], [84, -30, 2, 0.2], [-48.6, -14, 3, 0.6], [81.6, 45.6, 3, 0.2]]) cercle(x, z, n, t);
   // Badauds en arc : ils tournent le dos à la place et regardent ce qui s'y passe. [x, z, rayon, de, à, combien]
-  for (const [x, z, r, de, a, n] of [[49.6, -9.6, 3.6, -1.9, 0.6, 5], [38, 11.6, 4.7, 2.2, 4.1, 5]]) for (let k = 0; k < n; k++) { const q = de + ((a - de) * k) / Math.max(1, n - 1), R = r + 0.4 * Math.sin(k * 4.1 + x); l.push({ type: 'causette', public: true, x: x + Math.sin(q) * R, z: z + Math.cos(q) * R, angle: q + PI }); }
+  for (const [x, z, r, de, a, n] of [[38, 11.6, 4.7, 2.2, 4.1, 5]]) for (let k = 0; k < n; k++) { const q = de + ((a - de) * k) / Math.max(1, n - 1), R = r + 0.4 * Math.sin(k * 4.1 + x); l.push({ type: 'causette', public: true, x: x + Math.sin(q) * R, z: z + Math.cos(q) * R, angle: q + PI }); }
   // Devant le conteur : on s'assied sur les tapis
   for (const [x, z] of [[33.6, 8.5], [34.5, 8], [35.1, 7], [35.9, 6.4], [36.6, 7.4], [40.2, 6.4], [41, 7.1], [41.9, 8.4], [42.8, 8.9]]) { const a = Math.atan2(38 - x, 12 - z); l.push({ type: 'causette', public: true, x, z, ax: x - Math.sin(a) * 0.7, az: z - Math.cos(a) * 0.7, angle: a, siege: true }); }
   return l;
@@ -83,9 +78,9 @@ export const COULOIRS = [
 /** Fiche commune, tous champs posés d'avance : rien ne s'alloue en marchant. */
 export function fiche(o) {
   return {
-    role: 'passant', habit: 0, plages: null, seuil: 0, lampe: false, porte: false, poste: null, x: 0, y: 12, z: 0, angle: 0, vitesse: 0, allure: 1.1, cote: 0, pause: 0, corps: null, visible: false,
+    role: 'passant', habit: 0, plages: null, sorti: false, seuil: 0, lampe: false, porte: false, poste: null, x: 0, y: 12, z: 0, angle: 0, vitesse: 0, allure: 1.1, cote: 0, pause: 0, corps: null, visible: false,
     etat: 0, chemin: new Int16Array(64), n: 0, k: 0, halte: null, sortie: null, chez: null, duree: 0, tGeste: 2, assis: false, lent: 0, reste: INF, retard: 0, ecart: 0, ex: 0, ez: 0,
-    croise: 0, vuA: -999, craint: 0, touche: false, lie: null, baisse: 0, geste: null, accroc: 0, face: false, salue: -99, plein: false, voisin: false, dCam: 0, apres: 1, scene: null, base: null, rentre: false, sx: 0, sz: 0, sv: 1, vers: null, sa: 0, tient: null, assisS: false, enRoute: false, voix: null, nom: null, modele: null, sien: null, tManie: 0, kManie: 0, capEcart: 0, bx: 0, bz: 0, ...o,
+    lie: null, baisse: 0, geste: null, accroc: 0, face: false, salue: -99, voisin: false, dCam: 0, apres: 1, scene: null, base: null, rentre: false, sx: 0, sz: 0, sv: 1, vers: null, sa: 0, tient: null, assisS: false, enRoute: false, voix: null, nom: null, modele: null, sien: null, tManie: 0, kManie: 0, capEcart: 0, ...o,
   };
 }
 const INF = 1e9;
@@ -94,18 +89,14 @@ const INF = 1e9;
 export function recenser() {
   const h = creerHasard(909), gens = [], tenants = etals(), posts = tenants.map(placerVendeur), suite = {}, un = (nom) => { const l = RANGS[nom]; suite[nom] = (suite[nom] ?? 0) + (h() < 0.25 ? 2 : 1); return l[suite[nom] % l.length]; }; // chacun son tour : deux voisins ne portent pas le même habit
   const ajouter = (nom, o) => { const habit = un(nom), H = HABITS[habit]; gens.push(fiche({ habit, tenue: H.voix ?? H.tenue, allure: 0.9 + h() * 0.5, cote: 0.3 + h() * 0.35, ...o })); };
-  // Marchands : à leur étal le jour, quelques-uns rentrent dormir au creux de la journée. Leurs aides viennent et repartent avec eux.
+  // Marchands : à leur étal du matin au soir, avec leurs aides
   const genre = (v) => (v.qui.tenue === 'femme' ? 8 + (v.rang % 6) : v.qui.taille < 1.4 ? 16 : v.qui.fiche.visage.jeune ? 7 : v.rang % 7);
-  tenants.forEach((v, i) => { const p = posts[i], a = 5.8 + h() * 1.1, b = 18 + h() * 1.1; ajouter('marchand', { habit: genre(v), tenue: v.qui.tenue, modele: v.qui, voix: v.voix ?? null, role: 'marchand', poste: p, x: p.x, z: p.z, angle: p.angle, plages: v.plages ?? (i % 3 === 1 && !p.dedans ? [a, 12.8 + h() * 0.4, 15 + h() * 0.5, b] : [a, b]) }); });
+  tenants.forEach((v, i) => { const p = posts[i], a = 5.8 + h() * 1.1, b = 18 + h() * 1.1; ajouter('marchand', { habit: genre(v), tenue: v.qui.tenue, modele: v.qui, voix: v.voix ?? null, role: 'marchand', poste: p, x: p.x, z: p.z, angle: p.angle, plages: [a, b] }); });
   const aides = VENDEURS.filter((v) => v.aide).map((v) => { const p = placerVendeur(v), g = gens[tenants.findIndex((q) => q.cote === v.cote && q.rang === v.rang)]; ajouter('marchand', { habit: genre(v), tenue: v.qui.tenue, modele: v.qui, role: 'aide', poste: p, x: p.x, z: p.z, angle: p.angle, plages: g.plages }); return p; });
-  // Aube : porteurs d'eau et balayeurs, presque seuls
-  for (let i = 0; i < 6; i++) ajouter('porteur', { role: 'eau', plages: i < 2 ? [4.6, 8.6, 10, 12.4, 15.8, 18.4] : [4.6 + i * 0.12, 8 + h()], allure: 0.95 + h() * 0.15 });
-  for (const [x, z, a] of [[29.2, 34, 0.3], [31, 60, 3.4], [22, -6, 1.6], [39, 19.5, 2.4]]) ajouter('porteur', { role: 'balai', x, z, angle: a, bx: x, bz: z, plages: [4.8, 7 + h() * 0.4] });
-  // Nuit : un garde et sa lampe, trois ombres pressées de rentrer
+  // Nuit : un garde et sa lampe
   ajouter('garde', { role: 'garde', lampe: true, plages: [19.6, 5.4], allure: 0.85, cote: 0 });
-  for (let i = 0; i < 3; i++) ajouter(i === 1 ? 'femme' : 'nomade', { role: 'ombre', plages: [20.8 + i * 0.4, 4.4 - i * 0.7], allure: 1.35, cote: 0.6 });
-  // Les passants : chacun a son seuil, toujours les mêmes sortent donc les premiers
+  // Les passants : vie.js tire au hasard ceux qui sont dehors
   const n = 65;
-  for (let i = 0; i < n; i++) ajouter(RUE[i % RUE.length], { seuil: (i + 0.5) / n, lampe: i % 3 === 0 && i < 40, porte: i % 5 === 3, voisin: i % 5 === 2 || i % 5 === 4 });
+  for (let i = 0; i < n; i++) ajouter(RUE[i % RUE.length], { lampe: i % 3 === 0 && i < 40, porte: i % 5 === 3 });
   return { gens, posts, aides, haltes: haltes(posts) };
 }

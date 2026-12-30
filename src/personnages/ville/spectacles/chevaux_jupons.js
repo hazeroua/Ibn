@@ -6,7 +6,7 @@
  */
 import { Vector3 } from 'three';
 import { creerChevalJupon, fabriquerArme } from './cheval_jupon.js';
-import { creerRegie, direDemain } from './regie.js';
+import { creerRegie } from './regie.js';
 import { fabriquer } from './objets_spectacles.js';
 import { habiter } from '../../corps/variete.js';
 import './gestes_spectacles.js';
@@ -55,11 +55,6 @@ const GENERAL = [
   [6.8, 'regie', 'cri'], ...DANSEURS.map((n) => [7, n, 'tient', 'sp_charge']), [7, 'regie', 'vers', 1.9, 3.8], [9.6, 'regie', 'cabreTous'], [11.8, 'meneur', 'tient', null], [12, 'meneur', 'dit', 'Il n’a pas reculé ! Ou il n’a pas compris. Saluez !'], ...DANSEURS.map((n, i) => [12.6 + i * 0.2, n, 'fait', 'saluer']), [14, 'regie', 'tous', 'applaudir', 'joie'], ...EN_SELLE.map(([, ...q]) => [16, ...q]), ...RANG(16.4), [21, 'regie', 'fin'],
 ];
 
-direDemain([
-  [['femme', 'marchand'], 'hier_jupons_general', 'C’est toi, le général ? Quatre chevaux de bois, et pas une victoire. Bravo.'], ['gamin', 'hier_jupons_general', 'Général ! Général ! On attaque la boulangerie quand ?'],
-  [['porteur', 'marchand'], 'hier_jupons_barq', 'Ton cheval a mis en fuite l’armée du sultan. Quatre hommes. Deux ont perdu une babouche.'], ['gamin', 'hier_jupons_barq', 'Ton cheval, il a rigolé, hier. Je l’ai vu.'],
-  [['femme', 'gamin'], 'hier_jupons', 'Moi j’en ai compté quatre. Le crieur dit trois cent mille. L’un de nous deux sait compter.'],
-]);
 
 /** Fait vivre les quatre bêtes : elles suivent les danseurs, se cabrent, tombent, et attendent par terre quand ils s'en vont. */
 function regie(ctx, SC, outils) {
@@ -68,9 +63,9 @@ function regie(ctx, SC, outils) {
     const g = SC.acteurs[nom]; return { nom, k, g, c, arme, x: g.x, z: g.z, a: g.angle, haut: 0, y: 0.62, tang: 0, vt: 0, cabre: 0, chute: 0, phase: k * 0.3, t: 0, mis: false, ex: (g.modele?.taille ?? 1.7) / 1.72 };
   }), par = {}; for (const b of betes) par[b.nom] = b;
   // Le tambour de terre cuite du meneur : une peau, un col de poterie
-  const caisse = fabriquer('darbouka'); caisse.visible = false; let lent = 0, bat = 0, tb = 0, matin = null, paye = false, barq = 0, pasVus = 0, connu = false;
+  const caisse = fabriquer('darbouka'); caisse.visible = false; let lent = 0, bat = 0, tb = 0, matin = null, paye = false, barq = 0, pasVus = 0;
   R.curieux([[-4.3, 3.6, { peur: 1 }], [-2.4, 4.6, { tenue: 'femme' }], [0.9, 4.8, { peur: 0.2 }], [2.9, 4.4, { tenue: 'gamin' }], [-5.3, 1.2, { tenue: 'femme', gestes: ['rire', 'parler', null] }]]);
-  R.proposer({ id: 'sp_jupons', texte: 'Donner une pièce au tambour', rayon: 3, ou: () => SC.acteurs.meneur, si: () => R.riche() && !paye && SC.acteurs.meneur.etat === POSTE && !ctx.joueur.aCheval, faire: () => { if (!R.payer()) return; paye = true; R.retenir('hier_jupons_general'); outils.jouer(GENERAL); } });
+  R.proposer({ id: 'sp_jupons', texte: 'Donner une pièce au tambour', rayon: 3, ou: () => SC.acteurs.meneur, si: () => R.riche() && !paye && SC.acteurs.meneur.etat === POSTE && !ctx.joueur.aCheval, faire: () => { if (!R.payer()) return; paye = true; outils.jouer(GENERAL); } });
 
   /** `vif` : on le regarde. Sinon il reste seulement à sa place, deux fois par seconde. */
   function poser(b, dt, la, vif) {
@@ -102,7 +97,7 @@ function regie(ctx, SC, outils) {
       // Les pieds martèlent le pavé
       if (SC.dj < 22 && (pasVus -= dt) < 0) { pasVus = 0.17; for (const b of betes) if (b.mis && b.g.vitesse > 2.4) { R.son('pas', b.g.x, b.g.z, { volume: 0.7, portee: 22 }); break; } }
       // Barq arrive : quatre faux chevaux devant un vrai
-      barq -= dt; const j = ctx.joueur; if (la && j.aCheval && SC.dj < 6.5 && barq < 0) { barq = 90; R.retenir('hier_jupons_barq'); outils.jouer(UN_VRAI); } else if (la && !connu && SC.dj < 9 && SC.etat === 1 && SC.t > 12) { connu = true; R.retenir('hier_jupons'); }
+      barq -= dt; const j = ctx.joueur; if (la && j.aCheval && SC.dj < 6.5 && barq < 0) { barq = 90; outils.jouer(UN_VRAI); }
       const p = j.position; v3.x = p.x; v3.z = p.z; v3.y = p.y; SC.acteurs.joueur = SC.acteurs.joueur ?? v3;
     },
     fait(verbe, a, b) {

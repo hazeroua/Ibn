@@ -38,34 +38,17 @@ export function creerAbris(ctx) {
   }
   function courir(f) {
     const g = f.g; f.parti = true; if (g.etat === ABSENT || g.role === 'garde') return; g.allure = 2.6 + h() * 0.9;
-    const p = g.scene || g.role === 'marchand' || g.role === 'riverain' || g.role === 'balai' ? null : choisir(g);
+    const p = g.scene || g.role === 'marchand' || g.role === 'riverain' ? null : choisir(g);
     if (!p) { if (g.role !== 'riverain' && g.role !== 'marchand') { g.plages = JAMAIS; g.pause = 0; } return; } // trop loin d'un abri : on rentre chez soi
     aller(f, p, g.allure);
-  }
-  // ——— Un vieux que la pluie laisse froid, une mère qui rattrape un petit ———
-  let vieux = null, duo = null; const ici = (x, z, angle) => ({ type: 'abri', x, z, angle, noeud: R.proche(x, z), pris: null, y: ctx.collisions.sol(x, 12.4, z, 0.3) });
-  const pres = (tenue, x, z, max) => { let m = null, dm = max; for (const g of gens) { if (g.role !== 'passant' || g.scene || g.poste || g.tenue !== tenue || g.etat === ABSENT || fiches.has(g) || g.halte?.type === 'public') continue; const d = Math.hypot(g.x - x, g.z - z); if (d < dm) { dm = d; m = g; } } return m; };
-  function scenettes() {
-    const j = ctx.joueur.position, v = pres('savant', j.x, j.z, 34) ?? pres('marchand', j.x, j.z, 24);
-    if (v) { const f = abriter(v); f.parti = true; aller(f, ici(v.x, v.z, Math.atan2(j.x - v.x, j.z - v.z)), 0.6); f.froid = true; vieux = { f, t: 5 }; }
-    const e = pres('gamin', j.x, j.z, 45), m = e && pres('femme', e.x, e.z, 45); if (!m) return;
-    const a = abriter(e), b = abriter(m); a.parti = b.parti = true; a.froid = b.froid = true; let x = e.x, z = e.z; for (let k = 0; k < 8; k++) { const q = h() * 6.283, u = e.x + Math.sin(q) * 5, w = e.z + Math.cos(q) * 5; if (ctx.collisions.libre(u, 12.1, w, 0.4, 1.2)) { x = u; z = w; break; } }
-    aller(a, ici(x, z, 0), 2.3); aller(b, ici(x + 0.6, z + 0.3, 0), 2.9); duo = { a, b, etape: 0, t: 14 };
-  }
-  function jouerScenettes(dt) {
-    if (vieux && (vieux.t -= dt) < 0) { const g = vieux.f.g, j = ctx.joueur.position; vieux = null; g.corps?.humain?.geste?.('rire'); if (Math.hypot(g.x - j.x, g.z - j.z) < 16 && ctx.interface?.rumeur && !ctx.interface.ouvert && !ctx.recit?.occupe) { const t = 'La pluie ? À mon âge, c’est elle qui devrait se mettre à l’abri.'; g.corps?.humain?.parler?.(t); ctx.interface.rumeur('Un vieux monsieur', t, 0, { murmure: true }); } }
-    if (!duo) return; const { a, b } = duo; duo.t -= dt; if (!fiches.has(a.g) || !fiches.has(b.g)) { duo = null; return; }
-    if (duo.etape === 0) { if (Math.hypot(a.g.x - b.g.x, a.g.z - b.g.z) < 1.3 || duo.t < 0) { duo.etape = 1; duo.t = 0.9; b.g.corps?.humain?.geste?.('prendre'); } } else if (duo.t < 0) { // elle l'a : ils rentrent côte à côte
-      a.froid = b.froid = false; const p = choisir(b.g); if (p) { aller(b, p, 2.3); let q = null, dq = 2.6; for (const r of places) if (!r.pris) { const d = Math.hypot(r.x - p.x, r.z - p.z); if (d < dq) { dq = d; q = r; } } aller(a, q ?? ici(p.x + 0.4, p.z + 0.5, p.angle), 2.4); } duo = null;
-    }
   }
   function rendre(f) {
     const g = f.g; g.allure = f.allure; if (g.plages === JAMAIS) g.plages = f.plages;
     if (f.abri) { g.poste = f.poste; f.abri.pris = null; if (g.halte === f.abri) { g.halte = null; g.etat = g.etat === HALTE ? MARCHE : g.etat; g.n = 0; g.pause = 0.3 + h() * 1.5; } g.corps?.humain?.regarder?.(null); }
-    if (g.etat === POSTE && !g.poste && g.role !== 'balai') { g.halte = null; g.assis = false; g.etat = MARCHE; g.n = 0; g.pause = 0.5; } // l'heure a sauté pendant qu'il était à l'abri
+    if (g.etat === POSTE && !g.poste) { g.halte = null; g.assis = false; g.etat = MARCHE; g.n = 0; g.pause = 0.5; } // l'heure a sauté pendant qu'il était à l'abri
     fiches.delete(g);
   }
-  function toutRendre() { for (const f of [...fiches.values()]) rendre(f); figer(false); fini = 0; vieux = duo = null; }
+  function toutRendre() { for (const f of [...fiches.values()]) rendre(f); figer(false); fini = 0; }
   /** Les petites scènes s'arrêtent où elles en sont. */
   let fige = false;
   function figer(oui) { if (fige === oui) return; fige = oui; for (const S of vie.scenes?.scenes ?? []) if (S.etat !== 0) { S.etat = 2; S.repos = oui ? 1e6 : 2 + Math.abs(S.x * 7) % 5; if (oui) for (const g of S.noms) { g.sx = g.x; g.sz = g.z; g.tient = null; } } else if (!oui) S.repos = 3; }
@@ -83,16 +66,15 @@ export function creerAbris(ctx) {
     maj(dt) {
       etals.maj(dt); t += dt; const pluie = ctx.meteo.pluie, priere = !!ctx.priere?.enCours;
       if (pluie > 0.05 && (ctx.meteo.etat === 'orage' || ctx.meteo.etat === 'pluie') && !priere) {
-        if (!fini) { fini = 1; figer(true); tic = 0; scenettes(); }
+        if (!fini) { fini = 1; figer(true); tic = 0; }
         if ((tic -= dt) < 0) { tic = 0.7; for (const g of gens) if (!fiches.has(g) && g.etat !== ABSENT && g.halte?.type !== 'public') abriter(g); }
       }
-      if (fini) jouerScenettes(dt);
       if (fini) for (const f of fiches.values()) {
         const g = f.g;
         if (!f.parti) { if ((f.quand -= dt) < 0) courir(f); continue; }
         if (f.abri && g.etat === HALTE) { // à l'abri : on souffle, on regarde tomber
           g.duree = 9; if (f.abri.y > g.y) g.y = f.abri.y;
-          if ((f.geste -= dt) < 0) { f.geste = 2 + h() * 6; const H = g.corps?.humain; if (H && !H.gesteActuel) { const k = h(); if (f.froid) H.geste(k < 0.5 ? 'rire' : 'montrer'); else if (k < 0.2) H.geste('montrer'); else if (k < 0.75) { H.geste('parler'); H.parler?.(true, 1.8); } else H.regarder?.(oeil.set(regard.x + h() * 12, regard.y, regard.z + h() * 12)); } }
+          if ((f.geste -= dt) < 0) { f.geste = 2 + h() * 6; const H = g.corps?.humain; if (H && !H.gesteActuel) { const k = h(); if (k < 0.2) H.geste('montrer'); else if (k < 0.75) { H.geste('parler'); H.parler?.(true, 1.8); } else H.regarder?.(oeil.set(regard.x + h() * 12, regard.y, regard.z + h() * 12)); } }
         }
         if (pluie < 0.12) { if (!f.sort) f.sort = 1 + h() * h() * 38; if ((f.sort -= dt) < 0) rendre(f); } else f.sort = 0;
       }

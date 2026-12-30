@@ -46,7 +46,7 @@ export function creerFigurants(ctx, abris) {
     rendre, arrive: (f) => pris.get(f.g) === f && f.g.etat === POSTE,
     maj(dt) {
       // Après la prière, un poste emprunté peut disparaître sous les pieds de celui qui le tient (heure sautée) : il reprend sa route
-      for (let i = 0; i < gens.length; i++) { const g = gens[i]; if (g.etat === POSTE && !g.poste && !g.scene && g.role !== 'balai') { g.halte = null; g.assis = false; g.etat = MARCHE; g.n = 0; g.pause = 0.5; } }
+      for (let i = 0; i < gens.length; i++) { const g = gens[i]; if (g.etat === POSTE && !g.poste && !g.scene) { g.halte = null; g.assis = false; g.etat = MARCHE; g.n = 0; g.pause = 0.5; } }
       for (const f of pris.values()) {
         const g = f.g; if (!f.gestes || g.etat !== POSTE || (f.t -= dt) > 0) continue; f.t = f.rythme * (0.6 + h() * 0.9);
         const H = g.corps?.humain; if (!H || H.gesteActuel) continue; const n = f.gestes[Math.floor(h() * f.gestes.length)]; if (n) { H.geste(n); if (n === 'parler' || n === 'prier_non') H.parler?.(true, 1.2 + h() * 1.6); }

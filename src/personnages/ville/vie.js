@@ -1,42 +1,37 @@
-// La vie de la ville : chacun sort, marche, s'arrête, s'assied et rentre selon l'heure.
-// Personne n'apparaît ni ne disparaît sous les yeux du joueur : on passe une porte, ou l'on est déjà hors de vue.
+// La vie de la ville : des marchands à leur étal, et des passants tirés au hasard, qui marchent, s'arrêtent un moment et s'en vont.
+// Un passant est un figurant : rien de lui n'est retenu. Il naît hors de la vue du joueur, suit une rue, et disparaît hors de sa vue.
 import { amortir, amortirAngle, ecartAngle, creerHasard } from '../../coeur/hasard.js';
+import { HISTOIRE } from '../../regions/region.js';
 import { densite, moment, dansPlages, heureDesLampes } from './horaires.js';
 import { creerRues } from './rues.js';
 import { PRES } from '../corps/matiere.js';
 import { recenser, vetir, fiche, COULOIRS } from './habitants.js';
 import { creerScenes } from './scenes.js';
-import { SCENES_PLACE } from './scenes_place.js';
-import { SCENES_RUES } from './scenes_rues.js';
-import { creerAne, creerChat, creerChevre } from '../animaux.js';
-import { creerChien } from '../campagne_betes.js';
+import { SCENES_VILLE } from './scenes_ville.js';
 import { creerCorps } from './corps.js';
 import { creerLampions } from './lampions.js';
 import { creerPublic } from './public.js';
 import { creerReactions } from './reactions.js';
 import { creerAttention } from '../attention.js';
-import { creerLiens } from './liens.js';
 import { creerSeuils } from './seuils.js';
-import { creerAbsences } from './absences.js';
 
 const ABSENT = 0, MARCHE = 1, HALTE = 2, RENTRE = 3, SORT = 4, ENTRE = 5, POSTE = 6;
-const VILLE = 420, SOUK = { x: 30, z: 22 }, PLACE = { x: 34, z: -2 };
+const VILLE = 420, SOUK = { x: 30, z: 22 }, PLACE = { x: 34, z: -2 }, LOIN = 95, NOCTAMBULES = 3;
 const RONDE = [[33, -4], [30, 26], [30, 86], [67, 46.4], [-49, 0], [80, -2.5], [16, 25]];
+/** En balade, personne ne s'attroupe sur commande : seule l'histoire en a besoin (public.js). */
+const SANS_PUBLIC = { membres: [], humeur: null, demander: () => 0, tient: () => false, maj() {} };
 
 export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   const alea = creerHasard(1377), R = creerRues(ctx, [...rues.filter((r) => !r.every((q) => { const x = q.x ?? q[0], z = q.z ?? q[1]; return x > 15 && x < 56 && z > -27 && z < 24; })), ...COULOIRS]), { gens, posts, aides, haltes } = recenser(), corps = creerCorps(ctx, fabrique, atelier), lampions = creerLampions(ctx.scene);
-  const scenes = creerScenes(ctx, [...SCENES_PLACE, ...SCENES_RUES], { fiche, vu: R.vu, sol: (x, z) => ctx.collisions.sol(x, 12.1, z, 0.3), betes: { creerAne, creerChat, creerChevre, creerChien } }); gens.push(...scenes.gens); scenes.monter();
+  const scenes = creerScenes(ctx, SCENES_VILLE, { fiche, vu: R.vu, sol: (x, z) => ctx.collisions.sol(x, 12.1, z, 0.3) }); gens.push(...scenes.gens); scenes.monter();
   const seuils = creerSeuils(ctx); gens.push(...seuils.gens);
   vetir(gens, 7); const loin = creerFoule?.(gens.map((g) => g.modele));
   if (loin) ctx.scene.add(loin.groupe); ctx.collisions.vivants[0] = corps.actifs;
-  const absences = creerAbsences(ctx, gens, R);
   const reactions = creerReactions(ctx, corps); reactions.gens = gens; reactions.scenes = scenes; const attention = creerAttention(ctx, corps, scenes);
+  const passants = gens.filter((g) => g.role === 'passant');
   const px = { x: 0, y: 0, z: 0 }, vx = { x: 0, y: 0, z: 0 }, entre = (a, b) => a + alea() * (b - a), parmi = (l) => l[Math.floor(alea() * l.length)];
   let heure = ctx.temps.heure, instant = moment(heure), tour = 0, tick = 0, calcul = 0, temps = 0, dehors = 0, premiere = true, parti = false;
 
-  // Chacun a sa porte, toujours la même, plutôt près du souk et de la place.
-  const portes = R.portes.filter((p) => p.centre < 105).sort((a, b) => a.centre - b.centre), refuges = R.portes.length ? portes : [];
-  gens.forEach((g) => { g.chez = refuges.length ? refuges[Math.floor(alea() ** 1.4 * refuges.length)] : null; });
   for (let i = haltes.length - 1; i >= 0; i--) { const h = haltes[i]; if (!ctx.collisions.libre(h.ax ?? h.x, 12, h.az ?? h.z, 0.27, 1.6) || posts.some((p, k) => k !== h.etal && Math.hypot(p.x - h.x, p.z - h.z) < 0.6) || aides.some((p) => Math.hypot(p.x - h.x, p.z - h.z) < 0.6)) haltes.splice(i, 1); } // un pilier, un ballot, un vendeur : personne ne s'y tient
   for (const h of haltes) { h.noeud = R.proche(h.ax ?? h.x, h.az ?? h.z); h.pris = null; }
   // Un ballot occupe la place ? On se décale, vers la rue ou le long de l'étal, sans changer d'attitude.
@@ -49,7 +44,17 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   const occupe = (h) => { for (const o of h.cercle) if (o.pris) return true; return false; };
   const ronde = RONDE.map(([x, z]) => R.proche(x, z));
 
-  const voulu = (g) => g.halte?.type === 'public' || (g.plages ? dansPlages(heure, g.plages) : g.seuil < densite(heure) + (g.etat === ABSENT ? 0 : 0.03));
+  /** Dehors, ou pas : l'horaire d'un marchand (ou celui que la prière et la pluie prêtent), sinon le tirage au sort. */
+  const voulu = (g) => g.halte?.type === 'public' || (g.plages ? dansPlages(heure, g.plages) : g.sorti);
+  /** Combien de passants à cette heure : la courbe de horaires.js, et trois couche-tard au creux de la nuit. */
+  const combien = () => Math.max(NOCTAMBULES, Math.round(passants.length * densite(heure)));
+  /** Un passant de plus, ou de moins, choisi au hasard ; on renvoie d'abord quelqu'un que personne ne voit. */
+  function tirer() {
+    let n = 0; for (let i = 0; i < passants.length; i++) if (passants[i].sorti) n++;
+    const manque = combien() - n; if (!manque) return;
+    for (let k = 0; k < 8; k++) { const g = parmi(passants); if (g.plages || g.sorti === manque > 0 || (manque < 0 && k < 6 && g.etat !== ABSENT && R.vu(g.x, g.y, g.z))) continue; g.sorti = manque > 0; return; }
+  }
+
   function quitterHalte(g) { if (g.halte) { if (g.halte.pris === g) g.halte.pris = null; if (g.halte.etal !== undefined && posts[g.halte.etal].client === g) posts[g.halte.etal].client = null; g.halte = null; } g.assis = false; }
   function disparaitre(g) { quitterHalte(g); corps.rendre(g); g.etat = ABSENT; g.vitesse = 0; g.n = 0; g.sortie = null; }
   const placer = (g, x, z) => { g.x = x; g.z = z; g.y = ctx.collisions.sol(x, 12.1, z, 0.3); g.vitesse = 0; g.reste = 1e9; g.lent = 0; };
@@ -62,7 +67,7 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   function choisirHalte(g, type) {
     const l = parType[type]; if (type === 'causette' && alea() < 0.92) { const n = l.length, d = Math.floor(alea() * n); for (let k = 0; k < n; k++) { const h = l[(d + k) % n]; if (!h.pris && occupe(h) && Math.hypot(h.x - g.x, h.z - g.z) < 60) return h; } }
     for (let k = 0; k < 7; k++) {
-      const h = l[Math.floor(alea() * l.length)];
+      const h = parmi(l);
       if (h.pris || Math.hypot(h.x - g.x, h.z - g.z) > 130 || (type === 'etal' && gens[h.etal].etat !== POSTE)) continue;
       return h;
     }
@@ -74,25 +79,21 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
     for (let k = 0; k < 9; k++) { const r = 8 + 5 * k, q = R.auHasard(j.x + ((j.x - c.x) / l) * r, j.z + ((j.z - c.z) / l) * r, 0, 7); if (q < 0) continue; n = q; if (alea() < 0.75 && R.vu(R.X[q], 12, R.Z[q])) return q; }
     return n >= 0 ? n : R.auHasard(j.x, j.z, 0, 50);
   }
-  /** Où aller maintenant ? */
+  /** Où aller maintenant ? S'arrêter quelque part, passer devant le joueur, ou plus loin dans la rue. */
   function repartir(g) {
     if (calcul > 0) return;
-    quitterHalte(g); g.etat = MARCHE; g.sortie = null; let but = -1, h = null; const r = alea();
+    quitterHalte(g); g.etat = MARCHE; g.sortie = null; let but = -1, h = null; const r = alea(), s = alea();
     if (g.poste) h = g.poste.halte;
     else if (g.role === 'garde') but = parmi(ronde);
-    else if (g.role === 'ombre') but = R.auHasard(g.x, g.z, 50, 170);
-    else if (g.role === 'eau') { if (g.plein) but = R.auHasard(SOUK.x, SOUK.z, 15, 95); else h = choisirHalte(g, 'fontaine'); g.plein = !g.plein; } else {
-      const chaud = instant === 'sieste';
-      if (g.voisin && r < 0.75) but = devant();
-      else if (!g.voisin || r > 0.8) { const s = alea(); h = choisirHalte(g, chaud ? (s < 0.7 ? 'banc' : 'causette') : s < 0.4 ? 'etal' : s < 0.8 ? 'causette' : s < 0.91 ? 'banc' : 'fontaine'); }
-      if (!h && but < 0) but = alea() < 0.55 ? R.auHasard(PLACE.x, PLACE.z, 0, 27) : R.auHasard(SOUK.x, SOUK.z, 0, 85);
-    }
-    if (h) { h.pris = g; g.halte = h; but = h.noeud; }
+    else if (r < 0.45) h = choisirHalte(g, instant === 'sieste' ? (s < 0.7 ? 'banc' : 'causette') : s < 0.4 ? 'etal' : s < 0.8 ? 'causette' : s < 0.91 ? 'banc' : 'fontaine');
+    else if (r < 0.7) but = devant();
+    if (h) { h.pris = g; g.halte = h; but = h.noeud; } else if (but < 0) but = R.auHasard(g.x, g.z, 40, 120);
     if (!tracer(g, but)) { quitterHalte(g); g.n = 0; g.pause = 0.5; }
   }
+  /** Il s'en va : par la porte qu'on lui prête (la mosquée), sinon au bout de la rue, jusqu'à ce que personne ne le voie. */
   function rentrer(g) {
     if (calcul > 0) return;
-    const levait = g.assis || (g.poste?.ax !== undefined && g.etat === POSTE), b = g.halte ?? g.poste?.halte; quitterHalte(g); g.etat = RENTRE; g.sortie = g.chez ?? null;
+    const levait = g.assis || (g.poste?.ax !== undefined && g.etat === POSTE), b = g.halte ?? g.poste?.halte; quitterHalte(g); g.etat = RENTRE; g.sortie = g.chez;
     if (!tracer(g, g.sortie ? g.sortie.noeud : R.auHasard(g.x, g.z, 25, 90))) g.n = 0;
     if (levait && b && b.ax !== undefined) { g.etat = SORT; g.ex = b.ax; g.ez = b.az; g.apres = RENTRE; }
   }
@@ -101,47 +102,46 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
     if (h.etal !== undefined) posts[h.etal].client = g; g.etat = HALTE; g.duree = h.type === 'banc' ? entre(35, 90) : h.type === 'causette' ? entre(20, 55) : h.type === 'fontaine' ? entre(7, 13) : entre(10, 26); g.tGeste = entre(0.6, 3); g.assis = h.siege || false;
   }
 
-  function apparaitre(g) {
-    if (g.poste?.dedans) { if (R.vu(g.poste.x, 12, g.poste.z)) return; placer(g, g.poste.x, g.poste.z); g.angle = g.poste.angle; g.etat = POSTE; return; } // derrière son comptoir : il y était déjà quand on arrive
-    if (g.role === 'balai') { if (R.vu(g.bx, 12, g.bz)) return; placer(g, g.bx, g.bz); g.etat = POSTE; return; }
-    const c = ctx.camera.position;
-    if (g.voisin || g.poste || g.role === 'ombre' || g.role === 'garde' || !g.chez) {
-      // Un marchand arrive des rues voisines de son étal ; les autres, du quartier où se trouve le joueur
-      const q = g.poste ?? c, n = R.auHasard(q.x, q.z, g.poste ? 12 : g.voisin ? 14 : 24, g.poste ? 62 : g.voisin ? 62 : 115); const m = n >= 0 ? n : R.auHasard(SOUK.x, SOUK.z, 0, 110);
-      if (m < 0 || R.vu(R.X[m], 12, R.Z[m])) return; placer(g, R.X[m], R.Z[m]); g.etat = MARCHE; g.n = 0; return;
-    }
-    const p = g.chez;
-    if (R.vu(p.x, 12, p.z)) { placer(g, p.dx, p.dz); g.y = 12; g.angle = Math.atan2(p.x - p.dx, p.z - p.dz); g.etat = SORT; g.ex = p.x; g.ez = p.z; g.apres = MARCHE; g.n = 0; } else { placer(g, p.x, p.z); g.etat = MARCHE; g.n = 0; }
-  }
   const dansLesMurs = () => Math.abs(ctx.camera.position.x) < 175 && Math.abs(ctx.camera.position.z) < 155;
+  /** Toujours hors de vue ; s'il n'y a pas de coin caché tout de suite, on réessaiera. */
+  function apparaitre(g) {
+    const q = g.poste, p = g.chez;
+    if (q?.dedans) { if (R.vu(q.x, 12, q.z)) return; placer(g, q.x, q.z); g.angle = q.angle; g.etat = POSTE; return; } // derrière son comptoir : il y était déjà quand on arrive
+    if (p && !q) { // il sort de la mosquée
+      if (R.vu(p.x, 12, p.z)) { placer(g, p.dx, p.dz); g.y = 12; g.angle = Math.atan2(p.x - p.dx, p.z - p.dz); g.etat = SORT; g.ex = p.x; g.ez = p.z; g.apres = MARCHE; } else { placer(g, p.x, p.z); g.etat = MARCHE; }
+      g.n = 0; return;
+    }
+    const c = q ?? (dansLesMurs() ? ctx.camera.position : SOUK), n = R.auHasard(c.x, c.z, q ? 12 : 24, q ? 62 : 80), m = n >= 0 ? n : R.auHasard(SOUK.x, SOUK.z, 0, 110);
+    if (m < 0 || R.vu(R.X[m], 12, R.Z[m])) return; placer(g, R.X[m], R.Z[m]); g.etat = MARCHE; g.n = 0;
+  }
   /** Une fois toutes les demi-secondes : dedans ou dehors ? */
   function decider(g) {
-    if (g.avec && liens.decider(g)) return;
     if (g.role === 'riverain') return; // les gens de la ruelle ont leur propre règle : seuils.js
     const oui = voulu(g);
     if (g.etat === ABSENT) { if (oui) apparaitre(g); return; }
-    // Les gens du quartier sont ceux du quartier où l'on se trouve : trop loin et hors de vue, ils y reviennent.
-    if (oui && g.voisin && !g.halte && g.dCam > 95 && dansLesMurs() && !R.vu(g.x, g.y, g.z)) { disparaitre(g); apparaitre(g); return; }
+    // Trop loin pour servir, et hors de vue : il s'efface, un autre naîtra plus près
+    if (oui && g.role === 'passant' && !g.plages && !g.halte && g.dCam > LOIN && dansLesMurs() && !R.vu(g.x, g.y, g.z)) { g.sorti = false; disparaitre(g); return; }
     if (oui) { if (g.etat === RENTRE) repartir(g); return; }
     if (g.etat === SORT || g.etat === ENTRE) return;
     if (!R.vu(g.x, g.y, g.z)) { disparaitre(g); return; }
     if (g.poste?.dedans) return;
     if (g.etat === MARCHE || g.etat === HALTE || (g.etat === POSTE && g.poste)) rentrer(g); else if (g.etat === RENTRE && !g.n) rentrer(g);
   }
-  /** L'heure a sauté (nuit passée, début de partie) : la ville est posée d'un coup, comme si elle avait vécu sans nous. */
+  /** L'heure a sauté (nuit passée, début de partie) : la ville est posée d'un coup. */
   function peupler() {
     for (const g of gens) disparaitre(g);
-    seuils.peupler();
+    for (const g of passants) g.sorti = false;
+    for (let n = combien(); n > 0;) { const g = parmi(passants); if (!g.sorti) { g.sorti = true; n--; } }
+    seuils.peupler(); const c = ctx.camera.position, ici = dansLesMurs();
     for (const g of gens) {
-      if (g.role === 'riverain' || (g.avec && liens.poser(g)) || !voulu(g)) continue;
-      if (g.poste || g.role === 'balai') { placer(g, g.poste?.x ?? g.bx, g.poste?.z ?? g.bz); if (g.poste) { g.angle = g.poste.angle; g.y = g.poste.y ?? g.y; } g.etat = POSTE; continue; }
-      const c = ctx.camera.position, dansLaVille = Math.abs(c.x) < 170 && Math.abs(c.z) < 150;
-      if (g.role === 'passant' && !g.voisin && alea() < 0.78) {
-        const h = choisirHalte(Object.assign(g, { x: SOUK.x, z: SOUK.z }), instant === 'sieste' ? 'banc' : parmi(['etal', 'etal', 'causette', 'causette', 'causette', 'causette', 'banc', 'fontaine']));
+      if (g.role === 'riverain' || !voulu(g)) continue;
+      if (g.poste) { placer(g, g.poste.x, g.poste.z); g.angle = g.poste.angle; g.y = g.poste.y ?? g.y; g.etat = POSTE; continue; }
+      if (g.role === 'garde') { placer(g, R.X[ronde[0]], R.Z[ronde[0]]); g.etat = MARCHE; g.n = 0; continue; }
+      if (alea() < 0.6) {
+        g.x = SOUK.x; g.z = SOUK.z; const h = choisirHalte(g, instant === 'sieste' ? 'banc' : parmi(['etal', 'etal', 'causette', 'causette', 'causette', 'causette', 'banc', 'fontaine']));
         if (h) { placer(g, h.x, h.z); g.angle = h.angle; installer(g, h); g.duree *= alea(); continue; }
       }
-      if (g.role === 'garde') { placer(g, R.X[ronde[0]], R.Z[ronde[0]]); g.etat = MARCHE; g.n = 0; continue; }
-      const n = g.voisin && dansLaVille ? R.auHasard(c.x, c.z, 8, 90) : (g.role === 'passant' && alea() < 0.5 ? R.auHasard(PLACE.x, PLACE.z, 0, 27) : R.auHasard(SOUK.x, SOUK.z, 0, g.role === 'ombre' ? 110 : 66));
+      const n = ici && alea() < 0.6 ? R.auHasard(c.x, c.z, 8, 90) : alea() < 0.5 ? R.auHasard(PLACE.x, PLACE.z, 0, 27) : R.auHasard(SOUK.x, SOUK.z, 0, 66);
       if (n >= 0) { placer(g, R.X[n] + entre(-0.7, 0.7), R.Z[n] + entre(-0.7, 0.7)); g.angle = alea() * 6.283; g.etat = MARCHE; g.n = 0; }
     }
   }
@@ -174,10 +174,10 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
       if (!fin) { g.k++; if (g.lent > 3.5 && ++g.accroc > 2) { g.accroc = 0; g.n = 0; } g.lent = 0; return; }
       g.lent = 0; g.accroc = 0; g.n = 0;
       if (g.halte && g.etat === MARCHE) installer(g, g.halte);
-      else if (g.etat === RENTRE && g.sortie) { g.etat = ENTRE; g.ex = g.sortie.dx; g.ez = g.sortie.dz; } else if (g.etat === MARCHE) g.pause = g.voisin && alea() < 0.45 ? entre(5, 14) : entre(0.4, 3); // au coin de la rue, on souffle, on attend quelqu'un
+      else if (g.etat === RENTRE && g.sortie) { g.etat = ENTRE; g.ex = g.sortie.dx; g.ez = g.sortie.dz; } else if (g.etat === MARCHE) g.pause = alea() < 0.25 ? entre(5, 14) : entre(0.4, 3); // au coin de la rue, on souffle un peu
     }
   }
-  const PUBLIC = ['applaudir', 'rire', 'reflechir', 'montrer', 'parler'], CLIENT = ['parler', 'montrer', 'prier_non', 'parler', 'reflechir', 'prendre'], VENDEUR = ['parler', 'montrer', 'parler', 'prier_non', 'saluer'];
+  const PUBLIC = ['applaudir', 'rire', 'reflechir', 'montrer', 'parler'], CLIENT = ['parler', 'montrer', 'prier_non', 'parler', 'reflechir', 'prendre'], VENDEUR = ['parler', 'montrer', 'parler', 'prier_non', 'saluer'], SEUL = ['montrer', 'parler'], BOIRE = ['prendre'];
   const UNE_FOIS = { boucle: false }; // « parler » tourne en boucle : ici, il doit finir, sinon la conversation se fige sur lui
   /** Gestes de conversation, si un corps est là pour les faire. */
   function converser(g, dt, liste, a, b) {
@@ -192,51 +192,58 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   function stationner(g, dt, d) {
     if (g.ecart > 0) { marcher(g, g.x, g.z, dt, d, false); return; }
     if (g.scene) { scenes.tenir(g, dt, d, marcher, tenirPlace); return; }
-    if (g.halte && public_.tient(g)) { tenirPlace(g, g.halte.x, g.halte.z, dt); return; }
+    const h = g.halte; if (h && public_.tient(g)) { tenirPlace(g, h.x, h.z, dt); return; }
     if (g.etat === POSTE) {
-      if (g.role === 'balai') { tenirPlace(g, g.bx, g.bz, dt); g.angle += Math.sin(temps * 0.21 + g.bx) * 0.12 * dt; return; }
-      const p = g.poste, c = p.client; tenirPlace(g, p.x, p.z, dt); g.angle = amortirAngle(g.angle, p.angle, 4, dt); if (p.y) g.y = amortir(g.y, p.y, 5, dt); g.assis = g.tGeste > 100 && p.y === null ? false : p.assis ?? p.siege; // l'appel à la prière : on se lève
+      const p = g.poste; if (!p) { quitterHalte(g); g.etat = MARCHE; g.n = 0; return; } // le poste qu'on lui avait prêté n'existe plus
+      const c = p.client; tenirPlace(g, p.x, p.z, dt); g.angle = amortirAngle(g.angle, p.angle, 4, dt); if (p.y) g.y = amortir(g.y, p.y, 5, dt); g.assis = g.tGeste > 100 && p.y === null ? false : p.assis ?? p.siege; // l'appel à la prière : on se lève
       // Ses manies, l'une après l'autre, à son propre rythme ; un client l'en tire le temps de parler
       if (p.manies && (g.tManie -= dt) <= 0) { g.tManie = entre(13, 34); g.kManie++; const k = p.manies.length + (c ? 1 : 0); g.tient = g.kManie % k < p.manies.length ? p.manies[g.kManie % k] : null; if (g.tGeste < 100) g.tGeste = entre(1, 4); }
-      if (!g.tient) { if (c) converser(g, dt, VENDEUR, 2.5, 5); else converser(g, dt, ['montrer', 'parler'], 14, 30); }
+      if (!g.tient) { if (c) converser(g, dt, VENDEUR, 2.5, 5); else converser(g, dt, SEUL, 14, 30); }
       return;
     }
-    const h = g.halte; if (h.type === 'seuil') { tenirPlace(g, h.x, h.z, dt); g.angle = amortirAngle(g.angle, h.angle, 5, dt); if (!h.seul && !g.tient) converser(g, dt, seuils.causer, 3, 9); return; }
-    tenirPlace(g, h.x, h.z, dt); g.angle = amortirAngle(g.angle, h.angle, 5, dt); g.duree -= dt;
-    if (h.type === 'etal') { converser(g, dt, CLIENT, 2.5, 5.5); if (gens[h.etal].etat !== POSTE) g.duree = 0; } else if (h.type === 'causette') converser(g, dt, h.public ? PUBLIC : CLIENT, h.public ? 6 : 3, h.public ? 18 : 8); else if (h.type === 'fontaine') converser(g, dt, ['prendre'], 1.8, 3);
+    tenirPlace(g, h.x, h.z, dt); g.angle = amortirAngle(g.angle, h.angle, 5, dt);
+    if (h.type === 'seuil') { if (!h.seul && !g.tient) converser(g, dt, seuils.causer, 3, 9); return; }
+    g.duree -= dt;
+    if (h.type === 'etal') { converser(g, dt, CLIENT, 2.5, 5.5); if (gens[h.etal].etat !== POSTE) g.duree = 0; } else if (h.type === 'causette') converser(g, dt, h.public ? PUBLIC : CLIENT, h.public ? 6 : 3, h.public ? 18 : 8); else if (h.type === 'fontaine') converser(g, dt, BOIRE, 1.8, 3);
     if (g.duree <= 0 && calcul === 0) { const assis = g.assis; repartir(g); if (assis) { g.etat = SORT; g.ex = h.ax; g.ez = h.az; g.apres = MARCHE; } }
   }
+  /** Le geste tenu par g, ou null. */
+  function tenue(g) {
+    if (g.role === 'riverain') return g.etat === HALTE && g.halte === g.seuilH ? g.tient : null;
+    if (g.scene) return g.etat === POSTE ? g.tient : null;
+    if (g.poste?.manies) return g.etat === POSTE && g.tGeste < 100 && g.tGeste !== 9 && g.vitesse < 0.3 ? g.tient : null;
+    return g.porte && g.etat === MARCHE ? 'porter' : attention.posture(g);
+  }
 
-  /** Envoie un passant libre se joindre à l'attroupement ; sans trajet possible, il reste à ses affaires. */
+  /** L'histoire envoie un passant libre se joindre à l'attroupement ; sans trajet possible, il reste à ses affaires. */
   function convoquer(g, h) {
     h.noeud = R.proche(h.x, h.z); calcul = 0; quitterHalte(g); g.sortie = null; g.etat = MARCHE; g.pause = 0; if (!tracer(g, h.noeud)) { g.n = 0; return false; }
     g.halte = h; g.allure = Math.max(g.allure, 1.35); return true;
   }
   function congedier(g) { if (g.halte?.type !== 'public') return; quitterHalte(g); g.n = 0; if (g.etat === HALTE) { g.etat = MARCHE; g.pause = entre(0.5, 4); } }
-  const public_ = creerPublic(ctx, { gens, convoquer, congedier });
+  const public_ = HISTOIRE ? creerPublic(ctx, { gens, convoquer, congedier }) : SANS_PUBLIC;
 
-  const liens = creerLiens(ctx, gens, { R, placer, marcher, tenirPlace, disparaitre, quitterHalte, converser, causer: CLIENT });
   seuils.brancher({ R, scenes: scenes.scenes, disparaitre, placer, rentrer, voulu });
   return {
-    corps, loin, public: public_, gens, haltes, rues: R, actif: true, reactions, attention, liens, scenes, seuils, absences,
+    corps, loin, public: public_, gens, haltes, rues: R, actif: true, reactions, attention, scenes, seuils,
     get proches() { return corps.actifs.length; },
     get dehors() { return dehors; },
     get densite() { return densite(heure); },
     get moment() { return instant; },
     peupler,
-    liberer() { loin?.liberer?.(); corps.liberer(); lampions.liberer(); scenes.liberer(); seuils.liberer(); absences.liberer(); attention.liberer(); },
+    liberer() { loin?.liberer?.(); corps.liberer(); lampions.liberer(); scenes.liberer(); seuils.liberer(); attention.liberer(); },
     maj(dt) {
       const c = ctx.camera.position, ici = this.actif && Math.hypot(c.x, c.z) < VILLE; temps += dt; tick++;
       const h = ctx.temps.heure, saut = Math.abs(h - heure); heure = h;
       const m = moment(h); if (m !== instant) { instant = m; ctx.evenements?.emettre('ville', m); }
       corps.travailler();
-      if (premiere || (saut > 0.2 && saut < 23.8)) { const t = 900; premiere = false; peupler(); absences.sauter(); if (ici) { for (const g of gens) g.dCam = g.etat ? Math.hypot(g.x - c.x, g.z - c.z) : 1e9; corps.combler(gens, t); } }
+      if (premiere || (saut > 0.2 && saut < 23.8)) { premiere = false; peupler(); if (ici) { for (const g of gens) g.dCam = g.etat ? Math.hypot(g.x - c.x, g.z - c.z) : 1e9; corps.combler(gens, 900); } }
       if (loin) loin.groupe.visible = ici;
       lampions.vider();
       if (!ici) { if (!parti) { parti = true; for (const g of gens) corps.rendre(g); } lampions.maj(dt, c); return; }
       parti = false; public_.maj(dt); PRES.value = ctx.cameraJeu.prise || ctx.recit?.occupe ? 0 : 1; calcul = 0; corps.nouvelleImage(); reactions.debut(dt, temps); attention.debut(dt); scenes.maj(dt); seuils.maj(dt);
+      if (tick % 12 === 0) tirer();
       for (let k = 0; k < 3; k++) decider(gens[tour = (tour + 1) % gens.length]);
-      if (tick % 30 === 1) absences.maj();
       const nuit = heureDesLampes(h); dehors = 0;
       for (let i = 0; i < gens.length; i++) {
         const g = gens[i], dehorsG = g.etat !== ABSENT, d = dehorsG ? Math.hypot(g.x - c.x, g.z - c.z) : 1e9; g.dCam = d;
@@ -245,14 +252,13 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
           const cadence = d < 45 ? 1 : d < 110 ? 3 : 8;
           if ((tick + i) % cadence === 0) {
             const pas = Math.min(0.2, g.retard); g.retard = 0;
-            if (g.avec && liens.unis(g)) liens.accompagner(g, pas, d);
-            else if (g.etat === MARCHE || g.etat === RENTRE) suivreRoute(g, pas, d);
+            if (g.etat === MARCHE || g.etat === RENTRE) suivreRoute(g, pas, d);
             else if (g.etat === SORT || g.etat === ENTRE) { if (marcher(g, g.ex, g.ez, pas, d, true) < 0.3) { if (g.etat === ENTRE) disparaitre(g); else g.etat = g.apres; } } else stationner(g, pas, d);
           }
         }
         const vu = g.etat !== ABSENT && d < 190; corps.accorder(g, d, vu);
         const allume = nuit && g.lampe && vu;
-        if (g.corps) corps.animer(g, d, dt, allume ? 'eclairer' : g.role === 'balai' ? 'balayer' : g.role === 'riverain' ? (g.etat === HALTE && g.halte === g.seuilH ? g.tient : null) : g.scene ? (g.etat === POSTE ? g.tient : null) : g.poste?.manies ? (g.etat === POSTE && g.tGeste < 100 && g.tGeste !== 9 && g.vitesse < 0.3 ? g.tient : null) : g.porte && g.etat === MARCHE ? 'porter' : (g.avec || g.suivi ? liens.geste(g) : null) ?? attention.posture(g), attention.regard(g, reactions.regard(g, d)));
+        if (g.corps) corps.animer(g, d, dt, allume ? 'eclairer' : tenue(g), attention.regard(g, reactions.regard(g, d)));
         if (allume) { const q = corps.lampe(g); lampions.poser(q.x, q.y, q.z, d > 60 ? 0.8 : 1); }
         if (loin) { const f = loin.membres[i]; f.visible = vu && !g.corps; if (f.visible) { f.x = g.x; f.y = g.y; f.z = g.z; f.angle = g.angle; f.vitesse = g.vitesse; f.assis = g.assis; } }
       }

@@ -14,10 +14,8 @@ import { creerFigurants } from './figurants.js';
 import { creerCalendrier } from './calendrier.js';
 import { creerTraces } from './traces.js';
 import { creerJournee } from './journee.js';
-import { creerMemoire } from './memoire.js';
 import { creerFumeesVille } from './fumees.js';
 import { creerPorteDeNuit } from './porte_nuit.js';
-import { creerActes } from './actes.js';
 import { creerObjetsVifs } from './objets_vifs/objets_vifs.js';
 
 export function creerVivant(ctx) {
@@ -25,7 +23,7 @@ export function creerVivant(ctx) {
   const abris = creerAbris(ctx), parties = [['météo', meteo], ['pluie', creerPluie(ctx)], ['son de l’orage', creerSonOrage(ctx)], ['abris', abris], ['fumées', creerFumeesVille(ctx)]], casse = new Set();
   if (ctx.pnj.foule?.vie) {
     const endroits = creerEndroits(ctx), figurants = creerFigurants(ctx, abris), traces = creerTraces(ctx), outils = { endroits, figurants, abris, traces };
-    parties.unshift(['calendrier', creerCalendrier(ctx)]); parties.push(['figurants', figurants], ['journée', creerJournee(ctx, outils)], ['mémoire', creerMemoire(ctx, outils)], ['porte de nuit', creerPorteDeNuit(ctx, outils)]); parties.push(['actes', creerActes(ctx, { ...outils, porte: parties.at(-1)[1] })], ['traces', traces]);
+    parties.unshift(['calendrier', creerCalendrier(ctx)]); parties.push(['figurants', figurants], ['journée', creerJournee(ctx, outils)], ['porte de nuit', creerPorteDeNuit(ctx, outils)]); parties.push(['traces', traces]);
     try { parties.push(['objets vifs', creerObjetsVifs(ctx, outils)]); } catch (e) { console.error('Objets vifs :', e); }
   }
   let heure = ctx.temps.heure, jour = ctx.temps.jour;

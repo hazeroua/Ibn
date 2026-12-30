@@ -1,25 +1,14 @@
 /**
  * La régie des spectacles : ce que tous partagent, au-dessus du petit théâtre des rues (scenes.js).
- *   Un cercle de curieux prêtés par la ville, qui reculent · une pièce donnée · un son qui vient de l'endroit exact · le souvenir du lendemain.
+ *   Un cercle de curieux prêtés par la ville, qui reculent · une pièce donnée · un son qui vient de l'endroit exact.
  * Une scène déclare `regie: (ctx, S, outils) => ({ maj(dt, la), fait(verbe, a, b, c, d), cacher(), ranger(), liberer() })`.
  *   outils = { sol(x, z), vu(x, y, z), jouer(pas) }        `la` : tous les acteurs sont à leur place
  * [F] pour les mots, [P] pour les métiers, sauf mention contraire.
  */
-import { PHRASES } from '../../../recit/paroles.js';
 import { fabriquerSons } from './sons.js';
 
-const CLE = 'spectacles.memoire', POSTE = 6, SC_LOIN = (S) => S.d > 45;
-let memoire = null, jourVu = -1, sons = null; const dits = new Set();
-
-/** Ajoute aux passants ce qu'ils diront le lendemain : [rue, fait, texte]. */
-export function direDemain(liste) {
-  for (const [rue, fait, t] of liste) { if (dits.has(t)) continue; dits.add(t); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; PHRASES.push({ s: 'F', rue: [].concat(rue), si: { fait, quand: 'libre' }, t, cle: h.toString(36), poids: 5 }); }
-}
-/** Les faits de la veille deviennent vrais ; ceux d'avant-hier s'oublient. */
-function rappeler(ctx) {
-  const F = ctx.recit?.etat?.faits, j = ctx.temps.jour; if (!F) return; memoire ??= ctx.sauvegarde?.lire(CLE, null) ?? {}; if (jourVu === j) return; jourVu = j;
-  for (const n in memoire) { const d = j - memoire[n]; if (d >= 1 && d <= 2) F[n] = 1; else delete F[n]; }
-}
+const POSTE = 6, SC_LOIN = (S) => S.d > 45;
+let sons = null;
 
 export function creerRegie(ctx, S) {
   const cercle = [], poses = []; sons ??= fabriquerSons(ctx); let ticVu = 0, sousLesYeux = false, tic = 0, recule = 0, vise = 0, pose = false;
@@ -72,10 +61,8 @@ export function creerRegie(ctx, S) {
     /** Donne un dirham ; faux si la bourse est vide. */
     payer() { const s = ctx.sac; if (!s?.possede?.('dirham')) return false; s.retirer('dirham', 1, 'donner'); ctx.joueur.jouerGeste?.('prendre'); ctx.son?.jouer?.('boucle', { volume: 2.4, hauteur: 1.5 }); return true; },
     riche: () => !!ctx.sac?.possede?.('dirham'),
-    /** On s'en souviendra demain. */
-    retenir(fait) { memoire ??= {}; memoire[fait] = ctx.temps.jour; ctx.sauvegarde?.ecrire(CLE, memoire); },
     maj(dt, la) {
-      rappeler(ctx); tenir(dt, la); if (ctx.priere?.enCours) seTaire();
+      tenir(dt, la); if (ctx.priere?.enCours) seTaire();
       if (!pose) { const I = ctx.recit?.moteur?.interactions; if (I) { pose = true; for (const o of poses) { const p = o.ou?.() ?? S; o.i = { id: o.id, x: p.x, z: p.z, rayon: o.rayon ?? 3, priorite: o.priorite ?? 1, texte: o.texte, si: () => S.montree && !ctx.priere?.enCours && !ctx.recit?.occupe && o.si(), faire: o.faire }; I.ajouter(o.i); } } }
       for (const o of poses) if (o.i && o.ou) { const p = o.ou(); o.i.x = p.x; o.i.z = p.z; }
     },
