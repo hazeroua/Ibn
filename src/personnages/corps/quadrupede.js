@@ -2,6 +2,7 @@
 // allures fondues selon la vitesse (ordre des posers respecté), dos, encolure, tête, queue.
 import * as THREE from 'three';
 import { habiller } from './batisseur.js';
+import { MATIERE_POIL, MATIERE_TOISON, OMBRE_POIL } from './matiere.js';
 import { TAU, adoucir, borner, courbe, frac, mixer, suivre, onduler, hasard } from './maths.js';
 
 /** Membres dans l'ordre : antérieur gauche, antérieur droit, postérieur gauche, postérieur droit. */
@@ -49,6 +50,14 @@ const PORT = [0, 0, 0];
 /** Crée la mécanique d'une bête. m : mesures, reglages : { foulees, transitions, tenue... } */
 export function animerQuadrupede(geometrie, m, r, { rayon = 2.2, graine = 1 } = {}) {
   const plan = planOs(m), { maille, os } = habiller(geometrie, plan, rayon, m.dos[0] * 0.75);
+  // Crins en mèches : une deuxième maille sur le même squelette, visible seulement quand la géométrie du moment en porte.
+  let crins = null, vetue = null;
+  const coiffer = (g) => {
+    vetue = g; const c = g.userData.crins; if (!c) { if (crins) crins.visible = false; return; }
+    if (!crins) { crins = new THREE.SkinnedMesh(c, c.userData.toison ? MATIERE_TOISON : MATIERE_POIL); crins.name = 'crins'; crins.customDepthMaterial = OMBRE_POIL; crins.castShadow = crins.receiveShadow = true; crins.bind(maille.skeleton, maille.bindMatrix); crins.boundingSphere = maille.boundingSphere; crins.boundingBox = maille.boundingBox; maille.add(crins); }
+    crins.geometry = c; crins.visible = true;
+  };
+  coiffer(geometrie);
   const alea = hasard(graine * 5.1);
   const seg = MEMBRES.map((n, i) => {
     const l = i < 2 ? m.ant : m.post, L = (a, b) => Math.hypot(l.y[a] - l.y[b], l.z[a] - l.z[b]);
@@ -109,7 +118,7 @@ export function animerQuadrupede(geometrie, m, r, { rayon = 2.2, graine = 1 } = 
     regarder(p) { cible = p || null; },
     liberer() { bete.groupe.removeFromParent(); maille.skeleton.dispose(); },
     maj(dt, etat = {}) {
-      dt = Math.min(dt, 0.1); temps += dt;
+      dt = Math.min(dt, 0.1); temps += dt; if (maille.geometry !== vetue) coiffer(maille.geometry);
       const e = bete.echelle, v = Math.abs(etat.vitesse || 0) / e;
       allure = suivre(allure, v, 9, dt);
       tourne = suivre(tourne, etat.tourne || 0, 6, dt);
@@ -180,9 +189,15 @@ export function animerQuadrupede(geometrie, m, r, { rayon = 2.2, graine = 1 } = 
           z = mixer(z, v0.z + 0.4 * h + bat, cabre); y = mixer(y, v0.y - 0.36 * h + bat * 0.6, cabre); pli = mixer(pli, 1.5, cabre);
         } else if (cabre > 0.01) z += 0.12 * h * cabre;
         if (air > 0.01) { y = mixer(y, l.avant ? h * 0.42 : h * 0.2, air); z = mixer(z, l.pied + (l.avant ? 0.2 : -0.3) * h, air); pli = mixer(pli, 1.0, air); }
-        if (couche > 0.001) { y = mixer(y, 0.03 * h, couche); z = mixer(z, l.avant ? l.pied - 0.08 * h : l.pied + 0.42 * h, couche); pli = mixer(pli, l.avant ? 1.5 : 1.35, couche); }
+        if (couche > 0.001) { y = mixer(y, 0.03 * h, couche); z = mixer(z, l.avant ? l.pied - 0.08 * h : l.pied + 0.42 * h, couche); pli = mixer(pli, l.avant ? 1.5 - l.rp : 1.35, couche); }
         const incl = poserMembre(l, v0.y, v0.z, v0.x, y, z, pli);
-        l.sabot.rotation.x = -incl * (q < D || am < 0.01 ? 1 - 0.75 * borner(pli / 0.7, 0, 1) : 0.25);
+        if (couche > 0.001 && !l.avant) {
+          // Couché : la cuisse part vers l'avant, la jambe revient en arrière, le jarret touche terre et le canon se range sous le corps.
+          const chute = Math.max(0.05 * h, v0.y - 0.06 * h), d1 = Math.min(0.92 * l.a, 0.42 * chute), d2 = Math.min(0.96 * l.b, chute - d1), c0 = -Math.acos(d1 / l.a), c1 = Math.acos(d2 / l.b), c2 = -1.5;
+          l.haut.rotation.x = mixer(l.haut.rotation.x, c0 - l.r0, couche); l.milieu.rotation.x = mixer(l.milieu.rotation.x, c1 - l.r1 - (c0 - l.r0), couche);
+          l.canon.rotation.x = mixer(l.canon.rotation.x, c2 - l.r2 - (c1 - l.r1), couche); l.boulet.rotation.x = mixer(l.boulet.rotation.x, -1.45 - l.rp - (c2 - l.r2), couche);
+        }
+        l.sabot.rotation.x = -incl * (1 - couche) * (q < D || am < 0.01 ? 1 - 0.75 * borner(pli / 0.7, 0, 1) : 0.25);
       }
 
       // ——— Encolure et tête : balancier ———
@@ -209,7 +224,7 @@ export function animerQuadrupede(geometrie, m, r, { rayon = 2.2, graine = 1 } = 
       prochainClin -= dt; if (prochainClin < 0) { clin = 0.2; prochainClin = 1.5 + alea() * 5; } clin = Math.max(0, clin - dt);
       os.paupieres.rotation.x = (clin > 0 ? Math.sin((clin / 0.2) * Math.PI) : 0) * 1.0 + (r.rumine ? 0.25 : 0);
       const flot = (r.queue ?? 1) * (adoucir(0.5, 9, allure) * 0.95 + cabre * 0.4), chasse = 0.35 * Math.max(0, onduler(temps * 0.6, 2)) * Math.sin(temps * 4.2) * (1 - am * 0.7);
-      os.queue1.rotation.set(flot * 0.75 - tang * 0.5 + 0.05 * Math.sin(a - 1), 0, chasse * 0.6 + 0.07 * am * Math.sin(a - 0.8)); os.queue2.rotation.set(flot * 0.3 + 0.12 * galop * Math.sin(a - 1.6), 0, chasse * 0.9 + 0.12 * am * Math.sin(a - 1.6)); os.queue3.rotation.set(-flot * 0.35 + 0.16 * galop * Math.sin(a - 2.4), 0, chasse + 0.14 * am * Math.sin(a - 2.4));
+      os.queue1.rotation.set(flot * 0.75 - tang * 0.5 + 0.05 * Math.sin(a - 1), 0, chasse * 0.6 + 0.07 * am * Math.sin(a - 0.8)); os.queue2.rotation.set(couche * (r.traine ?? 0) + flot * 0.3 + 0.12 * galop * Math.sin(a - 1.6), 0, chasse * 0.9 + 0.12 * am * Math.sin(a - 1.6)); os.queue3.rotation.set(-flot * 0.35 + 0.16 * galop * Math.sin(a - 2.4), 0, chasse + 0.14 * am * Math.sin(a - 2.4));
       if (bete.criniere) bete.criniere(os, temps, allure, a, galop);
     },
   };

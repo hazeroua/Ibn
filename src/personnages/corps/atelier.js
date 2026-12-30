@@ -1,4 +1,5 @@
-// Visionneuse (atelier.html). Paramètres d'URL : modele, vitesse, tourne, geste, graine, detail, etat, angle, nu.
+// Visionneuse (atelier.html). Paramètres d'URL : modele, vitesse, tourne, geste, graine, detail, etat, angle, nu, jour.
+// De nuit par défaut : une seule flamme de côté, c'est ainsi que l'on juge un visage.
 // window.atelier.planche(cellules) dessine une planche-contact, utile aux captures.
 import * as THREE from 'three';
 import { creerHumain, creerFoule, NOMS_TENUES, NOMS_GESTES } from '../humain.js';
@@ -22,23 +23,31 @@ rendu.toneMappingExposure = 1.05;
 document.body.appendChild(rendu.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#e9d2ab');
-scene.fog = new THREE.Fog('#e9d2ab', 14, 40);
-scene.add(new THREE.HemisphereLight('#cfe0ee', '#b98a5c', 1.5));
-const soleil = new THREE.DirectionalLight('#ffdca6', 3.1);
+const ciel = new THREE.HemisphereLight('#7f8fb0', '#4a3a2a', 0.7), lune = new THREE.DirectionalLight('#7f9fd8', 0.5);
+lune.position.set(2, 2, -3);
+scene.add(ciel, lune);
+const soleil = new THREE.DirectionalLight('#ffc890', 2.6);
 soleil.position.set(4, 6, 5);
 soleil.castShadow = true;
 soleil.shadow.mapSize.set(2048, 2048);
 Object.assign(soleil.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 22 });
 soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.02;
-scene.add(soleil, soleil.target);
-const sol = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshLambertMaterial({ color: '#d9b27a' }));
+const flamme = new THREE.SpotLight('#ffa560', 60, 0, 0.75, 0.8, 2);
+flamme.position.set(-2.2, 1.6, 2); flamme.target.position.set(0, 1.1, 0); flamme.castShadow = true;
+flamme.shadow.mapSize.set(2048, 2048); flamme.shadow.bias = -0.0004; flamme.shadow.normalBias = 0.004; flamme.shadow.camera.near = 0.3; flamme.shadow.camera.far = 12;
+scene.add(soleil, soleil.target, flamme, flamme.target);
+/** Passe de la nuit (une flamme) à une fin de jour rasante. */
+function eclairer(jour) {
+  soleil.visible = jour; flamme.visible = !jour; ciel.intensity = jour ? 0.9 : 0.1; lune.intensity = jour ? 0 : 0.5;
+  scene.background = new THREE.Color(jour ? '#3a352e' : '#020203');
+}
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: '#3a3026', roughness: 1 }));
 sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true;
 scene.add(sol);
 // Repères au sol qui défilent : le moindre glissement de pied saute aux yeux.
 const reperes = new THREE.Group();
 for (let i = -12; i <= 12; i++) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.05), new THREE.MeshLambertMaterial({ color: '#b98d58' }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.05), new THREE.MeshStandardMaterial({ color: '#57472f', roughness: 1 }));
   m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, i); m.receiveShadow = true; reperes.add(m);
 }
 scene.add(reperes);
@@ -48,7 +57,7 @@ const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 80);
 function creerSujet(modele, options = {}) {
   const groupe = new THREE.Group();
   if (modele === 'cavalier' || modele === 'meharee') {
-    const bete = (modele === 'cavalier' ? BETES.cheval : BETES.dromadaire)({ selle: true, ...options }), h = creerHumain({ tenue: options.tenue || (modele === 'cavalier' ? 'etudiant' : 'nomade') });
+    const bete = (modele === 'cavalier' ? BETES.cheval : BETES.dromadaire)({ selle: true, ...options }), h = creerHumain({ detail: options.detail, tenue: options.tenue || (modele === 'cavalier' ? 'etudiant' : 'nomade') });
     groupe.add(bete.groupe); bete.selle.add(h.groupe);
     return { groupe, bete, humain: h, haut: 1.5, loin: 9, maj(dt, e) { bete.maj(dt, e); h.maj(dt, { ...e, monte: bete.cavalier }); } };
   }
@@ -120,7 +129,7 @@ function cadrer(s, a, loin, haut, plonge, aspect) {
 
 // ——— Visionneuse interactive ———
 const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-let sujet = null, arret = false, etatNom = q.get('etat') || 'libre', graine = +(q.get('graine') || 1), detail = +(q.get('detail') ?? 1), modele = q.get('modele') || 'etudiant';
+let sujet = null, arret = false, etatNom = q.get('etat') || 'libre', graine = +(q.get('graine') || 1), detail = +(q.get('detail') ?? 2), modele = q.get('modele') || 'etudiant';
 let angle = +(q.get('angle') || 0.5), plonge = 0.16, zoom = 1, tempsSaut = 0;
 const etat = { vitesse: +(q.get('vitesse') || 0), tourne: +(q.get('tourne') || 0), auSol: true, vy: 0, assis: false, grimpe: false };
 $('vitesse').value = etat.vitesse; $('tourne').value = etat.tourne;
@@ -145,8 +154,15 @@ bouton('etats', 'parler', (b) => sujet.humain && sujet.humain.parler(b.classList
 bouton('etats', 'me regarder', (b) => sujet.humain && sujet.humain.regarder(b.classList.toggle('actif') ? camera : null));
 bouton('gestes', 'aucun', () => agir(sujet, null));
 for (const n of [...NOMS_GESTES, ...GESTES_BETES]) bouton('gestes', n.replace('_', ' '), () => agir(sujet, n));
+let jour = q.has('jour'); eclairer(jour);
+bouton('etats', 'jour ou nuit', () => eclairer(jour = !jour));
 $('graine').onclick = () => { graine++; choisir(modele); };
-$('detail').onclick = (e) => { detail = detail ? 0 : 1; e.target.classList.toggle('actif', !detail); choisir(modele); };
+const NIVEAUX = ['Détail : foule', 'Détail : moyen', 'Détail : proche'];
+$('detail').textContent = NIVEAUX[detail];
+$('detail').onclick = () => {
+  detail = (detail + 2) % 3; $('detail').textContent = NIVEAUX[detail];
+  for (const s of [sujet.humain, sujet.bete]) if (s && s.reglerDetail) s.reglerDetail(detail);
+};
 $('vitesse').oninput = (e) => { etat.vitesse = +e.target.value; };
 $('tourne').oninput = (e) => { etat.tourne = +e.target.value; };
 rendu.domElement.onpointermove = (e) => { if (e.buttons) { angle -= e.movementX * 0.008; plonge = Math.min(1.3, Math.max(-0.05, plonge + e.movementY * 0.006)); } };
