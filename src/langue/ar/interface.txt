@@ -21,6 +21,9 @@ Continuer
 Nouvelle partie
 = لعبة جديدة
 
+Effacer la partie et recommencer ?
+= مسح اللعبة والبدء من جديد؟
+
 Réglages
 = الإعدادات
 

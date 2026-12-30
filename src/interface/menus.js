@@ -103,12 +103,22 @@ export function creerMenus(ctx, racine, nav, reglages) {
         const el = creer('div', 'ecran titre', `<div class="degrade"></div><div class="bloc"><div class="arabe" lang="ar" dir="rtl">ابن</div><h1>${tr('IBN')}</h1><div class="sous">${tr('Le garçon qui demandait pourquoi')}</div><div class="filet">${etoile}</div><div class="menu"></div></div><div class="pied">${tr('Librement inspiré de la vie d’Ibn Khaldoun')}</div><div class="langues"></div>`);
         const menu = el.querySelector('.menu');
         let choisi = false; const partir = (quoi) => { if (choisi) return; choisi = true; el.classList.add('attend'); fin(quoi); };
-        const c = bouton('Continuer', () => partir('continuer'), note), n = bouton('Nouvelle partie', () => partir('nouvelle'));
+        const c = bouton('Continuer', () => partir('continuer'), note), n = bouton('Nouvelle partie', () => effacer());
+        // Recommencer efface la sauvegarde : on demande une fois. Un double-clic ne vaut pas réponse, et la question s'oublie seule.
+        let pose = 0, minuteur = 0;
+        const ecrire = (texte) => { n.querySelector('span').textContent = tr(texte); };
+        const oublier = () => { if (!pose) return; clearTimeout(minuteur); pose = 0; ecrire('Nouvelle partie'); };
+        const effacer = () => {
+          if (choisi) return;
+          if (!continuer) { partir('nouvelle'); return; }
+          if (!pose) { pose = performance.now(); ecrire('Effacer la partie et recommencer ?'); minuteur = setTimeout(oublier, 5000); return; }
+          if (performance.now() - pose > 400) { clearTimeout(minuteur); partir('nouvelle'); }
+        };
         n.surVise = () => surNouvelle?.(); if (continuer) menu.append(c); else surNouvelle?.();
         menu.append(n, bouton('Réglages', () => ouvrirReglages()), bouton('Commandes', () => ouvrirCommandes()));
         const zone = el.querySelector('.langues'), choix = Object.keys(LANGUES).map((c) => { const b = creer('button', '', LANGUES[c].nom); b.lang = c; b.dataset.nav = ''; b.addEventListener('click', async () => { ctx.son?.jouer('valider'); await changer(c); marquer(); }); zone.append(b); return b; }), marquer = () => choix.forEach((b) => b.classList.toggle('actif', b.lang === langue())); marquer();
         ctx.son?.musique?.('titre');
-        const fermer = montrer(el, { surVise: (b) => b?.surVise?.(), surValider: () => choisi });
+        const fermer = montrer(el, { surVise: (b) => { if (b !== n) oublier(); b?.surVise?.(); }, surValider: () => choisi });
         fermerTitre = (duree) => { el.style.transition = `opacity ${duree}s`; fermer(duree); };
       });
     },
