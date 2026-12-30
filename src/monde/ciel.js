@@ -178,8 +178,8 @@ export function creerCiel(ctx) {
   const sc = lumiere.shadow.camera;
   sc.left = sc.bottom = -DEMI_OMBRE; sc.right = sc.top = DEMI_OMBRE; sc.near = 1; sc.far = 520;
   lumiere.shadow.mapSize.set(MAILLES, MAILLES);
-  lumiere.shadow.bias = -0.00007; // 3,6 cm sur 519 m : moins, les murs se rayent ; plus, le jour passe sous les murs
-  lumiere.shadow.normalBias = 0.04; // une maille
+  lumiere.shadow.bias = -0.00012; // 6 cm sur 519 m : moins, les habits et les piles de l'aqueduc se rayent
+  lumiere.shadow.normalBias = 0.075; // près de deux mailles : le flou lit aussi les mailles voisines
   lumiere.shadow.radius = 0.6; // plus large, le flou mange l’ombre d’un passant : son cœur pâlit et il flotte
   lumiere.shadow.autoUpdate = false;
   lumiere.castShadow = true;
