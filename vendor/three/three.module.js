@@ -430,7 +430,8 @@ var morphcolor_vertex = "#if defined( USE_MORPHCOLORS )\n\t#if defined( USE_COLO
 
 var morphnormal_vertex = "#ifdef USE_MORPHNORMALS\n\tobjectNormal *= morphTargetBaseInfluence;\n\tfor ( int i = 0; i < MORPHTARGETS_COUNT; i ++ ) {\n\t\tif ( morphTargetInfluences[ i ] != 0.0 ) objectNormal += getMorph( gl_VertexID, i, 1 ).xyz * morphTargetInfluences[ i ];\n\t}\n#endif";
 
-var morphtarget_pars_vertex = "#ifdef USE_MORPHTARGETS\n\t#ifndef USE_INSTANCING_MORPH\n\t\tuniform float morphTargetBaseInfluence;\n\t\tuniform float morphTargetInfluences[ MORPHTARGETS_COUNT ];\n\t#endif\n\tuniform sampler2DArray morphTargetsTexture;\n\tuniform ivec2 morphTargetsTextureSize;\n\tvec4 getMorph( const in int vertexIndex, const in int morphTargetIndex, const in int offset ) {\n\t\tint texelIndex = vertexIndex * MORPHTARGETS_TEXTURE_STRIDE + offset;\n\t\tint y = texelIndex / morphTargetsTextureSize.x;\n\t\tint x = texelIndex - y * morphTargetsTextureSize.x;\n\t\tivec3 morphUV = ivec3( x, y, morphTargetIndex );\n\t\treturn texelFetch( morphTargetsTexture, morphUV, 0 );\n\t}\n#endif";
+// IBN : ne lit que la plage de sommets qui bougent, voir MODIFICATIONS.md
+var morphtarget_pars_vertex = "#ifdef USE_MORPHTARGETS\n\t#ifndef USE_INSTANCING_MORPH\n\t\tuniform float morphTargetBaseInfluence;\n\t\tuniform float morphTargetInfluences[ MORPHTARGETS_COUNT ];\n\t#endif\n\tuniform sampler2DArray morphTargetsTexture;\n\tuniform ivec2 morphTargetsTextureSize;\n\tvec4 getMorph( const in int vertexIndex, const in int morphTargetIndex, const in int offset ) {\n\t\tint rang = vertexIndex - morphTargetsTextureSize.x;\n\t\tif ( rang < 0 || rang >= morphTargetsTextureSize.y ) return vec4( 0.0 );\n\t\tint large = textureSize( morphTargetsTexture, 0 ).x;\n\t\tint texelIndex = rang * MORPHTARGETS_TEXTURE_STRIDE + offset;\n\t\tint y = texelIndex / large;\n\t\tint x = texelIndex - y * large;\n\t\tivec3 morphUV = ivec3( x, y, morphTargetIndex );\n\t\treturn texelFetch( morphTargetsTexture, morphUV, 0 );\n\t}\n#endif";
 
 var morphtarget_vertex = "#ifdef USE_MORPHTARGETS\n\ttransformed *= morphTargetBaseInfluence;\n\tfor ( int i = 0; i < MORPHTARGETS_COUNT; i ++ ) {\n\t\tif ( morphTargetInfluences[ i ] != 0.0 ) transformed += getMorph( gl_VertexID, i, 0 ).xyz * morphTargetInfluences[ i ];\n\t}\n#endif";
 
@@ -4654,7 +4655,24 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 			if ( hasMorphNormals === true ) vertexDataCount = 2;
 			if ( hasMorphColors === true ) vertexDataCount = 3;
 
-			let width = geometry.attributes.position.count * vertexDataCount;
+			// IBN : plage utile seulement. Sur un corps de 5 000 sommets, 300 bougent avec le visage.
+			let premier = Infinity, dernier = - 1;
+
+			for ( const liste of [ morphTargets, morphNormals, morphColors ] ) for ( const a of liste ) for ( let j = 0; j < a.count; j ++ ) {
+
+				if ( a.getX( j ) !== 0 || a.getY( j ) !== 0 || a.getZ( j ) !== 0 || hasMorphColors ) {
+
+					if ( j < premier ) premier = j;
+					if ( j > dernier ) dernier = j;
+
+				}
+
+			}
+
+			if ( dernier < 0 ) premier = dernier = 0;
+			const utiles = dernier - premier + 1;
+
+			let width = utiles * vertexDataCount; // IBN
 			let height = 1;
 
 			if ( width > capabilities.maxTextureSize ) {
@@ -4682,9 +4700,9 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 
 				const offset = width * height * 4 * i;
 
-				for ( let j = 0; j < morphTarget.count; j ++ ) {
+				for ( let j = premier; j <= dernier; j ++ ) { // IBN
 
-					const stride = j * vertexDataStride;
+					const stride = ( j - premier ) * vertexDataStride; // IBN
 
 					if ( hasMorphPosition === true ) {
 
@@ -4726,7 +4744,7 @@ function WebGLMorphtargets( gl, capabilities, textures ) {
 			entry = {
 				count: morphTargetsCount,
 				texture: texture,
-				size: new Vector2( width, height )
+				size: new Vector2( premier, utiles ) // IBN : premier sommet et nombre, au lieu de la taille
 			};
 
 			morphTextures.set( geometry, entry );
