@@ -117,6 +117,8 @@ Le cyprès, le palmier, les chardons, les fenouils et l'herbe rase sont modelés
 | mains_* | Claps, SoloClap | claquements de mains, superposés par le code |
 | corde_* | Bowed Psaltery, Pluck | qanun |
 
+**Appel à la prière** : `adhan/marrakech.mp3`, « Call Of Prayer - ADHAN - Marrakech » par Redalemage, freesound.org/s/583206, CC0 1.0. Volume monté, une seule voie, MP3 ; rien d'autre.
+
 Tous les autres sons (pas, sabots, vent, bêtes, ville, eau, feu, neige, oud, luth, ney, gasba) sont calculés par le jeu, sans enregistrement.
 
 ## Musiques : `musiques/`

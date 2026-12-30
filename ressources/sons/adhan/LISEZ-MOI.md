@@ -15,3 +15,8 @@ On peut donner un fichier différent à chaque prière : `aube`, `midi`, `apres_
 - Le mieux : un muezzin tunisien, enregistré pour le jeu, avec son accord écrit.
 - Voix seule, sans musique, sans réverbération ajoutée, sans haut-parleur audible.
 - Noter ici le nom de la personne, la date et la licence.
+
+## Celui du jeu
+
+`marrakech.mp3` : un vrai muezzin, enregistré à Marrakech par Redalemage (freesound.org, son 583206), CC0 1.0. Choisi par l'auteur le 30 décembre 2026. Seul le volume a été monté, d'autant partout ; rien n'est coupé, ni accéléré, ni filtré.
+**À faire écouter par quelqu'un qui connaît** : est-ce l'appel de l'aube (une phrase de plus) ou celui d'une autre prière ? Y entend-on un haut-parleur ou la rue moderne ?
