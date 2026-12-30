@@ -128,9 +128,9 @@ Aucun morceau pour l'instant. Un morceau n'entre dans le jeu qu'avec sa ligne ic
 
 ## Tambours de la place : `sons/spectacles/`
 
-- **Origine** : Versilian Community Sample Library (VCSL), dossiers « Darbuka » et « Frame Drum ».
+- **Origine** : Versilian Community Sample Library (VCSL), dossier « Darbuka ».
 - **Licence** : CC0 1.0 (domaine public).
-- **Transformation** : huit coups choisis, ramenés à une voie, 32 kHz, 16 bits, silence du début ôté, fin fondue (344 Ko en tout).
+- **Transformation** : quatre coups choisis, ramenés à une voie, 32 kHz, 16 bits, silence du début ôté, fin fondue (156 Ko en tout).
 
 ## Lettres arabes : `polices/`
 

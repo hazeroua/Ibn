@@ -1,3 +1,5 @@
+import { HISTOIRE } from '../../regions/region.js';
+
 /** Les scènes qu'on surprend. Tout est fiction [F] ; une armée impayée qui se défait est plausible [P]. */
 export const SECRETS = {
   /** La nuit, près de la kasbah. */
@@ -18,15 +20,15 @@ export const SECRETS = {
   /** La nuit, au Vieux Puits. */
   idriss: [
     { qui: 'idriss', texte: 'Ne crie pas ! Je bois, et je m’en vais.', geste: 'peur' },
-    { qui: 'ibn', texte: 'Il te manque une babouche.' },
-    { qui: 'idriss', texte: '… Tu l’as trouvée ?' },
-    { qui: 'ibn', texte: 'Au camp des soixante feux. C’est ton armée ?' },
-    { qui: 'idriss', texte: 'C’était. Trois mois sans paye. Une nuit, je suis sorti faire pipi, et j’ai continué tout droit.' },
+    { histoire: true, qui: 'ibn', texte: 'Il te manque une babouche.' },
+    { histoire: true, qui: 'idriss', texte: '… Tu l’as trouvée ?' },
+    { histoire: true, qui: 'ibn', texte: 'Au camp des soixante feux. C’est ton armée ?' },
+    { histoire: true, qui: 'idriss', texte: 'C’était. Trois mois sans paye. Une nuit, je suis sorti faire pipi, et j’ai continué tout droit.' },
     { qui: 'idriss', texte: 'S’ils me trouvent, je suis mort. Tu vas leur dire ?', choix: [
       { texte: 'Dire quoi ? Je n’ai vu personne.', suite: [{ qui: 'idriss', texte: 'Tu mens très mal. Merci.' }] },
       { texte: 'Mbarka cherche des bras pour sa corde.', suite: [{ qui: 'idriss', texte: 'Elle est gentille ?' }, { qui: 'ibn', texte: 'Non.' }, { qui: 'idriss', texte: 'Ça me changera des gens polis.' }] },
     ] },
-  ],
+  ].filter((l) => HISTOIRE || !l.histoire),
   /** Dans le conduit de l'aqueduc, dans le noir. */
   tunnel: ['Quelque chose a bougé. … C’était mon pied.', 'Ça sent la chauve-souris. Et maintenant, moi aussi.', 'Si j’éternue, on m’entend jusqu’à Carthage.'],
 };

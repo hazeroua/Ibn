@@ -4,7 +4,7 @@
  */
 export const CROQUIS = [
   { dessin: 'figues', si: { preuve: 'figues' }, x: 39, y: 19, t: 11, mot: 'Neuf figues. Partagées.', rachid: 'Tu en as mangé six.' },
-  { dessin: 'plan', si: { apres: 'm2_matin' }, x: 17, y: 38, t: 25, mot: 'Notre chemin, par les toits', rachid: 'Menteur. C’est moi qui ai trouvé le raccourci.' },
+  { dessin: 'plan', si: { histoire: true, apres: 'm2_matin' }, x: 17, y: 38, t: 25, mot: 'Notre chemin, par les toits', rachid: 'Menteur. C’est moi qui ai trouvé le raccourci.' },
   { dessin: 'hibou', si: { apres: 'm2_barq' }, x: 13.5, y: 79.5, t: 10.5, mot: 'Le maître', rachid: 'S’il voit ça, tu es mort.' },
   { dessin: 'renard', si: { fait: 'abili' }, x: 31.5, y: 58.5, t: 7.5, mot: 'Al-Abili' },
   { dessin: 'barq', si: { apres: 'm2_porte' }, x: 28, y: 79.5, t: 11.5, mot: 'Barq. Il a mangé le coin.', rachid: 'Il a du goût.' },

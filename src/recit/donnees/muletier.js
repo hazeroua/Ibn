@@ -1,3 +1,5 @@
+import { HISTOIRE } from '../../regions/region.js';
+
 /**
  * Al-Abili, en deux rencontres. [H] il arrive à Tunis avec l'armée du sultan, en 1347 ; [F] la mule, son caractère et ses mots.
  * Tant qu'il n'a pas dit son nom, l'écran l'appelle « Le vieil homme à la mule » (qui: 'vieux').
@@ -12,9 +14,9 @@ const SUITE = [
   { qui: 'vieux', texte: 'Tu ne me l’as pas demandé.' },
   { qui: 'ibn', texte: 'Si ! Du haut du rempart !' },
   { qui: 'vieux', texte: 'Ah. Je croyais que tu parlais à la mule.', geste: 'rire', choix: CHOIX },
-  { qui: 'abili', texte: 'On m’a parlé d’un garçon qui a fait taire un conteur, avec un puits.' },
-  { qui: 'ibn', texte: 'C’était moi !' },
-  { qui: 'abili', texte: 'Dommage. J’aimais bien le conteur.' },
+  { histoire: true, qui: 'abili', texte: 'On m’a parlé d’un garçon qui a fait taire un conteur, avec un puits.' },
+  { histoire: true, qui: 'ibn', texte: 'C’était moi !' },
+  { histoire: true, qui: 'abili', texte: 'Dommage. J’aimais bien le conteur.' },
   { qui: 'abili', texte: 'Reviens me voir. Si tu me trouves. Ça dépend d’elle.' },
 ];
 export const TROUVE = [
@@ -26,11 +28,11 @@ export const TROUVE = [
 ];
 /** Vieille sauvegarde : il n'a jamais vu passer la mule sous le rempart. */
 export const TROUVE_SANS = [
-  { qui: 'vieux', texte: 'C’est toi, là-haut, qui comptais au lieu de crier ? Combien ?' },
-  { qui: 'ibn', texte: 'Trente mille.' },
-  { qui: 'vieux', texte: 'Tu en as oublié un.' },
-  { qui: 'ibn', texte: 'Qui ?' },
-  { qui: 'vieux', texte: 'Moi.' },
+  { histoire: true, qui: 'vieux', texte: 'C’est toi, là-haut, qui comptais au lieu de crier ? Combien ?' },
+  { histoire: true, qui: 'ibn', texte: 'Trente mille.' },
+  { histoire: true, qui: 'vieux', texte: 'Tu en as oublié un.' },
+  { histoire: true, qui: 'ibn', texte: 'Qui ?' },
+  { histoire: true, qui: 'vieux', texte: 'Moi.' },
   { qui: 'ibn', texte: 'Et vous êtes qui ?', choix: CHOIX },
   ...SUITE.slice(4),
-];
+].filter((l) => HISTOIRE || !l.histoire);

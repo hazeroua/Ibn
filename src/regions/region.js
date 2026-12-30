@@ -9,7 +9,12 @@ export const REGIONS = {
   route: { id: 'route', nom: 'La route de l’ouest', ville: null },
   fes: { id: 'fes', nom: 'Le pays de Fès', ville: 'Fès' },
 };
-export const CLE_PARTIE = 'ibn.partie.v1';
+/**
+ * L'histoire est mise de côté : le jeu s'ouvre sur Tunis, en balade libre. `true` la ramène entière (prologue, missions, films).
+ * Chacune a sa sauvegarde ; celle de l'histoire n'est ni lue ni écrite tant que ceci vaut `false`.
+ */
+export const HISTOIRE = false;
+export const CLE_PARTIE = HISTOIRE ? 'ibn.partie.v1' : 'ibn.balade.v1';
 
 const connue = (id) => typeof id === 'string' && Object.hasOwn(REGIONS, id);
 

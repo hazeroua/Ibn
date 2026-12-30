@@ -16,6 +16,7 @@
  *   absent     minutes de jeu depuis qu'on ne l'a pas vue
  *   priere     'avant' | 'appel' | 'apres' : autour d'une prière
  *   meteo      état(s) du ciel en ce moment (vivant/meteo.js)
+ *   histoire   parle d'un fait des missions : se tait tant que l'histoire est de côté (regions/region.js)
  * `unique` : dite une seule fois dans la partie.
  *   ici        lieu où l'on se trouve          demande   intrigue ouverte dont il vient lui parler
  * Une phrase peut aussi répondre à une question (`repond`) ou laisser une trace (`note`, relue par `fait`).
@@ -25,11 +26,12 @@ import { VILLE } from './donnees/repliques_ville.js';
 import { CAMPAGNE } from './donnees/repliques_campagne.js';
 import { PENSEES } from './donnees/pensees.js';
 import { CIEL } from './donnees/repliques_ciel.js';
+import { HISTOIRE } from '../regions/region.js';
 
 export const PHRASES = [...RUE, ...VILLE, ...CAMPAGNE, ...PENSEES, ...CIEL];
 
 const SILENCE = 25 * 60, FRAIS = 12 * 60;                          // en secondes de jeu
-const POIDS = { quand: 1, apres: 1, avant: 1, vu: 2, dernier: 4, preuve: 3, sansPreuve: 1, idee: 3, observe: 3, fait: 4, pasFait: 1, heure: 2, cheval: 2, parle: 2, absent: 3, ici: 3, demande: 6, priere: 5, meteo: 7 };
+const POIDS = { histoire: 0, quand: 1, apres: 1, avant: 1, vu: 2, dernier: 4, preuve: 3, sansPreuve: 1, idee: 3, observe: 3, fait: 4, pasFait: 1, heure: 2, cheval: 2, parle: 2, absent: 3, ici: 3, demande: 6, priere: 5, meteo: 7 };
 /** À partir de ce poids, on interpelle le passant sans attendre qu'il s'arrête. */
 export const REMARQUABLE = 4;
 
@@ -56,6 +58,7 @@ export function creerParoles(m) {
   const E = () => m.etat, personne = (id) => E().gens[id] || { n: 0, t: -1e9, suite: 0 };
 
   const TESTS = {
+    histoire: () => HISTOIRE,
     quand: (v) => tousLesMoments(v), apres: (v) => m.rang() >= m.rang(v), avant: (v) => m.rang() < m.rang(v),
     vu: (v) => tous(v, (l) => l in E().lieux), dernier: (v) => E().dernierLieu === v && E().temps - E().lieux[v] < FRAIS,
     preuve: (v) => tous(v, (i) => E().indices.includes(i)), sansPreuve: (v) => tous(v, (i) => !E().indices.includes(i)),

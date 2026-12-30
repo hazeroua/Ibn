@@ -1,26 +1,10 @@
 /**
  * Les tambours de la place : de vrais coups enregistrés (VCSL, domaine public, voir ressources/LICENCES.md), joués à l'endroit exact.
- * Rien n'est chargé tant qu'on n'approche pas d'un spectacle ; sans son, rien ne casse.
+ * Rien n'est chargé tant qu'on n'approche pas des chevaux-jupons ; sans son, rien ne casse.
  */
 const DOSSIER = new URL('../../../../ressources/sons/spectacles/', import.meta.url);
 /** nom -> [fichiers, niveau] */
-const COUPS = { grave: [['terre_grave_1', 'terre_grave_2'], 0.5], clair: [['terre_clair_1', 'terre_clair_2'], 0.34], sec: [['terre_sec_1', 'terre_sec_2'], 0.26], cadre: [['cadre_1', 'cadre_2'], 0.5] };
-
-/**
- * Un musicien de la place : quelques phrases, jouées par les instruments du jeu, à l'endroit exact. Au-delà de `portee` mètres, plus rien.
- * maj(dt, x, z, k) : k = 0 le fait taire (prière, départ) · dire(phrase) : voir audio/phrases.js
- */
-export function creerMusique(ctx, portee = 17) {
-  let m = null, tic = 0, muet = true;
-  return {
-    dire(P) { const M = ctx.son?.moteur; if (muet || !M?.musicien || M.ac.state !== 'running') return; m ??= M.musicien(); m.dire({ volume: 0.5, ...P }); },
-    maj(dt, x, z, k) {
-      if ((tic -= dt) > 0) return; tic = 0.15; const c = ctx.camera, dx = x - c.position.x, dz = z - c.position.z, d = Math.hypot(dx, dz), e = c.matrixWorld.elements, v = k * Math.max(0, 1 - d / portee) ** 1.2 * 0.8; muet = v < 0.01;
-      m?.placer(muet ? 0 : v, d > 0.6 ? Math.max(-0.7, Math.min(0.7, (dx * e[0] + dz * e[2]) / d)) : 0, d, false);
-    },
-    taire() { m?.placer(0, 0, 0, false); muet = true; },
-  };
-}
+const COUPS = { grave: [['terre_grave_1', 'terre_grave_2'], 0.5], clair: [['terre_clair_1', 'terre_clair_2'], 0.34] };
 
 export function fabriquerSons(ctx) {
   const tampons = new Map(); let demande = false, tour = 0;

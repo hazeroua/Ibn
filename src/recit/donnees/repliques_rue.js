@@ -88,7 +88,7 @@ export const RUE = [
   F('gamin', { demande: 'mule' }, 'La mule du vieux, elle n’avance que si on lui tourne le dos. J’ai essayé !'),
   F('porteur', { demande: 'mule' }, 'Une mule en travers de la rue Haute. J’ai dit pardon. À la mule.'),
   F('marchand', { demande: 'mule' }, 'Il est venu avec l’armée, celui-là ? Il n’a même pas de couteau. Il a un livre.'),
-  { ...F('*', { quand: 'libre', pasFait: 'mule' }, 'Un vieux de l’armée cherche le garçon qui comptait, sur le rempart. C’est toi, non ? Il est sur une mule.'), note: 'mule_rumeur' },
+  { ...F('*', { histoire: true, quand: 'libre', pasFait: 'mule' }, 'Un vieux de l’armée cherche le garçon qui comptait, sur le rempart. C’est toi, non ? Il est sur une mule.'), note: 'mule_rumeur' },
 
   // ---- Autour de la prière : des affaires qu'on laisse, et qu'on reprend ----
   P('porteur', { priere: 'avant' }, 'Je pose l’outre ici. Je reviens après la prière.'),

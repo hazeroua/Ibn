@@ -39,7 +39,6 @@ export function creerTunis(ctx) {
   enceinte(B, sol); kasbah(B, sol, r); zitouna(B, sol, r); place(B, sol, r); souk(B, sol, r);
   maisonFamiliale(B, sol, r); madrasa(B, sol, r); funduq(B, sol, r); boutique(B, sol, r); toits(B, sol, r);
   mobilier(B, plan, r, sol);
-  B.lampes.push({ x: 40, y: sol + 0.6, z: 20.1, force: 7 }); // la lampe des musiciens du soir (ville/spectacles/musiciens.js)
   habillerMurs(B, plan, sol); lampesDeRue(B, plan, sol); toitsHabites(B, plan, sol); mosqueesDeQuartier(B, plan.maisons, sol);
 
   const { groupe, morceaux, triangles, appels } = B.finaliser('tunis', 3, 90), arbres = B.plantation.finaliser();

@@ -1,5 +1,5 @@
 /**
- * Trouver où poser une chose sans gêner personne : contre un mur, en travers d'une rue, ou sur un coin de place dégagé.
+ * Trouver où poser une chose sans gêner personne : contre un mur, ou sur un coin de place dégagé.
  * On interroge les collisions du jeu : si la ville change, les décors du jour se déplacent d'eux-mêmes.
  */
 const SOL = 12;
@@ -40,15 +40,6 @@ export function creerEndroits(ctx) {
         }
       });
       return m && retenir(m[0], m[1], m[2], l * 0.55);
-    },
-    /** En travers d'une rue étroite ; x local va d'un mur à l'autre. */
-    travers(x, z, rayon, l = 3.4) {
-      let m = null, dm = 1e9;
-      parcourir(x, z, rayon, (px, pz, tx, tz, e) => {
-        if (e > dm) return; const a = mur(px, pz, tz, -tx), b = mur(px, pz, -tz, tx); if (a + b < l * 0.86 || a + b > l * 1.2) return;
-        const k = (a - b) / 2, qx = px + tz * k, qz = pz - tx * k; if (pris.some((p) => Math.hypot(p.x - qx, p.z - qz) < 1.7)) return; dm = e; m = [qx, qz, Math.atan2(tx, tz)];
-      });
-      return m && retenir(m[0], m[1], m[2], 0.8);
     },
     /** Sur une place : un rectangle l × p dégagé, au plus près du point voulu. */
     place(x, z, rayon, l, p, a = 0) {

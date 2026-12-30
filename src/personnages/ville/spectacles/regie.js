@@ -18,8 +18,7 @@ export function direDemain(liste) {
 /** Les faits de la veille deviennent vrais ; ceux d'avant-hier s'oublient. */
 function rappeler(ctx) {
   const F = ctx.recit?.etat?.faits, j = ctx.temps.jour; if (!F) return; memoire ??= ctx.sauvegarde?.lire(CLE, null) ?? {}; if (jourVu === j) return; jourVu = j;
-  if (memoire.bourse !== j && ctx.sac?.ajouter) { if ((ctx.sac.nombre?.('dirham') ?? 0) < 6) ctx.sac.ajouter('dirham', memoire.bourse ? 2 : 4, { discret: true }); memoire.bourse = j; ctx.sauvegarde?.ecrire(CLE, memoire); } // la pièce du matin, donnée par sa mère [F]
-  for (const n in memoire) { if (n === 'bourse') continue; const d = j - memoire[n]; if (d >= 1 && d <= 2) F[n] = 1; else delete F[n]; }
+  for (const n in memoire) { const d = j - memoire[n]; if (d >= 1 && d <= 2) F[n] = 1; else delete F[n]; }
 }
 
 export function creerRegie(ctx, S) {
@@ -75,8 +74,6 @@ export function creerRegie(ctx, S) {
     riche: () => !!ctx.sac?.possede?.('dirham'),
     /** On s'en souviendra demain. */
     retenir(fait) { memoire ??= {}; memoire[fait] = ctx.temps.jour; ctx.sauvegarde?.ecrire(CLE, memoire); },
-    connu: (fait) => !!memoire?.[fait],
-    dire(g, texte, qui) { g?.corps?.humain.parler(texte); if (S.dj < 16) ctx.interface?.rumeur?.(qui ?? g?.voix ?? 'Quelqu’un', texte, 0, { murmure: true }); },
     maj(dt, la) {
       rappeler(ctx); tenir(dt, la); if (ctx.priere?.enCours) seTaire();
       if (!pose) { const I = ctx.recit?.moteur?.interactions; if (I) { pose = true; for (const o of poses) { const p = o.ou?.() ?? S; o.i = { id: o.id, x: p.x, z: p.z, rayon: o.rayon ?? 3, priorite: o.priorite ?? 1, texte: o.texte, si: () => S.montree && !ctx.priere?.enCours && !ctx.recit?.occupe && o.si(), faire: o.faire }; I.ajouter(o.i); } } }

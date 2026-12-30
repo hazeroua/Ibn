@@ -1,3 +1,5 @@
+import { HISTOIRE } from '../regions/region.js';
+
 /**
  * Les objets du premier chapitre. Chacun sert à quelque chose, ou raconte quelqu'un.
  *
@@ -92,7 +94,7 @@ export const OBJETS = {
 /** Ce qu'on a sur soi en sortant de chez ses parents. */
 export const DEPART = { lanterne: 1, huile: 1, calame: 1, dirham: 5, pain: 1, cle: 1 };
 /** Ce que l'histoire met d'elle-même dans le sac, à la fin d'une étape. */
-export const PAR_ETAPE = { m1_figues: { figue: 9 } };
+export const PAR_ETAPE = HISTOIRE ? { m1_figues: { figue: 9 } } : {};
 /** Ce qui traîne dans le monde, à l'ancre donnée. `x, y, z` : décalage. `des` : pas avant cette étape. */
 export const PAR_TERRE = [
   { id: 'chapelet', ancre: 'zitouna_place', dx: 3.4, dz: 4.2 }, { id: 'echec', ancre: 'bavard1', dx: 1.3, dz: 1.9 }, { id: 'lettre', ancre: 'bavard6', dx: -3.2, dz: 1.1, des: 'm2_matin' },

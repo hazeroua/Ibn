@@ -116,7 +116,7 @@ export function creerVoyage(ctx) {
       if (autre) { if (!REGIONS[region]) return false; await changer(region, mode === 'route' && REGION !== 'route'); return true; }
       if (!connus.has(lieu)) return false;
       if (mode === 'carte') { api.cap = null; await laisserPasser(lieu); return true; }
-      const l = L[lieu]; api.cap = { x: l.x, z: l.z, type: 'lieu', portee: 9999, nom: l.nom, id: lieu };
+      const l = L[lieu], a = ARRIVEES[REGION][lieu]; api.cap = { x: a.x, z: a.z, type: 'lieu', portee: 9999, nom: l.nom, id: lieu };
       if (!ctx.joueur.aCheval && ctx.cheval?.visible !== false) ctx.cheval.venir();
       ctx.interface.encre?.(`${l.nom}, c’est par là. Barq a déjà compris.`);
       return true;

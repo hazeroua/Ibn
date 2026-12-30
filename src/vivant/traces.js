@@ -1,13 +1,12 @@
 /**
- * Les traces d'une journée au sol : eau jetée devant les seuils, farine tombée d'un sac, flaque où l'on saute ; et les petites
+ * Les traces d'une journée au sol : eau jetée devant les seuils, flaque où l'on saute ; et les petites
  * lampes posées par terre. Trois appels de dessin au plus, aucun quand il n'y a rien.
  */
 import * as THREE from 'three';
 import { uMeteo } from './uniformes.js';
-import { uClarte } from '../coeur/brume.js';
 
 const MAX = 160, LAMPES = 48, GOUTTES = 40, SOL = 12;
-export const EAU = 0, FARINE = 1, FLAQUE = 2;
+export const EAU = 0, FLAQUE = 1;
 
 const BRUIT = /* glsl */`
 float hac(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -17,15 +16,14 @@ export function creerTraces(ctx) {
   const lueur = { value: new THREE.Vector3() }, temps = { value: 0 }, ciel = { value: new THREE.Vector3() }, plan = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const genre = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage); plan.setAttribute('genre', genre);
   const taches = new THREE.InstancedMesh(plan, new THREE.ShaderMaterial({
-    name: 'taches au sol', transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12, uniforms: { ...uClarte, uLueur: lueur, uCiel: ciel, uT: temps, ...uMeteo },
+    name: 'taches au sol', transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12, uniforms: { uLueur: lueur, uCiel: ciel, uT: temps, ...uMeteo },
     vertexShader: /* glsl */`attribute vec3 genre; varying vec2 vP; varying vec3 vG, vM; void main() { vP = position.xz; vG = genre; vec4 m = instanceMatrix * vec4(position, 1.0); vM = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uLueur, uCiel; uniform float uT; uniform lowp sampler3D uClCiel; uniform vec4 uClOrigine, uClEchelle; varying vec2 vP; varying vec3 vG, vM; ${BRUIT}
+      uniform vec3 uLueur, uCiel; uniform float uT; varying vec2 vP; varying vec3 vG, vM; ${BRUIT}
       void main() {
         float d = length(vP), g = vG.y * 40.0, n = gra(vM.xz * 2.3 + g) * 0.6 + gra(vM.xz * 7.0 - g) * 0.3 + gra(vM.xz * 23.0) * 0.1, loin = smoothstep(75.0, 50.0, distance(vM, cameraPosition));
         float a = smoothstep(0.0, 0.16, 1.0 - d - (n - 0.3) * 0.95) * vG.z * loin; if (a < 0.004) discard;
         if (vG.x < 0.5) gl_FragColor = vec4(uLueur * 0.025, a * 0.5); // pierre mouillée
-        else if (vG.x < 1.5) { float jour = 1.0; if (uClOrigine.w > 0.5) { vec3 u = (vM + vec3(0.0, 0.8, 0.0) - uClOrigine.xyz) * uClEchelle.xyz; jour = 0.25 + 0.75 * textureLod(uClCiel, u, 0.0).r; } gl_FragColor = vec4(uLueur * 0.62 * jour, a * (0.3 + 0.55 * gra(vM.xz * 31.0)) * smoothstep(0.35, 0.75, n + 0.2)); }
         else { // une vraie flaque : le ciel dedans, ridé
           vec3 v = normalize(cameraPosition - vM); float r = 0.04 * sin(d * 30.0 - uT * 9.0) * exp(-d * 2.0), fr = 0.06 + 0.94 * pow(1.0 - clamp(v.y + r, 0.0, 1.0), 4.0); gl_FragColor = vec4(mix(uLueur * 0.03, uCiel, fr), a * 0.85);
         }

@@ -115,9 +115,9 @@ export const VILLE = [
   F('crieur', { cheval: true }, 'Place ! Place au cavalier ! … Je m’entraîne. Je n’en ai jamais, des cavaliers.'),
 
   // ---- Hamdan ----
-  F('hamdan', {}, D('hamdan', 'Toi. Je sais que tu sais que je sais.', moi('Bonjour, maître Hamdan.'), 'Trois figues. Et je n’oublie rien.'), 1),
+  F('hamdan', { histoire: true }, D('hamdan', 'Toi. Je sais que tu sais que je sais.', moi('Bonjour, maître Hamdan.'), 'Trois figues. Et je n’oublie rien.'), 1),
   F('hamdan', {}, 'Regarde avec les yeux. Avec les YEUX.'),
-  { ...F('hamdan', { observe: 'oasis', pasFait: 'quitte' }, D('hamdan', moi('Maître Hamdan. Des dattes de l’oasis.'), 'Combien ?', moi('Cadeau.'), '… C’est un piège.', moi('On est quittes ?'), 'On est quittes. Ne souris pas comme ça, j’ai l’impression d’avoir perdu.')), note: 'quitte' },
+  { ...F('hamdan', { histoire: true, observe: 'oasis', pasFait: 'quitte' }, D('hamdan', moi('Maître Hamdan. Des dattes de l’oasis.'), 'Combien ?', moi('Cadeau.'), '… C’est un piège.', moi('On est quittes ?'), 'On est quittes. Ne souris pas comme ça, j’ai l’impression d’avoir perdu.')), note: 'quitte' },
   F('hamdan', { fait: 'quitte' }, 'Tiens. Une figue. Gratuite. Mange-la ici, que je voie ça.'),
   F('hamdan', { quand: 'panique' }, 'Trois cent mille cavaliers, et c’est encore toi que je surveille.'),
   F('hamdan', { quand: 'libre' }, 'Un soldat m’a payé une figue. Payé ! J’ai failli l’embrasser.'),
@@ -126,7 +126,7 @@ export const VILLE = [
 
   // ---- Le garde du souk ----
   F('garde', {}, 'Circule. Et doucement. J’ai encore mal aux genoux.', 1),
-  F('garde', {}, D('garde', 'Je ne t’ai pas vu sur un toit, l’autre jour ?', moi('J’ai le vertige.'), 'Mmh.')),
+  F('garde', { histoire: true }, D('garde', 'Je ne t’ai pas vu sur un toit, l’autre jour ?', moi('J’ai le vertige.'), 'Mmh.')),
   F('garde', { fait: 'capture' }, 'Je t’ai eu, une fois. Une fois ! Ma femme a fait du couscous.'),
   F('garde', { fait: 'quitte' }, 'Hamdan ne me paie plus pour te surveiller. Fais une bêtise, sois gentil.'),
   F('garde', { quand: 'panique' }, 'Si l’armée arrive, je garde quoi, moi ? Les melons ?'),
@@ -136,13 +136,13 @@ export const VILLE = [
   // ---- Bou Saïd, le conteur ----
   F('bousaid', { quand: 'panique' }, 'Trois cent cinquante mille, maintenant. Ils ont grossi à Kairouan.'),
   F('bousaid', { quand: 'panique' }, 'La suite est payante, petit. C’est là qu’il y a les éclairs.'),
-  F('bousaid', { quand: 'libre' }, 'Je prépare une nouvelle histoire. Il y a un garçon qui compte tout. Il est très agaçant.'),
+  F('bousaid', { histoire: true, quand: 'libre' }, 'Je prépare une nouvelle histoire. Il y a un garçon qui compte tout. Il est très agaçant.'),
   P('bousaid', { quand: 'libre' }, 'Un bon mensonge doit contenir un chameau. Les gens vérifient rarement les chameaux.'),
   F('bousaid', { quand: 'libre', fait: 'duel_net' }, 'Trois fois de suite. Devant ma tante ! J’ai dû changer de place.'),
   F('bousaid', { quand: 'libre', fait: 'duel_rire' }, 'On a bien ri, l’autre jour. Reviens samedi : tu dis n’importe quoi, et on partage.'),
   { ...F('bousaid', { quand: 'libre', pasFait: 'bateau' }, D('bousaid', 'Quel bateau ?', moi('Je n’ai pas parlé d’un bateau.'), 'Très bien. Parce que je n’en ai pas vu. Au large. Hier soir.')), aVerifier: true, note: 'bateau' },
   { ...F('bousaid', { demande: 'bateau', fait: 'lampe' }, D('bousaid', moi('J’ai trouvé une lampe, à Carthage. Elle sentait la cannelle. Comme toi.'), '… Mon frère est à bord. Neuf jours qu’ils attendent, et on ne les laisse pas descendre.', moi('Pourquoi ?'), 'Personne ne veut me le dire. À moi, à qui on dit tout.', moi('Et la lampe ?'), 'C’est pour qu’il sache que je suis là. N’en fais pas une histoire. Celle-là, je n’ai pas envie de la raconter.')), aVerifier: true, repond: 'bateau', note: 'frere' },
-  F('bousaid', { quand: 'libre', dernier: 'campement_armee' }, D('bousaid', 'Tu y es retourné ? Au camp ?', moi('Il n’y a plus que des pierres.'), 'Alors raconte-moi les pierres. Je m’occupe du reste.')),
+  F('bousaid', { histoire: true, quand: 'libre', dernier: 'campement_armee' }, D('bousaid', 'Tu y es retourné ? Au camp ?', moi('Il n’y a plus que des pierres.'), 'Alors raconte-moi les pierres. Je m’occupe du reste.')),
   F('bousaid', { quand: 'libre', dernier: 'montagne' }, 'Tu es monté au djebel ? À quelle hauteur ? Non, ne dis rien. Dans mon histoire, tu touches la lune.'),
 
   // ---- Ibn Abd al-Salam : trois mots, et un rire qu'on ne voit que dans ses yeux ----
@@ -150,8 +150,8 @@ export const VILLE = [
   F('abd_salam', { apres: 'm2_barq', avant: 'm2_retour' }, 'L’eau. Les feux. Les hommes. Tu veux que je l’écrive ?'),
   F('abd_salam', { apres: 'm2_convaincre', avant: 'm2_tambours' }, 'Pas moi. Lui.'),
   F('abd_salam', { quand: 'libre' }, 'En avance ? C’est suspect.'),
-  F('abd_salam', { quand: 'libre' }, 'Quatorze. … Non. Rien.'),
-  F('abd_salam', { quand: 'libre' }, D('abd_salam', 'Le melon ?', moi('Personne n’en a jeté.'), 'Dommage.')),
+  F('abd_salam', { histoire: true, quand: 'libre' }, 'Quatorze. … Non. Rien.'),
+  F('abd_salam', { histoire: true, quand: 'libre' }, D('abd_salam', 'Le melon ?', moi('Personne n’en a jeté.'), 'Dommage.')),
   F('abd_salam', { quand: 'libre', fait: 'duel_rire' }, D('abd_salam', 'On a ri. Jusqu’ici.', moi('Vous aussi ?'), 'Je juge. Je ne ris pas.', moi('Vos yeux, si.'), 'Ils seront punis.')),
   F('abd_salam', { quand: 'libre', fait: 'duel_net' }, D('abd_salam', 'Trois sur trois.', moi('Vous êtes fier de moi ?'), 'Tu étais en retard.')),
   F('abd_salam', { quand: 'libre', fait: 'crottins' }, D('abd_salam', 'Les crottins ?', moi('Quels crottins ?'), 'Je les attends toujours.')),
@@ -188,10 +188,10 @@ export const VILLE = [
   F('soldat3', { quand: 'libre', cheval: true }, 'Beau cheval. Il me regarde comme mon sergent.'),
 
   // ---- Rachid, sur le rempart ----
-  F('rachid', { quand: 'libre' }, D('rachid', 'Tu m’en veux ? Pour ce que j’ai dit, là-haut ?', moi('De ce côté-là, tu disais.'), 'J’ai dit ça comme ça.', moi('Tu ne dis jamais rien comme ça.')), 1),
-  F('rachid', { quand: 'libre' }, '« C’est le vent. » J’ai dit ça, moi ? Non. C’était toi.', 2),
+  F('rachid', { histoire: true, quand: 'libre' }, D('rachid', 'Tu m’en veux ? Pour ce que j’ai dit, là-haut ?', moi('De ce côté-là, tu disais.'), 'J’ai dit ça comme ça.', moi('Tu ne dis jamais rien comme ça.')), 1),
+  F('rachid', { histoire: true, quand: 'libre' }, '« C’est le vent. » J’ai dit ça, moi ? Non. C’était toi.', 2),
   F('rachid', { quand: 'libre' }, 'Quand je serai général, tu pourras compter mes chevaux. Je te ferai un prix.'),
-  F('rachid', { quand: 'libre', dernier: 'nomades' }, D('rachid', 'Le cheikh, il t’a pris au sérieux, toi ?', moi('Il m’a donné du lait.'), 'C’est bien ce que je pensais.')),
+  F('rachid', { histoire: true, quand: 'libre', dernier: 'nomades' }, D('rachid', 'Le cheikh, il t’a pris au sérieux, toi ?', moi('Il m’a donné du lait.'), 'C’est bien ce que je pensais.')),
   { ...F('rachid', { quand: 'libre', observe: 'nomades', pasFait: 'noeud' }, D('rachid', 'Donne ton nœud. Je le défais en trois secondes.', moi('…'), 'Il est cassé, ton nœud.')), note: 'noeud' },
   F('rachid', { quand: 'libre', observe: 'aqueduc' }, 'Tu as rampé dans l’aqueduc SANS MOI ?'),
   F('rachid', { fait: 'secret_rachid', heure: [6, 20] }, D('rachid', 'J’ai mal aux bras.', moi('Tu as fait quoi ?'), 'Rien. J’ai dormi. Tu ne m’as pas vu.')),

@@ -1,4 +1,5 @@
 /** Écran titre, pause, réglages, chargement. */
+import { HISTOIRE } from '../regions/region.js';
 import { creer, etoile, borner } from './ornements.js';
 import { tr, rtl, langue, changer, LANGUES } from '../langue/langue.js';
 
@@ -114,6 +115,7 @@ export function creerMenus(ctx, racine, nav, reglages) {
           if (!pose) { pose = performance.now(); ecrire('Effacer la partie et recommencer ?'); minuteur = setTimeout(oublier, 5000); return; }
           if (performance.now() - pose > 400) { clearTimeout(minuteur); partir('nouvelle'); }
         };
+        if (!HISTOIRE) surNouvelle = null; // pas de film à préparer
         n.surVise = () => surNouvelle?.(); if (continuer) menu.append(c); else surNouvelle?.();
         menu.append(n, bouton('Réglages', () => ouvrirReglages()), bouton('Commandes', () => ouvrirCommandes()));
         const zone = el.querySelector('.langues'), choix = Object.keys(LANGUES).map((c) => { const b = creer('button', '', LANGUES[c].nom); b.lang = c; b.dataset.nav = ''; b.addEventListener('click', async () => { ctx.son?.jouer('valider'); await changer(c); marquer(); }); zone.append(b); return b; }), marquer = () => choix.forEach((b) => b.classList.toggle('actif', b.lang === langue())); marquer();

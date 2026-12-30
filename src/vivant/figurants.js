@@ -1,5 +1,5 @@
 /**
- * Prêter un rôle aux habitants : tenir un étal, regarder une charrette versée, suivre une noce.
+ * Prêter un rôle aux habitants : tenir un étal, regarder un spectacle, garder une porte.
  * Ils viennent à pied, ou sont déjà là quand personne ne regarde ; ensuite ils redeviennent eux-mêmes. À l'appel, tous sont rendus.
  */
 import { creerHasard } from '../coeur/hasard.js';
@@ -40,7 +40,7 @@ export function creerFigurants(ctx, abris) {
       }
       if (!m) return o.tenue ? this.prendre({ ...o, tenue: null }, net) : null;
       const f = { g: m, plages: m.plages, allure: m.allure, voisin: m.voisin, lampe: m.lampe, halte: { type: 'poste', x: o.x, z: o.z, angle: o.angle, noeud: R.proche(o.x, o.z), pris: null }, gestes: o.gestes ?? null, t: h() * 4, rythme: o.rythme ?? 4 };
-      lacher(m); m.poste = { x: o.x, z: o.z, angle: o.angle, siege: o.assis ?? false, client: null, halte: f.halte }; if (o.haut) m.poste.y = SOL + o.haut; m.plages = TOUJOURS; m.voisin = false; if (o.allure) m.allure = o.allure; if (o.lampe) m.lampe = true;
+      lacher(m); m.poste = { x: o.x, z: o.z, angle: o.angle, siege: o.assis ?? false, client: null, halte: f.halte }; m.plages = TOUJOURS; m.voisin = false; if (o.allure) m.allure = o.allure; if (o.lampe) m.lampe = true;
       pris.set(m, f); poser(f, net); return f;
     },
     rendre, arrive: (f) => pris.get(f.g) === f && f.g.etat === POSTE,

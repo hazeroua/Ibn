@@ -3,6 +3,7 @@
  *   L'étal de fruits de la place : il baisse au fil du jour. Renversé au galop, il se relève à la main (E), ou reste cassé un jour.
  *   La porte qui bat pendant l'orage : on la retient (E) ; les jours suivants, elle reste ouverte.
  *   Bou Saïd : l'histoire du duel grossit de jour en jour dans la bouche des passants (donnees_paroles.js).
+ *   La pièce du matin : quelques dirhams donnés par sa mère, quand la bourse est presque vide.
  * Rien n'est jamais perdu ni puni : tout s'arrange en un jour ou deux.
  */
 import * as THREE from 'three';
@@ -77,7 +78,9 @@ export function creerMemoire(ctx, { endroits, figurants }) {
       // La porte bat au vent de l'orage ; aidée, elle reste ouverte le jour
       const orage = ctx.meteo.pluie > 0.25, amie = M.porte > 0 && !orage && H > 7 && H < 19.4, bat = orage && !aidee; tPorte += dt; const w = bat ? 0.75 + 0.7 * Math.sin(tPorte * 2.3) * Math.sin(tPorte * 0.9 + 1) : amie ? 1.7 : 0; battant.rotation.y = seuil.a - w; if (battant.visible !== (bat || amie) && (Math.hypot(px - seuil.x, pz - seuil.z) > 60 || !endroits.vu(seuil, 1.4, 0.6))) battant.visible = noir.visible = bat || amie; // jamais sous les yeux du joueur
       if (bat && Math.sin(tPorte * 2.3) > 0.985 && Math.hypot(px - seuil.x, pz - seuil.z) < 30 && plainte <= 0 && (attente -= dt) < 0) { attente = 1.2; ctx.son?.jouer?.('boutique', { hauteur: 0.55, volume: 1.4, distance: Math.hypot(px - seuil.x, pz - seuil.z) }); }
-      if ((this.tic = (this.tic ?? 0) - dt) > 0) return; this.tic = 0.6; const prie = !!ctx.priere?.enCours;
+      if ((this.tic = (this.tic ?? 0) - dt) > 0) return; this.tic = 0.6;
+      if (!(M.bourse >= jour()) && ctx.recit?.demarre && ctx.sac) { if (ctx.sac.nombre('dirham') < 6) ctx.sac.ajouter('dirham', M.bourse ? 2 : 4, { discret: true }); M.bourse = jour(); garder(); }
+      const prie = !!ctx.priere?.enCours;
       if (etat === 'debout') { const k = aVendre(); if (Math.abs(k - part) > 0.03) ranger(k); }
       const tient = H > 6 && H < 18.7 && !prie; if (marchand && (!tient || !figurants.pris.has(marchand.g))) { figurants.rendre(marchand); marchand = null; } if (!marchand && tient && ctx.meteo.pluie < 0.3) { endroits.vers(E, 0.1, -0.95, p); marchand = figurants.prendre({ x: p.x, z: p.z, angle: E.a, tenue: 'marchand', gestes: etat === 'debout' ? ['parler', 'montrer', 'saluer'] : ['prier_non', 'reflechir', 'montrer'] }, false); }
       const veut = (orage || (amie && H > 16)) && !prie; if (voisine && (!veut || !figurants.pris.has(voisine.g))) { figurants.rendre(voisine); voisine = null; } if (!voisine && veut) { endroits.vers(seuil, 0.95, 0.05, p); voisine = figurants.prendre({ x: p.x, z: p.z, angle: seuil.a - 0.5, tenue: 'femme', gestes: orage ? ['peur', 'montrer'] : ['saluer', null] }, false); }

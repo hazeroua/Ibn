@@ -7,7 +7,7 @@ import { REGION } from './region.js';
 const TOUS = {
   ifriqiya: {
     ville: ['../monde/tunis.js', 'creerTunis'], lieux: ['../monde/lieux.js', 'creerLieux'],
-    recit: ['../recit/recit.js', 'creerRecit'], priere: ['../personnages/priere/priere.js', 'creerPriere'], sauvegarde: 'monde',
+    recit: ['../recit/recit.js', 'creerRecit'], priere: ['../personnages/priere/priere.js', 'creerPriere'],
   },
   route: { ville: ['../regions/route/route.js', 'creerRoute'], lieux: null, recit: ['../regions/balade.js', 'creerBalade'], priere: null, sauvegarde: 'monde_route' },
   fes: { ville: ['../regions/fes/ville.js', 'creerFes'], lieux: null, recit: ['../regions/balade.js', 'creerBalade'], priere: ['../regions/fes/priere.js', 'creerPriereFes'], sauvegarde: 'monde_fes' },

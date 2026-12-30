@@ -35,6 +35,7 @@ import { creerPnj } from './personnages/pnj.js';
 import { preparerLampe } from './coeur/lanterne_lumiere.js';
 import { trierOmbres } from './coeur/ombres.js';
 import { MODULES, MOTS } from './regions/modules.js';
+import { CLE_PARTIE, EN_IFRIQIYA, HISTOIRE } from './regions/region.js';
 import { creerLangue, tr } from './langue/langue.js';
 
 const params = new URLSearchParams(location.search);
@@ -74,7 +75,7 @@ async function lancer() {
     test: TEST, enPause: false, sceneActive: null,
     qualite: creerQualite(renderer, evenements),
     temps: creerTemps(evenements, 16.4),
-    sauvegarde: creerSauvegarde(),
+    sauvegarde: creerSauvegarde(CLE_PARTIE),
     entrees: creerEntrees(renderer.domElement, { test: TEST }),
   };
   ctx.rendu = rendu; rendu.regler(ctx.qualite.niveau);
@@ -162,13 +163,18 @@ async function lancer() {
   boucle.demarrer();
   ctx.boucle = boucle;
   let neuve = false; try { neuve = sessionStorage.getItem('ibn.neuve') === '1'; sessionStorage.removeItem('ibn.neuve'); } catch { /* stockage indisponible */ }
-  if (neuve) await ctx.recit?.moteur?.cinematiques?.preparer('prologue').catch(() => {}); // on vient de choisir « Nouvelle partie » : pas de second écran titre
+  if (neuve && HISTOIRE) await ctx.recit?.moteur?.cinematiques?.preparer('prologue').catch(() => {}); // on vient de choisir « Nouvelle partie » : pas de second écran titre
   await avancement(1, '');
   setTimeout(() => { ecran?.classList.add('parti'); setTimeout(() => ecran?.remove(), 1300); }, TEST ? 0 : 250);
   ctx.pret = true;
   evenements.emettre('pret', ctx);
   if (ctx.recit && !(TEST && !params.has('recit'))) {
-    try { await ctx.recit.demarrer(neuve ? { nouvelle: true } : ctx.voyage?.retour ? { continuer: true } : undefined); } catch (e) { console.error('Récit :', e); }
+    const balade = !HISTOIRE && EN_IFRIQIYA, premiere = balade && !ctx.recit.aUneSauvegarde;
+    if (premiere) ctx.sauvegarde.ecrire('recit', { etape: 'libre' }); // rien de vécu, rien de su : la place de la Zitouna, à neuf heures
+    try {
+      await ctx.recit.demarrer(balade || ctx.voyage?.retour ? { continuer: true } : neuve ? { nouvelle: true } : undefined);
+      if (premiere) ctx.interface?.aide([['C', 'observer'], ['Tab', 'Carnet'], ['M', 'carte'], ['H', 'siffler Barq'], ['X', 's’asseoir']], 14);
+    } catch (e) { console.error('Récit :', e); }
   }
 }
 
@@ -238,7 +244,7 @@ function image(ctx, dt, reel) {
       const p = ctx.joueur.position;
       ctx.son?.ambiance?.(ctx.terrain.biome(p.x, p.z), ctx.temps.heure);
     }
-    if ((horlogeSauvegarde -= reel) < 0) { horlogeSauvegarde = 10; if (!TEST && ctx.temps.ecoule > 20) sauver(ctx); }
+    if ((horlogeSauvegarde -= reel) < 0) { horlogeSauvegarde = 10; if (MODULES.sauvegarde && !TEST && ctx.temps.ecoule > 20) sauver(ctx); }
   }
   vivre('sac', ctx.sac, reel);
   vivre('interface', ctx.interface, dt);
@@ -249,7 +255,7 @@ function image(ctx, dt, reel) {
   ctx.entrees.finImage();
 }
 
-/** Mémorise où l'on en est dans le monde ; le récit garde sa propre progression. */
+/** Hors de Tunis, mémorise où l'on en est (relu par voyage.js) ; à Tunis, c'est le récit qui s'en charge. */
 function sauver(ctx) {
   const p = ctx.joueur.position, c = ctx.cheval;
   ctx.sauvegarde.ecrire(MODULES.sauvegarde, {
