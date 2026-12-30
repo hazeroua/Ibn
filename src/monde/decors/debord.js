@@ -77,10 +77,10 @@ export function creerDebord({ libre, collisions, portes = [], occupes = [], haut
     }
   });
 
-  // ——— Le souk : chaque boutique avance dans l'allée ; il reste trois mètres qui serpentent ———
+  // ——— Le souk : une boutique sur deux avance dans l'allée, en quinconce ; il reste quatre mètres ———
   for (let i = 0; i < 16; i++) for (const est of [0, 1]) {
     const nom = (est ? SOUK_EST : SOUK_OUEST)[i]; if (!nom) continue; const z = 26 + 4 * i + 1.7, x = est ? 32.98 : 27.02, s = est ? -1 : 1, a = (s * Math.PI) / 2; let p = 0.86 + r() * 0.14;
-    while (p > 0.4 && [-1, -0.5, 0, 0.5, 1].some((k) => reserve(x + s * (1.45 * p + 0.05), z + k, 0))) p -= 0.08; if (p > 0.45) { ajouter(nom, x, z, a, 1, p, 0, allee); for (const e of [-1, 1]) collisions?.ajouterBoite({ x: x + s * 0.62 * p, y: SOL, z: z + e * 0.82, lx: 1.15 * p, ly: 0.55, lz: 0.55, rotY: 0 }); }
+    while (p > 0.4 && [-1, -0.5, 0, 0.5, 1].some((k) => reserve(x + s * (1.45 * p + 0.05), z + k, 0))) p -= 0.08; if (p > 0.45 && (i + est) % 2) { ajouter(nom, x, z, a, 1, p, 0, allee); for (const e of [-1, 1]) collisions?.ajouterBoite({ x: x + s * 0.62 * p, y: SOL, z: z + e * 0.82, lx: 1.15 * p, ly: 0.55, lz: 0.55, rotY: 0 }); }
     ajouter(AUVENTS[(i * 3 + est * 4) % AUVENTS.length], x - s * 0.05, z - 1.9 + (r() - 0.5) * 0.3, a, 1, 1, 0.3, allee);
     if (!est && i % 2 === 0) ajouter(['souk_draps', 'souk_laines', 'souk_tapis'][(i / 2) % 3], 30, z - 0.4, 0, 1, 1, 0, allee);
   }

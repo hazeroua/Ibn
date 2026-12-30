@@ -1,7 +1,7 @@
 // Le petit théâtre des rues : des scènes à plusieurs, avec un début, un milieu et une fin, jouées en boucle avec des variantes.
 // Une scène est une partition : [seconde, qui, verbe, …]. Les coordonnées sont relatives au lieu de la scène, dans les axes du monde.
 //   Gens    : va x z allure · face qui|angle · tient geste|null · fait geste · dit texte · assis hauteur|true|false · humeur nom · ressent émotion|null (corps/emotions.js) · remous émotion [false] (la rue se retourne ; false : quelques têtes proches, personne ne s'arrête) · aupres qui geste [allure] (marcher jusqu'à la place d'où ce geste se fait) · avec qui geste [tenir] (une main sur l'autre pour de bon, corps/gestes_a_deux.js)
-//   Objets  : pose x y z · glisse x y z durée arc · suit qui dx dy dz · main qui (dans sa main droite) · montre oui · secoue force · deplie durée · entre a b y · tourne vitesse
+//   Objets  : pose x y z · glisse x y z durée arc · suit qui dx dy dz · main qui (dans sa main droite) · montre oui · deplie durée
 //   Bêtes   : va x z allure · broute oui · face angle · montre oui
 import { amortirAngle, creerHasard } from '../../coeur/hasard.js';
 import { suivreDetail } from '../../coeur/detail.js';
@@ -12,7 +12,7 @@ import { CLIPS } from '../corps/gestes_donnees.js';
 import { creerVolee } from '../../monde/decors/volee.js';
 import { fabriquerObjet, fabriquerDecor } from './accessoires_scenes.js';
 
-const SANS_REGARD = { regards: false }, UNE_FOIS = { boucle: false }, paume = new Vector3(), POSTE = 6, ATTEND = 0, JOUE = 1, REPOS = 2, SUIT = 3, PRES = 72;
+const SANS_REGARD = { regards: false }, UNE_FOIS = { boucle: false }, paume = new Vector3(), POSTE = 6, ATTEND = 0, JOUE = 1, REPOS = 2, PRES = 72;
 
 export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () => false, cle = 'scenes' }) {
   /** Ce dont chaque scène se souvient : [dernier jour où l'on s'est vus, nombre de jours, 1 si le joueur s'est attardé]. */
@@ -38,7 +38,7 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
     S.y = sol(S.x, S.z);
     if (S.def.decor) { S.decor = fabriquerDecor(S.def.decor, S, S.def.pente ? sol : null); S.decor.visible = false; ctx.scene.add(S.decor); }
     for (const [nom, o] of Object.entries(S.def.objets ?? {})) {
-      const m = fabriquerObjet(o.fait, o.o), c = { nom, m, bete: null, def: o, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, t: 0, duree: 0, arc: 0, suit: null, dx: 0, dy: 0, dz: 0, a: o.a ?? 0, secoue: 0, deplie: 1, vdep: 0, entre: null, ea: null, tourne: 0, jongle: null, visible: true };
+      const m = fabriquerObjet(o.fait, o.o), c = { nom, m, bete: null, def: o, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, t: 0, duree: 0, arc: 0, suit: null, dx: 0, dy: 0, dz: 0, a: o.a ?? 0, deplie: 1, vdep: 0, visible: true };
       m.visible = false; ctx.scene.add(m); S.objets[nom] = c; S.choses.push(c);
     }
     for (const [nom, o] of Object.entries(S.def.betes ?? {})) {
@@ -56,7 +56,7 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
     S.regie?.ranger?.();
     for (const c of S.choses) {
       const o = c.def; c.x = c.x1 = S.x + (o.en?.[0] ?? 0); c.y = c.y1 = o.y ?? 0; c.z = c.z1 = S.z + (o.en?.[1] ?? 0); c.visible = o.cache !== true; c.a = o.a ?? 0;
-      if (c.bete) { c.sx = c.x; c.sz = c.z; c.v = 0; c.sa = null; c.bete.brouter?.(!!o.broute); } else { c.duree = 0; c.main = c.suit = c.entre = c.jongle = null; c.secoue = 0; c.deplie = 1; c.vdep = 0; c.tourne = 0; }
+      if (c.bete) { c.sx = c.x; c.sz = c.z; c.v = 0; c.sa = null; c.bete.brouter?.(!!o.broute); } else { c.duree = 0; c.main = c.suit = null; c.deplie = 1; c.vdep = 0; }
     }
   }
   function reposer(S) { for (const g of S.noms) { g.lie?.arreter(true); g.sx = g.base.x; g.sz = g.base.z; g.sv = 1.2; g.vers = null; g.sa = g.base.angle; g.tient = g.base.tient; g.assisS = g.base.assis; g.ressent = null; g.corps?.humain.humeur?.(null); } }
@@ -96,16 +96,12 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
       return;
     }
     switch (p[2]) {
-      case 'main': o.main = S.acteurs[a]; o.duree = 0; o.suit = o.entre = o.jongle = null; return;
-      case 'pose': o.main = o.suit = o.entre = null; o.x = o.x1 = S.x + a; o.y = o.y1 = b; o.z = o.z1 = S.z + c; o.duree = 0; return;
-      case 'glisse': o.main = o.suit = o.entre = o.jongle = null; o.x0 = o.x; o.y0 = o.y; o.z0 = o.z; o.x1 = S.x + a; o.y1 = b; o.z1 = S.z + c; o.duree = d; o.arc = e ?? 0; o.t = 0; return;
+      case 'main': o.main = S.acteurs[a]; o.duree = 0; o.suit = null; return;
+      case 'pose': o.main = o.suit = null; o.x = o.x1 = S.x + a; o.y = o.y1 = b; o.z = o.z1 = S.z + c; o.duree = 0; return;
+      case 'glisse': o.main = o.suit = null; o.x0 = o.x; o.y0 = o.y; o.z0 = o.z; o.x1 = S.x + a; o.y1 = b; o.z1 = S.z + c; o.duree = d; o.arc = e ?? 0; o.t = 0; return;
       case 'suit': o.main = null; o.suit = S.acteurs[a] ?? S.objets[a]; o.dx = b; o.dy = c; o.dz = d; o.duree = 0; return;
-      case 'entre': o.entre = S.acteurs[a]; o.ea = S.acteurs[b]; o.dy = c; return;
       case 'montre': o.visible = a; return;
-      case 'secoue': o.secoue = a; return;
       case 'deplie': o.visible = true; o.deplie = 0.04; o.vdep = 1 / a; return;
-      case 'tourne': o.tourne = a; return;
-      case 'jongle': o.suit = o.entre = null; o.visible = true; o.jongle = S.acteurs[a]; return;
     }
   }
 
@@ -115,24 +111,18 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
     return null;
   }
 
-  function animerObjet(S, c, dt, i) {
+  function animerObjet(S, c, dt) {
     const m = c.m;
-    if (c.main?.corps) { c.main.corps.humain.ancre('mainD').getWorldPosition(paume); c.x = paume.x; c.y = paume.y - S.y + (c.def.roule ?? 0) * 0.6; c.z = paume.z; m.position.set(c.x, S.y + c.y, c.z); return; } // tenu dans la main droite
-    if (c.jongle) { // trois balles, un tiers de tour de décalage, d'une main à l'autre
-      const g = c.jongle, u = (temps / 1.08 + c.def.jongle / 3) % 1, main = u < 0.5 ? 1 : -1, w = (u * 2) % 1, x = main * (0.2 - 0.4 * w), s = Math.sin(g.angle), k = Math.cos(g.angle);
-      c.x = g.x + x * k + 0.34 * s; c.z = g.z - x * s + 0.34 * k; c.y = 1.12 + 3.1 * w * (1 - w);
-    } else if (c.suit) {
+    if (c.main?.corps) { c.main.corps.humain.ancre('mainD').getWorldPosition(paume); c.x = paume.x; c.y = paume.y - S.y; c.z = paume.z; m.position.set(c.x, S.y + c.y, c.z); return; } // tenu dans la main droite
+    if (c.suit) {
       const q = c.suit, s = Math.sin(q.angle ?? q.a), k = Math.cos(q.angle ?? q.a); c.x = q.x + c.dx * k + c.dz * s; c.z = q.z - c.dx * s + c.dz * k; c.y = c.dy; m.rotation.y = (q.angle ?? q.a) + (c.def.a ?? 0);
-    } else if (c.entre) {
-      const p = c.entre, q = c.ea; c.x = (p.x + q.x) / 2; c.z = (p.z + q.z) / 2; c.y = c.dy; m.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
     } else if (c.duree > 0) {
       c.t += dt; const u = Math.min(1, c.t / c.duree); c.x = c.x0 + (c.x1 - c.x0) * u; c.z = c.z0 + (c.z1 - c.z0) * u; c.y = c.y0 + (c.y1 - c.y0) * u + Math.abs(c.arc) * (c.arc < 0 ? Math.abs(Math.sin(u * Math.PI * 3)) * (1 - u) : 4 * u * (1 - u));
-      if (c.def.roule) { const l = Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / c.duree; m.rotation.y = Math.atan2(c.x1 - c.x0, c.z1 - c.z0); m.rotation.x += (l * dt) / c.def.roule; }
       if (u >= 1) c.duree = 0;
     }
     if (c.vdep) { c.deplie = Math.min(1, c.deplie + dt * c.vdep); m.scale.y = c.deplie; if (c.deplie >= 1) c.vdep = 0; } else if (m.scale.y !== 1) m.scale.y = 1;
-    if (c.tourne) m.rotation.y += c.tourne * dt; else if (!c.suit && !c.entre && !c.def.roule) m.rotation.y = c.a;
-    m.rotation.z = c.secoue ? c.secoue * Math.sin(temps * 7 + i) : c.def.rz ?? 0;
+    if (!c.suit) m.rotation.y = c.a;
+    m.rotation.z = c.def.rz ?? 0;
     m.position.set(c.x, (S.def.pente ? Math.max(sol(c.x, c.z), 0) : S.y) + c.y, c.z);
   }
   function animerBete(S, c, dt, d) {
@@ -143,23 +133,15 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
     const y = S.def.pente ? sol(c.x, c.z) : S.y; c.h = c.h === undefined || Math.abs(c.h - y) > 3 ? y : c.h + (y - c.h) * Math.min(1, dt * 9); c.m.position.set(c.x, c.h, c.z); c.m.rotation.y = c.a; c.detail(d); c.bete.maj(dt, c.etat);
   }
 
-  /** Les enfants suivent le joueur quelques instants, puis retournent jouer. */
-  function suivre(S, dt) {
-    const j = ctx.joueur, p = j.position, a = j.angle ?? 0; S.suite -= dt; let n = 0;
-    for (const nom of S.def.suiveurs) { const g = S.acteurs[nom], k = n++ ? -1 : 1; g.sx = p.x - Math.sin(a) * (2 + n * 0.5) + Math.cos(a) * k * 0.8; g.sz = p.z - Math.cos(a) * (2 + n * 0.5) - Math.sin(a) * k * 0.8; g.sv = Math.min(3.4, 1.2 + Math.hypot(g.sx - g.x, g.sz - g.z) * 0.8); g.tient = null; }
-    const loin = Math.hypot(p.x - S.x, p.z - S.z);
-    if (S.suite <= 0 || loin > 34) { S.etat = REPOS; S.repos = 7; reposer(S); for (const nom of S.def.suiveurs) S.acteurs[nom].corps?.humain.geste('saluer'); }
-  }
   /** Le joueur s'arrête devant la scène : quelqu'un lève la tête. */
   function remarquer(S) {
-    const j = ctx.joueur, l = S.def.accueil; if (!l || S.dj > (S.def.rayon ?? 4.2)) return; const v = Math.hypot(j.vitesse?.x ?? 0, j.vitesse?.z ?? 0);
+    const j = ctx.joueur, l = S.def.accueil; if (!l || S.dj > (S.def.rayon ?? 4.2)) return;
     const jour = ctx.temps.jour ?? 1, m = souvenirs[S.def.id], neuf = !m || m[0] !== jour, R = S.def.revoir, A = S.def.attarde;
     // Reconnaître quelqu'un passe avant tout, même au milieu d'une histoire ; saluer un inconnu attend la fin de la phrase
     if (!(m && neuf && (R || A)) && (temps - S.vue < 55 || (S.etat === JOUE && bulle > 0.5))) return;
     const q = m && neuf && m[2] === 1 && A ? A : m && neuf && R ? R[Math.min(m[1], R.length) - 1] : l[Math.floor(alea() * l.length)], g = S.acteurs[q[0]]; if (g.etat !== POSTE) return; S.vue = temps;
     if ((R || A) && neuf) { souvenirs[S.def.id] = [jour, (m?.[1] ?? 0) + 1, q === A ? 2 : m?.[2] ?? 0]; ctx.sauvegarde?.ecrire(cle, souvenirs); S.reste = 0; }
     g.salue = temps; g.corps?.humain.geste(q[1], q[1] === 'parler' ? UNE_FOIS : undefined); parler(S, g, j.aCheval && q[3] ? q[3] : q[2], true);
-    if (S.def.suiveurs && v > 0.6 && v < 5) { S.etat = SUIT; S.suite = 18; }
   }
 
   /** Rester une minute auprès d'eux : ils en reparleront un autre jour. */
@@ -175,7 +157,7 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
     tenir(g, dt, d, marcher, tenirPlace) {
       if (g.lie) { if (g.corps?.humain.carac.duo) { g.enRoute = false; g.vitesse = 0; g.assis = false; g.baisse -= dt; return; } g.lie = null; } // leurs mains se tiennent : personne ne les déplace
       const l = Math.hypot(g.sx - g.x, g.sz - g.z); g.assis = g.assisS && l < 0.6 ? g.assisS : false;
-      if (l > (g.enRoute ? 0.16 : 0.55) && !g.assis) { g.enRoute = true; const a = g.allure; g.allure = g.sv; marcher(g, g.sx, g.sz, dt, d, g.scene.etat !== SUIT); g.allure = a; return; }
+      if (l > (g.enRoute ? 0.16 : 0.55) && !g.assis) { g.enRoute = true; const a = g.allure; g.allure = g.sv; marcher(g, g.sx, g.sz, dt, d, true); g.allure = a; return; }
       g.enRoute = false; tenirPlace(g, g.sx, g.sz, dt);
       const v = g.vers, a = v && (v.x !== g.x || v.z !== g.z) ? Math.atan2(v.x - g.x, v.z - g.z) : g.sa; g.angle = amortirAngle(g.angle, a, 6, dt);
     },
@@ -195,7 +177,7 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
           if (S.etat === JOUE) {
             S.t += dt; while (S.k < S.acte.length && S.acte[S.k][0] <= S.t) executer(S, S.acte[S.k++]);
             if (S.k >= S.acte.length) { S.etat = REPOS; S.repos = 3 + alea() * (S.def.repos ?? 7); }
-          } else if (S.etat === SUIT) suivre(S, dt);
+          }
           remarquer(S); attarder(S, dt);
         }
         S.regie?.maj(dt, la);
@@ -205,7 +187,7 @@ export function creerScenes(ctx, liste, { fiche, sol, betes: FABRIQUES, vu = () 
         }
         for (let k = 0; k < S.choses.length; k++) {
           const q = S.choses[k], v = q.visible && (oui || (q.m.visible && vu(q.x, S.y, q.z))); if (q.m.visible !== v) q.m.visible = v; if (!v) continue;
-          if (q.bete) { q.retard += dt; if (d > 30 && q.retard < 0.04) continue; animerBete(S, q, Math.min(0.1, q.retard), Math.hypot(q.x - c.x, q.z - c.z)); q.retard = 0; } else animerObjet(S, q, dt, k);
+          if (q.bete) { q.retard += dt; if (d > 30 && q.retard < 0.04) continue; animerBete(S, q, Math.min(0.1, q.retard), Math.hypot(q.x - c.x, q.z - c.z)); q.retard = 0; } else animerObjet(S, q, dt);
         }
       }
     },

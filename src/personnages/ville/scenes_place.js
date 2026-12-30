@@ -7,34 +7,6 @@ const PI = Math.PI, O = -PI / 2, E = PI / 2, S = 0, N = PI;
 export const SCENES_PLACE = [
   ...SPECTACLES,
   {
-    id: 'balle', nom: 'La balle de chiffon et le porteur d’oranges', lieu: [35.6, -0.9], heures: [7.6, 12.6, 15.4, 19.2], portee: 80, // entre-temps, la place est aux chevaux-jupons
-    acteurs: { ali: { habit: M.enfant, en: [-2.6, 1.4], angle: E, voix: 'Un gamin' }, nour: { habit: M.fillette, en: [2.6, 1], angle: O, voix: 'Une gamine' }, sami: { habit: M.grand, en: [0.4, -2.4], angle: S, voix: 'Un gamin' }, porteur: { habit: M.ouvrier, en: [5.6, -3], angle: O, tient: 'porter', voix: 'Le porteur' }, tante: { habit: 9, en: [4.6, 1.5], angle: O, voix: 'Une passante' } },
-    objets: { balle: { fait: 'balle', en: [-2.2, 1.4], y: 0.11, roule: 0.11 }, o1: { fait: 'orange', cache: true, roule: 0.045 }, o2: { fait: 'orange', cache: true, roule: 0.045 }, o3: { fait: 'orange', cache: true, roule: 0.045 }, o4: { fait: 'orange', cache: true, roule: 0.045 } },
-    suiveurs: ['ali', 'nour'],
-    accueil: [['ali', 'saluer', 'Tu viens jouer ? Il nous manque un joueur. Et une balle ronde.', 'Je peux monter ? Juste jusqu’à la fontaine ?'], ['nour', 'montrer', 'C’est lui ! Le garçon aux livres !', 'Il est grand, ton cheval ! Il mord ?']],
-    actes: [
-      { pas: [
-        [0, 'ali', 'face', 'balle'], [0.2, 'nour', 'face', 'balle'], [0.2, 'sami', 'face', 'balle'], [0.8, 'ali', 'va', -2.3, 1.3, 2.2], [1.2, 'balle', 'glisse', 2.2, 0.11, 0.9, 1.3, 0.5], [2.2, 'nour', 'va', 2.4, 0.9, 2.4], [2.6, 'balle', 'glisse', 0.4, 0.11, -2.1, 1.2, 0.3], [3.4, 'sami', 'dit', 'Attention, celui-là, il est pour les grands !'],
-        [4, 'porteur', 'va', 1, -1.4, 1.1], [4.6, 'sami', 'va', 0.1, -2.6, 2], [5.4, 'balle', 'glisse', -2, 0.11, 0.4, 1.4, 1.1], [5.8, 'ali', 'va', -1.8, 0.2, 3], [5.8, 'nour', 'va', 0.8, -0.6, 3.2],
-        [7.3, 'balle', 'glisse', 0.6, 0.11, -1.1, 0.9, 0.3], [7.4, 'sami', 'va', 1.4, -1.7, 3.2], [7.6, 'ali', 'va', 0.4, -0.9, 3.4],
-        // Le choc, une demi-seconde ; la colère, et il avance ; puis il voit le désastre, et les bras lui en tombent
-        [8.1, 'o1', 'pose', 1, 1, -1.2], [8.1, 'o1', 'montre', true], [8.1, 'o1', 'glisse', 2.6, 0.045, 0.3, 1.3, 0.3], [8.15, 'o2', 'pose', 1, 1, -1.2], [8.15, 'o2', 'montre', true], [8.15, 'o2', 'glisse', -0.9, 0.045, -2.6, 1.7, 0.3], [8.2, 'o3', 'pose', 1, 1, -1.2], [8.2, 'o3', 'montre', true], [8.2, 'o3', 'glisse', 0.2, 0.045, 1.2, 1.5, 0.3], [8.25, 'o4', 'pose', 1, 1, -1.2], [8.25, 'o4', 'montre', true], [8.25, 'o4', 'glisse', 3, 0.045, -2, 1.9, 0.3],
-        [8.1, 'porteur', 'tient', null], [8.1, 'porteur', 'fait', 'peur'], [8.1, 'porteur', 'ressent', 'surprise'], [8.3, 'porteur', 'remous', 'surprise'], [8.4, 'sami', 'ressent', 'crainte'], [8.5, 'ali', 'ressent', 'rire'], [8.5, 'ali', 'fait', 'rire'], [8.6, 'tante', 'face', 'porteur'], [8.6, 'tante', 'ressent', 'surprise'], [8.8, 'nour', 'ressent', 'rire'], [8.8, 'nour', 'fait', 'rire'],
-        [8.8, 'porteur', 'ressent', 'colere'], [8.8, 'porteur', 'face', 'ali'], [8.8, 'porteur', 'fait', 'gronder'], [9, 'porteur', 'dit', 'Mes oranges ! Bande de sauterelles !'],
-        [9.3, 'ali', 'va', -1.7, 1.2, 2.8], [9.3, 'nour', 'va', 1.9, 1.7, 2.8], [9.3, 'sami', 'va', -0.8, -3, 3.2], [9.9, 'porteur', 'va', 0.6, -0.5, 1.9],
-        [10.5, 'ali', 'fait', null], [10.5, 'ali', 'ressent', 'retenu'], [10.6, 'ali', 'face', 'nour'], [10.7, 'nour', 'fait', null], [10.7, 'nour', 'ressent', 'inquietude'], [10.8, 'nour', 'face', 'ali'], [10.8, 'porteur', 'face', 'ali'], [11.6, 'ali', 'va', -2.5, 1.9, 0.9], [11.8, 'nour', 'face', 'porteur'], [12.4, 'ali', 'face', 'porteur'],
-        [12, 'porteur', 'face', 'o1'], [12.1, 'porteur', 'ressent', 'accable'], [12.2, 'porteur', 'tient', 'bras_ouverts'], [12.4, 'porteur', 'remous', 'curiosite'], [12.8, 'tante', 'ressent', 'amusement'], [13, 'sami', 'ressent', 'retenu'],
-        [14.7, 'porteur', 'tient', null], [14.9, 'porteur', 'va', 2.4, 0, 1.1], [15, 'nour', 'va', 1.2, 1.4, 1.2], [15, 'tante', 'va', 3.5, -1.5, 1], [16.6, 'porteur', 'fait', 'prendre'], [16.9, 'nour', 'face', 'porteur'], [17, 'nour', 'ressent', 'amusement'], [17.3, 'o1', 'montre', false],
-        [17.4, 'porteur', 'face', 'nour'], [17.5, 'nour', 'dit', 'Je t’aide. Une sur deux est pour moi ?'], [17.5, 'tante', 'face', 'o4'], [17.8, 'tante', 'fait', 'prendre'], [18.5, 'tante', 'tient', 'tenir_fruit'], [18.6, 'o4', 'main', 'tante'], [19.4, 'nour', 'fait', 'prendre'], [20.1, 'o3', 'montre', false], [19, 'ali', 'va', -0.8, -2, 1.7],
-        [20.2, 'tante', 'va', 3.05, 0.1, 1], [21, 'ali', 'ressent', 'amusement'], [21, 'ali', 'fait', 'prendre'], [21.7, 'o2', 'montre', false], [22, 'tante', 'face', 'porteur'], [22, 'porteur', 'face', 'tante'], [22.2, 'tante', 'dit', 'Tiens. Celle-là partait sans payer.'], [23.2, 'porteur', 'fait', 'prendre'], [23.6, 'o4', 'main', 'porteur'], [23.7, 'tante', 'tient', null], [24.4, 'o4', 'montre', false], [23.8, 'porteur', 'ressent', 'amusement'], [24.2, 'porteur', 'fait', 'saluer'],
-        [26, 'porteur', 'tient', 'porter'], [26.2, 'porteur', 'va', 5.6, -3, 1.1], [26.8, 'porteur', 'dit', 'Une. Et ne dites pas que je suis gentil, on me croirait.'], [27, 'tante', 'va', 4.6, 1.5, 1], [27.4, 'ali', 'va', -2.6, 1.4, 1.6], [27.6, 'nour', 'va', 2.6, 1, 1.6], [27.6, 'sami', 'va', 0.4, -2.4, 1.6], [29.2, 'balle', 'glisse', -2.2, 0.11, 1.4, 1.2, 0.2], [30, 'nour', 'face', O], [31, 'ali', 'face', E],
-      ] },
-      { pas: [
-        [0, 'nour', 'face', 'ali'], [0.6, 'balle', 'glisse', 2.3, 0.11, 0.8, 1.2, 0.7], [2, 'balle', 'glisse', -2.2, 0.11, 1.2, 1.3, 0.9], [2.4, 'ali', 'va', -2.5, 1.5, 2], [3.6, 'balle', 'glisse', 0.5, 0.11, -2.1, 1.1, 0.4], [4.8, 'balle', 'glisse', 2.3, 0.11, 0.8, 1.1, 1.6], [6, 'nour', 'dit', 'Touché ! J’ai dit touché !'], [6.2, 'nour', 'fait', 'applaudir'], [6.8, 'sami', 'va', 1.4, -0.4, 2.2], [7.4, 'sami', 'face', 'nour'], [7.8, 'sami', 'tient', 'disputer'], [8.2, 'sami', 'dit', 'Touché quoi ? Il n’y a rien à toucher !'], [9.4, 'ali', 'va', 0.4, 1.3, 1.8], [10.8, 'nour', 'fait', 'montrer'], [11, 'nour', 'dit', 'Si. Ta mauvaise foi. En plein milieu.'], [12.6, 'ali', 'fait', 'rire'], [13, 'sami', 'tient', null], [13.6, 'sami', 'fait', 'rire'], [16, 'sami', 'va', 0.4, -2.4, 1.6], [16, 'ali', 'va', -2.6, 1.4, 1.6], [17, 'balle', 'glisse', -2.2, 0.11, 1.4, 1.3, 0.3], [18, 'ali', 'face', E],
-      ] },
-    ],
-  },
-  {
     id: 'ane', nom: 'Le prix de l’âne', lieu: [49.6, -9.6], heures: [7, 12.5, 15.5, 18.4],
     acteurs: { vendeur: { habit: 5, en: [-0.7, 0.7], angle: E, voix: 'Le vendeur d’âne' }, acheteur: { habit: 2, en: [0.8, 0.8], angle: O, voix: 'L’acheteur' }, badaud: { habit: M.vieux, en: [-1.9, 1.5], angle: 2.3, tient: 'juger', voix: 'Un vieux' } },
     betes: { ane: { fait: 'creerAne', o: { graine: 7, charge: false }, en: [0, -0.6], a: E } },
@@ -75,20 +47,6 @@ export const SCENES_PLACE = [
     ],
   },
   {
-    id: 'charrette', nom: 'La charrette coincée', lieu: [35, -19.6], heures: [6.8, 11.8, 15.6, 18.2], portee: 85,
-    acteurs: { a: { habit: M.ouvrier, en: [-2.15, -0.42], angle: E, voix: 'Un porteur' }, b: { habit: M.ouvrier2, en: [-2.15, 0.42], angle: E, voix: 'Un porteur' }, c: { habit: 15, en: [1.5, 1.25], angle: O, voix: 'Un porteur' }, chef: { habit: 1, en: [3.4, 1.6], angle: -2, voix: 'Le chef' } },
-    objets: { charrette: { fait: 'charrette', en: [-0.4, 0], a: E }, melon: { fait: 'pasteque', en: [-0.6, 0.1], y: 1.32, roule: 0.16 } },
-    decor: [['cailloux', 0.1, 0.8, { n: 7, k: 0.3 }], ['cailloux', 0.2, -0.8, { n: 6, k: 0.3 }], ['brins', -0.6, 0.2, { k: 1.2, n: 50 }]],
-    accueil: [['chef', 'parler', 'Je dirige. C’est le plus fatigant.', 'Ton cheval ! Prête-nous ton cheval ! Non ? Tant pis.'], ['b', 'saluer', 'On pousse depuis ce matin. Lui, il conseille.']],
-    actes: [
-      { pas: [
-        [0, 'chef', 'face', 'charrette'], [0.4, 'chef', 'fait', 'montrer'], [0.8, 'chef', 'dit', 'Tous ensemble ! À trois !'], [2, 'a', 'va', -1.75, -0.42, 1], [2, 'b', 'va', -1.75, 0.42, 1], [3, 'a', 'tient', 'pousser'], [3, 'b', 'tient', 'pousser'], [3, 'c', 'va', 0.55, 1.15, 1], [4.2, 'c', 'face', E], [4.4, 'c', 'tient', 'pousser'], [4.6, 'charrette', 'secoue', 0.025], [6, 'chef', 'fait', 'applaudir'], [8.6, 'b', 'dit', 'Et toi, tu pousses quand ?'], [9, 'charrette', 'secoue', 0], [9, 'a', 'tient', null], [9, 'b', 'tient', null], [9, 'c', 'tient', null], [9.6, 'b', 'face', 'chef'], [10, 'b', 'tient', 'disputer'], [11, 'chef', 'fait', 'prier_non'], [11.4, 'chef', 'dit', 'Moi, je pousse avec la voix !'], [14, 'a', 'fait', 'rire'], [15, 'b', 'tient', null], [15.4, 'b', 'face', E],
-        [16, 'a', 'tient', 'pousser'], [16, 'b', 'tient', 'pousser'], [16.2, 'c', 'tient', 'pousser'], [16.4, 'charrette', 'secoue', 0.035], [19, 'charrette', 'glisse', 1.1, 0, 0, 2.2, 0], [19, 'melon', 'glisse', 0.9, 1.32, 0.1, 2.2, 0], [19, 'a', 'va', -0.35, -0.42, 0.9], [19, 'b', 'va', -0.35, 0.42, 0.9], [19, 'c', 'tient', null], [19, 'chef', 'va', 4.6, 1.9, 1.4], [21, 'charrette', 'secoue', 0], [21.2, 'melon', 'glisse', 2.6, 0.16, 1.9, 0.8, 0.3], [22, 'melon', 'glisse', 4.3, 0.16, 2.2, 1.6, 0], [21.4, 'a', 'tient', null], [21.4, 'b', 'tient', null], [22.4, 'c', 'fait', 'montrer'], [23.6, 'chef', 'fait', 'peur'], [24, 'chef', 'dit', 'Mon pied ! Le melon ! Mon pied !'], [25, 'a', 'fait', 'rire'], [25.2, 'b', 'fait', 'rire'], [25.4, 'c', 'fait', 'rire'], [29, 'b', 'dit', 'Enfin, tu as porté quelque chose.'],
-        [32, 'charrette', 'glisse', -0.4, 0, 0, 3.4, 0], [32, 'charrette', 'secoue', 0.012], [32, 'chef', 'dit', 'Non, non ! Pas en arrière !'], [32.2, 'a', 'fait', 'peur'], [32.2, 'a', 'va', -2.15, -1.1, 1.6], [32.2, 'b', 'va', -2.15, 1.1, 1.6], [35.4, 'charrette', 'secoue', 0], [36, 'c', 'fait', 'prendre'], [37, 'a', 'va', -2.15, -0.42, 0.9], [37, 'b', 'va', -2.15, 0.42, 0.9], [37, 'c', 'va', 1.5, 1.25, 1], [37, 'chef', 'va', 3.4, 1.6, 1], [38, 'melon', 'montre', false], [38.4, 'melon', 'pose', -0.6, 1.32, 0.1], [40, 'melon', 'montre', true], [41, 'a', 'face', E], [41, 'b', 'face', E],
-      ] },
-    ],
-  },
-  {
     id: 'ecrivain', nom: 'L’écrivain public', lieu: [18.6, 9.4], heures: [8, 12.4, 15.4, 18.3],
     acteurs: { scribe: { habit: M.scribe, en: [0, 0], angle: E, assis: true, tient: 'ecrire', voix: 'L’écrivain public' }, cliente: { habit: 12, en: [1.5, 0.2], angle: O, voix: 'La cliente' }, suivant: { habit: 6, en: [2, 1.6], angle: -2.2, tient: 'juger', voix: 'Le suivant' } },
     decor: [['natte', 0.15, 0, { a: 1.5, l: 1.7, p: 1.2 }], ['ecritoire', 0.35, -0.6, { a: 1.6 }], ['pile_livres', -0.3, -0.65, { n: 3 }], ['planche_ecrire', 0.42, 0, { y: 0.24, a: E }], ['rouleaux', -0.35, 0.65, { n: 5 }], ['coussin', -0.1, 0, { a: 0.2 }]],
@@ -114,40 +72,6 @@ export const SCENES_PLACE = [
     ],
   },
   {
-    id: 'tapis', nom: 'Les deux porteurs et le tapis', lieu: [29.2, 15.4], heures: [7.2, 12.4, 15.6, 18.6], repos: 12, portee: 85,
-    acteurs: { avant: { habit: M.ouvrier, en: [1.4, 0], angle: E, voix: 'Le porteur de devant' }, arriere: { habit: M.ouvrier2, en: [-1.4, 0], angle: E, voix: 'Le porteur de derrière' } },
-    objets: { tapis: { fait: 'tapis', y: 0.12, a: E } },
-    accueil: [['arriere', 'prier_non', 'Ne le fais pas rire, il lâche tout.', 'Pousse ton cheval, on ne freine pas !']],
-    actes: [
-      { pas: [
-        [0, 'avant', 'fait', 'prendre'], [0.1, 'arriere', 'fait', 'prendre'], [0.8, 'tapis', 'entre', 'arriere', 'avant', 1.02], [1.2, 'avant', 'tient', 'porter_long'], [1.2, 'arriere', 'tient', 'soutenir_long'], [2, 'avant', 'va', 3.6, -3, 0.95], [2.2, 'arriere', 'va', 1.7, -0.9, 0.95], [5.4, 'arriere', 'dit', 'À gauche ! L’autre gauche !'], [5.6, 'avant', 'va', 1.4, -5.6, 0.95], [5.8, 'arriere', 'va', 3.2, -3.4, 0.95], [9.4, 'avant', 'dit', 'C’est ta gauche ou ma gauche ?'], [9.6, 'avant', 'va', -1.6, -4.6, 0.95], [9.7, 'arriere', 'va', 1.1, -5.3, 0.95], [13.4, 'arriere', 'dit', 'C’est la gauche du tapis !'], [13.6, 'avant', 'va', -3, -2, 0.95], [13.7, 'arriere', 'va', -1.4, -4.4, 0.95], [17, 'avant', 'va', -1.4, 0.4, 0.95], [17.2, 'arriere', 'va', -3, -2, 0.95], [20.4, 'avant', 'va', 1.4, 0, 0.95], [20.6, 'arriere', 'va', -1.4, 0, 0.95],
-        [24.6, 'tapis', 'pose', 0, 0.12, 0], [24.6, 'avant', 'tient', null], [24.6, 'arriere', 'tient', null], [25.4, 'avant', 'dit', 'On n’est pas déjà passés par ici ?'], [25.6, 'avant', 'face', 'arriere'], [27, 'arriere', 'face', 'avant'], [27.4, 'arriere', 'fait', 'rire'], [28, 'avant', 'fait', 'rire'], [31, 'avant', 'face', E], [31, 'arriere', 'face', E],
-      ] },
-    ],
-  },
-  {
-    id: 'fontaine', nom: 'La file à la fontaine', lieu: [30, -14], heures: [5.6, 12.8, 15, 19.4],
-    acteurs: { une: { habit: 8, en: [-1.2, 2.75], angle: 2.75, tient: 'puiser', voix: 'Une voisine' }, deux: { habit: 11, en: [-1.7, 4], angle: 2.75, voix: 'Une voisine' }, trois: { habit: 13, en: [-2.3, 5.2], angle: 2.75, voix: 'La dame au voile brun' }, malin: { habit: 7, en: [1.6, 5.6], angle: N, voix: 'Le malin' } },
-    decor: [['cruche_haute', -1.55, 2.6, {}], ['grande_jarre', -2.2, 3.5, { h: 0.5 }], ['seau', -2.8, 4.9, { plein: false }]],
-    accueil: [['deux', 'saluer', 'La file commence là-bas. Même pour les beaux parleurs.', 'Le cheval boit à côté. Il connaît le chemin, lui.']],
-    actes: [
-      { pas: [
-        [0, 'deux', 'face', 'trois'], [0, 'trois', 'face', 'deux'], [0.4, 'deux', 'fait', 'parler'], [3, 'malin', 'va', 0.2, 3.6, 0.9], [5.4, 'malin', 'face', 'une'], [6, 'malin', 'fait', 'prendre'], [6.6, 'trois', 'dit', 'Dis donc, le grand ! Tu es arrivé quand ?'], [6.8, 'trois', 'fait', 'montrer'], [7.4, 'deux', 'face', 'malin'], [7.4, 'trois', 'face', 'malin'], [9, 'malin', 'face', 'deux'], [9.4, 'malin', 'fait', 'saluer'], [9.8, 'malin', 'dit', 'Je regarde seulement si l’eau est bonne.'], [12, 'deux', 'tient', 'juger'], [12.4, 'une', 'tient', null], [12.6, 'une', 'face', 'malin'], [13, 'une', 'fait', 'chasser'], [13.4, 'une', 'dit', 'Elle est mouillée. Au bout de la file !'], [14.4, 'malin', 'fait', 'peur'], [16, 'malin', 'va', -2.9, 6.5, 1.3], [16.6, 'trois', 'fait', 'rire'], [17, 'deux', 'tient', null], [17, 'deux', 'fait', 'rire'], [19, 'une', 'face', 2.75], [19.4, 'une', 'tient', 'puiser'], [20, 'malin', 'face', 'trois'], [21, 'malin', 'fait', 'prier_non'], [24, 'trois', 'fait', 'parler'], [30, 'malin', 'va', 1.6, 5.6, 1],
-      ] },
-      { pas: [[0, 'une', 'fait', 'parler'], [0.4, 'deux', 'face', 'une'], [3, 'deux', 'fait', 'prier_non'], [5, 'deux', 'dit', 'Elle a dit ça ? Devant sa belle-mère ?'], [6, 'trois', 'va', -2.4, 4.3, 0.9], [7.4, 'trois', 'face', 'une'], [8, 'une', 'tient', null], [8.4, 'une', 'face', 'deux'], [8.8, 'une', 'dit', 'Et la belle-mère a ri. C’est ça, le pire.'], [11, 'trois', 'fait', 'rire'], [9.6, 'deux', 'aupres', 'une', 'main_sur_epaule'], [11.2, 'deux', 'ressent', 'tendresse'], [11.2, 'deux', 'avec', 'une', 'main_sur_epaule'], [15, 'deux', 'ressent', null], [15, 'une', 'face', 2.75], [15.4, 'une', 'tient', 'puiser'], [16, 'trois', 'va', -2.3, 5.2, 0.9]] },
-    ],
-  },
-  {
-    id: 'joueurs', nom: 'Les joueurs de cailloux et leurs conseillers', lieu: [33, 14.6], heures: [9.4, 20],
-    acteurs: { noir: { habit: 0, en: [-0.75, 0], angle: E, assis: true, voix: 'Un joueur' }, blanc: { habit: 4, en: [0.75, 0], angle: O, assis: true, voix: 'Un joueur' }, conseil: { habit: 18, en: [-0.2, 1.35], angle: N, tient: 'juger', voix: 'Celui qui sait' }, autre: { habit: M.etudiant3, en: [0.5, 1.4], angle: N, voix: 'Un passant' } },
-    decor: [['cases', 0, 0, { a: 0 }], ['ecuelle', 0.2, -0.6, { plein: 'olives' }], ['cruche_haute', -0.7, -0.75, {}]],
-    accueil: [['conseil', 'montrer', 'Regarde bien : il va perdre. Je le lui dis depuis midi.']],
-    actes: [
-      { pas: [[0, 'noir', 'fait', 'reflechir'], [3.6, 'conseil', 'dit', 'Pas là. Surtout pas là.'], [4, 'conseil', 'fait', 'montrer'], [6, 'noir', 'fait', 'prendre'], [7.4, 'conseil', 'fait', 'prier_non'], [8, 'blanc', 'fait', 'prendre'], [9.4, 'autre', 'dit', 'Moi, j’aurais fait pareil.'], [10, 'conseil', 'face', 'autre'], [10.4, 'conseil', 'dit', 'Voilà pourquoi tu ne joues pas.'], [12.4, 'autre', 'fait', 'rire'], [13, 'conseil', 'face', N], [14, 'noir', 'fait', 'reflechir'], [18, 'noir', 'fait', 'prendre'], [19.6, 'blanc', 'fait', 'applaudir'], [20, 'blanc', 'dit', 'Merci pour le conseil, conseiller !'], [21.6, 'noir', 'fait', 'chasser'], [22, 'noir', 'dit', 'Toi, va conseiller les poules !'], [23.6, 'conseil', 'tient', null], [23.8, 'conseil', 'fait', 'peur'], [24, 'autre', 'fait', 'rire'], [24.2, 'blanc', 'fait', 'rire'], [25, 'conseil', 'ressent', 'accable'], [25.8, 'autre', 'aupres', 'conseil', 'main_sur_epaule'], [27.4, 'autre', 'avec', 'conseil', 'main_sur_epaule'], [31.6, 'conseil', 'ressent', null], [31.6, 'conseil', 'face', N], [31.7, 'conseil', 'tient', 'juger'], [32.3, 'autre', 'face', 'noir'], [32.3, 'autre', 'tient', 'attente_poignet']] },
-      { pas: [[0, 'blanc', 'fait', 'reflechir'], [4, 'blanc', 'fait', 'prendre'], [5.6, 'noir', 'fait', 'prendre'], [7.4, 'blanc', 'fait', 'prier_non'], [8, 'blanc', 'dit', 'Ce caillou n’était pas là tout à l’heure.'], [10, 'noir', 'fait', 'saluer'], [10.4, 'noir', 'dit', 'Il est venu tout seul. Il aime gagner.'], [12.6, 'conseil', 'fait', 'rire'], [13, 'autre', 'fait', 'rire'], [16, 'noir', 'fait', 'prendre'], [18, 'blanc', 'fait', 'reflechir']] },
-    ],
-  },
-  {
     id: 'pigeons', nom: 'La dame aux pigeons', lieu: [38.4, -11.4], heures: [6.6, 11.8, 16, 18.6],
     acteurs: { dame: { habit: 10, en: [0, 0], angle: 0.3, voix: 'La dame aux pigeons' }, petit: { habit: M.enfant, en: [5.4, 2.6], angle: O, voix: 'Un petit' } },
     decor: [['couffin', -0.45, 0.1, { plein: 'ble', k: 0.18, h: 0.18 }], ['brins', 0.6, 1.6, { k: 0.9, n: 40, l: 0.03, couleur: 0xa08c58 }]],
@@ -155,15 +79,6 @@ export const SCENES_PLACE = [
     accueil: [['dame', 'saluer', 'Marche doucement, ils mangent.', 'Oh non. Un cheval. Adieu, mes petits !']],
     actes: [
       { pas: [[0, 'dame', 'fait', 'prendre'], [2, 'dame', 'fait', 'prendre'], [4, 'dame', 'dit', 'Le gris d’abord. Il est poli, lui.'], [6, 'petit', 'face', 'dame'], [7, 'petit', 'va', 3, 1.9, 0.6], [9, 'dame', 'fait', 'prier_non'], [9.4, 'dame', 'dit', 'Toi… je te vois. N’y pense même pas.'], [12, 'petit', 'va', 0.5, 1.7, 3.4], [13, 'dame', 'fait', 'chasser'], [13.4, 'petit', 'va', -3, 2.6, 3.4], [15.6, 'petit', 'face', 'dame'], [16, 'petit', 'fait', 'rire'], [17, 'dame', 'dit', 'Et il est fier ! Viens ici que je t’apprenne à voler !'], [17, 'dame', 'fait', 'montrer'], [20, 'petit', 'va', -0.9, 0.7, 1], [23, 'petit', 'fait', 'prendre'], [23.4, 'dame', 'face', 'petit'], [24, 'dame', 'dit', 'Tiens. Lance doucement. Comme ça, ils reviennent.'], [26, 'petit', 'face', 0.6], [26.4, 'petit', 'fait', 'prendre'], [30, 'petit', 'fait', 'prendre'], [36, 'petit', 'va', 5.4, 2.6, 1.1], [38, 'dame', 'face', 0.3]] },
-    ],
-  },
-  {
-    id: 'jongleur', nom: 'Le jongleur d’oranges', lieu: [45.4, 3.4], heures: [10, 12.4, 16.6, 19.8],
-    acteurs: { jongleur: { habit: 6, en: [0, 0], angle: O, voix: 'Le jongleur' }, a: { habit: 9, en: [-2.3, -0.7], angle: E, voix: 'Une passante' }, b: { habit: 3, en: [-2.5, 0.3], angle: E, voix: 'Un passant' }, c: { habit: M.grand, en: [-1.8, 1.3], angle: 2.2, voix: 'Un gamin' } },
-    objets: { u: { fait: 'orange', jongle: 0, o: { r: 0.05 }, cache: true }, v: { fait: 'orange', jongle: 1, o: { r: 0.05 }, cache: true }, w: { fait: 'orange', jongle: 2, o: { r: 0.05 }, cache: true } },
-    accueil: [['jongleur', 'saluer', 'Une pièce, et je le fais les yeux fermés. Deux, et j’arrête.']],
-    actes: [
-      { pas: [[0, 'jongleur', 'fait', 'saluer'], [2, 'jongleur', 'dit', 'Trois oranges, deux mains, une femme et six enfants !'], [3, 'a', 'face', 'jongleur'], [4, 'jongleur', 'tient', 'jongler'], [4.4, 'u', 'jongle', 'jongleur'], [4.4, 'v', 'jongle', 'jongleur'], [4.4, 'w', 'jongle', 'jongleur'], [7, 'c', 'fait', 'applaudir'], [9, 'a', 'fait', 'applaudir'], [10, 'c', 'dit', 'Plus vite ! Plus haut !'], [13, 'b', 'dit', 'Il va en faire tomber une.'], [15, 'w', 'glisse', 0, 1.78, 0, 0.25, 0.2], [15.3, 'w', 'glisse', -1.2, 0.05, 0.9, 1, 0.3], [15.4, 'jongleur', 'tient', null], [15.4, 'u', 'montre', false], [15.4, 'v', 'montre', false], [15.5, 'jongleur', 'fait', 'peur'], [16.4, 'b', 'fait', 'rire'], [16.6, 'c', 'fait', 'rire'], [16.8, 'a', 'fait', 'rire'], [18, 'jongleur', 'dit', 'Celle-là, c’est la fin du spectacle. Très difficile.'], [18, 'jongleur', 'fait', 'saluer'], [20, 'c', 'va', -1.3, 1, 1.4], [21, 'c', 'fait', 'prendre'], [21.8, 'w', 'montre', false], [23, 'c', 'va', -1.8, 1.3, 1], [24, 'a', 'fait', 'applaudir'], [24.4, 'b', 'fait', 'applaudir'], [27, 'jongleur', 'face', 'c'], [27.6, 'jongleur', 'fait', 'montrer'], [28, 'jongleur', 'dit', 'Hé ! L’orange, elle est à moi !'], [31, 'c', 'fait', 'rire'], [33, 'jongleur', 'face', O]] },
     ],
   },
   {
@@ -184,14 +99,6 @@ export const SCENES_PLACE = [
     actes: [
       { pas: [[0, 'lanceur', 'fait', 'prendre'], [1, 'b1', 'pose', -1.6, 1.1, 0.4], [1, 'b1', 'montre', true], [1.1, 'b1', 'glisse', 0.6, 1.15, 0, 0.7, 0.8], [1.4, 'poseur', 'fait', 'prendre'], [2.2, 'b1', 'glisse', 1.6, 0.4, -0.3, 0.5, 0], [3.4, 'lanceur', 'fait', 'prendre'], [4.4, 'b2', 'pose', -1.6, 1.1, 0.4], [4.4, 'b2', 'montre', true], [4.5, 'b2', 'glisse', 0.6, 1.15, 0, 0.7, 0.8], [4.8, 'poseur', 'fait', 'prendre'], [5.6, 'b2', 'glisse', 1.6, 0.47, -0.3, 0.5, 0], [6.6, 'patron', 'dit', 'Plus vite ! Le mur ne va pas monter tout seul !'], [7, 'lanceur', 'fait', 'prendre'], [7.6, 'poseur', 'face', 'patron'], [8, 'poseur', 'fait', 'parler'], [8, 'b1', 'pose', -1.6, 1.1, 0.4], [8.1, 'b1', 'glisse', 0.8, 0.95, 0.1, 0.7, 0.7], [8.8, 'b1', 'glisse', 0.7, 0.04, 0.5, 0.35, 0], [8.8, 'poseur', 'fait', 'peur'], [9.2, 'poseur', 'dit', 'Je regardais ailleurs !'], [10.4, 'lanceur', 'dit', 'La brique aussi !'], [11, 'lanceur', 'fait', 'rire'], [13, 'patron', 'tient', null], [13, 'patron', 'fait', 'chasser'], [15.4, 'patron', 'tient', 'juger'], [16, 'poseur', 'face', O], [16.4, 'poseur', 'fait', 'prendre'], [17.2, 'b1', 'montre', false], [22, 'b2', 'montre', false]] },
       { heures: [6.6, 12.4], pas: [[0, 'poseur', 'tient', 'marteler'], [6, 'lanceur', 'va', -0.4, 0.8, 0.9], [8, 'lanceur', 'face', 'poseur'], [8.4, 'lanceur', 'dit', 'Il est droit, ton mur ?'], [10, 'poseur', 'tient', null], [10.4, 'poseur', 'fait', 'reflechir'], [13.4, 'poseur', 'dit', 'Penche la tête. Voilà. Là, il est droit.'], [16, 'lanceur', 'fait', 'rire'], [19, 'lanceur', 'va', -1.9, 0.4, 0.9], [21, 'poseur', 'tient', 'marteler'], [27, 'poseur', 'tient', null]] },
-    ],
-  },
-  {
-    id: 'mere', nom: 'La mère et l’enfant qui refuse d’avancer', lieu: [50, -1.6], heures: [8, 12.6, 16.4, 19.6], repos: 10,
-    acteurs: { mere: { habit: 12, en: [4.6, 0.6], angle: O, voix: 'La mère' }, petit: { habit: M.enfant, en: [5.6, 0.9], angle: O, voix: 'Le petit' } },
-    accueil: [['mere', 'saluer', 'Tu n’en voudrais pas un ? Il mange peu. Il crie beaucoup.', 'Regarde, le monsieur a un cheval. Il avance, lui.']],
-    actes: [
-      { pas: [[0, 'mere', 'va', 1.2, 0.2, 1], [0.6, 'petit', 'va', 2.6, 0.4, 0.8], [4.2, 'mere', 'va', 1.78, 0.28, 1], [4.4, 'mere', 'face', 'petit'], [4.4, 'petit', 'face', 'mere'], [5, 'petit', 'ressent', 'agacement'], [5.4, 'mere', 'ressent', 'tendresse'], [5.4, 'mere', 'tient', 'a_sa_hauteur'], [5.6, 'mere', 'remous', 'curiosite', false], [6.3, 'mere', 'dit', 'Encore un peu. Jusqu’à la fontaine.'], [7.6, 'petit', 'fait', 'prier_non'], [9.3, 'mere', 'tient', null], [9.4, 'mere', 'ressent', null], [9.6, 'petit', 'ressent', null], [9.8, 'petit', 'assis', true], [10, 'petit', 'face', 1.2], [10.6, 'petit', 'dit', 'Je suis fatigué des jambes !'], [11.8, 'mere', 'face', 'petit'], [12.2, 'mere', 'fait', 'montrer'], [13.4, 'mere', 'dit', 'Tu as couru toute la matinée !'], [15.8, 'petit', 'dit', 'Justement !'], [17.4, 'mere', 'tient', 'juger'], [19.8, 'mere', 'tient', null], [20, 'mere', 'dit', 'Très bien. Alors adieu. Je dirai à ton père que tu habites ici.'], [20.8, 'mere', 'va', -3, -0.6, 0.9], [24.2, 'petit', 'face', 'mere'], [25.4, 'petit', 'assis', false], [25.8, 'petit', 'va', -2, -0.4, 3.2], [26, 'petit', 'dit', 'Attends ! Ça va mieux !'], [27.8, 'mere', 'fait', 'rire'], [30.8, 'mere', 'va', 1, 1.8, 1], [31.4, 'petit', 'va', 0, 1.6, 1.1], [34.8, 'mere', 'va', 4.6, 0.6, 1], [35, 'petit', 'va', 5.6, 0.9, 1.3]] },
     ],
   },
 ];

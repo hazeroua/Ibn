@@ -28,7 +28,7 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   const scenes = creerScenes(ctx, [...SCENES_PLACE, ...SCENES_RUES], { fiche, vu: R.vu, sol: (x, z) => ctx.collisions.sol(x, 12.1, z, 0.3), betes: { creerAne, creerChat, creerChevre, creerChien } }); gens.push(...scenes.gens); scenes.monter();
   const seuils = creerSeuils(ctx); gens.push(...seuils.gens);
   vetir(gens, 7); const loin = creerFoule?.(gens.map((g) => g.modele));
-  if (loin) ctx.scene.add(loin.groupe);
+  if (loin) ctx.scene.add(loin.groupe); ctx.collisions.vivants[0] = corps.actifs;
   const absences = creerAbsences(ctx, gens, R);
   const reactions = creerReactions(ctx, corps); reactions.gens = gens; reactions.scenes = scenes; const attention = creerAttention(ctx, corps, scenes);
   const px = { x: 0, y: 0, z: 0 }, vx = { x: 0, y: 0, z: 0 }, entre = (a, b) => a + alea() * (b - a), parmi = (l) => l[Math.floor(alea() * l.length)];
@@ -37,7 +37,7 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
   // Chacun a sa porte, toujours la même, plutôt près du souk et de la place.
   const portes = R.portes.filter((p) => p.centre < 105).sort((a, b) => a.centre - b.centre), refuges = R.portes.length ? portes : [];
   gens.forEach((g) => { g.chez = refuges.length ? refuges[Math.floor(alea() ** 1.4 * refuges.length)] : null; });
-  for (let i = haltes.length - 1; i >= 0; i--) { const h = haltes[i]; if (!ctx.collisions.libre(h.ax ?? h.x, 12, h.az ?? h.z, 0.24, 1.5)) haltes.splice(i, 1); } // un pilier, un ballot : personne ne s'y tient
+  for (let i = haltes.length - 1; i >= 0; i--) { const h = haltes[i]; if (!ctx.collisions.libre(h.ax ?? h.x, 12, h.az ?? h.z, 0.27, 1.6) || posts.some((p, k) => k !== h.etal && Math.hypot(p.x - h.x, p.z - h.z) < 0.6) || aides.some((p) => Math.hypot(p.x - h.x, p.z - h.z) < 0.6)) haltes.splice(i, 1); } // un pilier, un ballot, un vendeur : personne ne s'y tient
   for (const h of haltes) { h.noeud = R.proche(h.ax ?? h.x, h.az ?? h.z); h.pris = null; }
   // Un ballot occupe la place ? On se décale, vers la rue ou le long de l'étal, sans changer d'attitude.
   for (const p of [...posts, ...aides]) if (p.y === null && !p.dedans && !p.siege) { const x0 = p.x, z0 = p.z, s = Math.sign(30 - x0); boucle: for (const e of [0, 0.25, 0.5]) for (const k of [0, -0.35, 0.35, -0.8, 0.8, -1.4, 1.4, -2.8, 2.8]) if (ctx.collisions.libre(x0 + s * e, 12, z0 + k, 0.27, 1.6)) { p.x = x0 + s * e; p.z = z0 + k; break boucle; } }
@@ -152,10 +152,7 @@ export function creerVie(ctx, rues, { fabrique, creerFoule, atelier }) {
     let v = g.pause > 0 ? 0 : g.allure * attention.hate(g), cap = l > 0.02 ? Math.atan2(dx, dz) : g.angle;
     if (g.pause > 0 && g.am && attention.temps < g.am.tourne) cap = Math.atan2(g.am.tx - g.x, g.am.tz - g.z); // il s'est arrêté pour voir
     if (g.pause > 0 && g.face) cap = Math.atan2(ctx.joueur.position.x - g.x, ctx.joueur.position.z - g.z);
-    if (g.ecart > 0) { g.ecart -= dt; cap = g.capEcart; v = 2.5; } else if (!libre && d < 30) {
-      const j = ctx.joueur.position, jx = j.x - g.x, jz = j.z - g.z, dj = Math.hypot(jx, jz);
-      if (dj < 2 && dj > 0.01) { const ec = ecartAngle(cap, Math.atan2(jx, jz)); if (Math.abs(ec) < 1.2) { cap -= Math.sign(ec || 1) * 0.9; if (dj < 0.95) v *= 0.25; } }
-    }
+    if (g.ecart > 0) { g.ecart -= dt; cap = g.capEcart; v = 2.5; } else if (d < 30 && v > 0 && g.etat !== SORT && g.etat !== ENTRE) { cap = reactions.eviter(g, cap, l); if (g.gene < 0.75) v *= 0.4; }
     g.angle = amortirAngle(g.angle, cap, 6, dt); v *= Math.max(0.2, Math.cos(ecartAngle(g.angle, cap))); g.vitesse = amortir(g.vitesse, g.ecart > 0 ? v : Math.min(v, 0.35 + l * 2), g.ecart > 0 ? 11 : 5, dt);
     const s = Math.sin(g.angle) * g.vitesse, c = Math.cos(g.angle) * g.vitesse;
     if (!libre && d < 45) { px.x = g.x; px.y = g.y; px.z = g.z; vx.x = s; vx.y = -4; vx.z = c; ctx.collisions.deplacer(px, vx, dt, 0.27, 1.6); g.x = px.x; g.y = px.y; g.z = px.z; } else { g.x += s * dt; g.z += c * dt; }

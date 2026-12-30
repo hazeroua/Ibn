@@ -45,7 +45,7 @@ export const SCENES_RUES = [
     ],
   },
   {
-    id: 'veilleurs', nom: 'Le veilleur qui ne dormait pas', lieu: [28.4, 19.9], heures: [19.8, 5],
+    id: 'veilleurs', nom: 'Le veilleur qui ne dormait pas', lieu: [27.2, 22.6], heures: [19.8, 5],
     acteurs: { dormeur: { habit: 19, en: [0, 0], angle: N, tient: 'somnoler', voix: 'Le veilleur' }, chef: { habit: 5, en: [5.6, -2.6], angle: O, tient: 'eclairer', voix: 'Le chef des veilleurs' } },
     accueil: [['dormeur', 'peur', 'Qui va là ! Ah, c’est toi. Je… comptais les étoiles.']],
     actes: [

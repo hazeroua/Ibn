@@ -59,16 +59,16 @@ function etals() {
 /** Endroits où l'on s'arrête : { type, x, z, angle, siege?, etal? }. */
 function haltes(posts) {
   const l = [];
-  posts.forEach((p, i) => { for (const e of p.siege === true ? [-0.75, 0.05, 0.8] : [-0.7, 0.75]) l.push({ type: 'etal', x: p.cx, z: p.cz + e, angle: p.ca, etal: i }); });
+  posts.forEach((p, i) => { l.push({ type: 'etal', x: p.cx, z: p.cz, angle: p.ca, etal: i }); });
   // Bancs ronds sous les oliviers : on s'assied au bord, dos au tronc
   for (const [x, z, A] of [[20.5, 14, [1.2, 2.3, 3.4]], [47, 15.5, [-2.4, -1.2, 2.9]], [44, -13, [-0.6, 0.5, -1.8]]]) for (const a of A) l.push({ type: 'banc', x: x + Math.sin(a) * 1.3, z: z + Math.cos(a) * 1.3, ax: x + Math.sin(a) * 2, az: z + Math.cos(a) * 2, angle: a, siege: 0.5 });
   // Fontaine : on boit, on remplit une outre
   for (const a of [0.4, 1.9, 3.2, 4.7]) l.push({ type: 'fontaine', x: 30 + Math.sin(a) * 2.95, z: -14 + Math.cos(a) * 2.95, angle: a + PI });
   // Conversations : des grappes serrées autour de ce qui attire, jamais au milieu des passages
   const cercle = (x, z, n, t, r = 0.55 + n * 0.07) => { for (let k = 0; k < n; k++) { const a = t + (k * 2 * PI) / n + 0.25 * Math.sin(k * 5 + x), q = r * (0.9 + 0.2 * Math.abs(Math.sin(k * 3 + z))); l.push({ type: 'causette', x: x + Math.sin(a) * q, z: z + Math.cos(a) * q, angle: a + PI }); } };
-  for (const [x, z, n, t] of [[41.4, -14.6, 4, 1], [25.4, -20.6, 4, 0.2], [17.9, -6.9, 4, 2.2], [31.6, 1.4, 5, 0.4], [23.8, 0.9, 3, 0.8], [36.2, 21.2, 4, 0.5], [44.4, 11.6, 3, 1.9], [52.6, 8.6, 3, 1.2], [22.6, 18.2, 3, 0.1], [47.4, -14.4, 3, 0.9], [62, 0.6, 2, 0.3], [27.8, 90, 2, 0.7], [-49.4, 28, 2, 1.1], [84, -30, 2, 0.2], [-48.6, -14, 3, 0.6], [81.6, 45.6, 3, 0.2]]) cercle(x, z, n, t);
+  for (const [x, z, n, t] of [[25.4, -20.6, 4, 0.2], [17.9, -6.9, 4, 2.2], [36.2, 21.2, 4, 0.5], [22.6, 18.2, 3, 0.1], [27.8, 90, 2, 0.7], [-49.4, 28, 2, 1.1], [84, -30, 2, 0.2], [-48.6, -14, 3, 0.6], [81.6, 45.6, 3, 0.2]]) cercle(x, z, n, t);
   // Badauds en arc : ils tournent le dos à la place et regardent ce qui s'y passe. [x, z, rayon, de, à, combien]
-  for (const [x, z, r, de, a, n] of [[45.4, 3.4, 3.3, -2.55, -0.5, 5], [49.6, -9.6, 3.6, -1.9, 0.6, 5], [33, 14.6, 2.1, -2.6, 1.9, 4], [35, -19.6, 4.6, 0.5, 1.5, 3], [38, 11.6, 4.7, 2.2, 4.1, 5]]) for (let k = 0; k < n; k++) { const q = de + ((a - de) * k) / Math.max(1, n - 1), R = r + 0.4 * Math.sin(k * 4.1 + x); l.push({ type: 'causette', public: true, x: x + Math.sin(q) * R, z: z + Math.cos(q) * R, angle: q + PI }); }
+  for (const [x, z, r, de, a, n] of [[49.6, -9.6, 3.6, -1.9, 0.6, 5], [38, 11.6, 4.7, 2.2, 4.1, 5]]) for (let k = 0; k < n; k++) { const q = de + ((a - de) * k) / Math.max(1, n - 1), R = r + 0.4 * Math.sin(k * 4.1 + x); l.push({ type: 'causette', public: true, x: x + Math.sin(q) * R, z: z + Math.cos(q) * R, angle: q + PI }); }
   // Devant le conteur : on s'assied sur les tapis
   for (const [x, z] of [[33.6, 8.5], [34.5, 8], [35.1, 7], [35.9, 6.4], [36.6, 7.4], [40.2, 6.4], [41, 7.1], [41.9, 8.4], [42.8, 8.9]]) { const a = Math.atan2(38 - x, 12 - z); l.push({ type: 'causette', public: true, x, z, ax: x - Math.sin(a) * 0.7, az: z - Math.cos(a) * 0.7, angle: a, siege: true }); }
   return l;
@@ -76,7 +76,7 @@ function haltes(posts) {
 
 /** Couloirs de la place, entre les scènes et les étals : ils remplacent la boucle tracée par le plan de la ville. */
 export const COULOIRS = [
-  [[30, 26], [30.6, 19.4], [37, 18.2], [43.2, 17.8], [50, 11.2], [51.6, 3.4], [53.6, -2], [52, 0]], [[53.6, -2], [46.6, -5.8], [43.8, -8.6], [41.4, -12.6], [43.6, -17], [41.2, -23.4], [31, -26], [30, -26]],
+  [[30, 26], [30.6, 19.4], [37, 18.2], [43.2, 17.8]], [[52, 0], [40, -2], [28.4, -3]], [[52, 0], [53.6, -2], [46.6, -5.8], [43.8, -8.6], [41.4, -12.6], [43.6, -17], [41.2, -23.4], [31, -26], [30, -26]],
   [[30.6, 19.4], [28.6, 7], [28.4, -3], [27.4, -8], [26, -12.6], [26.4, -17.4], [30, -26]], [[28.4, -3], [21.4, -2.2], [16.8, -1.6]], [[28.4, -3], [33.6, -7.4], [43.8, -8.6]], [[16, 25], [24.6, 20.4], [30.6, 19.4]], [[16.8, -1.6], [16.4, -18], [16, -33]],
 ];
 
@@ -93,7 +93,7 @@ const INF = 1e9;
 /** @returns {{ gens: object[], posts: object[], haltes: object[] }} */
 export function recenser() {
   const h = creerHasard(909), gens = [], tenants = etals(), posts = tenants.map(placerVendeur), suite = {}, un = (nom) => { const l = RANGS[nom]; suite[nom] = (suite[nom] ?? 0) + (h() < 0.25 ? 2 : 1); return l[suite[nom] % l.length]; }; // chacun son tour : deux voisins ne portent pas le même habit
-  const ajouter = (nom, o) => { const habit = un(nom), H = HABITS[habit]; gens.push(fiche({ habit, tenue: H.voix ?? H.tenue, allure: 0.9 + h() * 0.5, cote: 0.35 + h() * 0.55, ...o })); };
+  const ajouter = (nom, o) => { const habit = un(nom), H = HABITS[habit]; gens.push(fiche({ habit, tenue: H.voix ?? H.tenue, allure: 0.9 + h() * 0.5, cote: 0.3 + h() * 0.35, ...o })); };
   // Marchands : à leur étal le jour, quelques-uns rentrent dormir au creux de la journée. Leurs aides viennent et repartent avec eux.
   const genre = (v) => (v.qui.tenue === 'femme' ? 8 + (v.rang % 6) : v.qui.taille < 1.4 ? 16 : v.qui.fiche.visage.jeune ? 7 : v.rang % 7);
   tenants.forEach((v, i) => { const p = posts[i], a = 5.8 + h() * 1.1, b = 18 + h() * 1.1; ajouter('marchand', { habit: genre(v), tenue: v.qui.tenue, modele: v.qui, voix: v.voix ?? null, role: 'marchand', poste: p, x: p.x, z: p.z, angle: p.angle, plages: v.plages ?? (i % 3 === 1 && !p.dedans ? [a, 12.8 + h() * 0.4, 15 + h() * 0.5, b] : [a, b]) }); });
@@ -103,9 +103,9 @@ export function recenser() {
   for (const [x, z, a] of [[29.2, 34, 0.3], [31, 60, 3.4], [22, -6, 1.6], [39, 19.5, 2.4]]) ajouter('porteur', { role: 'balai', x, z, angle: a, bx: x, bz: z, plages: [4.8, 7 + h() * 0.4] });
   // Nuit : un garde et sa lampe, trois ombres pressées de rentrer
   ajouter('garde', { role: 'garde', lampe: true, plages: [19.6, 5.4], allure: 0.85, cote: 0 });
-  for (let i = 0; i < 3; i++) ajouter(i === 1 ? 'femme' : 'nomade', { role: 'ombre', plages: [20.8 + i * 0.4, 4.4 - i * 0.7], allure: 1.35, cote: 1.05 });
+  for (let i = 0; i < 3; i++) ajouter(i === 1 ? 'femme' : 'nomade', { role: 'ombre', plages: [20.8 + i * 0.4, 4.4 - i * 0.7], allure: 1.35, cote: 0.6 });
   // Les passants : chacun a son seuil, toujours les mêmes sortent donc les premiers
-  const n = 130;
+  const n = 65;
   for (let i = 0; i < n; i++) ajouter(RUE[i % RUE.length], { seuil: (i + 0.5) / n, lampe: i % 3 === 0 && i < 40, porte: i % 5 === 3, voisin: i % 5 === 2 || i % 5 === 4 });
   return { gens, posts, aides, haltes: haltes(posts) };
 }

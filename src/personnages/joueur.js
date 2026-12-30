@@ -8,7 +8,7 @@ import { humainSimple, importer } from '../coeur/remplacants.js';
 import { suivreDetail } from '../coeur/detail.js';
 import { creerHerosVivant } from './heros_vivant.js';
 
-const RAYON = 0.32, TAILLE = 1.7, GRAVITE = 14, SAUT = 5.2;
+const RAYON = 0.36, TAILLE = 1.7, GRAVITE = 14, SAUT = 5.2;
 const MARCHE = 2.3, COURSE = 6, OBSERVE = 1.4;
 const PROFONDEUR_MAX = -1.05; // on ne nage pas
 const LIMITE = 1890;
@@ -39,9 +39,10 @@ export async function creerJoueur(ctx) {
   ctx.scene.add(groupe);
 
   const position = new THREE.Vector3(0, 12, 0), vitesse = new THREE.Vector3();
-  const etatH = { vitesse: 0, auSol: true, vy: 0, assis: false, monte: false, tourne: 0, grimpe: false };
+  collisions.vivants[3] = [position];
+  const etatH = { vitesse: 0, auSol: true, vy: 0, assis: false, monte: false, tourne: 0, grimpe: false, sol: collisions.sol };
   const normale = new THREE.Vector3(), depart = new THREE.Vector3(), arrivee = new THREE.Vector3(), selle = new THREE.Vector3();
-  const qSelle = new THREE.Quaternion();
+  const qSelle = new THREE.Quaternion(), patience = { t: 0, passe: 0, x: 0, z: 0, gens: false };
   let fige = false, auSol = true, coyote = 0, memoireSaut = 0, decalageY = 0, distancePas = 0, pied = 1;
   let grimpe = 0, dureeGrimpe = 0, transition = 0, tourne = 0, vyMax = 0, assis = false, signale = 0;
 
@@ -66,7 +67,7 @@ export async function creerJoueur(ctx) {
     const e = entrees, L = ctx.cameraJeu.lacet;
     let av = fige ? 0 : e.avant, co = fige ? 0 : e.cote;
     const force = Math.min(1, Math.hypot(av, co));
-    if (force > 0.05 && assis) lever();
+    if (assis && (force > 0.05 || (e.saut && !fige))) lever();
     const sx = Math.sin(L), cx = Math.cos(L);
     let dx = sx * av - cx * co, dz = cx * av + sx * co;
     const l = Math.hypot(dx, dz);
@@ -109,7 +110,7 @@ export async function creerJoueur(ctx) {
     vitesse.y -= GRAVITE * dt;
     vyMax = Math.min(vyMax, vitesse.y);
     if (retenir(position, vitesse, limiteDiscrete)) { /* poussé vers l'intérieur */ }
-    const r = collisions.deplacer(position, vitesse, dt, RAYON, TAILLE);
+    const r = collisions.deplacer(position, vitesse, dt, RAYON, TAILLE, 0, 0, patience.passe); collisions.patienter(patience, max, dt, position);
     auSol = r.auSol;
     if (r.mur) { // la vitesse suit le mur au lieu de pousser dedans
       const n = vitesse.x * r.nx + vitesse.z * r.nz;
@@ -185,7 +186,7 @@ export async function creerJoueur(ctx) {
       position.set(x, y ?? collisions.sol(x, sol, z), z);
       vitesse.set(0, 0, 0);
       joueur.angle = angle;
-      grimpe = 0; auSol = true; decalageY = 0; vyMax = 0; transition = 1;
+      grimpe = 0; assis = false; auSol = true; decalageY = 0; vyMax = 0; transition = 1;
       groupe.position.copy(position); groupe.rotation.set(0, angle, 0);
       ctx.camera.position.copy(position);
       terrain.preparer(x, z);
@@ -196,7 +197,7 @@ export async function creerJoueur(ctx) {
       const c = ctx.cheval;
       if (joueur.aCheval || !c || !c.visible || position.distanceTo(c.position) > 4.2) return false;
       assis = false; grimpe = 0;
-      joueur.aCheval = true;
+      joueur.aCheval = position.absent = true;
       depart.copy(groupe.position); transition = 0;
       c.prendreRenes();
       evenements.emettre('monter', c);
@@ -205,15 +206,13 @@ export async function creerJoueur(ctx) {
     descendre() {
       const c = ctx.cheval;
       if (!joueur.aCheval) return false;
-      // À gauche d'abord, puis à droite, derrière, devant
-      for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
-        const d = a === 0 || a === Math.PI ? 1.9 : 1.15, x = c.position.x + Math.sin(c.angle + a) * d, z = c.position.z + Math.cos(c.angle + a) * d;
-        const y = collisions.sol(x, c.position.y, z);
-        if (Math.abs(y - c.position.y) > 1 || !collisions.libre(x, y, z, RAYON, TAILLE)) continue;
-        position.set(x, y, z);
-        break;
-      }
-      joueur.aCheval = false;
+      // À gauche d'abord, puis à droite, derrière, devant ; plus loin si quelqu'un s'y tient
+      const place = [1.15, 1.6, 2.1, 2.7].some((r) => [Math.PI / 2, -Math.PI / 2, Math.PI, 0].some((a) => {
+        const d = r + (a === 0 || a === Math.PI ? 0.75 : 0), x = c.position.x + Math.sin(c.angle + a) * d, z = c.position.z + Math.cos(c.angle + a) * d, y = collisions.sol(x, c.position.y, z);
+        return Math.abs(y - c.position.y) < 1 && collisions.libre(x, y, z, RAYON, TAILLE, true) && collisions.libre((x + c.position.x) / 2, y, (z + c.position.z) / 2, 0.2, TAILLE) && position.set(x, y, z);
+      }));
+      if (!place) position.copy(c.position);
+      joueur.aCheval = position.absent = false;
       vitesse.set(0, 0, 0); auSol = true;
       decalageY = Math.min(1.2, groupe.position.y - position.y);
       groupe.rotation.set(0, c.angle, 0);

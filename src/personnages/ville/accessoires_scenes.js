@@ -1,4 +1,4 @@
-// Ce que les petites scènes manipulent : la balle de chiffon, le drap, la charrette… Modelés sur l'établi des décors, pour la même matière.
+// Ce que les petites scènes manipulent : la balle de chiffon, le drap, le filet… Modelés sur l'établi des décors, pour la même matière.
 import { MATIERES as m } from '../../coeur/matieres.js';
 import { Etabli } from '../../monde/decors/etabli.js';
 import { OBJETS } from '../../monde/decors/catalogue.js';
@@ -9,22 +9,12 @@ const PROPRES = {
   ...DECORS_SPECTACLES,
   /** Chiffons noués en boule, ficelés. */
   balle(A) { A.matiere(m.laine).masse(0, 0, 0, 0.11, 0.105, 0.11, 0x8a6a48, { n: 14, bosse: 0.1 }); A.matiere(m.cuir); for (const a of [0, 1.1, 2.2]) A.tube(Array.from({ length: 13 }, (_, i) => { const t = (i / 12) * TAU; return [Math.sin(t) * 0.112 * Math.cos(a), Math.cos(t) * 0.108, Math.sin(t) * 0.112 * Math.sin(a), 0.006]; }), 4, 0x4a3a28); },
-  /** Orange amère, pastèque, tout ce qui roule. */
-  orange(A, { r = 0.045, couleur = 0xa8642a } = {}) { A.matiere(m.cuir).masse(0, 0, 0, r, r, r, couleur, { n: 10, bosse: 0.04 }); },
-  pasteque(A) { A.matiere(m.cuir).masse(0, 0, 0, 0.17, 0.15, 0.15, 0x3c4a2a, { n: 14, bosse: 0.04 }); },
   /** Drap mouillé, pendu par le haut : l'origine est au fil. */
   drap(A, { l = 1.25, h = 1.35, couleur = 0xa89c84 } = {}) {
     for (const s of [0, 0.008]) A.matiere(m.laine).nappe(16, 10, (u, v) => { const x = (s ? 0.5 - u : u - 0.5) * l, y = -v * h; return [x * (1 - 0.05 * v), y - 0.03 * Math.sin(u * 9) * v, 0.05 * Math.sin(x * 9 + v * 2) * (0.25 + v) + s - 0.004]; }, couleur);
   },
   /** Le drap sur la tête d'un enfant : un petit fantôme. */
   fantome(A) { A.matiere(m.laine).nappe(26, 12, (u, v) => { const a = -u * TAU, r = 0.03 + 0.34 * Math.sin(Math.min(1, v * 1.25) * 1.45) ** 0.8 + 0.05 * v * Math.sin(a * 7), y = 1.27 - 1.02 * v ** 1.5; return [Math.sin(a) * r, y + 0.03 * v * Math.sin(a * 5), Math.cos(a) * r]; }, 0xa89c84); },
-  /** Charrette à deux roues, brancards vers +z, chargée à ras. */
-  charrette(A) {
-    OBJETS.charrette(A, { brisee: false });
-    for (const [x, y, z, o] of [[-0.3, 0.72, -0.3, {}], [0.32, 0.72, -0.25, { l: 0.7 }], [0, 0.72, 0.3, { l: 0.9 }], [0.05, 1.18, -0.1, { l: 0.75 }]]) { A.poser(x, y, z, 0.1 * x); OBJETS.ballot(A, o); A.fin(); }
-  },
-  /** Un tapis roulé, long de deux mètres, à porter à deux. */
-  tapis(A) { A.poser(0, 0, 0, Math.PI / 2); OBJETS.tapis_roule(A, { l: 2.2, k: 0.17, couleur: 0x6a2a20 }); A.fin(); },
   enclume(A) { A.poser(0, 0, 0).taille(0.55, 1, 0.55); OBJETS.souche(A, {}); A.fin(); /* racines resserrées : le forgeron a les pieds sur les pavés */ A.matiere(m.metal).boite(0, 0.42, 0, 0.42, 0.1, 0.15, 0x3a3a3c); A.boite(0, 0.36, 0, 0.18, 0.08, 0.13, 0x333335); },
   fer_rouge(A) { A.matiere(m.metal).tube([[0, 0, -0.18, 0.012], [0, 0, 0.05, 0.012], [0, 0, 0.16, 0.014]], 6, 0xc0501c); },
   poisson(A) { A.matiere(m.cuir); A.nappe(12, 8, (u, v) => { const a = -u * TAU, r = 0.045 * Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.7; return [Math.sin(a) * r * 0.45, Math.cos(a) * r, (v - 0.5) * 0.3]; }, 0x6c747a); A.boite(0, 0, 0.17, 0.008, 0.09, 0.05, 0x5a6268); },

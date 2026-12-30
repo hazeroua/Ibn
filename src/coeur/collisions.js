@@ -37,6 +37,8 @@ export function creerCollisions(hauteurTerrain) {
   // Repère local d'une boîte tournée de rotY : lx = dx·c − dz·s ; lz = dx·s + dz·c
   const api = {
     MARCHE,
+    /** Ceux qui bougent : [la foule proche, les gens de l'histoire, Barq (trois points), le héros]. { x, y, z, assis?, r?, absent? } */
+    vivants: [[], [], [], []],
     ajouterBoite({ x, y, z, lx, ly, lz, rotY = 0, marchable = true }) {
       const c = Math.cos(rotY), s = Math.sin(rotY), hx = lx / 2, hz = lz / 2;
       return inscrire({ boite: true, x, y, z, hx, hz, haut: y + ly, c, s, marchable },
@@ -69,6 +71,9 @@ export function creerCollisions(hauteurTerrain) {
       return h;
     },
 
+    /** Demi-largeur d'un vivant : assis, il prend plus de place. */
+    ampleur: (g) => g.r ?? (g.assis || g.assis === 0 ? 0.34 : 0.22),
+
     /** Plafond le plus bas au-dessus de y, ou Infinity. */
     plafond(x, y, z, bord = 0) {
       let h = Infinity;
@@ -80,19 +85,27 @@ export function creerCollisions(hauteurTerrain) {
       return h;
     },
 
-    /** Vrai si un corps (rayon, taille) tient à cet endroit. */
-    libre(x, y, z, rayon, taille) {
+    /** Vrai si un corps (rayon, taille) tient à cet endroit ; `gens` : et si personne ne s'y trouve. */
+    libre(x, y, z, rayon, taille, gens = false, barq = false) {
       T.x = x; T.y = y; T.z = z;
-      return !repousser(T, rayon, taille, 0.05);
+      return !repousser(T, rayon, taille, 0.05, gens, barq);
+    },
+    /** À appeler après `deplacer` : arrêté une demi-seconde par des gens, on passe entre eux. Personne ne reste coincé. */
+    patienter(q, voulu, dt, p, barq) {
+      q.t += dt; q.gens ||= RES.gens;
+      if (voulu <= 0.3 || Math.hypot(p.x - q.x, p.z - q.z) > 0.25) { q.x = p.x; q.z = p.z; q.t = 0; q.gens = false; } // il avance
+      if (q.passe > 0) { if (q.t > 0.6) { q.passe = 0; q.t = -2; } else if ((q.passe -= dt) <= 0 && !api.libre(p.x, p.y + MARCHE, p.z, 0.3, 1, true, barq)) q.passe = 0.2; } // toujours arrêté : c'est un mur, les gens comptent de nouveau
+      else if (q.t > 0.5 && q.gens) { q.passe = 1.2; q.t = 0; }
     },
 
     /**
      * Déplace un corps cylindrique : glisse le long des murs, franchit les marches,
      * colle aux pentes en descente, annule la vitesse verticale au contact.
+     * `long` : il se heurte aussi aux gens ; au-dessus de zéro, il a un poitrail à cette distance du centre, et `tourne` dit de combien il le fait pivoter.
      */
-    deplacer(position, vitesse, dt, rayon, taille) {
-      const r = RES;
-      r.auSol = false; r.mur = false; r.nx = r.nz = 0; r.plafond = false;
+    deplacer(position, vitesse, dt, rayon, taille, long, angle = 0, passe = 0) {
+      const r = RES, gens = long !== undefined && passe <= 0 && Math.abs(vitesse.x) + Math.abs(vitesse.z) > 0.05, sa = Math.sin(angle), ca = Math.cos(angle); let mx = 0, mz = 0;
+      r.auSol = r.mur = r.gens = false; r.nx = r.nz = r.tourne = 0; r.plafond = false;
       const solAvant = api.sol(position.x, position.y, position.z, MARCHE, 0.1);
       const pose = vitesse.y <= 0.01 && position.y - solAvant < 0.06;
       const dx = vitesse.x * dt, dz = vitesse.z * dt, d = Math.hypot(dx, dz);
@@ -100,14 +113,22 @@ export function creerCollisions(hauteurTerrain) {
       for (let k = 0; k < n; k++) {
         position.x += dx / n;
         position.z += dz / n;
-        if (repousser(position, rayon, taille, MARCHE)) r.mur = true;
+        if (long > 0) { // le nez : un mur le retient, sans faire pivoter le corps ; il passe au-dessus de ce qui est bas
+          BOUT.x = position.x + sa * (long + 0.2); BOUT.z = position.z + ca * (long + 0.2); BOUT.y = 0.3 + Math.max(position.y, api.sol(BOUT.x, api.sol(position.x + sa * 0.5, position.y, position.z + ca * 0.5, MARCHE), BOUT.z, MARCHE)); // dans un escalier, il suit les marches
+          if (repousser(BOUT, 0.3, taille - 0.3, MARCHE)) { r.mur = true; mx += murX; mz += murZ; position.x += murX; position.z += murZ; }
+        }
+        if (repousser(position, rayon, taille, MARCHE, gens, long > 0)) { r.mur = true; mx += murX; mz += murZ; }
+        if (long > 0 && gens) { // le poitrail : devant les gens seulement, contre un mur il coincerait
+          BOUT.x = position.x + sa * long; BOUT.z = position.z + ca * long; BOUT.y = position.y; murX = murZ = 0;
+          if (heurterGens(BOUT, 0.4, true)) { r.mur = true; mx += murX; mz += murZ; position.x += murX; position.z += murZ; r.tourne += (murX * ca - murZ * sa) / long; }
+        }
         if (pose) {
           const s = api.sol(position.x, position.y, position.z, MARCHE, 0.1);
           // Descente d'escalier ou de pente : on reste collé, sauf vraie chute
           if (position.y - s < 0.5) position.y = s;
         }
       }
-      if (r.mur) { const m = Math.hypot(murX, murZ) || 1; r.nx = murX / m; r.nz = murZ / m; }
+      if (r.mur) { const m = Math.hypot(mx, mz) || 1; r.nx = mx / m; r.nz = mz / m; }
 
       const y0 = position.y;
       position.y += vitesse.y * dt;
@@ -185,7 +206,7 @@ export function creerCollisions(hauteurTerrain) {
     },
   };
 
-  const RES = { auSol: false, mur: false, nx: 0, nz: 0, plafond: false };
+  const RES = { auSol: false, mur: false, gens: false, nx: 0, nz: 0, tourne: 0, plafond: false }, BOUT = { x: 0, y: 0, z: 0 };
   const REB = { x: 0, y: 0, z: 0 };
   const T = { x: 0, y: 0, z: 0 };
   let murX = 0, murZ = 0;
@@ -197,7 +218,7 @@ export function creerCollisions(hauteurTerrain) {
   }
 
   /** Repousse un corps hors des solides qui le gênent. Renvoie true en cas de contact. */
-  function repousser(p, rayon, taille, marche) {
+  function repousser(p, rayon, taille, marche, gens = false, barq = false) {
     let touche = false;
     murX = murZ = 0;
     for (let tour = 0; tour < 3; tour++) {
@@ -240,7 +261,19 @@ export function creerCollisions(hauteurTerrain) {
           bouge = touche = true;
         }
       }
+      if (gens && heurterGens(p, Math.min(rayon, 0.4), barq)) bouge = touche = true;
       if (!bouge) break;
+    }
+    return touche;
+  }
+
+  /** Repousse un corps hors des gens. */
+  function heurterGens(p, rayon, barq) {
+    let touche = false;
+    for (let a = 0; a < 4; a++) for (let l = api.vivants[a], i = barq && a === 2 ? l.length : 0; i < l.length; i++) {
+      const g = l[i]; if (g === p || g.absent || g.perche || Math.abs(g.y - p.y) > 1.3) continue;
+      const dx = p.x - g.x, dz = p.z - g.z, m = rayon + api.ampleur(g), d = Math.hypot(dx, dz); if (d >= m || d < 1e-4) continue;
+      const nx = (dx / d) * (m - d), nz = (dz / d) * (m - d); p.x += nx; p.z += nz; murX += nx; murZ += nz; touche = RES.gens = true;
     }
     return touche;
   }

@@ -18,7 +18,7 @@ export async function creerPnj(ctx) {
   const { collisions, terrain } = ctx;
   const mod = await importer('../personnages/humain.js');
   const fabrique = mod?.creerHumain ?? humainSimple;
-  const tous = new Map();
+  const tous = new Map(), presents = collisions.vivants[1];
   const regardJoueur = new THREE.Vector3();
   let graine = 10, foule = null;
   // Le récit cherche la caravane dès le chargement ; la campagne la mettra en marche ensuite.
@@ -39,7 +39,7 @@ export async function creerPnj(ctx) {
     const position = new THREE.Vector3(o.x, o.y ?? collisions.sol(o.x, terrain.hauteur(o.x, o.z), o.z), o.z), vitesse = new THREE.Vector3();
     const etat = { vitesse: 0, auSol: true, vy: 0, assis: false, monte: false, tourne: 0 };
     const detail = suivreDetail(humain);
-    let routine = null, angleBase = o.angle ?? 0, tourne = 0, gesteBoucle = null, retard = Math.random() * 0.3;
+    let routine = null, angleBase = o.angle ?? 0, tourne = 0, gesteBoucle = null;
 
     /** Marche vers un point ; renvoie la distance restante. */
     function marcher(but, allure, dt, arret = 0.35) {
@@ -61,7 +61,7 @@ export async function creerPnj(ctx) {
       id, nom: o.nom ?? '', role: o.role ?? '', tenue: o.tenue, humain, groupe: humain.groupe, position, vitesse, angle: angleBase,
       /** Regarde le joueur quand il s'approche (vrai par défaut). */
       regarde: o.regarde !== false,
-      actif: true, endormi: false, sansCollision: false,
+      actif: true, endormi: false, sansCollision: false, r: 0.24, get x() { return position.x; }, get y() { return position.y; }, get z() { return position.z; }, get absent() { return !p.actif || p.endormi; },
       rester(angle) { routine = null; if (angle !== undefined) angleBase = angle; return p; },
       /** Ronde entre des points [{x, z}] ou [[x, z]]. */
       patrouiller(points, { vitesse: v = 1.25, pause = 2, boucle = true } = {}) {
@@ -127,14 +127,8 @@ export async function creerPnj(ctx) {
         if (dort !== p.endormi) { p.endormi = dort; humain.groupe.visible = !dort; }
         if (dort) return;
         detail(Math.hypot(c.x - position.x, c.y - position.y, c.z - position.z));
-        // Au loin, une image sur deux ou trois suffit
-        retard += dt;
-        if (d > 45 && retard < 0.045) return;
-        if (d > 26 && retard < 0.03) return;
-        const pas = Math.min(0.1, retard);
-        retard = 0;
-        if (routine) routine(pas); else {
-          freiner(pas);
+        if (routine) routine(dt); else {
+          freiner(dt);
           let a = angleBase;
           const dj = Math.hypot(j.x - position.x, j.z - position.z);
           if (p.regarde && dj < 3.4) { // il pivote si le joueur est franchement de côté
@@ -142,31 +136,31 @@ export async function creerPnj(ctx) {
             if (Math.abs(ecartAngle(angleBase, vers)) > 0.9 && !etat.assis) a = vers;
           }
           const av = p.angle;
-          p.angle = amortirAngle(p.angle, a, 4, pas);
-          tourne = ecartAngle(av, p.angle) / pas;
+          p.angle = amortirAngle(p.angle, a, 4, dt);
+          tourne = ecartAngle(av, p.angle) / dt;
         }
         const bouge = vitesse.x * vitesse.x + vitesse.z * vitesse.z > 1e-4;
         if (bouge) {
-          vitesse.y = Math.min(0, vitesse.y) - 14 * pas;
-          if (p.sansCollision) { position.x += vitesse.x * pas; position.z += vitesse.z * pas; position.y = collisions.sol(position.x, position.y, position.z); } else collisions.deplacer(position, vitesse, pas, RAYON, TAILLE);
+          vitesse.y = Math.min(0, vitesse.y) - 14 * dt;
+          if (p.sansCollision) { position.x += vitesse.x * dt; position.z += vitesse.z * dt; position.y = collisions.sol(position.x, position.y, position.z); } else collisions.deplacer(position, vitesse, dt, RAYON, TAILLE);
         }
         placer();
         if (p.regarde) {
           if (d < 9) {
             // Il te regarde, puis revient un instant à ses pensées : personne ne fixe quelqu'un sans arrêt. En dialogue, ses yeux restent sur toi.
-            const attentif = ctx.recit?.occupe || ctx.cameraJeu?.prise; if ((p.tour -= pas) <= 0 || p.tour === undefined || Number.isNaN(p.tour)) { p.ailleurs = !p.ailleurs && Math.random() < (d < 2.6 ? 0.45 : 0.8); p.tour = p.ailleurs ? 1.2 + Math.random() * 2.6 : 1.8 + Math.random() * 3; p.coin = (Math.random() - 0.5) * 1.9; p.haut = Math.random() < 0.4 ? 0.1 : 1.35; }
+            const attentif = ctx.recit?.occupe || ctx.cameraJeu?.prise; if ((p.tour -= dt) <= 0 || p.tour === undefined || Number.isNaN(p.tour)) { p.ailleurs = !p.ailleurs && Math.random() < (d < 2.6 ? 0.45 : 0.8); p.tour = p.ailleurs ? 1.2 + Math.random() * 2.6 : 1.8 + Math.random() * 3; p.coin = (Math.random() - 0.5) * 1.9; p.haut = Math.random() < 0.4 ? 0.1 : 1.35; }
             if (p.ailleurs && !attentif) { const a = p.angle + p.coin; regardJoueur.set(position.x + Math.sin(a) * 4, position.y + p.haut, position.z + Math.cos(a) * 4); } else regardJoueur.set(j.x, j.y + (ctx.joueur.aCheval ? 2.6 : HAUTEUR_YEUX), j.z);
             humain.regarder?.(regardJoueur); p.fixe = true;
           } else if (p.fixe) { humain.regarder?.(null); p.fixe = false; }
         }
         etat.vitesse = Math.hypot(vitesse.x, vitesse.z); etat.tourne = tourne;
-        humain.maj(pas, etat);
+        humain.maj(dt, etat);
       },
     };
     function placer() { humain.groupe.position.copy(position); humain.groupe.rotation.y = p.angle; }
     placer();
     if (o.geste) p.geste(o.geste, { boucle: true });
-    tous.set(id, p);
+    tous.set(id, p); presents.push(p);
     return p;
   }
 
@@ -215,7 +209,7 @@ export async function creerPnj(ctx) {
       p.actif = false;
       p.groupe.removeFromParent();
       p.humain.liberer?.();
-      tous.delete(id);
+      tous.delete(id); presents.splice(presents.indexOf(p), 1);
     },
     /** PNJ le plus proche d'un point, dans un rayon. */
     proche(x, z, rayon = 2.5) {

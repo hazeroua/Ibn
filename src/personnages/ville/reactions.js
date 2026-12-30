@@ -14,6 +14,7 @@ export function creerReactions(ctx, corps) {
   /** Au matin suivant, les rancunes sont passées. */
   ctx.evenements?.on?.('jour', () => { for (const g of api.gens ?? []) g.craint = g.heurts = 0; });
 
+  const P = { x: 0, y: 0, z: 0 }, NUL = { x: 0, y: 0, z: 0 }, mobile = (g) => g.vitesse > 0.15 || g.ecart > 0, ensemble = (g, o) => o.avec === g || g.avec === o || (g.scene && g.scene === o.scene);
   let grogne = 0, dtVu = 0;
   /** Une phrase au passage du cheval, jamais deux de suite, jamais par-dessus un dialogue. */
   function grogner(g, liste) {
@@ -62,13 +63,25 @@ export function creerReactions(ctx, corps) {
       if (dj < 4 && (g.face || g.craint || temps - g.salue < 3)) return corps.point(j.x, j.y + 1.6, j.z);
       return null;
     },
-    /** Deux corps voisins ne se traversent pas. */
+    /** Quelqu'un barre le chemin ? On le contourne, chacun par sa droite. Renvoie le cap à suivre, et dans g.gene la distance de l'obstacle. */
+    eviter(g, cap, but) {
+      const s = Math.sin(cap), c = Math.cos(cap), V = ctx.collisions.vivants; let pres = Math.min(2, but), sens = 0;
+      for (let a = 0; a < 4; a++) for (let l = V[a], i = 0; i < l.length; i++) {
+        const o = l[i]; if (o === g || o.absent || ensemble(g, o)) continue; const dx = o.x - g.x, dz = o.z - g.z, av = dx * s + dz * c, la = dx * c - dz * s;
+        if (av > 0 && av < pres && Math.abs(la) < 0.4 + ctx.collisions.ampleur(o)) { pres = av; sens = la > -0.08 ? -1 : 1; }
+      }
+      g.gene = sens ? pres : 9; return cap + sens * (1.15 - pres * 0.4);
+    },
+    /** Ceux qui bougent ne traversent personne : ils cèdent tout devant quelqu'un d'arrêté, le héros ou Barq, la moitié devant un autre marcheur. */
     ecarter(dt) {
-      const l = corps.actifs, k = Math.min(1, dt * 6);
-      for (let i = 0; i < l.length; i++) for (let n = i + 1; n < l.length; n++) {
-        const a = l[i], b = l[n], dx = a.x - b.x, dz = a.z - b.z, d2 = dx * dx + dz * dz; if (d2 > 0.36 || d2 < 1e-6 || a.perche || b.perche) continue;
-        const d = Math.sqrt(d2), e = ((0.6 - d) / d) * k * 0.5;
-        if (a.etat === MARCHE) { a.x += dx * e; a.z += dz * e; } if (b.etat === MARCHE) { b.x -= dx * e; b.z -= dz * e; }
+      const l = corps.actifs, C = ctx.collisions, max = dt * 3;
+      for (let i = 0; i < l.length; i++) {
+        const g = l[i]; if (!mobile(g) || g.perche || g.lie || g.etat === 4 || g.etat === 5) continue; let x = 0, z = 0;
+        for (let a = 0; a < 4; a++) for (let v = C.vivants[a], n = 0; n < v.length; n++) {
+          const o = v[n]; if (o === g || o.absent || o.perche || ensemble(g, o) || Math.abs(o.y - g.y) > 1.3) continue;
+          const dx = g.x - o.x, dz = g.z - o.z, m = 0.24 + C.ampleur(o), d = Math.hypot(dx, dz); if (d >= m || d < 1e-4) continue; const e = ((m - d) / d) * (mobile(o) ? 0.5 : 1); x += dx * e; z += dz * e;
+        }
+        const f = Math.hypot(x, z); if (!f) continue; const k = Math.min(1, max / f); P.x = g.x + x * k; P.y = g.y; P.z = g.z + z * k; C.deplacer(P, NUL, dt, 0.27, 1.6); g.x = P.x; g.z = P.z;
       }
     },
   };

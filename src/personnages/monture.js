@@ -9,7 +9,8 @@ import { suivreDetail } from '../coeur/detail.js';
 import { retenir } from './joueur.js';
 
 const PAS = 1.7, TROT = 4.4, GALOP = 9, SPRINT = 14;
-const RAYON = 0.62, TAILLE_MONTE = 2.45, TAILLE = 1.7, GRAVITE = 14, SAUT = 5.4;
+const RAYON = 0.62, LONG = 0.85, // rond contre les murs ; pour les gens, un poitrail, un ventre et une croupe
+  TAILLE_MONTE = 2.45, TAILLE = 1.7, GRAVITE = 14, SAUT = 5.4;
 
 export async function creerMonture(ctx) {
   const { collisions, terrain, entrees, evenements } = ctx;
@@ -21,21 +22,23 @@ export async function creerMonture(ctx) {
   ctx.scene.add(groupe);
 
   const position = new THREE.Vector3(), v3 = new THREE.Vector3(), normale = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
+  const bouts = [LONG, 0, -LONG].map((u) => ({ u, x: 0, y: 0, z: 0, r: 0.34, get absent() { return !groupe.visible; } })); collisions.vivants[2] = bouts;
   const inclinaison = new THREE.Quaternion(), cap = new THREE.Quaternion(), qi = new THREE.Quaternion();
   const etatC = { vitesse: 0, tourne: 0, auSol: true };
   let v = 0, tourne = 0, auSol = true, elan = 0, mode = 'libre', bloque = 0, broute = false, prochain = 4, epuise = false;
   let distanceSabot = 0, vise = null;
   const sabot = { x: 0, y: 0, z: 0, allure: 'arret', vitesse: 0, eau: false };
   const cote = { x: 0, z: 0 };
+  const patience = { t: 0, passe: 0, x: 0, z: 0, gens: false };
   let decalageY = 0;
 
   /** Avance le corps du cheval selon son cap et sa vitesse. */
-  function avancer(dt, taille) {
+  function avancer(dt, taille, voulu = 0) {
     v3.x = Math.sin(cheval.angle) * v; v3.z = Math.cos(cheval.angle) * v;
     v3.y -= GRAVITE * dt;
     retenir(position, v3, evenements);
     const x0 = position.x, y0 = position.y, z0 = position.z, etait = auSol;
-    const r = collisions.deplacer(position, v3, dt, RAYON, taille);
+    const r = collisions.deplacer(position, v3, dt, RAYON, taille, LONG, cheval.angle, patience.passe); collisions.patienter(patience, Math.abs(voulu), dt, position, true); cheval.angle += borner(r.tourne, -0.12, 0.12);
     auSol = r.auSol;
     if (r.mur) {
       // Contact : on perd l'élan selon l'angle, et la tête se détourne du mur
@@ -94,6 +97,7 @@ export async function creerMonture(ctx) {
     qi.setFromUnitVectors(HAUT, normale);
     inclinaison.slerp(qi, 1 - Math.exp(-dt * 8));
     cap.setFromAxisAngle(HAUT, cheval.angle);
+    for (let i = 0; i < 3; i++) { const b = bouts[i]; b.x = position.x + Math.sin(cheval.angle) * b.u; b.y = position.y; b.z = position.z + Math.cos(cheval.angle) * b.u; }
     groupe.quaternion.multiplyQuaternions(inclinaison, cap);
     decalageY = amortir(decalageY, 0, 10, dt);
     groupe.position.set(position.x, position.y + decalageY, position.z);
@@ -143,7 +147,7 @@ export async function creerMonture(ctx) {
         orienter(cible, dt, 1.2);
         const x = position.x, z = position.z;
         v = amortir(v, voulu, 2.4, dt);
-        avancer(dt, TAILLE);
+        avancer(dt, TAILLE, voulu);
         const fait = Math.hypot(position.x - x, position.z - z);
         bloque = fait < voulu * dt * 0.35 ? bloque + dt : Math.max(0, bloque - dt * 0.7);
         if (bloque > 4 && mode === 'vient') { bloque = 0; if (d > 9) { apparaitre(14); mode = 'vient'; } else arriver(); }
@@ -235,7 +239,7 @@ export async function creerMonture(ctx) {
         if (v < 1) modele.cabrer?.();
         else { v3.y = SAUT * (0.8 + 0.2 * lisse(2, 9, v)); auSol = false; evenements.emettre('sauter', position); }
       }
-      avancer(dt, TAILLE_MONTE);
+      avancer(dt, TAILLE_MONTE, voulu);
       montrer(dt);
     },
     maj(dt) {
