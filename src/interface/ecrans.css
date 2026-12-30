@@ -1,0 +1,107 @@
+/* IBN — écrans pleins : titre, menus, carte, carnet. */
+#ibn .ecran { position: absolute; inset: 0; pointer-events: auto; opacity: 0; transition: opacity 0.35s; }
+#ibn .ecran.ouvert { opacity: 1; }
+#ibn .voile { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #0c0907a0, #070504e6); }
+
+/* ---------- Titre ---------- */
+#ibn .titre .degrade { position: absolute; inset: 0; background:
+  linear-gradient(90deg, #0d0a07e0 0%, #0d0a079c 32%, #0d0a0700 62%), linear-gradient(0deg, #0d0a07b0 0%, #0d0a0700 30%); }
+#ibn .titre .bloc { position: absolute; left: 9.5rem; top: 50%; transform: translateY(-52%); width: 56rem; }
+#ibn .titre .arabe { position: absolute; left: 31rem; top: -9.5rem; font: 400 25rem/1 'Amiri Arabe', serif; color: #f0cf86; opacity: 0.13; pointer-events: none; white-space: nowrap; }
+#ibn .titre h1 { position: relative; font: 600 17rem/0.86 'Reem Kufi', serif; letter-spacing: 0.02em; margin: 0 0 0 -0.7rem; color: #d3b27a; text-shadow: 0 0.3rem 2.4rem #000c; }
+#ibn .titre .sous { font-size: 2.75rem; font-style: italic; margin-top: 1rem; text-shadow: 0 0.1rem 1rem #000c; }
+#ibn .titre .filet { display: flex; align-items: center; gap: 1.2rem; width: 36rem; margin: 2rem 0 2.4rem; color: var(--safran); font-size: 2rem; }
+#ibn .titre .filet::before, #ibn .titre .filet::after { content: ''; height: 0.1rem; flex: 1; background: linear-gradient(90deg, #f0cf86, #f0cf8600); }
+#ibn .titre .filet::before { flex: 0 0 5rem; background: #f0cf86; }
+#ibn .titre.attend .menu button:not(.vise) { opacity: 0.25; }
+#ibn .titre.attend .menu { pointer-events: none; }
+#ibn .titre.attend .menu .vise .etoile { animation: bat 1.4s ease-in-out infinite; }
+#ibn .menu { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+#ibn .menu button { font: 400 2.5rem/1.3 var(--titre); padding: 0.35rem 2rem 0.35rem 3.4rem; position: relative; color: #f4e4c2d0; transition: color 0.15s, transform 0.2s; }
+#ibn .menu button .etoile { position: absolute; left: 0.6rem; top: 1.05rem; font-size: 1.8rem; color: var(--safran); opacity: 0; transform: rotate(-90deg) scale(0.4); transition: 0.25s; }
+#ibn .menu button.vise { color: #fff1cc; transform: translateX(0.6rem); }
+#ibn .menu button.vise .etoile { opacity: 1; transform: none; }
+#ibn .menu button small { display: block; font: italic 1.45rem/1.2 var(--texte); opacity: 0.85; }
+#ibn .titre .pied { position: absolute; left: 9.5rem; bottom: 2.6rem; font-size: 1.35rem; color: #f4e4c2c0; }
+#ibn .chargement { background: #0d0a08; display: grid; place-content: center; text-align: center; transition: opacity 0.9s; }
+#ibn .chargement .etoile { font-size: 6rem; color: var(--safran); animation: tourne 14s linear infinite; margin: 0 auto 2rem; display: block; }
+#ibn .chargement .barre { width: 26rem; height: 0.25rem; background: #fff2; margin: 1.6rem auto 0; }
+#ibn .chargement .barre i { display: block; height: 100%; background: var(--or-clair); transform-origin: left; transform: scaleX(0); transition: transform 0.3s; }
+
+/* ---------- Pause et réglages ---------- */
+#ibn .feuille { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4rem 5rem 3.6rem; width: 54rem; }
+#ibn .feuille h2 { font: 600 3.2rem/1 var(--titre); color: var(--grenat); text-align: center; margin: 0 0 2.2rem; }
+#ibn .feuille h2::after { content: ''; display: block; width: 16rem; height: 0.12rem; margin: 1.3rem auto 0; background: linear-gradient(90deg, #b9862f00, #b9862f, #b9862f00); }
+#ibn .feuille .menu { align-items: stretch; }
+#ibn .feuille .menu button { color: var(--encre); text-align: center; padding: 0.55rem 3.4rem; font-size: 2.2rem; }
+#ibn .feuille .menu button.vise { color: #fff3d2; background: linear-gradient(90deg, #cda45c00, #cda45c33, #cda45c00); transform: none; }
+#ibn .feuille .menu button .etoile { top: 1.05rem; left: 1.2rem; }
+#ibn .reglage { display: grid; grid-template-columns: 19rem 1fr 6rem; align-items: center; gap: 1.6rem; padding: 0.5rem 1.4rem; font-size: 1.65rem; border-radius: 0.5rem; width: 100%; }
+#ibn .reglage.vise { background: #cda45c1c; box-shadow: inset 0.2rem 0 0 var(--grenat); }
+#ibn .reglage .valeur { text-align: right; font: 600 1.4rem var(--titre); color: var(--grenat); white-space: nowrap; }
+#ibn .glissiere { height: 1.8rem; position: relative; cursor: pointer; }
+#ibn .glissiere::before { content: ''; position: absolute; left: 0; right: 0; top: 0.75rem; height: 0.3rem; background: #b5a38340; border-radius: 1rem; }
+#ibn .glissiere i { position: absolute; left: 0; top: 0.75rem; height: 0.3rem; background: var(--or); border-radius: 1rem; }
+#ibn .glissiere .etoile { position: absolute; top: 0; margin-left: -0.9rem; font-size: 1.8rem; color: var(--grenat); }
+#ibn .segments { display: flex; border: 0.1rem solid var(--or); border-radius: 0.4rem; overflow: hidden; }
+#ibn .segments span { flex: 1; text-align: center; font-size: 1.4rem; padding: 0.3rem 0.4rem 0.15rem; cursor: pointer; }
+#ibn .segments span + span { border-left: 0.1rem solid var(--or); }
+#ibn .segments span.actif { background: #cda45c38; color: #fff3d2; }
+#ibn .commandes { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 1.6rem; align-items: center; font-size: 1.6rem; margin-bottom: 2rem; }
+#ibn .commandes span:nth-child(odd) { text-align: right; }
+#ibn .indication { text-align: center; font-size: 1.35rem; font-style: italic; color: var(--encre-douce); margin-top: 1.6rem; }
+
+/* ---------- Carte ---------- */
+#ibn .planche { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 104rem; height: 63.5rem; padding: 2.2rem; display: flex; gap: 2.4rem; }
+#ibn .planche .cadre-carte { position: relative; width: 78rem; height: 59.1rem; flex: none; overflow: hidden; border-radius: 0.2rem; box-shadow: 0 0 0 0.12rem #6a441a, 0 0 0 0.4rem #ead6a6, 0 0 0 0.52rem var(--or); }
+#ibn .planche .cadre-carte canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#ibn .planche .cadre-carte > div { position: absolute; inset: 0; filter: saturate(0.62) sepia(0.2) brightness(0.93); }
+#ibn .legende { flex: 1; padding: 1rem 0.4rem 0; display: flex; flex-direction: column; min-width: 0; }
+#ibn .legende h2 { font: 600 2.5rem/1.05 var(--titre); color: var(--grenat); margin: 0; }
+#ibn .legende p { font-size: 1.4rem; line-height: 1.3; font-style: italic; color: var(--encre-douce); margin: 0.8rem 0 1.4rem; }
+#ibn .legende .ligne { display: flex; gap: 0.8rem; align-items: center; font-size: 1.45rem; padding: 0.22rem 0; }
+#ibn .legende .pastille { width: 1.5rem; height: 1.5rem; flex: none; display: grid; place-items: center; }
+#ibn .bouton { display: block; width: 100%; font-size: 1.45rem !important; padding: 0.65rem 1rem 0.45rem !important; border: 0.1rem solid var(--or) !important; border-radius: 0.4rem; text-align: center !important; margin-top: 0.8rem; }
+#ibn .bouton .etoile { display: none; }
+#ibn .bouton.vise { background: var(--grenat) !important; color: #fdf0d2 !important; }
+
+/* ---------- Carnet : le fouillis d'un garçon de quinze ans ---------- */
+#ibn .livre { position: absolute; left: 50%; top: 50%; width: 108rem; height: 55.5rem; transform: translate(-50%, -50%) rotate(-0.5deg); --encre: #2c1a0e; --jus: #7a1f45; }
+#ibn .livre .cuir { position: absolute; inset: -1.1rem -1.4rem -1.3rem; background: linear-gradient(90deg, #3d1c13, #5a2a1b 48%, #2c110a 50%, #5a2a1b 52%, #3a1a11); border-radius: 0.7rem 1.1rem 0.9rem 0.6rem; box-shadow: 0 2rem 5rem #000c, 0 0 0 0.1rem #1c0b06; }
+#ibn .double { position: absolute; inset: 0; color: var(--encre); }
+#ibn .papier { position: absolute; top: 0; bottom: 0; width: 50%; background: var(--fond-parchemin, #e2cd9f); background-size: 64rem 64rem; }
+#ibn .papier.gauche { left: 0; box-shadow: inset -5rem 0 5rem -3rem #4a2a1088, inset 0 0 5rem #8a562066; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+#ibn .papier.droite { right: 0; background-position: 30rem 12rem; box-shadow: inset 5rem 0 5rem -3rem #4a2a1088, inset 0 0 5rem #8a562066; }
+#ibn .mordue .papier.gauche { clip-path: polygon(0 0, 100% 0, 100% 100%, 13% 100%, 12% 97.6%, 10.6% 97.2%, 9.8% 94.7%, 7.4% 94.6%, 6.4% 92%, 4.4% 92%, 3.4% 88.9%, 1.4% 88.6%, 0 85.6%); }
+#ibn .encres canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; }
+#ibn .encres .eteint { visibility: hidden; }
+#ibn .double p { margin: 0; }
+#ibn .double .mot { display: inline-block; }
+#ibn .double .mot i { display: inline-block; font-style: inherit; }
+#ibn .double > p { position: absolute; translate: -50% 0; width: max-content; }
+#ibn .legende-main { font-size: 1.75rem; line-height: 1.1; font-style: italic; }
+/* Rachid : au jus de figue, trop gros, de travers */
+#ibn .livre .rachid { font: 700 italic 1.75rem/1 var(--texte); color: var(--jus); }
+#ibn .livre .rachid.travers { font-size: 2.3rem; }
+#ibn .trame { position: absolute; left: 53.5%; right: 3.6%; top: 4.6%; display: flex; flex-direction: column; gap: 1.15rem; }
+#ibn .trame > div:nth-child(even) { margin-left: 1.8rem; }
+#ibn .trame .histoire { font-size: 2.05rem; line-height: 1.18; font-style: italic; }
+#ibn .trame .rachid { margin: 0.3rem 0 0 9rem; rotate: -1.8deg; transform-origin: left; }
+#ibn .trame .su { display: flex; align-items: baseline; gap: 1.6rem; }
+#ibn .trame .su .histoire { font-size: 1.8rem; opacity: 0.75; }
+#ibn .trame .su .rachid { margin: 0; }
+/* Dans ses poches : la phrase se lit en passant dessus */
+#ibn .poche { position: absolute; width: 6.6rem; height: 6.6rem; margin: -3.3rem; }
+#ibn .poche p { position: absolute; left: 50%; bottom: 92%; translate: -50% 0; width: max-content; max-width: 30rem; padding: 0.7rem 1.4rem 0.5rem; font-size: 1.7rem; line-height: 1.2; font-style: italic; text-align: center; background: #ecdcb4; box-shadow: 0 0.5rem 1.4rem #3a1f0a88; rotate: -1deg; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 3; }
+#ibn .poche:hover p, #ibn .poche.vise p { opacity: 1; }
+#ibn .coin { position: absolute; right: 0; bottom: 0; width: 4.6rem; height: 4.6rem; background: linear-gradient(135deg, #0000 49%, #6b431c 50%, #d9c08a 56%, #c2a263 78%, #a98546 100%) !important; clip-path: polygon(100% 0, 100% 100%, 0 100%); transition: width 0.2s, height 0.2s; }
+#ibn .coin:hover { width: 6.4rem; height: 6.4rem; }
+#ibn .coin.retourne { right: auto; left: 0; transform: scaleX(-1); }
+#ibn .savoirs { position: absolute; inset: 4.4rem 4.6rem 3rem 57%; display: flex; flex-direction: column; gap: 2rem; }
+#ibn .savoirs h2 { font: 700 2.1rem/1.1 var(--texte); margin: 0 0 0.7rem; }
+#ibn .savoirs section p { position: relative; padding-left: 3rem; margin-bottom: 0.8rem; font-size: 1.6rem; line-height: 1.26; }
+#ibn .savoirs b { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-right: 0.6rem; border: 0.12rem solid; border-radius: 50%; font: 700 1.1rem/1 var(--texte); padding-top: 0.25rem; color: #2f5468; }
+#ibn .savoirs section b { position: absolute; left: 0; top: 0.05rem; }
+#ibn .savoirs b.P { color: #6a5a16; } #ibn .savoirs b.F { color: #8c2f39; }
+#ibn .savoirs footer { margin-top: auto; font-size: 1.35rem; font-style: italic; color: #6b5236; }
+#ibn .savoirs footer b { margin-left: 1.4rem; font-style: normal; }

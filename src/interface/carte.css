@@ -1,0 +1,38 @@
+/* IBN — la carte à deux feuilles, et l'écran où la route passe. */
+#ibn .grande-carte .cadre-carte > .feuille-carte { position: absolute; inset: 0; filter: none; transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), visibility 0s 0.5s; }
+#ibn .feuille-carte > * { position: absolute; inset: 0; }
+#ibn .feuille-carte .fond { filter: saturate(0.72) sepia(0.14) brightness(0.96); }
+#ibn .feuille-carte.pays .fond { filter: saturate(0.62) sepia(0.2) brightness(0.93); }
+#ibn .feuille-carte > canvas { pointer-events: none; }
+/* Reculer d'un pays : il rétrécit vers sa place dans le monde */
+#ibn .feuille-carte.monde { opacity: 0; visibility: hidden; transform: scale(1.9); transform-origin: 43% 31%; }
+#ibn .feuille-carte.pays { transform-origin: 43% 31%; }
+#ibn .au-monde .feuille-carte.monde, #ibn .grande-carte:not(.au-monde) .feuille-carte.pays { opacity: 1; visibility: visible; transform: none; transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), visibility 0s; }
+#ibn .au-monde .feuille-carte.pays { opacity: 0; visibility: hidden; transform: scale(0.16); }
+
+#ibn .grande-carte .point { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; }
+#ibn .grande-carte .point::after { content: ''; position: absolute; inset: 4%; border-radius: 48% 52% 50% 50%; border: 0.22rem solid #8c2f39; opacity: 0; transform: scale(1.18) rotate(-8deg); transition: opacity 0.15s, transform 0.25s; }
+#ibn .grande-carte .point.voilee::after, #ibn .grande-carte .point.inconnu::after { border: 0.16rem dashed #5a4432; }
+#ibn .grande-carte .point.vise::after { opacity: 0.9; transform: none; }
+
+#ibn .grande-carte .haut-legende p { margin-bottom: 1rem; }
+#ibn .grande-carte .ressort { flex: 1; }
+#ibn .panneau-lieu { margin-top: 1.4rem; min-height: 21rem; }
+#ibn .panneau-lieu h3 { margin: 0; font: 700 2.1rem/1.1 var(--titre); color: var(--encre); display: flex; justify-content: space-between; gap: 1rem; border-top: 0.1rem solid #b9862f80; padding-top: 1.1rem; }
+#ibn .panneau-lieu h3 .ar { font: 400 2rem/1.1 'Amiri Arabe', serif; color: #6b5236; white-space: nowrap; }
+#ibn .panneau-lieu p { margin: 0.7rem 0 0.9rem; font-size: 1.45rem; }
+#ibn .panneau-lieu .refus { color: var(--grenat); }
+#ibn .panneau-lieu .voile-dit { color: #8a7355; }
+#ibn .panneau-lieu .avis { font-style: normal; font-size: 1.28rem; }
+#ibn .bouton.depart b { display: block; font: 700 1.55rem/1.2 var(--texte); } #ibn .bouton.depart i { display: block; font-size: 1.2rem; line-height: 1.2; opacity: 0.8; }
+
+/* ---------- La route passe ---------- */
+#ibn .trajet { position: absolute; inset: 0; z-index: 20; background: #120c08; opacity: 0; transition: opacity 0.6s; pointer-events: auto; cursor: none; }
+#ibn .trajet.visible { opacity: 1; }
+#ibn .trajet canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.66) sepia(0.16) brightness(0.92); }
+#ibn .trajet .bord { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 66% at 50% 42%, #0000 28%, #120c08a6 70%, #120c08f5 100%), linear-gradient(0deg, #120c08 0%, #120c08f0 20%, #120c0800 42%); }
+#ibn .trajet p { position: absolute; left: 50%; bottom: 7rem; translate: -50% 0; width: min(78rem, 84vw); margin: 0; text-align: center; font-size: calc(2.5rem * var(--k)); line-height: 1.3; font-style: italic; color: #f4e6c6; text-shadow: 0 0.1rem 0.8rem #000; text-wrap: balance; }
+#ibn .trajet .heure { position: absolute; left: 50%; top: 3.2rem; translate: -50% 0; font: 600 1.7rem var(--titre); letter-spacing: 0.08em; color: #f0dcae; text-shadow: 0 0.1rem 0.7rem #000; }
+#ibn .trajet .nom { position: absolute; left: 50%; bottom: 3.4rem; translate: -50% 0; font: 600 1.6rem var(--titre); color: #cda45c; }
+#ibn .trajet::after { content: ''; position: absolute; inset: 0; background: #0a0705; opacity: 0; transition: opacity 0.6s; }
+#ibn .trajet.noir::after { opacity: 1; }

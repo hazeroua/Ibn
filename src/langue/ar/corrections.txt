@@ -1,0 +1,7 @@
+# Vos corrections. Elles l’emportent sur tous les autres fichiers.
+# La phrase française, exactement comme dans le jeu ; à la ligne, un signe = et l’arabe ; puis une ligne vide.
+#
+# Exemple (sans les # du début) :
+#
+# Je paie en courant.
+# = أدفع الثمن ركضا.

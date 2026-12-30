@@ -1,0 +1,926 @@
+# ---- recit/donnees/repliques_campagne.js ----
+
+Chut. Je compte.
+= هس. أنا أعدّ.
+
+Tes brebis ?
+= تعدّ نعاجك؟
+
+Non, les choses que je pourrais dire à ma femme. J’en suis à zéro.
+= لا، أعدّ ما يمكن أن أقوله لزوجتي. ما زلت عند الصفر.
+
+Celle-là, c’est la chef. Elle ne sait pas où elle va, mais elle y va la première.
+= هذه هي الرئيسة. لا تعرف إلى أين تذهب، لكنها تذهب أولا.
+
+Et les autres la suivent ?
+= والأخريات يتبعنها؟
+
+Moi aussi, des fois.
+= وأنا أيضا، أحيانا.
+
+Le vent tourne au sud. Demain, tout le monde sera de mauvaise humeur, et personne ne saura pourquoi.
+= الريح تميل إلى الجنوب. غدا يصبح الجميع في مزاج سيئ، ولا أحد يعرف السبب.
+
+Ton cheval regarde mes brebis comme un prince regarde le peuple.
+= حصانك ينظر إلى نعاجي كما ينظر أمير إلى رعيته.
+
+Compte-les avec moi, au retour. À deux, on ne trouve jamais le même nombre.
+= عدّها معي حين ترجع. حين نكون اثنين لا نجد العدد نفسه أبدا.
+
+Trois cent mille ? Ils auraient tout brouté jusqu’à la mer. J’ai encore de l’herbe, moi.
+= ثلاثمئة ألف؟ لو صحّ هذا لأكلوا كل العشب حتى البحر. وعشبي ما زال هنا.
+
+Montre ta manche. … Zut. Je croyais que ça avait séché.
+= أرني كمّك. … يا خسارة. ظننته جفّ.
+
+C’est toi, le peintre ?
+= أأنت هو الدهّان؟
+
+Chut. Ma femme croit que je garde les brebis.
+= هس. زوجتي تظنني أرعى النعاج.
+
+Tu viens des oliviers ? Le vieux du pressoir t’a donné à goûter ? Non ? Il m’a fait ça aussi.
+= أأنت آت من الزيتون؟ هل ذوّقك شيخ المعصرة زيته؟ لا؟ فعلها معي أيضا.
+
+J’ai trouvé ce que je pourrais dire à ma femme. Une chose. Je la garde pour l’hiver.
+= وجدت ما يمكن أن أقوله لزوجتي. شيء واحد. أدّخره للشتاء.
+
+Le lac donne deux sortes de poissons : ceux que je prends, et ceux que je raconte.
+= البحيرة تعطي نوعين من السمك: ما أصطاده، وما أحكي عنه.
+
+Lesquels sont les plus gros ?
+= وأيهما أكبر؟
+
+À ton avis ?
+= ما رأيك أنت؟
+
+Les oiseaux roses, là-bas, ils dorment sur une patte. J’ai essayé. On ne pêche rien, mais on se couche tôt.
+= الطيور الوردية هناك تنام على ساق واحدة. جرّبت. لا تصطاد شيئا، لكنك تنام مبكرا.
+
+Mon grand-père disait que le lac était plus grand. Son grand-père aussi. À ce compte-là, c’était la mer.
+= كان جدّي يقول إن البحيرة كانت أكبر. وجدّه أيضا. بهذا الحساب كانت بحرا.
+
+Parle doucement. Pas pour les poissons : pour moi.
+= اخفض صوتك. ليس من أجل السمك: من أجلي أنا.
+
+Tu cherches leur chef ? Moi aussi, j’ai cherché. Trente ans. Je crois que c’est celui qui a froid aux pattes.
+= تبحث عن رئيسها؟ أنا أيضا بحثت. ثلاثين سنة. أظنه ذاك الذي تبرد رجلاه أولا.
+
+Je l’ai trouvé tout en haut du djebel.
+= وجدتها في أعلى الجبل.
+
+Un coquillage ? Là-haut ? … Ne me regarde pas. Moi, j’ai mal aux genoux.
+= صدفة؟ هناك فوق؟ … لا تنظر إليّ. ركبتاي تؤلمانني.
+
+Une armée ? Elle sait nager ? Alors je suis tranquille.
+= جيش؟ هل يعرف السباحة؟ إذن أنا مطمئن.
+
+Les soldats n’aiment pas l’anguille. Ils font une tête ! Ça valait le déplacement.
+= الجنود لا يحبون الأنقليس. لو رأيت وجوههم! كان المشهد يستحق الرحلة.
+
+Assieds-toi si tu veux. À cette heure-ci, je ne pêche plus. Je regarde l’eau changer de couleur, et je dis que je pêche.
+= اجلس إن شئت. في هذه الساعة لا أصطاد. أنظر إلى الماء وهو يغيّر لونه، وأقول إنني أصطاد.
+
+Tu marches à côté d’une caravane, tu fais partie de la caravane. C’est la règle.
+= من مشى بجانب القافلة صار من القافلة. هذه هي القاعدة.
+
+Et si je m’en vais ?
+= وإن ذهبت؟
+
+Alors tu n’en fais plus partie. C’est l’autre moitié de la règle.
+= إذن لم تعد منها. هذا نصف القاعدة الآخر.
+
+L’oasis est à une journée. Ou à trois. Le désert ne promet rien.
+= الواحة على بعد يوم. أو ثلاثة. الصحراء لا تعد بشيء.
+
+La nuit, je lis les étoiles. Le jour, je lis les crottes. Les crottes sont plus précises.
+= في الليل أقرأ النجوم. وفي النهار أقرأ البعر. والبعر أدقّ.
+
+Patience t’a craché dessus ? Alors elle t’accepte. On passe par l’oasis, tu montes ?
+= صبورة بصقت عليك؟ إذن قبلتك. سنمرّ بالواحة، هل تركب؟
+
+Je monte.
+= أركب.
+
+Accroche-toi. Non, pas à l’oreille.
+= تمسّك جيدا. لا، ليس بأذنها.
+
+Une autre fois.
+= مرة أخرى.
+
+Elle va être vexée.
+= ستزعل منك.
+
+L’eau était bonne, là-bas ? Alors tu as bu avant les bêtes. Ne le leur dis pas.
+= هل كان الماء طيبا هناك؟ إذن شربت قبل الدواب. لا تخبرها.
+
+Une armée devant, une ville qui tremble derrière. Je vends des dattes. Tout le monde mange des dattes.
+= أمامي جيش، وورائي مدينة ترتجف. وأنا أبيع التمر. والكل يأكل التمر.
+
+Ah, le compteur. Tire donc un seau, ça fera un.
+= آه، صاحب العدّ. اسحب دلوا إذن، يصير عندك واحد.
+
+L’eau est gratuite. La conversation, c’est deux seaux.
+= الماء بلا ثمن. أما الكلام فبدلوين.
+
+Quelqu’un me vole mon eau. La nuit.
+= أحدهم يسرق مائي. في الليل.
+
+Beaucoup ?
+= كثيرا؟
+
+Un seau. Et il le repose propre. Ça m’énerve encore plus.
+= دلوا واحدا. ويعيده نظيفا. وهذا يغيظني أكثر.
+
+Il casse mes seaux, il chante faux, et il tire comme deux mulets. Si on demande, c’est mon neveu.
+= يكسر دلائي، ويغنّي نشازا، ويسحب مثل بغلين. إن سألك أحد فهو ابن أختي.
+
+Ton cheval boit avant toi. C’est lui qui t’a porté, non ?
+= حصانك يشرب قبلك. هو الذي حملك، أليس كذلك؟
+
+En plein soleil ! Assieds-toi là. Non, là. L’autre côté, c’est ma place.
+= تحت هذه الشمس! اجلس هناك. لا، هناك. الجهة الأخرى مكاني أنا.
+
+Tu as mis le temps. J’ai tiré trois cents seaux, depuis. Tu vois, moi aussi je compte.
+= تأخرت. سحبت ثلاثمئة دلو منذ ذلك اليوم. أرأيت، أنا أيضا أعدّ.
+
+Le feu est à toi, le lait aussi. Le cheval, c’est non.
+= النار لك، واللبن لك. أما الحصان فلا.
+
+Ma mère a gardé la pièce du soldat. Elle la lance aux poules, quand elle est fâchée.
+= أمي احتفظت بقطعة الجندي. ترميها على الدجاج حين تغضب.
+
+Et elles la mangent ?
+= وهل يأكلها؟
+
+Elles la rapportent. Elles ont peur d’elle aussi.
+= بل يعيدها إليها. هو أيضا يخاف منها.
+
+L’autre nuit, le vent a pris la tente de la vieille Aïcha.
+= تلك الليلة أخذت الريح خيمة العجوز عائشة.
+
+Et vous l’avez rattrapée.
+= وأمسكتم بها.
+
+Moi ? J’ai crié. Le chef crie. Les autres courent.
+= أنا؟ أنا صرخت. الشيخ يصرخ. والآخرون يركضون.
+
+Tu as trouvé une babouche, là-bas ? Une seule ? Alors l’autre court encore.
+= وجدت بلغة هناك؟ فردة واحدة؟ إذن الأخرى ما زالت تركض.
+
+Assieds-toi. Mon oncle va raconter le chacal. Ris au bon moment, il vérifie.
+= اجلس. خالي سيحكي حكاية ابن آوى. اضحك في اللحظة المناسبة، إنه يراقب.
+
+# ---- personnages/monture.js ----
+
+Barq
+= برق
+
+# ---- personnages/campagne/campagne.js ----
+
+Un voyageur
+= مسافر
+
+# ---- personnages/campagne/caravane.js ----
+
+Un chamelier
+= جمّال
+
+Un marchand de sel
+= تاجر ملح
+
+Le mien est plus haut que le tien !
+= جملي أعلى من جملك!
+
+Je vois la mer d’ici ! Non. Mais je vois ton turban.
+= أرى البحر من هنا! لا. لكنني أرى عمامتك.
+
+Le petit de la caravane
+= صغير القافلة
+
+# ---- personnages/campagne/convois.js ----
+
+Le fils de l’ânier
+= ابن الحمّار
+
+Laisse passer les deux plus malins : ils ont quatre pattes.
+= دع أذكى اثنين فينا يمرّان: لكل منهما أربع أرجل.
+
+Tunis est encore loin ? Ne réponds pas, l’âne t’écoute.
+= هل تونس ما زالت بعيدة؟ لا تجب، الحمار يسمعك.
+
+Une paysanne
+= فلاحة
+
+Une petite
+= بنت صغيرة
+
+Les figues sont pour le marché. Une seule, alors.
+= التين للسوق. طيب، واحدة فقط.
+
+Marche à l’ombre, tu n’en trouveras pas deux d’ici la ville.
+= امش في الظل، لن تجد ظلا ثانيا من هنا إلى المدينة.
+
+Le colporteur
+= البائع الجوّال
+
+Aiguilles, peignes, miroirs ! Non ? Un miroir, tout de même…
+= إبر، أمشاط، مرايا! لا؟ خذ مرآة على الأقل…
+
+J’ai marché trois jours. Mes pieds, quatre.
+= مشيت ثلاثة أيام. وقدماي أربعة.
+
+Le père
+= الأب
+
+La mère
+= الأم
+
+Un petit
+= ولد صغير
+
+On va voir la mer. Il paraît qu’elle est grande.
+= ذاهبون لنرى البحر. يقولون إنه كبير.
+
+— On arrive quand ? — Quand tu ne demanderas plus.
+= — متى نصل؟ — حين تكفّ عن السؤال.
+
+Un vieux voyageur
+= مسافر عجوز
+
+Son élève
+= تلميذه
+
+Il porte les livres, je porte la sagesse. C’est moins lourd.
+= هو يحمل الكتب، وأنا أحمل الحكمة. حملي أخفّ.
+
+Bonne route ! La nôtre est plus lourde.
+= طريق السلامة! طريقنا أثقل.
+
+Si tu vas au souk, dis qu’on arrive. Demain.
+= إن ذهبت إلى السوق فقل لهم إننا قادمون. غدا.
+
+Rien à signaler. Et toi ?
+= لا جديد. وأنت؟
+
+Doucement près du chameau : il a de la mémoire.
+= على مهلك قرب الجمل: ذاكرته قوية.
+
+Le petit chevrier
+= راعي العنز الصغير
+
+Tu n’as pas vu une chèvre blanche ? Celle qui rit ?
+= ألم تر عنزة بيضاء؟ تلك التي تضحك؟
+
+Elles vont où elles veulent. Moi, je suis derrière pour faire croire.
+= تذهب حيث تشاء. وأنا أمشي خلفها كي يظن الناس أنني أقودها.
+
+Une cueilleuse
+= جامعة أعشاب
+
+Du thym, de l’armoise… et ça, je ne sais pas. On goûtera sur mon mari.
+= زعتر، وشيح… وهذه لا أعرفها. سنجرّبها على زوجي.
+
+Un chasseur
+= صياد
+
+Tu as fait fuir le lièvre. Il te remercie.
+= أفزعت الأرنب فهرب. إنه يشكرك.
+
+Un villageois
+= رجل من القرية
+
+Tu cherches quelqu’un ? Moi aussi, mais je ne sais plus qui.
+= تبحث عن أحد؟ وأنا أيضا، لكنني نسيت من هو.
+
+Une villageoise
+= امرأة من القرية
+
+Bienvenue chez nous. Essuie tes pieds, c’est la poussière de mon mari.
+= أهلا بك عندنا. امسح قدميك، هذا غبار زوجي.
+
+Une gamine
+= بنت
+
+Le dernier arrivé garde la chèvre !
+= من يصل أخيرا يحرس العنزة!
+
+Eh ! La piste est à tout le monde !
+= يا هذا! الطريق للجميع!
+
+Doucement ! Les ânes ont le cœur fragile !
+= على مهلك! قلوب الحمير رقيقة!
+
+Ma poussière était rangée !
+= كان غباري مرتبا!
+
+Il va où, si vite ? Il n’y a rien, là-bas !
+= إلى أين يسرع هكذا؟ لا شيء هناك!
+
+# ---- personnages/campagne/scenes_champs.js ----
+
+Les moissonneurs et celui qui surveille l’ombre
+= الحصّادون وحارس الظل
+
+Un moissonneur
+= حصّاد
+
+La glaneuse
+= لاقطة السنابل
+
+L’oncle
+= الخال
+
+Je garde l’ombre. Si je me lève, elle part.
+= أنا أحرس الظل. إن قمت ذهب.
+
+Pas dans le blé, ton cheval ! Enfin… une bouchée.
+= أبعد حصانك عن القمح! طيب… لقمة واحدة.
+
+Et l’oncle, il fauche quand ?
+= والخال، متى يحصد؟
+
+Je comptais les gerbes !
+= كنت أعدّ الحزم!
+
+Et il y en a combien ?
+= وكم وجدت؟
+
+J’en étais à… c’est malin, je recommence.
+= كنت قد وصلت إلى… أحسنتم، سأبدأ من جديد.
+
+Les femmes au Vieux Puits
+= النساء عند البئر القديمة
+
+Sa cousine
+= ابنة عمها
+
+La petite
+= الصغيرة
+
+Bois, mais raconte : que dit-on en ville ?
+= اشرب، لكن احك لنا: ماذا يقال في المدينة؟
+
+Fais boire la bête d’abord. Elle, elle dit merci.
+= اسق الدابة أولا. هي على الأقل تشكر.
+
+Il m’a dit que j’étais belle comme la lune.
+= قال لي إنني جميلة كالقمر.
+
+Et toi ?
+= وأنت؟
+
+Je lui ai dit : la lune ne fait pas la vaisselle.
+= قلت له: القمر لا يغسل الصحون.
+
+Regardez ! Sans les mains !
+= انظرن! بلا يدين!
+
+Avec les mains, ma fille. Avec les mains.
+= بل باليدين يا ابنتي. باليدين.
+
+Les pêcheurs et la grosse prise
+= الصيادون والصيد الكبير
+
+Un pêcheur
+= صياد سمك
+
+Le mousse
+= صبي المركب
+
+Le patron
+= الريّس
+
+Reste, on va sortir un poisson grand comme toi !
+= ابق معنا، سنخرج سمكة بطولك!
+
+Un cheval ! Attelez-le au filet ! Je plaisante. À moitié.
+= حصان! اربطوه بالشبكة! أمزح. نصف مزاح.
+
+Il est lourd ! C’est un gros !
+= إنها ثقيلة! سمكة كبيرة!
+
+Je le sens ! C’est un monstre !
+= أحسّ بها! إنها وحش!
+
+C’est… une babouche.
+= إنها… فردة بلغة.
+
+Et ici, il y a la deuxième !
+= وهنا الفردة الثانية!
+
+Bon. Au moins, elles sont à ma taille.
+= طيب. على الأقل هي على مقاسي.
+
+Les chèvres sur le mur
+= العنزات فوق الجدار
+
+Son frère
+= أخوه
+
+Elle est montée toute seule. Elle descendra toute seule. L’an prochain.
+= صعدت وحدها. وستنزل وحدها. في العام القادم.
+
+Descends. S’il te plaît. Descends.
+= انزلي. من فضلك. انزلي.
+
+Dis-lui que c’est interdit de rester.
+= قل لها إن البقاء ممنوع.
+
+Je t’interdis de rester !
+= أمنعك من البقاء!
+
+Maintenant, interdis-lui de descendre.
+= والآن امنعها من النزول.
+
+Je t’interdis de descendre !
+= أمنعك من النزول!
+
+Oh non.
+= يا ويلي.
+
+L’âne qui a décidé de ne plus avancer
+= الحمار الذي قرر ألا يتقدم
+
+Le maître de l’âne
+= صاحب الحمار
+
+Sa femme
+= زوجته
+
+Ils discutent. Je crois que l’âne gagne.
+= إنهما يتناقشان. أظن أن الحمار يغلب.
+
+Fais-lui honte avec ton cheval, il est très orgueilleux.
+= أخجله بحصانك، إنه شديد الكبرياء.
+
+Allez ! Avance ! On voit déjà la ville !
+= هيا! تقدّم! المدينة أمامنا!
+
+Je t’en prie. Devant les gens.
+= أرجوك. الناس ينظرون.
+
+Dis-lui que c’est lui qui a raison.
+= قل له إنه على حق.
+
+… C’est toi qui as raison.
+= … أنت على حق.
+
+Ça marche aussi avec toi, d’habitude.
+= هذا ينفع معك أيضا في العادة.
+
+La halte des trois voyageurs
+= استراحة المسافرين الثلاثة
+
+Le gros mangeur
+= الأكول
+
+Le maigre
+= النحيف
+
+Le vieux
+= العجوز
+
+Assieds-toi vite, il reste du pain. Regarde-le : dépêche-toi.
+= اجلس بسرعة، ما زال هناك خبز. انظر إليه: أسرع.
+
+Descends manger. Le cheval ? Il a de l’herbe, lui.
+= انزل وكل معنا. الحصان؟ هو عنده العشب.
+
+On partage en trois. En trois parts égales.
+= نقسم على ثلاثة. ثلاثة أقسام متساوية.
+
+Lui, il compte jusqu’à deux.
+= هو يعرف العدّ إلى اثنين.
+
+Je goûte pour vous. Et si c’était mauvais ?
+= أذوق من أجلكم. ماذا لو كان فاسدا؟
+
+C’est bon. Très dangereux, mais bon.
+= إنه طيب. خطير جدا، لكنه طيب.
+
+Le potier et son fils
+= الفخّاري وابنه
+
+Le fils du potier
+= ابن الفخّاري
+
+Celle-là est penchée exprès. C’est pour verser plus vite.
+= هذه مائلة عن قصد. كي تصبّ أسرع.
+
+Doucement. C’est la seule qui tienne debout.
+= على مهلك. هي الوحيدة التي تقف.
+
+Je suis très prudent, regarde !
+= أنا حذر جدا، انظر!
+
+Elle est entière !
+= إنها سليمة!
+
+Voilà. C’est ça, la qualité.
+= أرأيت؟ هذه هي الجودة.
+
+# ---- personnages/campagne/troupeau.js ----
+
+Le berger
+= الراعي
+
+Le petit berger
+= الراعي الصغير
+
+Il manque toujours un mouton. Le tien, c’est lequel ?
+= ينقصني دائما خروف. وأنت، أيّ خروف ينقصك؟
+
+Le chien travaille, moi je pense. On est payés pareil.
+= الكلب يعمل وأنا أفكّر. وأجرنا واحد.
+
+Passe au large, la brune donne des coups de tête.
+= مرّ من بعيد، السمراء تنطح.
+
+# ---- regions/route/route.js ----
+
+Un berger
+= راع
+
+Une femme des tentes
+= امرأة من الخيام
+
+Un enfant des tentes
+= طفل من الخيام
+
+Un jardinier
+= بستاني
+
+La route de Fès
+= طريق فاس
+
+Vingt-sept jours, un gué, et quelqu’un qui a perdu sa chamelle
+= سبعة وعشرون يوما، ومخاضة، ورجل أضاع ناقته
+
+# ---- regions/route/rencontres.js ----
+
+Un muletier
+= بغّال
+
+Un marchand de Tlemcen
+= تاجر من تلمسان
+
+Une voyageuse
+= مسافرة
+
+Le bourrelier
+= السرّاج
+
+Le garçon d’écurie
+= صبي الإسطبل
+
+La marchande de galettes
+= بائعة الرغايف
+
+Sa petite-fille
+= حفيدتها
+
+Le portier
+= البوّاب
+
+Un étudiant de Bougie
+= طالب من بجاية
+
+Son ami
+= صديقه
+
+Un cartographe
+= رسّام خرائط
+
+« Vingt-sept jours. Et à Fès, ils me diront que je suis en avance. »
+= «سبعة وعشرون يوما. وفي فاس سيقولون لي إنني وصلت مبكرا.»
+
+« Ne dors pas près du figuier. Il a des opinions sur les gens. »
+= «لا تنم قرب شجرة التين. لها رأي في الناس.»
+
+« Mon cousin a vu Fès une fois. Depuis, il trouve tout petit. Même lui. »
+= «ابن عمي رأى فاس مرة. ومنذ ذلك اليوم يجد كل شيء صغيرا. حتى نفسه.»
+
+« Le pont ? La crue l’a pris l’année de mon mariage. Des deux, c’est le pont que je regrette. »
+= «الجسر؟ أخذه السيل سنة زواجي. ومن الاثنين، أنا نادم على الجسر.»
+
+« On était onze à Tlemcen. On est neuf. Personne n’en parle, alors j’en parle. »
+= «كنا أحد عشر في تلمسان. صرنا تسعة. لا أحد يتكلم عن ذلك، فأنا أتكلم.»
+
+« Celui qui ronfle dort dehors. C’est la seule loi, ici. Même un vizir l’a respectée. »
+= «من يشخر ينام في الخارج. هذا هو القانون الوحيد هنا. حتى وزير احترمه.»
+
+« Dans la trouée, ne chante pas. Il y a toujours quelqu’un pour reprendre le refrain. »
+= «في الممرّ لا تغنّ. هناك دائما من يكمل الأغنية.»
+
+« J’ai compté les bêtes trois fois. J’ai eu trois réponses. »
+= «عددت الدواب ثلاث مرات. ووجدت ثلاثة أجوبة.»
+
+« Il paraît que le sultan bâtit une école plus belle que son palais. Les maçons, eux, veulent être payés. »
+= «يقال إن السلطان يبني مدرسة أجمل من قصره. أما البنّاؤون فيريدون أجرهم.»
+
+« Un Tunisien ? Alors tu sauras me dire : les olives, c’était vrai ? »
+= «تونسي؟ إذن أخبرني: حكاية الزيتون، أكانت صحيحة؟»
+
+« La nuit, si tu vois un feu là-haut, éteins le tien. »
+= «في الليل، إن رأيت نارا هناك فوق فأطفئ نارك.»
+
+Le guide
+= الدليل
+
+« Tunis ? Nous y serons avant les figues. Toi, garde la route à main droite, et au caravansérail, paie avant de t’asseoir ! »
+= «تونس؟ نصلها قبل التين. وأنت، اجعل الطريق عن يمينك، وفي الفندق ادفع قبل أن تجلس!»
+
+Lalla ! Regarde-la. Trois jours que je l’appelle, et c’est elle qui a l’air vexée.
+= لالّة! انظر إليها. ثلاثة أيام وأنا أناديها، وهي التي تبدو غاضبة.
+
+Elle m’a suivi. Je n’ai rien fait.
+= تبعتني وحدها. لم أفعل شيئا.
+
+Personne ne lui fait rien faire. C’est pour ça que je l’aime. Écoute, je paie toujours mes dettes, et vite : après, j’oublie.
+= لا أحد يجبرها على شيء. لذلك أحبها. اسمع، أنا أدفع ديوني دائما، وبسرعة: وإلا نسيت.
+
+Il y a deux nuits, un homme a dormi ici. Bien mis, sans bagage. Il demandait à chacun s’il avait croisé un jeune Tunisien qui écrit tout ce qu’il voit.
+= قبل ليلتين نام هنا رجل. ثيابه حسنة، ولا متاع معه. كان يسأل كل واحد: هل صادفت فتى تونسيا يكتب كل ما يراه؟
+
+« Il a dit mon nom ? »
+= «هل قال اسمي؟»
+
+Abd al-Rahman. Comme on dit le nom de quelqu’un qu’on attend. Ou qu’on guette. À l’oreille, c’est pareil.
+= عبد الرحمن. كما نقول اسم من ننتظره. أو من نترصّده. في الأذن لا فرق.
+
+« À quoi ressemblait-il ? »
+= «كيف كان شكله؟»
+
+Une tache d’encre, là, au pouce. Et des bottes de cavalier. Choisis ce qui t’inquiète le plus.
+= بقعة حبر، هنا، على الإبهام. وحذاء فارس. اختر أيهما يقلقك أكثر.
+
+« Beaucoup de gens écrivent. »
+= «كثير من الناس يكتبون.»
+
+Pas à cheval, mon frère. Tu as de l’encre sur la crinière de ta bête.
+= ليس على ظهر حصان يا أخي. في عرف دابتك حبر.
+
+Il est reparti vers Fès. Avant toi. Voilà : je ne te dois plus rien. Elle, si. Elle te doit une carotte.
+= رجع نحو فاس. قبلك. هكذا، لم يبق لك عليّ شيء. أما هي فنعم. لك عليها جزرة.
+
+Hammou
+= حمّو
+
+« Elle mange, elle boude. Tout va bien. »
+= «تأكل وتتدلّل. كل شيء بخير.»
+
+« L’homme aux bottes ? Pas revenu. »
+= «صاحب الحذاء؟ لم يرجع.»
+
+« Mais… c’est son pas, ça. C’est SON pas ! »
+= «لكن… هذه خطوتها. هذه خطوتها هي!»
+
+Tu viens de Tunis ? Tu n’aurais pas vu une chamelle grise, l’air de penser que tout est de ta faute ?
+= أأنت آت من تونس؟ ألم تر ناقة رمادية، تنظر إليك كأن الذنب كله ذنبك؟
+
+« Au bord de la route, là-bas. »
+= «على حافة الطريق، هناك.»
+
+« Je peux aller la chercher. »
+= «يمكنني أن أذهب لإحضارها.»
+
+« Non. Elle s’appelle comment ? »
+= «لا. ما اسمها؟»
+
+Lalla. Ne ris pas. Elle vient quand on ne l’appelle pas.
+= لالّة. لا تضحك. تأتي حين لا نناديها.
+
+« J’ouvrirai l’œil. »
+= «سأفتح عينيّ.»
+
+Elle porte tout mon sel. Et la moitié de ma bonne humeur. À l’est, vers les trois tombes, elle a cassé sa longe.
+= تحمل ملحي كله. ونصف مزاجي الطيب. شرقا، نحو القبور الثلاثة، قطعت حبلها.
+
+On a dormi en rond, le dos au feu. Quelqu’un a posé une couverture sur toi. Personne ne dira qui.
+= نمنا في حلقة وظهورنا إلى النار. أحدهم وضع عليك غطاء. لن يقول أحد من هو.
+
+Parler au chamelier
+= تحدث مع الجمّال
+
+S’allonger près du feu jusqu’à l’aube
+= تمدّد قرب النار حتى الفجر
+
+Boire au puits
+= اشرب من البئر
+
+« Froide. Avec un goût de corde. Parfait. »
+= «بارد. وفيه طعم الحبل. ممتاز.»
+
+« Le premier qui a creusé ici, personne ne sait son nom. On boit chez lui. »
+= «أول من حفر هنا لا يعرف أحد اسمه. نشرب في ضيافته.»
+
+Prendre la longe
+= خذ الحبل
+
+« Viens. On va chercher celui qui te cherche. … Oui, toi. »
+= «تعالي. نذهب إلى من يبحث عنك. … نعم، أنت.»
+
+Le guetteur
+= المراقب
+
+Parler au guetteur
+= تحدث مع المراقب
+
+Cent quarante passants depuis la lune. Avec toi, cent quarante et un. Avec ton cheval, je ne sais plus : on ne m’a jamais dit si ça compte.
+= مئة وأربعون عابرا منذ أول الشهر. وبك مئة وواحد وأربعون. أما حصانك فلا أدري: لم يقل لي أحد هل يُحسب.
+
+« Tu les écris ? »
+= «هل تكتبهم؟»
+
+Des cailloux dans un pot. Un par tête. Quand le pot est plein, je sais que l’année est bonne. Quand il se remplit d’un coup, je sais que c’est une armée.
+= حصى في جرة. حصاة لكل رأس. إن امتلأت الجرة عرفت أن السنة طيبة. وإن امتلأت دفعة واحدة عرفت أنه جيش.
+
+« Le passage est sûr ? »
+= «هل الممرّ آمن؟»
+
+Sûr, oui. Reste à savoir de quoi. Au balcon, laisse souffler ta bête : après, ça descend jusqu’à Fès.
+= آمن، نعم. يبقى أن نعرف من ماذا. عند الشرفة أرح دابتك: بعدها نزول حتى فاس.
+
+La vieille aux olives
+= عجوز الزيتون
+
+Goûter ses olives
+= ذق زيتونها
+
+Prends. Non, pas celles-là, celles-là sont pour les gens que je n’aime pas.
+= خذ. لا، ليس من هذا، هذا لمن لا أحبهم.
+
+C’est encore loin, Fès ?
+= هل فاس ما زالت بعيدة؟
+
+Tu ne la verras pas. Elle se cache dans un trou, comme tout ce qui vaut cher. Écoute l’eau, et descends.
+= لن تراها. إنها تختبئ في حفرة، مثل كل شيء ثمين. اتبع صوت الماء وانزل.
+
+Une chamelle, seule, sellée. Sa longe est cassée net.
+= ناقة وحدها وعليها رحلها. وحبلها مقطوع.
+
+Quelqu’un doit la chercher.
+= لا بد أن أحدا يبحث عنها.
+
+« Elle s’est arrêtée. Elle ne marche que si l’on fait semblant de l’attendre. »
+= «توقفت. لا تمشي إلا إذا تظاهرنا بأننا ننتظرها.»
+
+« LALLA ! »
+= «لالّة!»
+
+Ho… hisse ! Ho… hisse !
+= هيلا… هوب! هيلا… هوب!
+
+# ---- personnages/campagne/scenes_champs.js : le feu des nomades ----
+
+Le feu des nomades et les coussins vides
+= نار البدو والوسادتان الخاليتان
+
+L’ancien
+= الشيخ الكبير
+
+Sa fille
+= ابنته
+
+Celui qui garde
+= الساهر على الخيام
+
+Ces deux coussins sont à toi. Ton nom, tu le diras plus tard.
+= هاتان الوسادتان لك. أما اسمك فقله لنا في ما بعد.
+
+Descends ! La fumée ne mord pas. Et ton cheval est invité aussi.
+= انزل! الدخان لا يعضّ. وحصانك ضيفنا أيضا.
+
+Cette nuit-là, le lion était grand comme une tente.
+= في تلك الليلة كان الأسد كبيرا كالخيمة.
+
+Hier, il était grand comme un chameau.
+= بالأمس كان كبيرا كالجمل.
+
+Il a mangé, depuis.
+= أكل منذ ذلك الحين.
+
+Demandez-lui qui courait devant.
+= اسألوه من كان يجري في المقدمة.
+
+Je ne courais pas. Je lui montrais le chemin.
+= لم أكن أجري. كنت أدلّه على الطريق.
+
+Pourquoi on laisse toujours ces deux coussins ?
+= لماذا نترك هاتين الوسادتين دائما؟
+
+Pour ceux qui ne sont pas encore arrivés.
+= لمن لم يصلوا بعد.
+
+Et s’ils n’arrivent pas ?
+= وإن لم يصلوا؟
+
+On laisse le feu. Ils arrivent.
+= نترك النار موقدة، فيصلون.
+
+Quand le lait tourne, c’est que quelqu’un a menti.
+= إذا فسد اللبن فقد كذب أحدنا.
+
+Il a tourné.
+= لقد فسد.
+
+C’est la chaleur.
+= هذا من الحرّ.
+
+C’est ton lion.
+= بل من أسدك.
+
+C’est loin, la mer ?
+= هل البحر بعيد؟
+
+Deux jours. Un pour y aller, un pour en revenir déçu.
+= يومان: يوم للذهاب، ويوم للعودة خائبا.
+
+Moi, je l’ai vue. Elle bouge tout le temps.
+= أنا رأيته. لا يكفّ عن الحركة.
+
+Voilà. Et après, on dit que c’est nous.
+= أرأيتم؟ ثم يقولون إننا نحن من لا يستقرّ.
+
+# Quand on revient un autre jour
+
+Toi, je te connais. Assieds-toi : à deux, on garde mieux l’ombre.
+= أنت، أعرفك. اجلس: اثنان يحرسان الظلّ أحسن من واحد.
+
+Encore ce cheval ! Il a dit aux autres que mon blé était bon ?
+= هذا الحصان من جديد! هل أخبر الآخرين أنّ قمحي لذيذ؟
+
+Te revoilà ! L’oncle a parlé de toi. En dormant.
+= ها قد عدت! تكلّم الخال عنك. وهو نائم.
+
+Te revoilà ! On a raconté ta visite à tout le village. On l’a un peu arrangée.
+= ها قد عدت! حكينا زيارتك للقرية كلّها. وزدنا عليها قليلا.
+
+Ton cheval nous a manqué. Toi aussi, un peu.
+= اشتقنا إلى حصانك. وإليك أيضا، قليلا.
+
+C’est lui ! C’est celui de l’histoire !
+= هو هذا! هو صاحب الحكاية!
+
+Depuis toi, on n’a sorti que des babouches. Va-t’en ! Non, reste !
+= منذ زيارتك لم نصطد غير البلاغي. ارحل! لا، ابقَ!
+
+Le cheval est revenu ! Cette fois, je l’attelle.
+= عاد الحصان! هذه المرّة سأربطه إلى الشبكة.
+
+On t’avait gardé un poisson. Enfin… le chat l’a gardé.
+= خبّأنا لك سمكة. أعني… خبّأها القطّ.
+
+Elle est descendue ! Et elle est remontée. Tu as raté les deux.
+= نزلت! ثم صعدت من جديد. وفاتك الأمران.
+
+Il t’attendait. Il croit que c’est toi qui la fais descendre.
+= كان ينتظرك. يظنّ أنّك أنت من يجعلها تنزل.
+
+Tu vois ? Même endroit. On pense bâtir une maison autour.
+= أرأيت؟ في المكان نفسه. نفكّر في بناء بيت حوله.
+
+Ton cheval est revenu ! L’âne fait semblant de ne pas le voir.
+= عاد حصانك! والحمار يتظاهر بأنّه لا يراه.
+
+Il a avancé de trois pas ! Trois ! Demande à ma femme.
+= تقدّم ثلاث خطوات! ثلاثا! اسأل زوجتي.
+
+Notre quatrième ! On t’avait gardé une part. Il en reste la moitié.
+= رابعنا! تركنا لك نصيبا. بقي منه النصف.
+
+Notre cavalier ! Descends, on t’avait gardé une part. Enfin, une moitié.
+= فارسنا! انزل، تركنا لك نصيبا. أعني نصف نصيب.
+
+On partage en quatre, maintenant. Lui, il compte toujours jusqu’à deux.
+= صرنا نقسم على أربعة. أمّا هو فما زال يعدّ إلى اثنين.
+
+Toi ! La jarre penchée, je l’ai vendue. Le client penche aussi la tête.
+= أنت! الجرّة المائلة بعتها. والزبون أيضا رأسه مائل.
+
+Je n’ai rien cassé depuis ta visite ! Enfin… depuis ce matin.
+= لم أكسر شيئا منذ زيارتك! أعني… منذ هذا الصباح.
+
+C’est lui ! C’était pour lui, le coussin !
+= هو هذا! كانت الوسادة له!
+
+C’est lui ! Et il a ramené son cheval !
+= هو هذا! وأحضر حصانه معه!
+
+Assieds-toi. Tu connais ta place.
+= اجلس. أنت تعرف مكانك.
+
+Ton cheval a retrouvé le chemin tout seul, avoue.
+= حصانك هو الذي وجد الطريق وحده، اعترف.
+
+L’autre soir, tu es resté jusqu’au bout. Le lion aussi t’a trouvé poli.
+= تلك الليلة بقيت حتى النهاية. حتى الأسد وجدك مهذّبا.
+
+L’autre soir, tu es parti sans ton coussin. Il t’attend.
+= تلك الليلة رحلت من دون وسادتك. إنّها تنتظرك.
+
+# ---- regions/modules.js ----
+
+Sur la route de Fès
+= على طريق فاس

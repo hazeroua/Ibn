@@ -1,0 +1,21 @@
+/* Le sac ouvert : tout est sur l'étoffe, l'écran ne porte qu'une ligne d'encre et deux gestes. */
+#ibn .sac { position: absolute; inset: 0; pointer-events: auto; cursor: default; transition: opacity 0.35s; }
+#ibn .sac.vise-objet { cursor: grab; }
+#ibn .sac.en-main { cursor: move; }
+#ibn .sac .etiquette { position: absolute; transform: translate(-50%, 0); font-size: calc(1.6rem * var(--k)); font-style: italic; color: #f4e4c0; white-space: nowrap; text-shadow: 0 0.1rem 0.2rem #000, 0 0 1rem #000; transition: opacity 0.2s; }
+#ibn .sac .demande { position: absolute; left: 50%; top: 5.2vh; transform: translateX(-50%); font-size: calc(2.1rem * var(--k)); font-style: italic; text-align: center; width: max-content; max-width: 84vw; text-shadow: 0 0 1.4rem #000, 0 0.1rem 0.2rem #000; }
+#ibn .sac .demande b { display: block; font: 600 1.4rem var(--titre); color: var(--or-clair); }
+/* Un bout de papier déchiré, écrit à la main, un peu de travers. */
+#ibn .sac .mot { position: absolute; right: 7vw; top: 50%; width: calc(31rem * var(--k)); max-width: 36vw; transform: translateY(-50%) rotate(1.3deg); padding: 2.6rem 2.8rem 2.4rem; color: #2a1b10; transition: opacity 0.4s, transform 0.5s cubic-bezier(.2,.8,.3,1); filter: drop-shadow(0 1rem 1.6rem #000b); }
+#ibn .sac .mot.cache { transform: translateY(-42%) rotate(3.4deg); }
+#ibn .sac .mot::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(160deg, #0000 40%, #3a200c40), var(--fond-parchemin, #d9c496); background-size: auto, 46rem 46rem; filter: brightness(0.8) saturate(0.85); clip-path: polygon(0.6% 2.2%, 9% 0.4%, 22% 1.9%, 38% 0.2%, 54% 1.6%, 71% 0.3%, 88% 1.8%, 99.2% 0.5%, 98.5% 14%, 99.8% 31%, 98.3% 52%, 99.6% 73%, 98.6% 90%, 99.4% 98.6%, 84% 97.4%, 66% 99.6%, 47% 97.9%, 29% 99.8%, 12% 98%, 0.4% 99.4%, 1.6% 81%, 0.2% 58%, 1.7% 36%, 0.3% 17%); }
+#ibn .sac .mot h3 { margin: 0 0 0.7rem; font: 400 calc(1.45rem * var(--k))/1.2 var(--texte); color: #6e4a24; }
+#ibn .sac .mot p { margin: 0; font-size: calc(2rem * var(--k)); line-height: 1.28; font-style: italic; text-wrap: pretty; }
+#ibn .sac .mot p span { display: inline-block; white-space: pre; }
+#ibn .sac .mot p.dos { margin-top: 1rem; font-size: calc(1.75rem * var(--k)); color: #5a1f16; }
+#ibn .sac .mot p.neuf span { animation: encre-seche 0.5s both; animation-delay: var(--d); }
+@keyframes encre-seche { from { opacity: 0; filter: blur(0.15rem); } }
+#ibn .sac .gestes { position: absolute; left: 50%; bottom: 3.6vh; transform: translateX(-50%); display: flex; gap: 2.6rem; font-size: calc(1.5rem * var(--k)); text-shadow: 0 0.1rem 0.2rem #000, 0 0 1rem #000; white-space: nowrap; }
+#ibn .sac .gestes button { display: flex; align-items: center; gap: 0.8rem; color: #e9dabb; }
+#ibn .sac .gestes button:hover { color: #fff3d2; }
+#ibn .sac .gestes .sourd { opacity: 0.7; font-style: italic; }

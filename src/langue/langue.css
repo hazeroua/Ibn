@@ -1,0 +1,132 @@
+/* IBN — l'arabe : la police, puis la mise en page retournée. Rien ici ne touche au français. */
+
+/* Amiri garde son nom : les écrans et les cartes qui la demandent trouvent les lettres arabes sans rien savoir. */
+@font-face { font-family: 'Amiri'; src: url('/ressources/polices/amiri-arabe-400.woff2') format('woff2'); font-weight: 400; font-display: block; unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Amiri'; src: url('/ressources/polices/amiri-arabe-700.woff2') format('woff2'); font-weight: 700; font-display: block; unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+/* L'arabe n'a pas d'italique : penchées, les lettres se cassent. On garde le droit. */
+@font-face { font-family: 'Amiri'; src: url('/ressources/polices/amiri-arabe-400.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: block; unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Amiri'; src: url('/ressources/polices/amiri-arabe-700.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: block; unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+
+/* Le choix de la langue, sur l'écran titre : chaque langue écrite dans la sienne */
+#ibn .langues { position: absolute; right: 4rem; top: 2.8rem; display: flex; align-items: center; gap: 0.6rem; font-size: 1.7rem; padding: 0.5rem 0.8rem; border-radius: 0.4rem; background: #130e0a80; }
+#ibn .langues button { padding: 0.3rem 1.2rem 0.1rem; color: #f4e4c2; border-bottom: 0.12rem solid #0000; transition: color 0.15s; }
+#ibn .langues button.actif { color: #f0cf86; border-color: #f0cf8690; }
+#ibn .langues button.vise { color: #fff1cc; background: linear-gradient(0deg, #cda45c38, #cda45c00); }
+
+/* ---------- Écran de chargement ---------- */
+.rtl #chargement h1 { letter-spacing: 0; margin: 18px 0 14px; font-family: 'Amiri', serif; font-weight: 700; font-size: 92px; }
+.rtl #avance { transform-origin: right; }
+
+/* ---------- Règles générales : jamais d'espace entre les lettres, elles se tiennent la main ---------- */
+#ibn[dir=rtl], #ibn[dir=rtl] * { letter-spacing: 0 !important; }
+#ibn[dir=rtl] { line-height: 1.5; }
+#ibn[dir=rtl] button { text-align: right; }
+#ibn .touches { direction: ltr; unicode-bidi: isolate; display: inline-block; white-space: nowrap; }
+
+/* ---------- En jeu ---------- */
+#ibn[dir=rtl] .objectif { left: auto; right: 2.6rem; }
+#ibn[dir=rtl] .objectif::before { inset: -5rem -6rem -5rem -9rem; background: radial-gradient(ellipse at 62% 48%, #130e0a66, #130e0a00 70%); }
+#ibn[dir=rtl] .objectif .mission { font-size: 1.4rem; }
+#ibn[dir=rtl] .objectif .quoi { font-size: calc(1.85rem * var(--k)); line-height: 1.4; }
+#ibn[dir=rtl] .objectif .detail { font-size: calc(1.5rem * var(--k)); }
+#ibn[dir=rtl] .objectif .quoi, #ibn[dir=rtl] .objectif .detail, #ibn[dir=rtl] .preuves { padding-left: 0; padding-right: 1.95rem; }
+#ibn[dir=rtl] .objectif.neuf { transform: translateX(-0.8rem) scale(1.04); transform-origin: right; }
+#ibn[dir=rtl] .preuves { font-size: calc(1.5rem * var(--k)); }
+#ibn[dir=rtl] .preuves .etoile { margin: 0 0 0 0.5rem; }
+#ibn[dir=rtl] .invite { padding: 0.5rem 0.7rem 0.5rem 1.5rem; font-size: calc(1.85rem * var(--k)); }
+#ibn[dir=rtl] .aide { right: auto; left: 2.6rem; text-align: left; font-size: calc(1.55rem * var(--k)); }
+#ibn[dir=rtl] .aide .touche { margin: 0 0.7rem 0 0.2rem; } #ibn[dir=rtl] .aide .touches .touche { margin: 0 0.1rem; } #ibn[dir=rtl] .aide .touches { margin-right: 0.7rem; }
+#ibn[dir=rtl] .souffle i, #ibn[dir=rtl] .observation .jauge i { transform-origin: right; }
+#ibn[dir=rtl] .ligne-encre p { font-size: calc(2.6rem * var(--k)); line-height: 1.5; -webkit-mask: linear-gradient(270deg, #000 45%, #0000 55%) 0 0 / 220% 100% no-repeat; mask: linear-gradient(270deg, #000 45%, #0000 55%) 0 0 / 220% 100% no-repeat; animation-name: ecrit-rtl; }
+#ibn[dir=rtl] .ligne-encre small { font-size: calc(1.75rem * var(--k)); line-height: 1.5; }
+@keyframes ecrit-rtl { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
+#ibn[dir=rtl] .rumeur { font-size: calc(1.85rem * var(--k)); }
+#ibn[dir=rtl] .observation .texte { font-size: calc(1.9rem * var(--k)); }
+#ibn[dir=rtl] .derniere p { font-size: calc(3.2rem * var(--k)); line-height: 1.55; }
+
+/* ---------- Dialogue ---------- */
+#ibn[dir=rtl] .dialogue .nom { font-size: 1.75rem; font-weight: 700; }
+#ibn[dir=rtl] .dialogue .nom small { font-size: 1.45rem; }
+#ibn[dir=rtl] .dialogue .texte { font-size: calc(2.5rem * var(--k)); line-height: 1.5; margin-top: 0.1rem; }
+#ibn[dir=rtl] .dialogue .suite { right: auto; left: -0.4rem; }
+#ibn[dir=rtl] .dialogue .choix { margin: 0.5rem -1rem 0 0; gap: 0.1rem; }
+#ibn[dir=rtl] .dialogue .choix button { font-size: calc(2.05rem * var(--k)); line-height: 1.4; padding: 0.3rem 3.4rem 0.3rem 1.6rem; }
+#ibn[dir=rtl] .dialogue .choix button::before { left: auto; right: 1rem; }
+#ibn[dir=rtl] .dialogue .choix button.vise { background: linear-gradient(270deg, #cda45c30, #cda45c00); }
+#ibn[dir=rtl] .dialogue .aparte { right: auto; left: 0; rotate: 1.2deg; font-size: calc(1.95rem * var(--k)); }
+
+/* ---------- Cinématiques ---------- */
+#ibn[dir=rtl] .sous-titre { font-size: calc(2.65rem * var(--k)); line-height: 1.45; bottom: calc(max(0px, (100vh - 100vw / 2.388) / 2) + 1.4vh); }
+#ibn[dir=rtl] .sous-titre b { font-size: 1.6rem; font-weight: 700; margin-bottom: 0; }
+#ibn[dir=rtl] .sous-titre.recit { font-size: calc(2.8rem * var(--k)); }
+#ibn[dir=rtl] .passer { right: auto; left: 2.6rem; font-size: 1.6rem; }
+#ibn[dir=rtl] .carton h2 { font-size: 5.6rem; line-height: 1.4; }
+#ibn[dir=rtl] .carton p { font-size: 2.6rem; }
+
+/* ---------- Titre ---------- */
+#ibn[dir=rtl] .titre .degrade { background: linear-gradient(270deg, #0d0a07e0 0%, #0d0a079c 32%, #0d0a0700 62%), linear-gradient(0deg, #0d0a07b0 0%, #0d0a0700 30%); }
+#ibn[dir=rtl] .titre .bloc { left: auto; right: 9.5rem; }
+#ibn[dir=rtl] .titre .pied { left: auto; right: 9.5rem; font-size: 1.55rem; }
+#ibn[dir=rtl] .titre .arabe { display: none; }
+#ibn[dir=rtl] .titre h1 { font: 700 17rem/1.15 'Amiri', serif; margin: 0 -0.4rem -2.4rem 0; }
+#ibn[dir=rtl] .titre .sous { font-size: 3rem; }
+#ibn[dir=rtl] .titre .filet { margin-top: 1.4rem; }
+#ibn[dir=rtl] .titre .filet::before { background: #f0cf86; } #ibn[dir=rtl] .titre .filet::after { background: linear-gradient(270deg, #f0cf86, #f0cf8600); }
+#ibn[dir=rtl] .langues { right: auto; left: 4rem; }
+#ibn[dir=rtl] .menu button { padding: 0.2rem 3.4rem 0.2rem 2rem; font-size: 2.7rem; line-height: 1.4; }
+#ibn[dir=rtl] .menu button .etoile { left: auto; right: 0.6rem; transform: rotate(90deg) scale(0.4); }
+#ibn[dir=rtl] .menu button.vise { transform: translateX(-0.6rem); } #ibn[dir=rtl] .menu button.vise .etoile { transform: none; }
+#ibn[dir=rtl] .menu button small { font-size: 1.6rem; line-height: 1.4; }
+#ibn[dir=rtl] .chargement .barre i { transform-origin: right; }
+
+/* ---------- Pause, réglages, commandes ---------- */
+#ibn[dir=rtl] .feuille { padding-top: 3.2rem; padding-bottom: 2.8rem; }
+#ibn[dir=rtl] .feuille h2 { font-weight: 700; font-size: 3.5rem; line-height: 1.2; margin-bottom: 1.6rem; } #ibn[dir=rtl] .feuille h2::after { margin-top: 0.8rem; }
+#ibn[dir=rtl] .feuille .menu button { text-align: center; padding: 0.4rem 3.4rem; font-size: 2.4rem; } #ibn[dir=rtl] .feuille .menu button.vise { transform: none; }
+#ibn[dir=rtl] .feuille .menu button .etoile { left: auto; right: 1.2rem; }
+#ibn[dir=rtl] .reglage { font-size: 1.8rem; padding: 0.35rem 1.4rem; } #ibn[dir=rtl] .reglage.vise { box-shadow: inset -0.2rem 0 0 var(--grenat); }
+#ibn[dir=rtl] .reglage .valeur { text-align: left; direction: ltr; }
+#ibn[dir=rtl] .glissiere i { left: auto; right: 0; } #ibn[dir=rtl] .glissiere .etoile { margin: 0 -0.9rem 0 0; }
+#ibn[dir=rtl] .segments span { font-size: 1.55rem; } #ibn[dir=rtl] .segments span + span { border-left: 0; border-right: 0.1rem solid var(--or); }
+#ibn[dir=rtl] .commandes { font-size: 1.75rem; } #ibn[dir=rtl] .commandes > span:nth-child(odd) { text-align: left; }
+#ibn[dir=rtl] .indication { font-size: 1.55rem; }
+
+/* ---------- Carte ---------- */
+#ibn[dir=rtl] .legende h2 { font-size: 2.8rem; line-height: 1.3; font-weight: 700; }
+#ibn[dir=rtl] .legende p { font-size: 1.6rem; line-height: 1.45; margin: 0.5rem 0 1rem; }
+#ibn[dir=rtl] .legende .ligne { font-size: 1.65rem; padding: 0.1rem 0; }
+#ibn[dir=rtl] .bouton { font-size: 1.65rem !important; padding: 0.45rem 1rem !important; }
+#ibn[dir=rtl] .panneau-lieu h3 { font-size: 2.3rem; line-height: 1.35; }
+#ibn[dir=rtl] .panneau-lieu p { font-size: 1.65rem; } #ibn[dir=rtl] .panneau-lieu .avis { font-size: 1.5rem; }
+#ibn[dir=rtl] .bouton.depart b { font-size: 1.75rem; } #ibn[dir=rtl] .bouton.depart i { font-size: 1.4rem; }
+#ibn[dir=rtl] .trajet p { font-size: calc(2.75rem * var(--k)); line-height: 1.5; } #ibn[dir=rtl] .trajet .heure { font-size: 2rem; } #ibn[dir=rtl] .trajet .nom { font-size: 1.8rem; }
+
+/* L'arabe est plus haut que le latin : on resserre, pour que le dernier bouton reste dans la feuille en 1280 × 720 */
+#ibn[dir=rtl] .grande-carte .legende p { font-size: 1.55rem; line-height: 1.32; margin: 0.3rem 0 0.6rem; } #ibn[dir=rtl] .grande-carte .legende .ligne { line-height: 1.25; }
+#ibn[dir=rtl] .panneau-lieu { margin-top: 0.7rem; } #ibn[dir=rtl] .panneau-lieu h3 { padding-top: 0.6rem; }
+#ibn[dir=rtl] .grande-carte .bouton { line-height: 1.25; margin-top: 0.65rem; padding: 0.35rem 1rem !important; } #ibn[dir=rtl] .bouton.depart b, #ibn[dir=rtl] .bouton.depart i { line-height: 1.2; }
+
+/* ---------- Carnet : le livre s'ouvre par l'autre côté ---------- */
+#ibn[dir=rtl] .livre { transform: translate(-50%, -50%) rotate(0.5deg); }
+#ibn[dir=rtl] .papier { transform: scaleX(-1); } #ibn[dir=rtl] .papier.gauche { left: auto; right: 0; } #ibn[dir=rtl] .papier.droite { right: auto; left: 0; }
+#ibn[dir=rtl] .legende-main { font-size: 1.95rem; line-height: 1.25; }
+#ibn[dir=rtl] .livre .rachid { font-size: 2rem; line-height: 1.25; font-style: normal; } #ibn[dir=rtl] .livre .rachid.travers { font-size: 2.5rem; }
+#ibn[dir=rtl] .trame { left: 3.6%; right: 53.5%; top: 3.4%; gap: 0.8rem; }
+#ibn[dir=rtl] .trame > div:nth-child(even) { margin: 0 1.8rem 0 0; }
+#ibn[dir=rtl] .trame .histoire { font-size: 2.15rem; line-height: 1.38; text-wrap: balance; } #ibn[dir=rtl] .trame .su .histoire { font-size: 1.95rem; }
+#ibn[dir=rtl] .trame .rachid { margin: 0.1rem 9rem 0 0; rotate: 1.8deg; transform-origin: right; } #ibn[dir=rtl] .trame .su .rachid { margin: 0; }
+#ibn[dir=rtl] .poche p { font-size: 1.85rem; line-height: 1.4; rotate: 1deg; }
+#ibn[dir=rtl] .coin { right: auto; left: 0; transform: scaleX(-1); } #ibn[dir=rtl] .coin.retourne { left: auto; right: 0; transform: none; }
+#ibn[dir=rtl] .savoirs { inset: 3.2rem 57% 2.4rem 4.6rem; gap: 1.3rem; }
+#ibn[dir=rtl] .savoirs h2 { font-size: 2.3rem; line-height: 1.3; margin-bottom: 0.4rem; }
+#ibn[dir=rtl] .savoirs section p { padding: 0 3rem 0 0; font-size: 1.72rem; line-height: 1.42; margin-bottom: 0.5rem; }
+#ibn[dir=rtl] .savoirs section b { left: auto; right: 0; top: 0.2rem; } #ibn[dir=rtl] .savoirs b { margin: 0 0 0 0.6rem; padding-top: 0; }
+#ibn[dir=rtl] .savoirs footer { font-size: 1.5rem; } #ibn[dir=rtl] .savoirs footer b { margin: 0 1.4rem 0 0.5rem; }
+
+/* ---------- Sac ---------- */
+#ibn[dir=rtl] .sac .etiquette { font-size: calc(1.8rem * var(--k)); }
+#ibn[dir=rtl] .sac .demande { font-size: calc(2.3rem * var(--k)); } #ibn[dir=rtl] .sac .demande b { font-size: 1.6rem; font-weight: 700; }
+#ibn[dir=rtl] .sac .mot { right: auto; left: 7vw; transform: translateY(-50%) rotate(-1.3deg); } #ibn[dir=rtl] .sac .mot.cache { transform: translateY(-42%) rotate(-3.4deg); }
+#ibn[dir=rtl] .sac .mot h3 { font-size: calc(1.65rem * var(--k)); line-height: 1.4; }
+#ibn[dir=rtl] .sac .mot p { font-size: calc(2.2rem * var(--k)); line-height: 1.45; } #ibn[dir=rtl] .sac .mot p.dos { font-size: calc(1.95rem * var(--k)); }
+#ibn[dir=rtl] .sac .gestes { font-size: calc(1.7rem * var(--k)); }

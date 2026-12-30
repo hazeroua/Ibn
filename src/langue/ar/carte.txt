@@ -1,0 +1,584 @@
+# ---- interface/carte.js ----
+
+Replier la carte
+= اطو الخريطة
+
+Remettre le nord en haut
+= أعد الشمال إلى الأعلى
+
+Revenir au pays
+= ارجع إلى البلاد
+
+Voir le monde
+= انظر إلى العالم
+
+Le monde
+= العالم
+
+Tout ce que Tunis sait du reste. Les villes pâles attendent.
+= كل ما تعرفه تونس عن بقية الدنيا. المدن الباهتة تنتظر.
+
+On n’y va pas encore.
+= لم يحن وقت الذهاب إليها.
+
+Tu y es.
+= أنت هنا.
+
+Fès, 1354 : c’est plus loin dans ton histoire. Ta partie t’attend ici, telle quelle.
+= فاس 1354: هذا أبعد في حكايتك. ولعبتك تنتظرك هنا كما هي.
+
+Tu retrouves ta partie là où tu l’avais laissée.
+= تجد لعبتك حيث تركتها.
+
+Prendre la route
+= سر في الطريق
+
+à cheval, quelques minutes
+= على الحصان، بضع دقائق
+
+Laisser passer la route
+= دع الطريق يمرّ
+
+vingt-sept jours, d’un trait d’encre
+= سبعة وعشرون يوما بجرّة قلم
+
+Tu n’y es jamais allé. Il faudra t’y rendre toi-même, la première fois.
+= لم تذهب إليه من قبل. المرة الأولى عليك أن تصل بنفسك.
+
+À moins d’une heure.
+= على بعد أقل من ساعة.
+
+À une bonne heure.
+= على بعد ساعة أو أكثر قليلا.
+
+À deux heures, sans se presser.
+= على بعد ساعتين، من غير عجلة.
+
+À trois heures, sans se presser.
+= على بعد ثلاث ساعات، من غير عجلة.
+
+À quatre heures, sans se presser.
+= على بعد أربع ساعات، من غير عجلة.
+
+À {x1} heures, sans se presser.
+= على بعد {x1} ساعات، من غير عجلة.
+
+le cap sur ta boussole
+= الاتجاه على بوصلتك
+
+l’heure avance
+= الوقت يمضي
+
+# ---- interface/carte_pays.js ----
+
+Le pays de Tunis
+= بلاد تونس
+
+Al-Idrissi mettait le sud en haut. Rachid dit qu’il la tenait à l’envers.
+= كان الإدريسي يضع الجنوب في الأعلى. رشيد يقول إنه كان يمسكها بالمقلوب.
+
+Lac de Tunis
+= بحيرة تونس
+
+Le bivouac
+= المعسكر
+
+La route de l’ouest
+= طريق الغرب
+
+Vingt-sept jours de Tunis à Fès. Le cartographe n’en a dessiné qu’un : il était fatigué.
+= سبعة وعشرون يوما من تونس إلى فاس. رسّام الخريطة رسم يوما واحدا: كان متعبا.
+
+La steppe
+= السهوب
+
+Le gué sec
+= المخاضة الجافة
+
+Le caravansérail
+= الفندق
+
+La trouée de Taza
+= ممرّ تازة
+
+Le balcon
+= الشرفة
+
+Le pays de Fès
+= بلاد فاس
+
+La ville est au fond du creux. Où que tu sois, si tu descends, tu y arrives.
+= المدينة في قاع الوادي. أينما كنت، انزل تصل.
+
+Fès la Neuve
+= فاس الجديد
+
+La colline aux tombes
+= تلّ القبور
+
+Les moulins
+= الطواحين
+
+Le Zalagh
+= جبل زلاغ
+
+La colline du sud
+= تلّ الجنوب
+
+# ---- interface/carte_monde_donnees.js ----
+
+Tunis
+= تونس
+
+Chez toi. Rachid prétend qu’au-delà du lac, tout est inventé.
+= مدينتك. رشيد يزعم أن كل ما وراء البحيرة من اختراع الناس.
+
+Fès
+= فاس
+
+La ville au fond du bol. Cent moulins, et l’armée qui a fait trembler Tunis.
+= المدينة في قاع الوادي. مئة طاحونة، والجيش الذي أرعب تونس.
+
+Séville
+= إشبيلية
+
+La maison d’avant. Les tiens en gardent encore la clé.
+= الدار القديمة. أهلك ما زالوا يحتفظون بمفتاحها.
+
+Grenade
+= غرناطة
+
+On dit que les murs y récitent des poèmes.
+= يقال إن الجدران هناك تنشد الشعر.
+
+Marrakech
+= مراكش
+
+La ville rouge. Même l’ombre y a chaud.
+= المدينة الحمراء. حتى الظل فيها حارّ.
+
+Sijilmassa
+= سجلماسة
+
+La dernière porte avant le sable. On y pèse l’or.
+= آخر باب قبل الرمال. هناك يوزن الذهب.
+
+Tlemcen
+= تلمسان
+
+Assiégée huit ans, une fois. Les gens y finissent toujours leur assiette.
+= حوصرت مرة ثماني سنين. ومنذ ذلك الحين لا يترك أهلها شيئا في الصحن.
+
+Qal’at Ibn Salama
+= قلعة ابن سلامة
+
+Un château perdu. Quel genre de fou irait s’y enfermer pour écrire ?
+= قلعة منسية. أيّ مجنون يحبس نفسه فيها ليكتب؟
+
+Bougie
+= بجاية
+
+On y fait des chandelles, et des sultans qui durent à peu près aussi longtemps.
+= تُصنع فيها الشموع، وسلاطين يدومون بقدر ما تدوم الشمعة.
+
+Constantine
+= قسنطينة
+
+Posée sur un rocher coupé en deux. On y surveille ses pieds.
+= مدينة فوق صخرة مشقوقة نصفين. أهلها ينظرون دائما إلى أقدامهم.
+
+Biskra
+= بسكرة
+
+Des dattes, des cavaliers, et des disputes pour les deux.
+= تمر، وفرسان، وخصام على الاثنين.
+
+Kairouan
+= القيروان
+
+La vieille mère de toutes les villes d’ici.
+= الأم العجوز لكل مدن هذه البلاد.
+
+Tripoli
+= طرابلس
+
+Les bateaux y entrent. Certains en ressortent.
+= السفن تدخلها. وبعضها يخرج.
+
+Alexandrie
+= الإسكندرية
+
+Son phare guidait les navires. Il est tombé. Les navires viennent quand même.
+= كانت منارتها تهدي السفن. سقطت المنارة. والسفن ما زالت تأتي.
+
+Le Caire
+= القاهرة
+
+Une seule de ses rues contiendrait Tunis, d’après un homme qui ne l’a pas vue.
+= شارع واحد منها يسع تونس كلها. هكذا قال رجل لم يرها.
+
+Jérusalem
+= القدس
+
+Trois peuples y prient, à quelques rues les uns des autres.
+= يصلّي فيها ثلاثة أقوام، بينهم بضعة أزقّة.
+
+Damas
+= دمشق
+
+Le bout de ta carte. Tu ne sais pas pourquoi ton doigt y revient toujours.
+= آخر خريطتك. لا تدري لماذا يعود إصبعك إليها دائما.
+
+Médine
+= المدينة المنورة
+
+La ville du Prophète. Ceux qui en reviennent parlent plus doucement.
+= مدينة الرسول صلى الله عليه وسلم. من يرجع منها يصير صوته ألين.
+
+La Mecque
+= مكة المكرمة
+
+Le voyage de toute une vie. Tout le monde ici connaît quelqu’un qui est en route.
+= رحلة العمر. كل واحد هنا يعرف أحدا في الطريق إليها.
+
+Tombouctou
+= تنبكتو
+
+Un roi en est parti avec tant d’or qu’il a ruiné Le Caire en étant poli.
+= خرج منها ملك بذهب كثير، حتى رخص الذهب في القاهرة من شدة كرمه.
+
+Mer des Roums
+= بحر الروم
+
+Océan
+= البحر المحيط
+
+Mer de Qulzum
+= بحر القلزم
+
+Ifriqiya
+= إفريقية
+
+Maghreb
+= المغرب
+
+Al-Andalus
+= الأندلس
+
+Bilad as-Sudan
+= بلاد السودان
+
+Égypte
+= مصر
+
+Syrie
+= الشام
+
+Hedjaz
+= الحجاز
+
+Pays des Francs
+= بلاد الإفرنج
+
+Pays des Roums
+= بلاد الروم
+
+Le Grand Vide
+= الخلاء الكبير
+
+# ---- voyage/lieux.js ----
+
+Le lac est sur ta carte. Les flamants, eux, n’y tiennent pas en place.
+= البحيرة على خريطتك. أما طيور النحام فلا تثبت في مكانها.
+
+Carthage est sur ta carte. Ce qu’il en reste.
+= قرطاج على خريطتك. ما بقي منها.
+
+La sebkha est sur ta carte : un grand blanc, dessiné en blanc.
+= السبخة على خريطتك: بياض كبير مرسوم بالأبيض.
+
+Les oliveraies sont sur ta carte.
+= غابة الزيتون على خريطتك.
+
+L’Ariana est sur ta carte.
+= أريانة على خريطتك.
+
+Le Vieux Puits est sur ta carte. Avec une croix : on y boit.
+= البئر القديمة على خريطتك. وعليها علامة: هنا نشرب.
+
+L’aqueduc est sur ta carte. Il a fallu tourner la feuille.
+= الحنايا على خريطتك. اضطررنا أن ندير الورقة.
+
+Le Zaghouan est sur ta carte. Vu d’en haut, le papier paraît petit.
+= جبل زغوان على خريطتك. من فوق تبدو الورقة صغيرة.
+
+Le bivouac est sur ta carte.
+= المعسكر على خريطتك.
+
+Le marabout est sur ta carte.
+= المقام على خريطتك.
+
+Le camp est sur ta carte. À refaire au printemps : ils auront bougé.
+= المضارب على خريطتك. ترسم من جديد في الربيع: سيكونون قد رحلوا.
+
+L’oasis est sur ta carte.
+= الواحة على خريطتك.
+
+Le caravansérail est sur ta carte.
+= الفندق على خريطتك.
+
+D’ici, on voit déjà l’autre pays.
+= من هنا تظهر البلاد الأخرى.
+
+Fès la Neuve est sur ta carte. Tout y est droit : ça fait bizarre.
+= فاس الجديد على خريطتك. كل شيء فيها مستقيم: إحساس غريب.
+
+La colline est sur ta carte. Toute la ville tient dans une main.
+= التلّ على خريطتك. المدينة كلها تدخل في كفّ واحدة.
+
+Les moulins sont sur ta carte. On les entend avant de les voir.
+= الطواحين على خريطتك. تسمعها قبل أن تراها.
+
+La colline du sud est sur ta carte.
+= تلّ الجنوب على خريطتك.
+
+Le Zalagh est sur ta carte.
+= جبل زلاغ على خريطتك.
+
+# ---- voyage/recits.js ----
+
+Une chèvre t’a suivi pendant une heure. Elle avait l’air de savoir où tu allais mieux que toi.
+= تبعتك عنزة ساعة كاملة. كان يبدو أنها تعرف طريقك أحسن منك.
+
+Barq a mangé le chapeau d’un paysan. Tu as payé le chapeau. Barq n’a pas aimé le chapeau.
+= أكل برق قبعة فلاح. دفعت ثمن القبعة. ولم تعجب القبعة برقا.
+
+Tu as pris un raccourci. On ne parlera plus jamais du raccourci.
+= أخذت طريقا مختصرا. لن نتكلم أبدا عن الطريق المختصر.
+
+Tu as compté les oliviers jusqu’à quatre cent douze. Puis tu as éternué.
+= عددت أشجار الزيتون حتى أربعمئة واثنتي عشرة. ثم عطست.
+
+Un vieux sur un âne t’a doublé. Deux fois. Tu n’as toujours pas compris comment.
+= سبقك شيخ على حمار. مرتين. وما زلت لا تفهم كيف.
+
+Tu as chanté tout le long. Barq a gardé les oreilles couchées tout le long.
+= غنّيت طول الطريق. وبرق طوى أذنيه طول الطريق.
+
+Trois personnes t’ont indiqué le chemin. Quatre directions.
+= ثلاثة أشخاص دلّوك على الطريق. إلى أربع جهات.
+
+Tu as fini les dattes avant la première borne. Il restait onze bornes.
+= أكملت التمر قبل أول علامة على الطريق. وبقيت إحدى عشرة علامة.
+
+Tu as perdu une babouche dans un gué, et passé une heure à courir après. C’est Barq qui l’a trouvée. En marchant dessus.
+= أضعت فردة بلغة في مخاضة، وركضت وراءها ساعة. وجدها برق. داس عليها.
+
+La route était bloquée par des poules. Leur propriétaire discutait le droit de passage. Les poules aussi.
+= كان الدجاج يسدّ الطريق. وصاحبه يجادل في حق المرور. والدجاج أيضا.
+
+Tu t’es endormi en selle. Barq en a profité pour choisir la route. Il a meilleur goût que toi.
+= نمت فوق السرج. فاغتنمها برق واختار الطريق. ذوقه أحسن من ذوقك.
+
+Une seule mouche. Tout le trajet. La même.
+= ذبابة واحدة. طول الطريق. هي نفسها.
+
+Un poète a fait la route avec toi. À la fin, tu as fait semblant de tourner à gauche.
+= رافقك شاعر في الطريق. وفي النهاية تظاهرت بأنك ستنعطف يسارا.
+
+Tu voulais juste une figue. Le figuier appartenait à quelqu’un. Ce quelqu’un court vite.
+= أردت تينة واحدة فقط. كان للتينة صاحب. وكان صاحبها سريعا.
+
+Les mouettes t’ont pris ton pain. Pas demandé : pris.
+= النوارس أخذت خبزك. لم تطلبه: أخذته.
+
+Le vent s’est levé. Tu as maintenant du sable dans des endroits dont on ne parle pas.
+= قامت الريح. وعندك الآن رمل في أماكن لا تُذكر.
+
+Tu as crié ton nom dans la montagne. Elle l’a répété de travers.
+= صرخت باسمك في الجبل. فأعاده الجبل خطأ.
+
+Un marchand t’a vendu un remède contre la soif. C’était de l’eau. Il avait raison.
+= باعك تاجر دواء للعطش. كان ماء. وكان على حق.
+
+Un feu brûlait encore au bord de la piste. Trois couvertures. Personne autour.
+= نار ما زالت مشتعلة على حافة الطريق. ثلاثة أغطية. ولا أحد حولها.
+
+Six cavaliers t’ont regardé passer depuis une crête. Ils n’ont pas bougé. Toi, tu as galopé.
+= ستة فرسان راقبوك من فوق التلّ. لم يتحركوا. أما أنت فأسرعت.
+
+Le puits était fermé par une pierre neuve. Dans le village d’à côté, on t’a dit de ne pas demander.
+= كانت البئر مغلقة بحجر جديد. وفي القرية المجاورة قالوا لك: لا تسأل.
+
+Des pas, derrière. Quand tu t’arrêtais, ils s’arrêtaient. Au matin, il n’y avait que tes traces.
+= خطوات وراءك. كلما توقفت توقفت. وفي الصباح لم تكن هناك إلا آثارك.
+
+Une maison, la porte ouverte, le pain encore tiède sur la table. Tu as appelé longtemps.
+= دار بابها مفتوح، والخبز على المائدة ما زال دافئا. ناديت طويلا.
+
+Barq a refusé de prendre le petit bois. Tu as vu les corbeaux après.
+= رفض برق أن يدخل الغابة الصغيرة. ورأيت الغربان بعد ذلك.
+
+Une clochette, toute la nuit, jamais plus près, jamais plus loin.
+= جرس صغير طول الليل، لا يقترب ولا يبتعد.
+
+Une mule toute seule marchait vers la ville, avec sa charge et une lettre. Tu n’as pas ouvert la lettre. Tu y penses encore.
+= بغلة وحدها كانت تمشي نحو المدينة، بحملها ورسالة. لم تفتح الرسالة. وما زلت تفكر فيها.
+
+La brume est tombée d’un coup. Tu as parlé à Barq pour être deux. Quelqu’un a répondu au loin : à un autre cheval, sûrement.
+= نزل الضباب فجأة. كلّمت برقا كي تكونا اثنين. فردّ أحدهم من بعيد: لا بد أنه كان يكلّم حصانا آخر.
+
+Des soldats t’ont demandé d’où tu venais, puis où tu allais, puis encore d’où tu venais.
+= جنود سألوك من أين أتيت، ثم إلى أين تذهب، ثم من أين أتيت مرة أخرى.
+
+Deux yeux au bord du chemin. Puis quatre. Puis tu as arrêté de compter.
+= عينان على حافة الطريق. ثم أربع. ثم توقفت عن العدّ.
+
+La piste s’est effacée d’un coup, comme si quelqu’un l’avait balayée. Tu as continué au soleil.
+= انمحى الطريق فجأة، كأن أحدا كنسه. فمشيت على هدى الشمس.
+
+La lune était si forte que Barq avait une ombre. Vous n’avez rien dit, ni lui ni toi.
+= كان القمر قويا حتى صار لبرق ظلّ. لم تقولا شيئا، لا أنت ولا هو.
+
+Un berger a partagé son lait sans te demander ton nom. Tu lui as demandé le sien. Il a ri.
+= راع قاسمك لبنه ولم يسألك عن اسمك. سألته عن اسمه. فضحك.
+
+Il a plu dix minutes. Ça a sauvé la journée de tout le monde, sauf des gens qui faisaient sécher leur linge.
+= أمطرت قليلا. فأنقذت يوم الجميع، إلا من كانوا ينشرون غسيلهم.
+
+Des centaines d’oiseaux sont passés au-dessus de toi, tous vers le sud. Toi, tu as failli les suivre.
+= مئات الطيور مرّت فوقك، كلها إلى الجنوب. وكدت تتبعها.
+
+Une petite fille t’a crié : « Tu vas où ? » Tu as répondu. Elle a dit : « Pourquoi ? » Tu y réfléchis encore.
+= صرخت بك بنت صغيرة: «إلى أين؟» أجبتها. قالت: «لماذا؟» وما زلت تفكر.
+
+Tu as suivi une étoile. C’était une lanterne. Le vieil homme qui la tenait suivait une étoile, lui aussi.
+= تبعت نجمة. كانت قنديلا. والشيخ الذي يحمله كان هو أيضا يتبع نجمة.
+
+À chaque ville, on se moque de ton accent. À la quatrième, tu te moques du leur.
+= في كل مدينة يضحكون من لهجتك. وفي الرابعة صرت تضحك من لهجتهم.
+
+Vingt-sept jours. Deux paires de babouches. Une seule bonne nuit.
+= سبعة وعشرون يوما. زوجان من البلغة. وليلة نوم واحدة طيبة.
+
+Au caravansérail, un homme t’a donné une lettre pour « le premier voyageur honnête ». Tu l’as gardée trois jours avant d’oser l’ouvrir. Elle disait merci.
+= في الفندق أعطاك رجل رسالة «لأول مسافر أمين». احتفظت بها ثلاثة أيام قبل أن تجرؤ على فتحها. كان فيها: شكرا.
+
+Le septième jour, la caravane a fait un détour sans rien dire. De loin, on voyait la fumée d’un village. Personne n’a chanté ce soir-là.
+= في اليوم السابع غيّرت القافلة طريقها دون كلام. من بعيد كان دخان قرية يصعد. لم يغنّ أحد تلك الليلة.
+
+De la neige, au loin, sur la montagne. Barq l’a regardée longtemps, comme on regarde un menteur.
+= ثلج بعيد فوق الجبل. نظر إليه برق طويلا، كما ننظر إلى كذّاب.
+
+# ---- voyage/trajet.js ----
+
+La nuit
+= الليل
+
+Le matin
+= الصباح
+
+Le soir
+= المساء
+
+# ---- voyage/voyage.js ----
+
+On me court après. Je plierai des cartes un autre jour.
+= هناك من يركض ورائي. سأطوي الخرائط في يوم آخر.
+
+Pas le temps de lire : je cours.
+= لا وقت للقراءة: أنا أركض.
+
+J’ai quelqu’un en face de moi. Il risque de mal le prendre.
+= أمامي شخص يكلّمني. قد يغضب.
+
+Finissons-en d’abord.
+= لننته من هذا أولا.
+
+C’est l’heure de la prière. Je m’arrêterai en chemin.
+= حان وقت الصلاة. سأتوقف في الطريق لأصلي.
+
+Je prierai sur la route.
+= سأصلي في الطريق.
+
+Je ne peux pas m’en aller au milieu de ça.
+= لا يمكنني أن أذهب في منتصف هذا.
+
+Pas maintenant. J’ai une chose à finir ici.
+= ليس الآن. عندي شيء أكمله هنا.
+
+À pied ? Mes babouches ont dit non.
+= مشيا؟ بلغتي قالت لا.
+
+Sans cheval, j’en ai pour trois jours.
+= من دون حصان أحتاج إلى ثلاثة أيام.
+
+Il faudrait d’abord que je touche le sol.
+= عليّ أولا أن ألمس الأرض.
+
+Tunis est derrière toi. Devant, vingt-sept jours de route. En voici un.
+= تونس وراءك. وأمامك سبعة وعشرون يوما من الطريق. هذا واحد منها.
+
+{x1}, c’est par là. Barq a déjà compris.
+= {x1} من هنا. برق فهم قبلك.
+
+# ---- regions/route/relief.js ----
+
+Les collines de Fès
+= تلال فاس
+
+# ---- mots isolés ----
+
+Toi
+= أنت
+
+Où aller
+= وجهتك
+
+Déjà fouillé
+= فتّشته
+
+Piste
+= طريق
+
+Chevaucher
+= اركب الحصان
+
+Comme al-Idrissi
+= مثل الإدريسي
+
+Nord
+= شمال
+
+Sud
+= جنوب
+
+Est
+= شرق
+
+Ouest
+= غرب
+
+Carthage
+= قرطاج
+
+L’Ariana
+= أريانة
+
+L’aqueduc
+= الحنايا
+
+Awlad Mhalhal
+= أولاد مهلهل
+
+Vers Fès
+= إلى فاس
+
+L’aube
+= الفجر
+
+Midi
+= الظهر
+
+L’après-midi
+= العصر

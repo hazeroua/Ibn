@@ -1,0 +1,834 @@
+# ---- regions/fes/gens.js ----
+
+Le dinandier
+= النحّاس
+
+Le ferronnier
+= الحدّاد
+
+Le relieur
+= مجلّد الكتب
+
+Le maroquinier
+= صانع الجلد
+
+Le marchand de laine
+= تاجر الصوف
+
+Le marchand de soie
+= تاجر الحرير
+
+Le babouchier
+= صانع البلغة
+
+Le marchand d’épices
+= العطّار
+
+Le grainetier
+= بائع الحبوب
+
+La marchande d’olives
+= بائعة الزيتون
+
+Le parfumeur
+= بائع العطور
+
+Le cirier
+= الشمّاع
+
+Le menuisier
+= النجّار
+
+La potière
+= الفخّارية
+
+Un tanneur
+= دبّاغ
+
+Le maître tanneur
+= معلّم الدبّاغين
+
+Un apprenti
+= متعلّم
+
+Une fileuse
+= غزّالة
+
+Un teinturier
+= صبّاغ
+
+L’apprenti dinandier
+= صبي النحّاس
+
+Un dinandier
+= نحّاس
+
+Un charpentier
+= نجّار سقوف
+
+Un ouvrier
+= عامل
+
+Un gâcheur de chaux
+= عاجن الجير
+
+Un ciseleur de plâtre
+= نقّاش الجبس
+
+Un maçon
+= بنّاء
+
+Un manœuvre
+= عامل بناء
+
+Le balayeur
+= الكنّاس
+
+Un habitué
+= زبون قديم
+
+L’écrivain du fondouk
+= كاتب الفندق
+
+Un garde de la porte
+= حارس من حرّاس الباب
+
+Un garde du sultan
+= حارس من حرس السلطان
+
+La marchande de pains
+= بائعة الخبز
+
+La marchande de grain
+= بائعة القمح
+
+Son associé
+= شريكه
+
+Une fillette
+= طفلة
+
+Un vieux du banc
+= شيخ من شيوخ المقعد
+
+Un autre vieux
+= شيخ آخر
+
+Un joueur sans adversaire
+= لاعب بلا خصم
+
+Une matinale
+= امرأة مبكّرة
+
+Un copiste
+= نسّاخ
+
+Un porteur de peaux
+= حمّال جلود
+
+Une brodeuse
+= طرّازة
+
+Le rhabilleur de meules
+= ناقر الرحى
+
+Un homme pressé, arrêté
+= رجل مستعجل واقف
+
+Le mitron
+= صبي الخبّاز
+
+Un voyageur de l’est
+= مسافر من الشرق
+
+Un menuisier
+= نجّار
+
+Il y a une tortue dans le bassin. Elle a cent ans. Je lui ai demandé, elle n’a pas dit non.
+= في الحوض سلحفاة. عمرها مئة سنة. سألتها، ولم تقل لا.
+
+Je garde la rue. Personne ne me l’a demandé, mais je la garde.
+= أنا أحرس الشارع. لم يطلب مني أحد ذلك، لكنني أحرسه.
+
+Tu veux un raccourci ? Il est plus long, mais il y a des chats.
+= تريد طريقا مختصرا؟ هو أطول، لكن فيه قططا.
+
+Hier, j’ai vu passer un éléphant. Bon, un mulet. Mais très gros.
+= أمس رأيت فيلا يمرّ. طيب، كان بغلا. لكنه كبير جدا.
+
+Zahra court plus vite que tout le monde. Sauf quand il faut rentrer.
+= زهرة أسرع من الجميع. إلا حين يحين وقت الرجوع إلى الدار.
+
+Mon mari dit qu’il connaît toutes les rues. On l’a retrouvé hier soir, il en cherchait une.
+= زوجي يقول إنه يعرف كل الشوارع. وجدناه مساء أمس يبحث عن واحد منها.
+
+Trois terrasses plus bas, elle fait sécher ses figues sous mes yeux. C’est voulu.
+= على ثالث سطح تحتنا تجفّف تينها أمام عينيّ. تفعلها عمدا.
+
+« Balak ! Balak ! Le mulet ne s’arrête pas. Moi non plus. »
+= «بالك! بالك! البغل لا يتوقف. ولا أنا.»
+
+« Pour sortir ? Tu montes. Pour te perdre, tu fais pareil. »
+= «تريد الخروج؟ اصعد. تريد أن تتوه؟ افعل الشيء نفسه.»
+
+« Mon voisin a surélevé sa terrasse. Depuis, je connais l’heure à son ombre. »
+= «جاري رفع سطحه. ومنذ ذلك اليوم أعرف الساعة من ظلّه.»
+
+« On dit que le sultan ne regarde pas les comptes de son école. Ses maçons, si. »
+= «يقال إن السلطان لا ينظر في حساب مدرسته. أما بنّاؤوه فينظرون.»
+
+« L’eau passe chez moi avant de passer chez lui. C’est toute l’histoire de notre amitié. »
+= «الماء يمرّ بداري قبل داره. هذه كل حكاية صداقتنا.»
+
+« Les tanneries, on s’y fait. Au bout de trente ans, on s’y fait. »
+= «رائحة دار الدباغ نتعوّد عليها. بعد ثلاثين سنة نتعوّد.»
+
+« J’ai vendu le même âne deux fois. Il est revenu les deux. »
+= «بعت الحمار نفسه مرتين. ورجع في المرتين.»
+
+« Tu cherches la rue des Teinturiers ? Regarde le caniveau : aujourd’hui, il est rouge. »
+= «تبحث عن زقاق الصبّاغين؟ انظر إلى الساقية: اليوم لونها أحمر.»
+
+« Un accent de Tunis ! Dis quelque chose. … Encore ! »
+= «لهجة تونسية! قل شيئا. … مرة أخرى!»
+
+« La roue du sultan tourne la nuit aussi. Ma femme dit qu’elle ronfle mieux que moi. »
+= «ناعورة السلطان تدور في الليل أيضا. زوجتي تقول إن شخيرها أحسن من شخيري.»
+
+« Il a plu trois jours en montagne. Rentre tes tapis : l’oued aussi le sait. »
+= «أمطرت ثلاثة أيام في الجبل. أدخل زرابيك: الوادي أيضا وصله الخبر.»
+
+« Quatre muets portent du bois, la nuit, vers les moulins. Enfin… muets : personne ne leur a parlé. »
+= «أربعة خُرس يحملون خشبا في الليل نحو الطواحين. أقصد… خُرس: لم يكلّمهم أحد.»
+
+« C’est le Tunisien qui s’est fait battre par la petite Zahra ! »
+= «هذا هو التونسي الذي غلبته زهرة الصغيرة!»
+
+« Tu as battu Zahra ? Dors d’un œil. »
+= «غلبت زهرة؟ نم بعين واحدة.»
+
+« Hammou a retrouvé sa chamelle. Il l’a raconté à tout le fondouk. Deux fois. »
+= «حمّو وجد ناقته. حكاها للفندق كله. مرتين.»
+
+« Yahya le charpentier ne compte plus tout haut, ces temps-ci. »
+= «يحيى النجّار لم يعد يعدّ بصوت عال هذه الأيام.»
+
+« Des bottes de cavalier et de l’encre au pouce. Drôle de cavalier. Ou drôle d’écrivain. »
+= «حذاء فارس وحبر على الإبهام. فارس غريب. أو كاتب غريب.»
+
+Zahra
+= زهرة
+
+« Jusqu’à la grande porte de la Qarawiyyin ! Une datte ! Et le cheval, ça ne compte pas ! »
+= «إلى الباب الكبير للقرويين! بتمرة! والحصان لا يُحسب!»
+
+« Tu as triché. Je ne sais pas comment, mais je trouverai. Tiens, ta datte. Il manque un bout. »
+= «غششت. لا أعرف كيف، لكنني سأعرف. خذ تمرتك. تنقصها قطعة.»
+
+« Je t’ai attendu. J’ai grandi. Tu me dois une datte, le Tunisien ! »
+= «انتظرتك. كبرت وأنا أنتظر. لي عليك تمرة أيها التونسي!»
+
+Bon. Tu cours bien, pour quelqu’un qui regarde partout.
+= طيب. تركض جيدا، مع أنك تنظر إلى كل شيء.
+
+Tu cours comme un homme qui réfléchit.
+= تركض كرجل يفكّر.
+
+Là, c’est la grande porte. Dedans, on ne court pas. Même moi.
+= هذا هو الباب الكبير. في الداخل لا أحد يركض. حتى أنا.
+
+« Qui connaît tout le monde, ici ? »
+= «من يعرف كل الناس هنا؟»
+
+Idriss, le libraire, rue des Libraires. Il ne vend rien : il écoute. Hier il a demandé si un Tunisien était passé la porte.
+= إدريس الورّاق، في زقاق الورّاقين. لا يبيع شيئا: يصغي. أمس سأل هل دخل من الباب تونسي.
+
+« Où va-t-on quand on veut se cacher ? »
+= «أين يذهب من يريد أن يختبئ؟»
+
+Aux moulins. Ça fait tant de bruit qu’on peut y dire la vérité. Des hommes y cachent du bois, la nuit. Du bois qui sent bon.
+= إلى الطواحين. ضجيجها كبير حتى إنك تستطيع أن تقول الحقيقة هناك. رجال يخبئون فيها خشبا في الليل. خشبا طيب الرائحة.
+
+« Descends d’abord. Ton cheval a le droit de gagner, pas toi. »
+= «انزل أولا. حصانك من حقه أن يفوز، أنت لا.»
+
+Encore toi. Encore une datte ?
+= أنت مرة أخرى. وتمرة أخرى؟
+
+Toi, tu ne sais pas où tu vas. Ça se voit aux pieds.
+= أنت لا تعرف إلى أين تذهب. هذا يظهر في القدمين.
+
+« Le premier à la Qarawiyyin. »
+= «من يصل إلى القرويين أولا.»
+
+« Je sais très bien où je vais. »
+= «أعرف جيدا إلى أين أذهب.»
+
+Alors c’est par là. Non, je plaisante. Si, c’est par là.
+= إذن من هنا. لا، أمزح. بلى، من هنا.
+
+Tes quatre troncs. Ils sont près des moulins, sous une toile. Avec la marque du sultan.
+= جذوعك الأربعة. إنها قرب الطواحين، تحت قماش. وعليها علامة السلطان.
+
+Pas volés, alors. On ne vole pas pour poser à cent pas.
+= لم تُسرق إذن. لا أحد يسرق شيئا ليضعه على بعد مئة خطوة.
+
+Dessous, le sol sonne creux.
+= الأرض تحتها جوفاء الصوت.
+
+… Une école au-dessus, avec du marbre et des poètes. Et en dessous, personne ne m’a montré le plan.
+= … مدرسة في الأعلى، فيها رخام وشعراء. أما ما تحتها فلم يُرني أحد رسمه.
+
+« Que cache le chantier du sultan ? »
+= «ماذا تخفي ورشة السلطان؟»
+
+Je coupe droit, je pose droit, et je rentre dîner. Pose ta question à quelqu’un qui dort mal.
+= أنا أقطع مستقيما، وأركّب مستقيما، وأرجع لأتعشّى. اسأل واحدا لا ينام جيدا.
+
+« Je n’ai rien vu. »
+= «لم أر شيئا.»
+
+Voilà un homme qui vivra vieux. Prends ce copeau : le cèdre éloigne les mites. Les espions, non.
+= هذا رجل سيعيش طويلا. خذ هذه النجارة: الأرز يطرد العثّ. أما الجواسيس فلا.
+
+Yahya
+= يحيى
+
+« Quarante-quatre. Quarante. Je ne compte plus. »
+= «أربعة وأربعون. أربعون. لم أعد أعدّ.»
+
+« Baisse la tête : le plâtre est frais, et mon caractère aussi. »
+= «اخفض رأسك: الجبس لم يجفّ، ومزاجي أيضا.»
+
+Ne touche pas le plâtre. Ne marche pas sur le cordeau. Bonjour.
+= لا تلمس الجبس. لا تدس على الخيط. صباح الخير.
+
+Quarante-quatre cèdres sont descendus de la montagne. J’en ai posé quarante. Je sais compter jusque-là.
+= نزلت من الجبل أربع وأربعون أرزة. ركّبت منها أربعين. أحسن العدّ إلى هذا الحد.
+
+« Et les quatre autres ? »
+= «والأربع الباقية؟»
+
+Partis de nuit, par la descente, vers l’eau. J’ai demandé à l’intendant. Il m’a augmenté. Depuis, j’ai peur.
+= ذهبت ليلا، من المنحدر، نحو الماء. سألت الوكيل. فزاد أجري. ومنذ ذلك اليوم أنا خائف.
+
+« C’est magnifique, ici. »
+= «ما أجمل هذا المكان.»
+
+Reviens dans un an : ce sera fini, et on ne verra plus rien du travail. Regarde maintenant. … Et si tu croises du cèdre neuf près des moulins, dis-le-moi.
+= ارجع بعد سنة: سيكون قد اكتمل، ولن يرى أحد التعب. انظر إليه الآن. … وإن صادفت أرزا جديدا قرب الطواحين فأخبرني.
+
+Idriss
+= إدريس
+
+« Toujours blanc, ce cahier ? Il paraît que c’est la première page qui coûte cher. »
+= «أما زال الدفتر أبيض؟ يقال إن الصفحة الأولى هي الغالية.»
+
+Entre dans l’ombre, le soleil lit par-dessus l’épaule. Tu es Abd al-Rahman. Ne fais pas cette tête : tes doigts sont noirs jusqu’à la deuxième phalange.
+= ادخل إلى الظل، الشمس تقرأ من فوق الكتف. أنت عبد الرحمن. لا تتعجب: أصابعك سوداء من الحبر.
+
+Un homme me précède. De l’encre au pouce, des bottes de cavalier.
+= رجل يسبقني. على إبهامه حبر، وحذاؤه حذاء فارس.
+
+Qui t’a parlé de moi ?
+= من حدّثك عني؟
+
+Il est venu il y a trois jours. Il a payé un cahier de cent feuilles, le meilleur papier de la ville, et il l’a laissé ici. Pour toi.
+= جاء قبل ثلاثة أيام. دفع ثمن دفتر من مئة ورقة، أحسن ورق في المدينة، وتركه هنا. لك.
+
+Il est blanc. Sauf la dernière page.
+= إنه أبيض. إلا الصفحة الأخيرة.
+
+« Que dit-elle ? »
+= «ماذا فيها؟»
+
+Un nombre. Quarante-quatre. J’ai cherché dans tous mes livres : ce n’est le numéro de rien.
+= عدد. أربعة وأربعون. بحثت في كل كتبي: ليس رقما لأي شيء.
+
+« Et s’il revient ? »
+= «وإن رجع؟»
+
+Il n’est jamais parti. Il prend son pain au même four que moi. Je ne sais pas lequel des visages est le sien, voilà tout.
+= لم يذهب أصلا. يأخذ خبزه من الفرن الذي آخذ منه. لكنني لا أعرف أيّ الوجوه وجهه، هذا كل شيء.
+
+Un cahier vide, à ton nom.
+= دفتر فارغ، باسمك.
+
+Le premier livre que l’on t’offre est à écrire.
+= أول كتاب يُهدى إليك، عليك أن تكتبه أنت.
+
+Répondre à la gamine
+= أجب البنت
+
+Parler au maître charpentier
+= تحدث مع معلّم النجّارين
+
+Parler au libraire
+= تحدث مع الورّاق
+
+Soulever la toile
+= ارفع القماش
+
+« Quatre. La marque du sultan sur chacun. … Et le sol, dessous, sonne creux. »
+= «أربعة. على كل واحد علامة السلطان. … والأرض تحتها جوفاء الصوت.»
+
+« Du cèdre neuf, quatre troncs, sous une toile sale. Quelqu’un les compte sûrement quelque part. »
+= «أرز جديد، أربعة جذوع، تحت قماش وسخ. لا بد أن أحدا يعدّها في مكان ما.»
+
+Tu y es. Elle, non.
+= وصلت. أما هي فلا.
+
+# ---- regions/fes/monuments.js ----
+
+Bab Semmarine
+= باب السمّارين
+
+Bab es-Sebaa
+= باب السبع
+
+Bab al-Amer
+= باب الآمر
+
+# ---- regions/fes/plan.js ----
+
+Bab Mahrouk
+= باب المحروق
+
+Bab Guissa
+= باب الجيسة
+
+Bab Khoukha
+= باب الخوخة
+
+Bab Ftouh
+= باب الفتوح
+
+Bab Jdid
+= باب الجديد
+
+Talaa Kebira
+= الطالعة الكبيرة
+
+Talaa Seghira
+= الطالعة الصغيرة
+
+Souk al-Attarine
+= سوق العطّارين
+
+rue des Libraires
+= زقاق الورّاقين
+
+place Seffarine
+= ساحة الصفّارين
+
+rue des Tanneurs
+= زقاق الدبّاغين
+
+rue du Bassin
+= زقاق الحوض
+
+rue des Teinturiers
+= زقاق الصبّاغين
+
+montée de Bab Guissa
+= طلعة باب الجيسة
+
+rue des Potiers
+= زقاق الفخّارين
+
+rue Haute
+= الشارع العالي
+
+descente de Bab Jdid
+= نزلة باب الجديد
+
+pont des Tanneurs
+= قنطرة الدبّاغين
+
+pont de la Rcif
+= قنطرة الرصيف
+
+montée des Andalous
+= طلعة الأندلس
+
+rue de Bab Khoukha
+= زقاق باب الخوخة
+
+rue de Bab Ftouh
+= زقاق باب الفتوح
+
+rue du Moulin
+= زقاق الطاحونة
+
+rue des Jardins
+= زقاق البساتين
+
+rue du Four
+= زقاق الفرن
+
+rue des Meuniers
+= زقاق الطحّانين
+
+rue des Menuisiers
+= زقاق النجّارين
+
+passage de Bab al-Ward
+= درب باب الورد
+
+passage des Cierges
+= درب الشمّاعين
+
+passage du Bassin
+= درب الحوض
+
+passage du chantier
+= درب الورشة
+
+passage des Cèdres
+= درب الأرز
+
+passage des Peaux
+= درب الجلود
+
+passage des Andalous
+= درب الأندلس
+
+passage des Babouchiers
+= درب البلاغجية
+
+passage du Fondouk
+= درب الفندق
+
+La Qarawiyyin
+= جامع القرويين
+
+Madrasa Bou Inania
+= المدرسة البوعنانية
+
+Les tanneries
+= دار الدباغ
+
+Mosquée des Andalous
+= جامع الأندلس
+
+Fondouk des Marchands
+= فندق التجار
+
+La place des caravanes
+= ساحة القوافل
+
+Mosquée Sharabliyyin
+= جامع الشرابليين
+
+Mosquée Abu al-Hasan
+= جامع أبي الحسن
+
+Mosquée de Bab Guissa
+= جامع باب الجيسة
+
+Mosquée de Bab Ftouh
+= جامع باب الفتوح
+
+Mosquée du Four
+= مسجد الفرن
+
+# ---- regions/fes/relief.js ----
+
+La colline du cimetière
+= تلّ المقبرة
+
+Les moulins de l’oued
+= طواحين الوادي
+
+# ---- regions/fes/ville.js ----
+
+Écoute l’eau, et descends
+= اتبع صوت الماء وانزل
+
+# ---- regions/ifriqiya/relief.js ----
+
+Ruines de Carthage
+= أطلال قرطاج
+
+Sebkha
+= السبخة
+
+Oliveraies
+= غابة الزيتون
+
+Village de l’Ariana
+= قرية أريانة
+
+Aqueduc de Zaghouan
+= حنايا زغوان
+
+Djebel Zaghouan
+= جبل زغوان
+
+Bivouac abandonné
+= المعسكر المهجور
+
+Campement des Awlad Mhalhal
+= مضارب أولاد مهلهل
+
+# ---- monde/batiments/plan.js ----
+
+rue de la Mer
+= نهج البحر
+
+rue de Bab Jedid
+= نهج باب الجديد
+
+rue de Bab Souika
+= نهج باب سويقة
+
+montée de la Kasbah
+= طلعة القصبة
+
+chemin de ronde
+= ممشى السور
+
+rue des Libraires
+= نهج الكتبية
+
+rue des Notaires
+= نهج العدول
+
+rue du Minaret
+= نهج الصومعة
+
+rue du Vizir
+= نهج الوزير
+
+rue des Teinturiers
+= نهج الصبّاغين
+
+pied de la Kasbah
+= أسفل القصبة
+
+rue des Potiers
+= نهج الفخّارين
+
+rue Haute
+= الشارع العالي
+
+ruelle du Four
+= زقاق الفرن
+
+ruelle des Aveugles
+= زقاق المكفوفين
+
+ruelle du Puits
+= زقاق البئر
+
+ruelle du Jasmin
+= زقاق الياسمين
+
+impasse des Juges
+= زنقة القضاة
+
+rue des Andalous
+= نهج الأندلس
+
+rue de la Maison
+= نهج الدار
+
+ruelle du Citronnier
+= زقاق الليمونة
+
+ruelle des Selliers
+= زقاق السرّاجين
+
+ruelle du Bain
+= زقاق الحمّام
+
+impasse du Sel
+= زنقة الملح
+
+rue des Tanneurs
+= نهج الدبّاغين
+
+ruelle des Palmes
+= زقاق النخيل
+
+ruelle des Forgerons
+= زقاق الحدّادين
+
+ruelle du Figuier
+= زقاق التينة
+
+ruelle des Nattes
+= زقاق الحُصر
+
+ruelle du Miroir
+= زقاق المرآة
+
+ruelle du Savon
+= زقاق الصابون
+
+premier saut
+= القفزة الأولى
+
+deuxième saut
+= القفزة الثانية
+
+troisième saut
+= القفزة الثالثة
+
+ruelle des Planches
+= زقاق الألواح
+
+ruelle de la Laine
+= زقاق الصوف
+
+ruelle du Santal
+= زقاق الصندل
+
+ruelle des Cages
+= زقاق الأقفاص
+
+ruelle du Couchant
+= زقاق الغروب
+
+impasse de l’Escalier
+= زنقة الدرج
+
+Bab el-Bhar
+= باب البحر
+
+Bab Souika
+= باب سويقة
+
+pied de l’escalier
+= أسفل الدرج
+
+terrasse au linge
+= سطح الغسيل
+
+terrasse aux jarres
+= سطح الجرار
+
+sous l’auvent
+= تحت السقيفة
+
+terrasse aux figues sèches
+= سطح التين المجفّف
+
+terrasse du tisserand
+= سطح النسّاج
+
+terrasse des pigeons
+= سطح الحمام
+
+haut de l’escalier
+= أعلى الدرج
+
+toit du serment
+= سطح العهد
+
+# ---- monde/batiments/mosquee_andalous.js ----
+
+mosquée des Andalous
+= جامع الأندلس
+
+# ---- monde/batiments/mosquee_quartier.js ----
+
+mosquée de Bab Souika
+= جامع باب سويقة
+
+mosquée des Teinturiers
+= جامع الصبّاغين
+
+# ---- regions/fes/berges.js ----
+
+Une laveuse
+= غسّالة
+
+Une petite qui devait aider
+= صغيرة جاءت لتساعد
+
+Un pêcheur sans poisson
+= صياد بلا سمك
+
+Un rinceur de laine
+= غاسل صوف
+
+Une porteuse d’eau
+= حاملة ماء
+
+Le garçon du moulin
+= صبي الطاحونة
+
+Une petite aux pieds mouillés
+= صغيرة مبتلّة القدمين
+
+Un gamin qui fait des ricochets
+= صبي يرمي الحصى على وجه الماء
+
+Le petit gardien d’ânes
+= راعي الحمير الصغير
+
+# ---- regions/fes/gens.js : les postes du jour, du soir et de la place ----
+
+Un marchand qui balaie son seuil
+= تاجر يكنس عتبة دكانه
+
+Un porteur de grain
+= حمّال حبوب
+
+Une acheteuse difficile
+= مشترية لا يعجبها شيء
+
+Un tailleur
+= خيّاط
+
+Un porteur de pain
+= حامل خبز
+
+Le veilleur de la descente
+= حارس المنحدر
+
+Le marchand de pois chauds
+= بائع الحمّص الساخن
+
+Un gamin qui a encore faim
+= صبي ما زال جائعا
+
+Un tailleur en retard
+= خيّاط متأخر في عمله
+
+Le veilleur de la grande rue
+= حارس الشارع الكبير
+
+Le gardien des épices
+= حارس التوابل
+
+Un voisin qui ferme sa boutique
+= جار يغلق دكانه
+
+Le veilleur de Bab Guissa
+= حارس باب الجيسة
+
+Une femme à l’auge
+= امرأة عند الحوض
+
+Le maréchal-ferrant
+= البيطار
+
+Un porteur d’eau
+= سقّاء
+
+Un chamelier qui sangle
+= جمّال يشدّ الأحمال
+
+Un marchand de dattes
+= بائع تمر
+
+Un conteur de routes
+= راوي أخبار الطرق
+
+Le veilleur des ballots
+= حارس الأحمال
+
+Le marchand de soupe
+= بائع الحساء

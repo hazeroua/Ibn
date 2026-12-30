@@ -1,0 +1,559 @@
+# ---- objets/definitions.js ----
+
+Une figue de Djerba
+= تينة من جربة
+
+Des figues de Djerba
+= تين من جربة
+
+Neuf figues. Rachid dit que c’est sa part que je porte.
+= تسع تينات. رشيد يقول إن ما أحمله نصيبه هو.
+
+Un coup de dent. Ce n’est pas le mien.
+= أثر عضّة. ليست عضّتي.
+
+La lanterne
+= القنديل
+
+Elle éclaire à cinq pas. Au sixième, on se débrouille.
+= يضيء خمس خطوات. وفي السادسة كلٌّ يدبّر رأسه.
+
+Une bosse. Rachid dit que c’est la lanterne qui a commencé.
+= فيه طعجة. رشيد يقول إن القنديل هو البادئ.
+
+La fiole d’huile
+= قارورة الزيت
+
+De l’huile d’olive. En cas de famine, on lira dans le noir.
+= زيت زيتون. إن جاءت مجاعة قرأنا في الظلام.
+
+Le bouchon est mâché. Je préfère ne pas savoir.
+= السدادة ممضوغة. أفضّل ألا أعرف.
+
+Une corde
+= حبل
+
+Douze coudées. Hamdan en a compté treize, avant de me la prêter.
+= اثنتا عشرة ذراعا. عدّها حمدان ثلاث عشرة قبل أن يعيرني إياه.
+
+Un nœud que je ne sais pas défaire. Donc un bon nœud.
+= عقدة لا أعرف كيف تُحل. هي إذن عقدة جيدة.
+
+Le calame et l’encrier
+= القلم والدواة
+
+Pour noter ce que je vois. Et pour tacher ce que je porte.
+= لأكتب ما أرى. ولألطّخ ما ألبس.
+
+Mon maître y a gravé un trait. Il dit que c’est mon niveau.
+= حفر شيخي عليه خطا. يقول إنه مستواي.
+
+Un bout de licol coupé
+= قطعة رسن مقطوع
+
+Coupé net, au couteau. On ne coupe pas un licol quand on a le temps.
+= مقطوع بسكين، ضربة واحدة. من عنده وقت لا يقطع رسنا.
+
+Deux poils blancs, pris dans la boucle. Une mule ?
+= شعرتان بيضاوان في الحلقة. بغلة؟
+
+Un dé perdu
+= نرد ضائع
+
+Il tombe toujours sur six. Quelqu’un, dans cette armée, est très riche.
+= يقع دائما على الستة. في هذا الجيش رجل غني جدا.
+
+Sous le six, un grain de plomb. Voilà le miracle.
+= تحت الستة حبة رصاص. هذه هي المعجزة.
+
+Un chiffon de cendre
+= خرقة رماد
+
+La cendre d’un feu de l’armée. Ma mère va croire que je fais le ménage.
+= رماد من نار الجيش. ستظن أمي أنني أنظف البيت.
+
+Un noyau de datte, brûlé. Ils n’ont même pas fini de manger.
+= نواة تمر محروقة. لم يكملوا حتى طعامهم.
+
+La gourde de Mbarka
+= قربة مباركة
+
+Elle me l’a prêtée. Elle a dit « prêtée » trois fois.
+= أعارتني إياها. قالت «إعارة» ثلاث مرات.
+
+Quatre cents petits traits au couteau. Un par cheval ?
+= أربعمئة خط صغير بالسكين. خط لكل حصان؟
+
+Une lettre sans signature
+= رسالة بلا توقيع
+
+Pas de nom, pas de date, et une seule faute. J’en connais un qui la fait toujours.
+= لا اسم ولا تاريخ، وغلطة واحدة. أعرف واحدا يقع فيها دائما.
+
+Le cachet a été brisé, puis recollé. Je ne suis pas le premier.
+= الختم كُسر ثم أُلصق. لست أول من فتحها.
+
+Un dirham
+= درهم
+
+Quelques dirhams
+= بضعة دراهم
+
+Carrés, comme mon grand-père. Ils ne roulent pas : ils partent en marchant.
+= مربّعة، مثل جدّي. لا تتدحرج: تذهب مشيا.
+
+Un bord est rogné. Le voleur a pris l’épaisseur d’un cheveu.
+= طرف مقصوص. أخذ اللص سُمك شعرة.
+
+Un pain
+= رغيف خبز
+
+Ma mère en a mis un. Rachid l’a senti à travers le cuir.
+= وضعته أمي. شمّه رشيد من وراء الجلد.
+
+Un creux, de la taille d’un pouce. La boulangère signe toujours.
+= حفرة صغيرة بحجم إبهام. الخبّازة توقّع دائما.
+
+La clé de la terrasse
+= مفتاح السطح
+
+Elle n’ouvre qu’une porte. Rachid passe par le mur.
+= لا يفتح إلا بابا واحدا. رشيد يمرّ من الجدار.
+
+De la cire, dans les dents. Quelqu’un en a pris l’empreinte.
+= شمع بين أسنانه. أحدهم أخذ نسخة منه.
+
+Un chapelet trouvé
+= سبحة ملتقطة
+
+Trouvé par terre. Quelqu’un le cherche, ce soir.
+= وجدتها على الأرض. لا بد أن أحدا يبحث عنها الليلة.
+
+Un grain n’est pas du même bois. On l’a réparé avec soin.
+= حبة ليست من الخشب نفسه. أُصلحت بعناية.
+
+Une pièce d’échecs
+= قطعة شطرنج
+
+Un cavalier. Le jeu l’attend quelque part, et quelqu’un triche avec un caillou.
+= فرس. رقعته تنتظره في مكان ما، وأحدهم يغشّ بحصاة.
+
+Le socle est usé d’un seul côté. Son joueur avançait toujours à gauche.
+= القاعدة متآكلة من جهة واحدة. صاحبه كان يميل دائما إلى اليسار.
+
+La sardine de Nour
+= سردينة نور
+
+Pour le chat. Le chat le sait. Tous les chats le savent.
+= للقط. القط يعرف ذلك. كل القطط تعرف ذلك.
+
+Elle me regarde aussi de ce côté-là.
+= تنظر إليّ من هذه الجهة أيضا.
+
+# ---- objets/nuit.js ----
+
+Le veilleur
+= العسّاس
+
+Un étudiant.
+= طالب علم.
+
+À cette heure-ci ? Soit tu étudies trop, soit tu mens bien.
+= في هذه الساعة؟ إما أنك تدرس كثيرا، أو أنك تحسن الكذب.
+
+Rachid.
+= رشيد.
+
+Rachid est passé tout à l’heure. Il a dit qu’il s’appelait Abd al-Rahman.
+= رشيد مرّ قبل قليل. قال إن اسمه عبد الرحمن.
+
+Quelqu’un qui cherche son chemin.
+= شخص يبحث عن طريقه.
+
+Prends la rue qui monte. Si elle descend, c’est que tu es dans l’autre sens.
+= خذ الشارع الصاعد. إن وجدته نازلا فأنت في الاتجاه الآخر.
+
+Encore l’étudiant. Alors, ce livre ? Il avance ?
+= الطالب مرة أخرى. وذلك الكتاب؟ هل يتقدم؟
+
+Bonsoir, « Rachid ». Il y a déjà eu deux Rachid, ce soir.
+= مساء الخير يا «رشيد». مرّ بي الليلة رشيدان قبلك.
+
+Toujours perdu ? Au moins, tu te perds avec de la lumière.
+= ما زلت تائها؟ على الأقل تتوه ومعك ضوء.
+
+Une lampe, à la bonne heure. Et derrière la lampe, qui va là ?
+= قنديل، أحسنت. ومن وراء القنديل؟
+
+Pas de lampe, pas de nom. Qui va là ?
+= لا قنديل ولا اسم. من هناك؟
+
+Qui va là ?
+= من هناك؟
+
+Répondre au veilleur
+= أجب العسّاس
+
+# ---- objets/reactions.js ----
+
+Neuf ? J’en avais compté dix. Ne me regarde pas.
+= تسع؟ كنت عددت عشرا. لا تنظر إليّ.
+
+Huit. Tu vois, je sais compter.
+= ثمان. أرأيت، أنا أحسن العدّ.
+
+Je connais cette figue. Je connais son arbre. Je connais aussi ta mère.
+= أعرف هذه التينة. أعرف شجرتها. وأعرف أمك أيضا.
+
+Le chat n’en veut pas. Moi, si.
+= القط لا يريدها. أنا أريدها.
+
+Tiens, une sardine. Elle est pour lui, mais il n’est pas pressé.
+= خذ سردينة. هي له، لكنه ليس مستعجلا.
+
+Une figue de Djerba, au milieu de la steppe. Tu veux de l’eau, ou une épouse ?
+= تينة من جربة في قلب السهوب. تريد ماء أم عروسا؟
+
+Prends ma gourde. Prêtée. J’ai dit prêtée.
+= خذ قربتي. إعارة. قلت إعارة.
+
+Hm. On m’a justement parlé d’un vol de figues.
+= همم. حدّثوني قبل قليل عن سرقة تين.
+
+Quel vol ? Je n’ai rien vu. Elle est bonne.
+= أيّ سرقة؟ لم أر شيئا. إنها لذيذة.
+
+Donne donne donne donne.
+= هات هات هات هات.
+
+T’es le meilleur ! Jusqu’à demain.
+= أنت الأحسن! إلى الغد.
+
+De Djerba ? Celles d’ici sont meilleures. Fais voir quand même.
+= من جربة؟ تين أرضنا أحسن. أرني مع ذلك.
+
+Bon. Celles d’ici sont presque meilleures.
+= طيب. تين أرضنا أحسن تقريبا.
+
+Quarante voyages, et pas une figue. Je dis ça comme ça.
+= أربعون مشوارا ولا تينة واحدة. أقولها هكذا فقط.
+
+Le quarante et unième sera pour toi.
+= المشوار الواحد والأربعون لك أنت.
+
+Chez nous, à Fès, elles sont plus grosses. Tout est plus gros, à Fès.
+= عندنا في فاس التين أكبر. كل شيء أكبر في فاس.
+
+Plus grosses, oui. Mais moins bonnes. Ne le répète pas.
+= أكبر، نعم. لكنه أقل لذة. لا تنقلها عني.
+
+C’est mon pouce, là ! Celui-là est à moi. Enfin, il est à toi.
+= هذا إبهامي! هذا الرغيف لي. أقصد، هو لك.
+
+Moitié pour moi, moitié pour le chat. Et l’autre moitié pour moi.
+= نصف لي ونصف للقط. والنصف الآخر لي.
+
+Voilà une sardine. Fais attention, elle regarde.
+= خذ سردينة. انتبه، إنها تنظر.
+
+Du pain de ta mère ? Je n’ai rien mangé depuis ce matin. Depuis deux fois ce matin.
+= خبز أمك؟ لم آكل شيئا منذ الصباح. منذ مرتين هذا الصباح.
+
+Je te prête une corde. Treize coudées ! Bon, douze.
+= أعيرك حبلا. ثلاث عشرة ذراعا! طيب، اثنتا عشرة.
+
+Du pain frais… Tu sais depuis quand je mange le même biscuit ? Le même !
+= خبز طري… هل تعرف منذ متى وأنا آكل الكعكة نفسها؟ نفسها!
+
+Tu ne m’as jamais vu pleurer. C’est le vent.
+= أنت لم ترني أبكي أبدا. إنها الريح.
+
+Pose ça sur ma tête, il reste de la place.
+= ضعه فوق رأسي، ما زال هناك مكان.
+
+Je le mangerai en montant. Ça donnera un but.
+= سآكله وأنا أصعد. يصير للصعود هدف.
+
+Chez moi, on ne montre pas du pain. On le partage.
+= عندنا لا نُري الخبز. عندنا نتقاسمه.
+
+Maintenant, tu es mon invité. Même dans ta ville.
+= الآن أنت ضيفي. حتى في مدينتك.
+
+Je l’avais senti. À travers le cuir. Je suis très malheureux d’avoir raison.
+= كنت أشمّه. من وراء الجلد. يحزنني جدا أنني على حق.
+
+La moitié pour toi. Laquelle ? Celle-ci. La petite.
+= نصف لك. أيّهما؟ هذا. الصغير.
+
+Bien. Un honnête homme a une lampe. Un voleur aussi, mais il l’éteint.
+= حسن. الرجل الشريف له قنديل. واللص أيضا، لكنه يطفئه.
+
+Range ça. Le soleil va se vexer.
+= أخفه. ستزعل الشمس.
+
+Tu peux faire un chien avec tes doigts ? Moi, je fais un chameau. Il a trois bosses.
+= هل تعرف كيف تصنع كلبا بظل أصابعك؟ أنا أصنع جملا. له ثلاثة أسنمة.
+
+Baisse-la un peu. Je suis belle, mais pas à cette heure-ci.
+= أنزله قليلا. أنا جميلة، لكن ليس في هذه الساعة.
+
+Ah, un visage ! J’en étais à parler aux murs.
+= آه، وجه! كنت قد بدأت أكلّم الجدران.
+
+De l’huile d’olive ? Celle-là, je la sens d’ici. Elle a pris le soleil, puis ton sac.
+= زيت زيتون؟ أشمّه من هنا. ذاق الشمس، ثم ذاق كيسك.
+
+Pour la barbe, trois gouttes. Pour toi, on en reparle dans deux ans.
+= للحية ثلاث قطرات. أما أنت فنتكلم بعد سنتين.
+
+Garde-la pour ta lampe. Ou pour une salade. La salade est plus sûre.
+= احتفظ به لقنديلك. أو لسلطة. السلطة أضمن.
+
+Treize coudées, je t’ai dit. Tu l’as raccourcie en marchant.
+= ثلاث عشرة ذراعا، قلت لك. قصّرته وأنت تمشي.
+
+Ah ! Voilà enfin quelqu’un qui comprend les puits.
+= آه! أخيرا واحد يفهم الآبار.
+
+Une corde. La nuit. Près d’un mur. Continue, tu m’intéresses.
+= حبل. في الليل. قرب جدار. أكمل، بدأت تهمّني.
+
+On attache qui ?
+= من سنربط؟
+
+Belle corde. C’est pour un âne, ou pour une idée ?
+= حبل جميل. أهو لحمار أم لفكرة؟
+
+Tu l’as encore taillé avec les dents.
+= بريته بأسنانك مرة أخرى.
+
+Prête-le-moi. Le mien écrit des fautes.
+= أعرني إياه. قلمي يكتب أخطاء.
+
+Écrire ? Moi, je crie. Ça sèche plus vite.
+= الكتابة؟ أنا أصرخ. الصراخ يجفّ أسرع.
+
+Tu écris ce que je dis ? Alors attends, je me redresse.
+= تكتب ما أقول؟ انتظر إذن حتى أعتدل.
+
+Coupé net. Une lame d’armée, ça. Où as-tu trouvé cette chose ?
+= ضربة واحدة. هذا سكين جيش. أين وجدت هذا الشيء؟
+
+Une mule blanche. Une sale bête. Je dis ça sans la connaître.
+= بغلة بيضاء. دابة لئيمة. أقولها ولا أعرفها.
+
+Tu l’as donc gardé. Elle, elle a gardé l’autre moitié. Pour me le reprocher.
+= احتفظت به إذن. وهي احتفظت بالنصف الآخر. لتلومني به.
+
+Rends… non. Je n’ai jamais vu ce licol. D’ailleurs, je ne vois pas de licol.
+= أعد لي… لا. لم أر هذا الرسن قط. بل لا أرى أيّ رسن.
+
+Celui qui a coupé ça a couru longtemps après sa bête. Ou devant elle.
+= من قطع هذا ركض طويلا وراء دابته. أو أمامها.
+
+Un bout de cuir ? Dans mon histoire, c’est la bride d’un géant.
+= قطعة جلد؟ في حكايتي هي لجام عملاق.
+
+On ne coupe pas le cuir. On défait le nœud. Sauf quand le nœud a peur.
+= الجلد لا يُقطع. العقدة تُحل. إلا إذا كانت العقدة خائفة.
+
+Et le reste du cheval ?
+= وأين بقية الحصان؟
+
+Range ça ! Range ça tout de suite. Combien tu en veux ?
+= أخفه! أخفه حالا. بكم تبيعه؟
+
+Tu ne m’as pas vu. Et moi, je n’ai plus jamais perdu.
+= أنت لم ترني. وأنا لم أعد أخسر أبدا.
+
+Trop lourd d’un côté. Comme certains clients.
+= أثقل من جهة واحدة. مثل بعض الزبائن.
+
+Six ! Encore six ! Je suis très fort !
+= ستة! ستة مرة أخرى! أنا بارع جدا!
+
+Joue-moi quelque chose. N’importe quoi. Je prends le six.
+= العب معي على شيء. أيّ شيء. وأنا آخذ الستة.
+
+Il tombe toujours sur six, ton dé. Moi aussi, un jour, je suis bien tombé.
+= نردك يقع دائما على الستة. أنا أيضا وقعت مرة وقعة طيبة.
+
+Tu te promènes avec de la cendre ? Viens chez moi, j’en ai plein. Gratuite.
+= تتجول ومعك رماد؟ تعال إليّ، عندي منه الكثير. بلا ثمن.
+
+Encore tiède ? Non. Froide. Alors ils sont déjà loin. Ou déjà ici.
+= أما زال دافئا؟ لا. بارد. إذن ابتعدوا. أو وصلوا.
+
+Bois d’olivier, brûlé trop vite. Ce n’est pas un boulanger qui a fait ça.
+= خشب زيتون احترق بسرعة. ليس هذا عمل خبّاز.
+
+C’est… gentil. Mais j’ai déjà mangé.
+= هذا… لطف منك. لكنني أكلت.
+
+Prêtée. Tu te rappelles le mot ? Prêtée.
+= إعارة. هل تذكر الكلمة؟ إعارة.
+
+Une gourde ? La concurrence est rude, cette année.
+= قربة؟ المنافسة صعبة هذا العام.
+
+Elle est vide. Tu as marché, toi.
+= إنها فارغة. مشيت كثيرا.
+
+Je connais cette faute. Je l’ai corrigée cent fois. Pas chez toi, pour une fois.
+= أعرف هذه الغلطة. صحّحتها مئة مرة. ليس عندك أنت، هذه المرة.
+
+Pas de nom, pas de chiffre… Ce n’est pas une dette. C’est donc grave.
+= لا اسم ولا رقم… ليس دَينا. الأمر خطير إذن.
+
+C’est d’une fille ? Non ? Alors ne me réveille plus pour rien.
+= من فتاة؟ لا؟ إذن لا توقظني من أجل لا شيء.
+
+Je la crie ? Non ? Un petit bout ? Juste la faute ?
+= هل أنادي بها؟ لا؟ قطعة صغيرة؟ الغلطة فقط؟
+
+Je ne sais pas lire. Mais le cachet, lui, a été ouvert deux fois.
+= لا أعرف القراءة. لكن هذا الختم فُتح مرتين.
+
+Rogné sur un bord. Laisse-moi deviner : le client d’avant ?
+= مقصوص من طرفه. دعني أحزر: من الزبون السابق؟
+
+C’est vrai qu’il y en a des ronds, ailleurs ? Ils roulent ? Et on court après ?
+= هل صحيح أن عند غيرنا دراهم مدوّرة؟ تتدحرج؟ والناس تركض وراءها؟
+
+Je suis riche ! Qu’est-ce qu’on fait, quand on est riche ?
+= أنا غني! ماذا يفعل الناس حين يصيرون أغنياء؟
+
+Tu essaies de m’acheter ? Range ça. Il y a du monde.
+= هل تحاول أن تشتريني؟ أخفها. الناس حولنا.
+
+Pour ça, je te porte. Toi, le sac, et le cheval.
+= مقابل هذا أحملك. أنت والكيس والحصان.
+
+Dieu te le rende. Moi, je ne rends rien.
+= ردّها الله إليك. أما أنا فلا أردّ شيئا.
+
+Chez moi, à Gênes, l’argent est rond. Il s’en va plus vite.
+= عندنا في جنوة النقود مدوّرة. تذهب أسرع.
+
+Oui. C’est de l’argent. J’en ai déjà vu, une fois.
+= نعم. هذه نقود. رأيت منها مرة.
+
+Une clé ? Tu passes encore par la porte ? Quel âge as-tu ?
+= مفتاح؟ أما زلت تدخل من الباب؟ كم عمرك؟
+
+Il y a de la cire dans les dents. Quelqu’un a la même que toi, petit.
+= بين أسنانه شمع. أحدهم عنده مثله يا صغيري.
+
+Si tu cherches la porte, commence par la clé. Ah. Tu l’as.
+= إن كنت تبحث عن الباب فابدأ بالمفتاح. آه. هو معك.
+
+Il était à mon père. Je n’espérais plus.
+= كانت لأبي. لم أعد أرجو أن أراها.
+
+Un grain n’est pas du même bois : c’est moi qui l’avais remplacé, enfant. Merci, mon fils.
+= حبة منها ليست من الخشب نفسه: أنا بدّلتها وأنا صغير. شكرا يا ولدي.
+
+Quelqu’un doit le chercher. Demande aux anciens, devant la mosquée.
+= لا بد أن أحدا يبحث عنها. اسأل الشيوخ أمام الجامع.
+
+Mon cavalier ! Trois mois que je joue avec un caillou !
+= فرسي! ثلاثة أشهر وأنا ألعب بحصاة!
+
+Et le caillou gagnait. C’est ça, le pire.
+= وكانت الحصاة تغلب. هذا أسوأ ما في الأمر.
+
+Il avance de travers, il saute les autres, et personne ne s’étonne. J’ai connu des vizirs comme ça.
+= يمشي منحرفا، ويقفز فوق الآخرين، ولا أحد يستغرب. عرفت وزراء مثله.
+
+Il est petit, ton bonhomme. Il a perdu sa guerre ?
+= صاحبك صغير. هل خسر حربه؟
+
+C’est pour le chat, pas pour les gens ! Les gens, ça ne ronronne pas.
+= هي للقط لا للناس! الناس لا تخرخر.
+
+Je la connais. On s’est quittés fâchés.
+= أعرفها. افترقنا ونحن متخاصمان.
+
+Avec du cumin, elle serait déjà une autre personne.
+= مع الكمون تصير شخصا آخر.
+
+Je la mets en prison ?
+= هل أسجنها؟
+
+Elle me regarde. Dis-lui d’arrêter.
+= إنها تنظر إليّ. قل لها أن تكفّ.
+
+Donne ! Ce soir, ce sera l’objet le plus célèbre de Tunis.
+= هات! هذا المساء يصير أشهر شيء في تونس.
+
+Je ne l’achète pas. Mais combien ?
+= لن أشتريه. لكن بكم؟
+
+C’est quoi ? C’est à qui ? Je peux ?
+= ما هذا؟ لمن هذا؟ هل ألمسه؟
+
+Circule. Et garde tes affaires dans ton sac.
+= امش. وأبق أشياءك في كيسك.
+
+Je suis en service. Reviens quand je m’ennuie. C’est-à-dire dans un instant.
+= أنا في الخدمة. ارجع حين أملّ. أي بعد لحظة.
+
+Joli ! Je ne sais pas comment ça s’appelle. Dans aucune de mes langues.
+= جميل! لا أعرف اسمه. في أيّ لغة من لغاتي.
+
+Chez moi, on ne garde que ce qu’un chameau accepte de porter.
+= عندنا لا نحتفظ إلا بما يقبل الجمل أن يحمله.
+
+Hm. Et tu portes ça toute la journée ?
+= همم. وتحمل هذا طول النهار؟
+
+Mon beau-frère a le même. En moins bien. Tout, chez lui, est en moins bien.
+= عند صهري مثله. لكن أسوأ. كل شيء عنده أسوأ.
+
+# ---- coeur/lanterne.js ----
+
+Trop vite pour elle. Et peut-être pour moi.
+= أسرع مما يحتمل القنديل. وربما أسرع مما أحتمل أنا.
+
+Le vent. Il attendait son heure.
+= الريح. كانت تنتظر ساعتها.
+
+# ---- coeur/sac.js ----
+
+Un nomade
+= بدوي
+
+Un vieil homme
+= شيخ مسنّ
+
+Un soldat
+= جندي
+
+Pour moi ? Dieu te le rende.
+= لي أنا؟ ردّه الله إليك.
+
+# ---- faune/compagnon.js ----
+
+Doucement. C’est du pain de ma mère, pas une souris.
+= على مهلك. هذا خبز أمي، لا فأرة.
+
+Tu n’as donc pas dîné, toi non plus.
+= إذن أنت أيضا لم تتعشّ.
+
+Partager encore un bout de pain
+= تقاسم قطعة خبز أخرى
+
+Partager un bout de pain avec le chien
+= تقاسم قطعة خبز مع الكلب
+
+Tu te souviens donc du pain.
+= ما زلت تذكر الخبز إذن.
+
+# ---- faune/vipere.js ----
+
+Doucement, Barq. C’est elle qui a peur de toi.
+= على مهلك يا برق. هي التي تخاف منك.
+
+Recule. Encore. Voilà. Maintenant, parle.
+= ارجع. أكثر. هكذا. والآن تكلّم.

@@ -1,0 +1,143 @@
+/* IBN — interface : presque invisible. Parchemin sombre, or vieilli, étoile à huit branches. --k : taille du texte choisie. */
+@font-face { font-family: 'Amiri'; src: url('/vendor/polices/amiri-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Amiri'; src: url('/vendor/polices/amiri-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: 'Amiri'; src: url('/vendor/polices/amiri-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Amiri Arabe'; src: url('/vendor/polices/amiri-arabic-400-normal.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Reem Kufi'; src: url('/vendor/polices/reem-kufi-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: block; }
+
+/* 1 rem = 16 px en 1920 × 1080, tout le reste suit la taille de la fenêtre. */
+html { font-size: clamp(11.2px, min(0.8333vw, 1.4815vh), 40px); }
+
+#ibn {
+  --encre: #2b1d12; --encre-douce: #6b5236; --papier: #f1e2c0; --or: #b9862f; --or-clair: #f0cf86;
+  --grenat: #8c2f39; --turquoise: #2a9d8f; --bleu: #2f6f8f; --nuit: #14172f; --safran: #e9a21b;
+  --titre: 'Amiri', Georgia, serif; --texte: 'Amiri', Georgia, serif;
+  --k: 1;
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; user-select: none;
+  font-family: var(--texte); color: var(--papier); font-size: 1.5rem; line-height: 1.35;
+}
+#ibn *, #ibn *::before, #ibn *::after { box-sizing: border-box; }
+#ibn button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+#ibn button:focus, #ibn input:focus { outline: none; }
+#ibn .couche { position: absolute; inset: 0; }
+#ibn .cache { opacity: 0 !important; pointer-events: none !important; }
+#ibn .etoile { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; fill: currentColor; }
+#ibn .touche {
+  display: inline-block; min-width: 2.3rem; height: 2.3rem; padding: 0 0.6rem; text-align: center; line-height: 2.2rem;
+  font: 700 1.35rem/2.3rem var(--titre); color: #2b1d12; background: linear-gradient(#fdf3da, #e4cc97);
+  border: 0.1rem solid #8a6425; border-radius: 0.45rem; box-shadow: 0 0.18rem 0 #8a6425, 0 0.3rem 0.8rem #0006; vertical-align: middle;
+}
+
+/* Panneau de parchemin sombre, un seul filet d'or vieilli. */
+#ibn .parchemin {
+  --encre: #eadfc8; --encre-douce: #b5a383; --grenat: #cda45c; --or: #8f6d36;
+  position: relative; color: var(--encre); background: linear-gradient(170deg, #241b15f2, #16110ef2);
+  border-radius: 0.3rem; box-shadow: 0 1.2rem 3.5rem #000a, inset 0 0 0 0.08rem #8f6d3680;
+}
+/* La carte et le Carnet sont de vrais objets : ils gardent leur papier. */
+#ibn .planche.parchemin { --encre: #2b1d12; --encre-douce: #6b5236; --grenat: #8c2f39; --or: #b9862f; background: var(--fond-parchemin, #f1e2c0); background-size: 64rem 64rem; box-shadow: 0 1.2rem 3.5rem #000a, inset 0 0 4rem #a8742f40; }
+
+/* ---------- En jeu ---------- */
+#ibn .hud { transition: opacity 0.5s; text-shadow: 0 0.08rem 0.15rem #000b, 0 0 0.9rem #0008; }
+#ibn .boussole { position: absolute; top: 1.5rem; left: 50%; width: 46rem; height: 4.6rem; margin-left: -23rem; }
+#ibn .objectif { position: absolute; left: 2.6rem; top: 2.2rem; max-width: 32rem; transition: opacity 1.2s, transform 0.6s; }
+@media (max-width: 1400px) { #ibn .objectif { top: 6.9rem; } }
+#ibn .objectif::before { content: ''; position: absolute; inset: -5rem -9rem -5rem -6rem; z-index: -1; background: radial-gradient(ellipse at 38% 48%, #130e0a66, #130e0a00 70%); }
+#ibn .objectif .mission { font: 600 1.15rem var(--titre); letter-spacing: 0.06em; color: var(--or-clair); display: flex; gap: 0.6rem; align-items: center; }
+#ibn .objectif .mission .etoile { color: var(--safran); font-size: 1.3rem; }
+#ibn .objectif .quoi { font-size: 1.6rem; line-height: 1.25; margin-top: 0.25rem; padding-left: 1.95rem; font-size: calc(1.6rem * var(--k)); }
+#ibn .objectif .detail { font-size: calc(1.3rem * var(--k)); font-style: italic; opacity: 0.9; padding-left: 1.95rem; }
+#ibn .objectif .detail:empty { display: none; }
+#ibn .objectif.discret { opacity: 0.72; }
+#ibn .objectif.neuf { transform: translateX(0.8rem) scale(1.04); transform-origin: left; }
+#ibn .preuves { padding: 0.4rem 0 0 1.95rem; font-size: calc(1.35rem * var(--k)); line-height: 1.5; }
+#ibn .preuves .etoile { color: #fff6; margin-right: 0.5rem; }
+#ibn .preuves .faite { color: var(--or-clair); }
+#ibn .preuves .faite .etoile { color: var(--safran); }
+
+#ibn .invite {
+  position: absolute; left: 50%; bottom: max(10.6rem, calc(7.2rem + var(--dit, 0px))); transform: translateX(-50%); display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.5rem 1.5rem 0.5rem 0.7rem; font-size: calc(1.65rem * var(--k)); white-space: nowrap; border-radius: 2rem;
+  background: linear-gradient(90deg, #130e0ad0, #130e0a90); transition: opacity 0.18s, bottom 0.18s;
+}
+#ibn .invite.cache { bottom: max(9.7rem, calc(6.3rem + var(--dit, 0px))); }
+#ibn .aide { position: absolute; right: 2.6rem; bottom: 2.2rem; text-align: right; font-size: calc(1.4rem * var(--k)); line-height: 2; transition: opacity 0.6s; }
+#ibn .aide .touche { margin: 0 0.2rem 0 0.7rem; }
+#ibn .souffle { position: absolute; left: 50%; bottom: 3.2rem; width: 15rem; height: 0.42rem; margin-left: -7.5rem; border-radius: 1rem; background: #0007; box-shadow: 0 0 0 0.08rem #f0cf8666; transition: opacity 0.4s; }
+#ibn .souffle i { display: block; height: 100%; border-radius: 1rem; background: linear-gradient(90deg, var(--or), var(--or-clair)); transform-origin: left; }
+
+/* Une ligne d'encre : elle s'écrit de gauche à droite, on la lit, elle s'efface. */
+#ibn .encre { position: absolute; left: 0; right: 0; bottom: max(17.5rem, calc(14rem + var(--dit, 0px))); text-align: center; }
+#ibn .ligne-encre { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; max-width: min(calc(74rem * var(--k)), 86vw); transition: opacity 1.5s ease-in, filter 1.5s ease-in; }
+#ibn .ligne-encre::before { content: ''; position: absolute; inset: -2.4rem -9rem; z-index: -1; background: radial-gradient(ellipse at center, #0f0a07a6 0%, #0f0a0700 70%); animation: vient 0.8s both; }
+#ibn .ligne-encre p { margin: 0; padding: 0 0.4rem; font-size: calc(2.35rem * var(--k)); line-height: 1.3; font-style: italic; color: #f6e8c8; -webkit-mask: linear-gradient(90deg, #000 45%, #0000 55%) 100% 0 / 220% 100% no-repeat; mask: linear-gradient(90deg, #000 45%, #0000 55%) 100% 0 / 220% 100% no-repeat; animation: ecrit var(--d, 1.6s) linear both; }
+#ibn .ligne-encre small { display: block; margin-top: 0.2rem; font-size: calc(1.55rem * var(--k)); line-height: 1.3; color: #d9b878; animation: vient 0.9s var(--d, 1.6s) both; }
+#ibn .ligne-encre small:empty { display: none; }
+#ibn .ligne-encre.part { opacity: 0; filter: blur(0.35rem); }
+@keyframes ecrit { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes vient { from { opacity: 0; } }
+
+/* Rumeurs : ce que disent les passants, au fil de la marche. */
+#ibn .rumeur { position: absolute; left: 50%; bottom: 5.4rem; transform: translateX(-50%); width: max-content; max-width: min(calc(76rem * var(--k)), 84vw); font-size: calc(1.6rem * var(--k)); font-style: italic; text-align: center; transition: opacity 0.6s; }
+#ibn .rumeur::before { content: ''; position: absolute; inset: -0.5rem -4rem; z-index: -1; background: linear-gradient(90deg, #130e0a00, #130e0aa8 18%, #130e0aa8 82%, #130e0a00); }
+#ibn .rumeur b { font-style: normal; color: var(--or-clair); font-weight: 400; }
+
+/* Mode observation */
+#ibn .observation { transition: opacity 0.3s; background: radial-gradient(ellipse at center, transparent 45%, #080605b8 100%); }
+#ibn .observation .viseur { position: absolute; left: 50%; top: 50%; width: 17rem; height: 17rem; margin: -8.5rem; animation: tourne 60s linear infinite; }
+#ibn .observation .viseur svg { width: 100%; height: 100%; fill: none; stroke: var(--or-clair); stroke-width: 0.5; opacity: 0.75; }
+#ibn .observation .texte { position: absolute; left: 50%; top: calc(50% + 10rem); transform: translateX(-50%); text-align: center; width: 60rem; font-size: calc(1.7rem * var(--k)); }
+#ibn .observation .compte { font: 600 3.6rem/1.1 var(--titre); color: var(--or-clair); }
+#ibn .observation .jauge { width: 14rem; height: 0.3rem; margin: 0.8rem auto 0; background: #fff3; border-radius: 1rem; overflow: hidden; }
+#ibn .observation .jauge i { display: block; height: 100%; background: var(--safran); transform-origin: left; transform: scaleX(0); }
+#ibn .marques { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+
+/* Assis : l'écran se vide. */
+#ibn .hud > * { transition: opacity 1.2s; }
+#ibn .hud.contemple > :not(.rumeur) { opacity: 0 !important; }
+
+/* La dernière question, seule sur le paysage, quand on relance la partie. */
+#ibn .derniere { display: grid; place-content: center; text-align: center; transition: opacity 1.1s; background: radial-gradient(ellipse at center, #0c0907b8 0%, #0c090766 45%, #0c090733 100%); }
+#ibn .derniere p { margin: 0 auto; width: 58rem; max-width: 84vw; font-size: calc(2.9rem * var(--k)); line-height: 1.32; font-style: italic; text-wrap: balance; text-shadow: 0 0 2rem #000; }
+
+/* ---------- Dialogue ---------- */
+#ibn .dialogue { position: absolute; left: 0; right: 0; bottom: 0; padding: 9rem 0 3.4rem; transition: opacity 0.3s; pointer-events: auto; background: linear-gradient(0deg, #0b0806e6 0%, #0b0806b8 45%, #0b080600 100%); cursor: pointer; }
+#ibn .dialogue .bulle { position: relative; width: 84rem; max-width: 88vw; margin: 0 auto; min-height: 11rem; text-shadow: 0 0.1rem 0.2rem #000, 0 0 1.2rem #000a; }
+#ibn .dialogue .nom { font: 600 1.5rem/1.2 var(--titre); color: var(--or-clair); display: flex; align-items: baseline; gap: 0.8rem; }
+#ibn .dialogue .nom small { font: italic 1.25rem var(--texte); color: #cdbb98; }
+#ibn .dialogue .texte { font-size: calc(2.25rem * var(--k)); line-height: 1.32; margin-top: 0.35rem; min-height: 3rem; text-wrap: pretty; }
+#ibn .reste { opacity: 0; }
+#ibn .dialogue .suite { position: absolute; right: -0.4rem; bottom: 0; color: var(--or); font-size: 1.5rem; animation: bat 1.6s ease-in-out infinite; }
+#ibn .dialogue .choix { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; margin: 0.7rem 0 0 -1rem; }
+#ibn .dialogue .choix button { font-size: calc(1.85rem * var(--k)); line-height: 1.25; padding: 0.45rem 1.6rem 0.3rem 3.4rem; position: relative; color: #dccdb0; transition: color 0.15s; }
+#ibn .dialogue .choix button::before { content: attr(data-n); position: absolute; left: 1rem; top: 50%; transform: translateY(-48%); font: 600 1.25rem var(--titre); color: var(--or); }
+#ibn .dialogue .choix button.vise { color: #fff3d2; background: linear-gradient(90deg, #cda45c30, #cda45c00); }
+#ibn .dialogue .choix button.vise::before { color: var(--or-clair); }
+/* Rachid souffle la réponse, dans le dos du joueur. */
+#ibn .dialogue .aparte { position: absolute; right: 0; bottom: calc(100% + 0.6rem); max-width: 44rem; padding: 0.3rem 1.4rem; font-size: calc(1.75rem * var(--k)); font-style: italic; color: #f0d9a4; rotate: -1.2deg; transition: opacity 0.35s; }
+#ibn .dialogue .aparte b { font-style: normal; font-weight: 400; color: var(--or-clair); }
+@keyframes bat { 50% { opacity: 0.35; transform: translateY(0.25rem); } }
+
+/* ---------- Cinématiques ---------- */
+/* Les bandes laissent voir une image de 2,388 pour 1, la même que le calcul de rendu. */
+#ibn .bande { position: absolute; left: 0; right: 0; height: max(0px, calc((100vh - 100vw / 2.388) / 2 + 1px)); background: #060504; transition: transform 0.9s cubic-bezier(.5,0,.2,1); }
+#ibn .bande.haut { top: 0; transform: translateY(-101%); } #ibn .bande.bas { bottom: 0; transform: translateY(101%); }
+#ibn .cine.actif .bande { transform: none; }
+#ibn .sous-titre { position: absolute; left: 50%; bottom: calc(max(0px, (100vh - 100vw / 2.388) / 2) + 2.2vh); transform: translateX(-50%); width: 92rem; max-width: 92vw; text-align: center; font-size: calc(2.35rem * var(--k)); line-height: 1.3; text-wrap: balance; text-shadow: 0 0.12rem 0.2rem #000, 0 0 1.4rem #000c; transition: opacity 0.45s; }
+#ibn .sous-titre b { display: block; font: 600 1.35rem var(--titre); color: var(--or-clair); letter-spacing: 0.05em; margin-bottom: 0.15rem; }
+#ibn .sous-titre.recit { font-style: italic; font-size: calc(2.5rem * var(--k)); }
+#ibn .passer { position: absolute; right: 2.6rem; bottom: 3.1vh; display: flex; align-items: center; gap: 0.8rem; font-size: 1.4rem; opacity: 0; transition: opacity 0.4s; }
+#ibn .passer.visible { opacity: 0.9; }
+#ibn .passer svg { width: 2.6rem; height: 2.6rem; transform: rotate(-90deg); fill: none; stroke-width: 4; }
+#ibn .fondu { background: #000; opacity: 0; }
+#ibn .carton { display: grid; place-content: center; text-align: center; opacity: 0; transition: opacity 1.4s; }
+#ibn .carton.visible { opacity: 1; }
+#ibn .carton .etoile { font-size: 3.6rem; color: var(--safran); display: block; margin: 0 auto 1.4rem; }
+#ibn .carton h2 { font: 400 5.2rem/1.15 var(--titre); color: var(--or-clair); margin: 0; text-shadow: 0 0 3rem #000; }
+#ibn .carton.jour h2 { color: #6d2430; text-shadow: none; }
+#ibn .carton.jour p { color: #4a2d1a; text-shadow: none; }
+#ibn .carton p { font-size: 2.3rem; font-style: italic; margin: 1rem 0 0; text-shadow: 0 0 1rem #000; }
+
+@media (max-height: 640px) { #ibn .titre .pied { display: none; } }
+@media (prefers-reduced-motion: reduce) { #ibn .viseur, #ibn .suite { animation: none !important; } }

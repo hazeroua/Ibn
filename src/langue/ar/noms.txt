@@ -1,0 +1,207 @@
+# ---- recit/donnees/personnages.js ----
+
+Abd al-Rahman
+= عبد الرحمن
+
+quinze ans, étudiant
+= طالب علم في الخامسة عشرة
+
+Rachid
+= رشيد
+
+l’ami de toujours
+= صديق العمر
+
+Hamdan
+= حمدان
+
+marchand de fruits
+= بائع الفواكه
+
+Le garde
+= الحارس
+
+du souk
+= حارس السوق
+
+Ibn Abd al-Salam
+= ابن عبد السلام
+
+juge, et maître de droit
+= القاضي ومعلّم الفقه
+
+Younes
+= يونس
+
+le voisin de natte
+= جاره على الحصير
+
+Un élève
+= تلميذ
+
+Un soldat de Fès
+= جندي من فاس
+
+Un soldat bavard
+= جندي ثرثار
+
+La sentinelle
+= الحارس الواقف
+
+de Fès
+= من فاس
+
+Le vieil homme à la mule
+= الشيخ صاحب البغلة
+
+Al-Abili
+= الآبلي
+
+et sa mule
+= وبغلته
+
+Bou Saïd
+= بو سعيد
+
+le conteur
+= الحكواتي
+
+Mbarka
+= مباركة
+
+gardienne du Vieux Puits
+= حارسة البئر القديمة
+
+Cheikh Yahya
+= الشيخ يحيى
+
+chef des Awlad Mhalhal
+= شيخ أولاد مهلهل
+
+Tamerlan
+= تيمور
+
+l’émir de fer
+= أمير الحديد
+
+Ibn Khaldoun
+= ابن خلدون
+
+soixante-neuf ans
+= في التاسعة والستين
+
+Salem
+= سالم
+
+porteur d’eau
+= السقّاء
+
+Lalla Zohra
+= لالّة زهرة
+
+marchande d’épices
+= العطّارة
+
+Othman
+= عثمان
+
+Am Brahim
+= عم إبراهيم
+
+pêcheur du lac
+= صياد البحيرة
+
+Moussa
+= موسى
+
+guide de la caravane
+= دليل القافلة
+
+Nour
+= نور
+
+et son chat
+= وقطّه
+
+Le barbier
+= الحلاق
+
+La boulangère
+= الخبّازة
+
+Le potier
+= الفخّاري
+
+La tisserande
+= النسّاجة
+
+Un étudiant
+= طالب
+
+de la Zitouna
+= من الزيتونة
+
+Le changeur
+= الصرّاف
+
+Un matelot génois
+= بحّار من جنوة
+
+Le crieur
+= المنادي
+
+Un marchand
+= تاجر
+
+La cousine de Mbarka
+= ابنة عم مباركة
+
+Un porteur
+= حمّال
+
+Un gamin
+= صبي
+
+Ziyan
+= زيّان
+
+soldat de Fès
+= جندي من فاس
+
+L’inconnu du puits
+= غريب البئر
+
+La foule
+= الناس
+
+Un passant
+= عابر سبيل
+
+# ---- mots isolés ----
+
+Quelqu’un
+= أحدهم
+
+L’ânier
+= الحمّار
+
+Regarde-les.
+= انظر إليهم.
+
+Quarante-deux.
+= اثنان وأربعون.
+
+Sauter
+= اقفز
+
+Un vieux de Sijilmassa
+= شيخ من سجلماسة
+
+Son neveu
+= ابن أخيه
+
+Un marchand de bois
+= تاجر خشب
+
+Un pèlerin en retard
+= حاجّ متأخر

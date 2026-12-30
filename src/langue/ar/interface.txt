@@ -1,0 +1,405 @@
+# L'interface : titre, menus, touches, invites, objectifs, messages, chargement.
+# Première ligne : le français, à ne pas toucher. Deuxième ligne, après le signe = : l'arabe, à corriger librement.
+
+# ---- Écran titre ----
+
+IBN
+= ابن
+
+IBN — Tunis, 1347
+= ابن — تونس، 1347
+
+Le garçon qui demandait pourquoi
+= الفتى الذي كان يسأل: لماذا؟
+
+Librement inspiré de la vie d’Ibn Khaldoun
+= قصة مستوحاة بحرية من حياة ابن خلدون
+
+Continuer
+= متابعة
+
+Nouvelle partie
+= لعبة جديدة
+
+Réglages
+= الإعدادات
+
+Commandes
+= المفاتيح
+
+Balade libre
+= تجوال حر
+
+{mission}, {note}
+= {mission}، {note}
+
+# ---- Pause et réglages ----
+
+Pause
+= استراحة
+
+Reprendre
+= عودة إلى اللعب
+
+Revenir au titre
+= العودة إلى البداية
+
+La partie est enregistrée à chaque étape.
+= تُحفظ اللعبة عند كل مرحلة.
+
+Langue
+= اللغة
+
+Volume général
+= الصوت العام
+
+Musique
+= الموسيقى
+
+Bruitages
+= المؤثرات
+
+Ambiance
+= أصوات المكان
+
+Voix
+= أصوات الشخصيات
+
+Volume des voix
+= مستوى أصوات الشخصيات
+
+Sensibilité
+= حساسية الفأرة
+
+Inverser la vue
+= عكس حركة النظر
+
+Oui
+= نعم
+
+Non
+= لا
+
+Qualité
+= جودة الصورة
+
+Légère
+= خفيفة
+
+Belle
+= جميلة
+
+Superbe
+= بديعة
+
+Taille du texte
+= حجم الخط
+
+Normale
+= عادي
+
+Grande
+= كبير
+
+Très grande
+= كبير جدا
+
+Secousses de caméra
+= اهتزاز الكاميرا
+
+Murmures de la rue
+= همسات الشارع
+
+Retour
+= رجوع
+
+Flèches ou souris pour régler, Échap pour revenir
+= الأسهم أو الفأرة للضبط، وEsc للرجوع
+
+{n} %
+= {n}٪
+
+# ---- Touches ----
+
+Maj
+= Shift
+
+Espace
+= مسافة
+
+Échap
+= Esc
+
+Tab
+= Tab
+
+Souris
+= الفأرة
+
+se déplacer
+= المشي
+
+marcher
+= المشي
+
+regarder
+= النظر
+
+courir, galoper
+= الجري والعدو
+
+courir
+= الجري
+
+galoper
+= العدو
+
+sauter, grimper
+= القفز والتسلق
+
+sauter
+= القفز
+
+parler, agir
+= الكلام والفعل
+
+parler
+= الكلام
+
+observer (maintenir)
+= التأمل (اضغط مطولا)
+
+observer
+= التأمل
+
+s’asseoir et regarder
+= الجلوس والتأمل
+
+s’asseoir
+= الجلوس
+
+monter, descendre de cheval
+= ركوب الحصان والنزول عنه
+
+monter, descendre
+= الركوب والنزول
+
+descendre
+= النزول
+
+siffler Barq
+= الصفير لبرق
+
+ouvrir le carnet
+= فتح الدفتر
+
+Carnet
+= الدفتر
+
+déplier la carte
+= فتح الخريطة
+
+carte
+= الخريطة
+
+pause
+= استراحة
+
+rallumer la lanterne
+= إعادة إشعال القنديل
+
+allumer la lanterne
+= إشعال القنديل
+
+Maintenir Espace pour passer
+= اضغط مطولا على المسافة للتخطي
+
+# ---- Invites ----
+
+Parler à {qui}
+= تحدث مع {qui}
+
+Saluer {qui}
+= سلّم على {qui}
+
+Parler au porteur d’eau
+= تحدث مع السقّاء
+
+Parler à la marchande d’épices
+= تحدث مع العطّارة
+
+Parler au berger
+= تحدث مع الراعي
+
+Parler au pêcheur
+= تحدث مع الصياد
+
+Parler au guide de la caravane
+= تحدث مع دليل القافلة
+
+Parler au soldat
+= تحدث مع الجندي
+
+Parler à la sentinelle
+= تحدث مع الحارس الواقف
+
+Parler à la gardienne du puits
+= تحدث مع حارسة البئر
+
+Parler au cheikh
+= تحدث مع الشيخ
+
+Saluer le barbier
+= سلّم على الحلاق
+
+Saluer la boulangère
+= سلّم على الخبّازة
+
+Saluer le potier
+= سلّم على الفخّاري
+
+Saluer la tisserande
+= سلّم على النسّاجة
+
+Saluer l’étudiant
+= سلّم على الطالب
+
+Saluer le changeur
+= سلّم على الصرّاف
+
+Saluer le matelot
+= سلّم على البحّار
+
+Saluer le crieur
+= سلّم على المنادي
+
+Saluer le garde
+= سلّم على الحارس
+
+Saluer « Mouloud »
+= سلّم على «مولود»
+
+{n} foyers comptés sur {total}
+= عُدّ {n} من {total} موقدا
+
+Maintiens C pour observer
+= اضغط مطولا على C للتأمل
+
+À la prière. De retour juste après.
+= في الصلاة. العودة بعدها مباشرة.
+
+À l’abri de la pluie, tout près.
+= في مأوى من المطر، قريبا من هنا.
+
+Attendre la fin de la prière
+= انتظر حتى تنقضي الصلاة
+
+Y aller, regarder, ou se promener.
+= اذهب إليها، أو انظر، أو تجوّل.
+
+{n} m
+= {n} م
+
+{n} km
+= {n} كم
+
+# ---- Carnet ----
+
+Rien à raconter. C’est louche.
+= لا شيء يُحكى. هذا مريب.
+
+Tourner la page
+= اقلب الصفحة
+
+Revenir
+= رجوع
+
+Historique
+= من التاريخ
+
+Plausible
+= ممكن الوقوع
+
+Fiction
+= من الخيال
+
+# ---- Sac ----
+
+Le montrer
+= أره إياه
+
+Le garder en main
+= أبقه في يدك
+
+Le reposer
+= أعده إلى مكانه
+
+Ne rien montrer
+= لا تُره شيئا
+
+Refermer
+= أغلق
+
+Stick : le tourner
+= العصا: لتدويره
+
+Bouger la souris : le tourner
+= حرّك الفأرة لتدويره
+
+dans le sac
+= في الكيس
+
+# ---- Chargement ----
+
+Tunis, 1347
+= تونس، 1347
+
+On déroule la carte…
+= نبسط الخريطة…
+
+On dessine la côte et les montagnes…
+= نرسم الساحل والجبال…
+
+On allume le ciel…
+= نضيء السماء…
+
+On plante les oliviers…
+= نغرس الزيتون…
+
+Abd al-Rahman enfile ses babouches…
+= عبد الرحمن يلبس بُلغته…
+
+On accorde l’oud…
+= نضبط أوتار العود…
+
+On ouvre les portes de la ville…
+= نفتح أبواب المدينة…
+
+On répète une dernière fois…
+= تجربة أخيرة…
+
+Votre navigateur n’arrive pas à ouvrir l’affichage 3D (WebGL). Essayez Edge, Chrome ou Firefox à jour.
+= متصفحك لا يستطيع فتح العرض ثلاثي الأبعاد (WebGL). جرّب نسخة حديثة من Edge أو Chrome أو Firefox.
+
+Le jeu n’a pas pu démarrer : {erreur}
+= تعذّر تشغيل اللعبة.
+
+# ---- regions/modules.js ----
+
+On bâtit Tunis, maison par maison…
+= نبني تونس دارا دارا…
+
+On relève les arches de l’aqueduc…
+= نرفع أقواس الحنايا…
+
+On balaie la cour du caravansérail…
+= نكنس فناء الفندق…
+
+On compte les dromadaires. Il en manque un…
+= نعدّ الجمال. ينقص واحد…
+
+On empile Fès dans son creux…
+= نكدّس فاس في واديها…
+
+On lâche l’eau sur les moulins…
+= نطلق الماء على الطواحين…

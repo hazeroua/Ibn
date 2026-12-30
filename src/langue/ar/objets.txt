@@ -1,0 +1,120 @@
+# ---- vivant/objets_vifs : un seul mot par geste ----
+
+Prendre
+= خذ
+
+Poser
+= ضع
+
+Lancer
+= ارمِ
+
+Redresser
+= أقم
+
+Ramasser
+= اجمع
+
+Remettre
+= أعد
+
+Ouvrir
+= افتح
+
+Fermer
+= أغلق
+
+Soulever
+= ارفع
+
+Frapper
+= اطرق
+
+Tourner
+= أدر
+
+Moudre
+= اطحن
+
+Allumer
+= أشعل
+
+Éteindre
+= أطفئ
+
+Souffler
+= انفخ
+
+Boire
+= اشرب
+
+Puiser
+= استقِ
+
+Tâter
+= المس
+
+Caresser
+= داعب
+
+Pousser
+= ادفع
+
+Lâcher
+= اترك
+
+# ---- vivant/objets_vifs/suites.js ----
+
+Derrière la porte
+= من وراء الباب
+
+Celle-là, je l’avais tournée hier. Hier !
+= هذه صنعتها أمس. أمس!
+
+Bon. Il m’en reste. Recule, quand même.
+= طيب. عندي غيرها. لكن ابتعد قليلا.
+
+Le bruit, au moins, était beau.
+= الصوت على الأقل كان جميلا.
+
+On vient ! Enfin… on viendrait, si on n’avait pas les mains dans la pâte.
+= نحن قادمون! أعني… كنا سنأتي لولا أن أيدينا في العجين.
+
+Il n’y a personne ! C’est moi qui te le dis.
+= لا أحد هنا! أنا أقول لك ذلك.
+
+Si c’est pour l’huile, c’est en face. Si c’est pour le bruit, c’est réussi.
+= إن كنت تريد الزيت فهو في الجهة المقابلة. وإن كنت تريد الضجيج فقد نجحت.
+
+À cette heure-ci ? Même le chat dort.
+= في هذه الساعة؟ حتى القط نائم.
+
+Du linge plié. Quelqu’un range mieux que moi.
+= ثياب مطوية. هناك من يرتّب أحسن مني.
+
+Rien qu’un drap de laine, et l’odeur de la lavande.
+= ليس فيه إلا رداء من صوف، ورائحة الخزامى.
+
+Des olives. Personne ne regarde. Si, le marchand.
+= زيتون. لا أحد ينظر. بلى، البائع.
+
+Encore trop amères. Dans un mois, peut-être.
+= ما زال مرّا جدا. ربما بعد شهر.
+
+De la laine de Djerba. Elle gratte juste ce qu’il faut.
+= صوف من جربة. فيه من الخشونة ما يكفي بالضبط.
+
+Doux. Et bien trop cher pour un étudiant.
+= ناعم. وغالٍ جدا على طالب علم.
+
+Il ferme les yeux. On se comprend.
+= يغمض عينيه. نحن متفاهمان.
+
+Tu travailles plus que moi, toi.
+= أنت تعمل أكثر مني.
+
+Il ronronne. Voilà une affaire réglée.
+= إنه يخرخر. هذه مسألة محسومة.
+
+Il décide quand ça s’arrête. C’est entendu.
+= هو الذي يقرر متى ينتهي الأمر. اتفقنا.
