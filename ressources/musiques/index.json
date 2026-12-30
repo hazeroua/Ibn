@@ -1,0 +1,9 @@
+{
+  "titre":           { "fichier": "", "volume": 0.8, "debut": 0, "entree": 2,   "sortie": 5, "credit": "" },
+  "serment":         { "fichier": "", "volume": 0.7, "debut": 0, "entree": 3,   "sortie": 6, "credit": "" },
+  "premiere_sortie": { "fichier": "", "volume": 0.8, "debut": 0, "entree": 2.5, "sortie": 6, "credit": "" },
+  "idee":            { "fichier": "", "volume": 0.6, "debut": 0, "entree": 1.5, "sortie": 5, "credit": "" },
+  "armee":           { "fichier": "", "volume": 0.7, "debut": 0, "entree": 4,   "sortie": 4, "credit": "" },
+  "separation":      { "fichier": "", "volume": 0.7, "debut": 0, "entree": 2.5, "sortie": 6, "credit": "" },
+  "generique":       { "fichier": "", "volume": 0.8, "debut": 0, "entree": 2,   "sortie": 6, "credit": "" }
+}

@@ -1,0 +1,29 @@
+{
+  "mains.seule": [
+    {"fichier":"mains_seule_1.flac"},
+    {"fichier":"mains_seule_2.flac"},
+    {"fichier":"mains_seule_3.flac"},
+    {"fichier":"mains_seule_4.flac"}
+  ],
+  "mains.foule": [
+    {"fichier":"mains_foule_1.flac"},
+    {"fichier":"mains_foule_2.flac"},
+    {"fichier":"mains_foule_3.flac"},
+    {"fichier":"mains_foule_4.flac"},
+    {"fichier":"mains_foule_5.flac"},
+    {"fichier":"mains_foule_6.flac"}
+  ],
+  "qanun": [
+    {"fichier":"corde_466.flac","hz":465.9},
+    {"fichier":"corde_932.flac","hz":931.93},
+    {"fichier":"corde_523.flac","hz":522.79},
+    {"fichier":"corde_1046.flac","hz":1046.49},
+    {"fichier":"corde_588.flac","hz":587.68},
+    {"fichier":"corde_1174.flac","hz":1174.22},
+    {"fichier":"corde_658.flac","hz":658.27},
+    {"fichier":"corde_1318.flac","hz":1317.85},
+    {"fichier":"corde_740.flac","hz":739.57},
+    {"fichier":"corde_1478.flac","hz":1478.21},
+    {"fichier":"corde_831.flac","hz":830.59}
+  ]
+}

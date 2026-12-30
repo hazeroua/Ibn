@@ -4,3 +4,6 @@ node_modules/
 Thumbs.db
 desktop.ini
 .DS_Store
+/videos/
+# Images compressées refaites par outils/fabriquer_bc7.mjs, pas encore utilisées par le jeu
+/ressources/bc7/
