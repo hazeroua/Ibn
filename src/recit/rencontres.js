@@ -63,13 +63,17 @@ export function creerRencontres(m) {
   }
   /** La caravane bouge : son guide marche avec elle. */
   const caravane = () => ctx.caravane || ctx.lieux?.caravane || null;
+  const fixe = (r) => { const c = r.caravane && caravane(); return !(c && (c.guide || c.position)); };
+  const faireNaitre = (r) => { if (!ctx.pnj.obtenir(r.id)) m.acteurs.placer(r.id, { ancre: r.ancre, geste: r.geste, role: r.bavard ? 'bavard' : 'rencontre' }); };
   return {
     murmurer,
+    /** Avant installer(), pour ne pas arrêter l'image : un personnage par étape. */
+    *naitre() { for (const r of RENCONTRES) if (fixe(r)) { faireNaitre(r); yield; } },
     installer() {
       for (const r of RENCONTRES) {
         const c = r.caravane && caravane(), si = () => peutParler(r), base = { id: r.id, texte: r.invite, si, faire: () => dire(r) };
         if (c && (c.guide || c.position)) { m.interactions.ajouter({ ...base, objet: c.guide?.position ? c.guide : c, rayon: 6 }); continue; }
-        if (!ctx.pnj.obtenir(r.id)) m.acteurs.placer(r.id, { ancre: r.ancre, geste: r.geste, role: r.bavard ? 'bavard' : 'rencontre' });
+        faireNaitre(r);
         m.interactions.ajouter({ ...base, pnj: r.id, rayon: r.bavard ? 2.6 : 3 });
       }
       for (const r of RETROUVAILLES) m.interactions.ajouter({ id: `re_${r.id}`, pnj: r.id, rayon: 3, texte: r.invite, si: () => peutParler(r), faire: () => dire(r) });

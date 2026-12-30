@@ -25,6 +25,11 @@ export function creerLecon(m) {
   }
   function rendre() { for (const f of caches) { f.conduit = false; f.visible = f.etat !== 0; } caches = []; }
 
+  /** Les visages de gros plan du cercle, fabriqués d'avance un par un : sinon la leçon s'arrête à chaque plan. Une erreur ici n'arrête jamais l'histoire. */
+  async function preparer() {
+    for (const id of ['abd_salam', ...ELEVES]) { await new Promise((ok) => setTimeout(ok, 90)); if (!la) return; try { pnj(id)?.preparer?.(); } catch (e) { console.warn('visage non préparé', id, e); } }
+  }
+
   /** Installe le cercle, ou le range. */
   function installer(oui) {
     if (oui === la) return; la = oui;
@@ -47,6 +52,13 @@ export function creerLecon(m) {
     cercle: { fov: 48, poser() { en(camP, M, 0.05, 0.75, 1.12); en(camV, P, 0.2, 0.3, 0.72); } },
   };
   function cadrer(nom) { if (!PLANS[nom] || plan === nom) return; if (!plan) ctx.cameraJeu?.prendre(); plan = nom; tPlan = 0; PLANS[nom].poser(); ctx.camera.fov = PLANS[nom].fov; ctx.camera.updateProjectionMatrix(); ctx.rendu?.adapter?.(); }
+  /** S'il descend encore, le cadre descend avec lui ; assis, la hausse est nulle et le cadre ne bouge plus. */
+  const tete = new THREE.Vector3(); let hausse = 0;
+  function suivreTete(dt) {
+    const t = j.humain?.ancre?.('tete'); if (!t) return; const but = Math.max(0, tete.setFromMatrixPosition(t.matrixWorld).y - P.y - 0.92) * 1.2;
+    hausse = tPlan === 0 ? but : hausse + (but - hausse) * (1 - Math.exp(-dt * 9)); if (hausse < 0.002) hausse = 0;
+    camP.y = P.y + 0.92 + hausse; camV.y = P.y + ASSIS - 0.05 + hausse;
+  }
   function finir() { if (chute) { chute.objet.removeFromParent(); chute = null; } if (plan) { plan = null; eteindreVisage(); ctx.cameraJeu?.reprendre(true); } }
 
   const tous = (fn) => ELEVES.forEach((id, i) => { const p = pnj(id); if (p) fn(p.humain, i, p); });
@@ -72,11 +84,11 @@ export function creerLecon(m) {
   }
 
   return {
-    get place() { return E?.place; }, installer, get la() { return la; },
+    get place() { return E?.place; }, installer, preparer, get la() { return la; },
     /** Joue la scène, une fois près de sa place. */
     async jouer() {
       const angle = Math.atan2(d.x, d.z); j.figer(true); j.teleporter(P.x, P.z, angle, P.y); j.humain?.regarder?.(new THREE.Vector3(M.x, M.y + ASSIS, M.z));
-      const mettre = (l) => ({ ...l, effet() { cadrer(l.plan); if (l.fait) FAIRE[l.fait]?.(); else if (JOUER.ecoutes) suivre(l.qui); }, choix: l.choix?.map((c) => ({ ...c, suite: c.suite.map(mettre) })) });
+      const mettre = (l) => ({ ...l, effet() { cadrer(l.plan); if (l.fait) FAIRE[l.fait]?.(); if (JOUER.ecoutes && (!l.fait || l.fait === 'asseoir')) suivre(l.qui); }, choix: l.choix?.map((c) => ({ ...c, suite: c.suite.map(mettre) })) });
       try { await m.acteurs.converser(LECON.map(mettre), { camera: false }); } finally { finir(); j.humain?.regarder?.(null); tous((h) => { h.humeur?.(null); h.regarder?.(null); h.ressentir?.('calme', 0); }); pnj('abd_salam')?.humain?.regarder?.(null); }
     },
     maj(dt) {
@@ -88,6 +100,7 @@ export function creerLecon(m) {
       faire(dt);
       if (tRire > 0) tRire -= dt;
       if (!plan) return;
+      if (plan === 'ibn') suivreTete(dt);
       tPlan += dt; const k = Math.min(0.09, tPlan * 0.012), v = ctx.camera; v.position.copy(camP).lerp(camV, k); v.up.set(0, 1, 0); v.lookAt(camV); eclairerVisage(camV, v, plan);
     },
   };

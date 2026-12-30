@@ -109,6 +109,10 @@ export function creerRecit(ctx) {
     return pres;
   }
 
+  const uneImage = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+  /** Sous le noir, avant la première étape : un personnage à la fois, sinon l'image s'arrête le temps de les fabriquer tous. */
+  async function naitre(acteurs) { ctx.joueur.figer(true); for (const id in acteurs) { await uneImage(); m.acteurs.placer(id, acteurs[id]); } await uneImage(); }
+
   function reprendreHeure() { if (suspendu) { suspendu = false; ctx.temps.vitesse = 1; } }
 
   async function entrer(i, { reprise = false, garder = false } = {}) {
@@ -133,6 +137,7 @@ export function creerRecit(ctx) {
       transition = true; ctx.joueur.figer(true);
       await ui.fondu(1, 0.7, '#080605'); if (moi !== jeton) return;
       installer(e.monde); const a = m.ancres.ancre(e.reprise); if (e.placer) ctx.joueur.teleporter(a.x, a.z, a.angle, a.y); sauver();
+      if (e.monde?.lecon) m.lecon.preparer().catch(() => {});       // sous le noir du carton, sans l'attendre
       await ui.carton(e.carton.titre, { sous: e.carton.sous, duree: 2.6 }); if (moi !== jeton) return;
       ctx.joueur.figer(false); transition = false; ui.fondu(0, 1.1);
     } else if (!reprise) {
@@ -185,10 +190,12 @@ export function creerRecit(ctx) {
         nouvelle = r === 'nouvelle'; continuant = r === 'continuer';
       }
       const s = nouvelle ? null : lire(); etat = s || completer(etatNeuf());
+      if (nouvelle && !recit.installe) { ctx.joueur.figer(true); for (const _ of m.rencontres.naitre()) await uneImage(); }
       if (!recit.installe) { recit.installe = true; m.rencontres.installer(); m.secrets.installer(); m.muletier.installer(); }
       demarre = true; noterLeJour();
       if (sauter) await recit.sauterA(sauter); else {
         m.questions.rattraper(); const q = continuant && PROMENADE.has(ETAPES[indexDe(etat.etape)].type) ? m.questions.derniere : null, posee = q ? ctx.interface.derniereQuestion(q.texte) : null;
+        if (nouvelle) await naitre(ETAPES[0].monde?.acteurs);
         await entrer(indexDe(etat.etape), { reprise: true, garder: true });
         if (posee) { lecture = true; ctx.joueur.figer(true); try { await posee; } finally { lecture = false; ctx.joueur.figer(false); } }
       }

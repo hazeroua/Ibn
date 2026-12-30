@@ -6,8 +6,8 @@
 export const LECON = [
   { qui: 'abd_salam', texte: 'Khaldoun.', plan: 'large', fait: 'tombe' },
   { qui: 'ibn', texte: '… Bonjour, maître.', plan: 'debout' },
-  { qui: 'abd_salam', texte: 'Tes babouches sont arrivées. Et toi ?', plan: 'maitre' },
-  { qui: 'ibn', texte: 'Moi aussi, maître. Juste derrière.', plan: 'ibn', fait: 'asseoir' },
+  { qui: 'abd_salam', texte: 'Tes babouches sont arrivées. Et toi ?', plan: 'maitre', fait: 'asseoir' },
+  { qui: 'ibn', texte: 'Moi aussi, maître. Juste derrière.', plan: 'ibn' },
   { qui: 'abd_salam', texte: 'J’attends la réponse.', plan: 'maitre' },
   { qui: 'ibn', texte: 'Younes ! Quelle réponse ?', plan: 'voisins', fait: 'pencher' },
   { qui: 'younes', texte: 'Quatorze.', plan: 'voisins', choix: [
