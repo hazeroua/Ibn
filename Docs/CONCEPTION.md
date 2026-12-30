@@ -9,6 +9,17 @@ Priorité absolue : **la sensation de voyage et de liberté** (marcher dans une 
 - JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : la géométrie, les motifs et les sons sont générés par le code, à partir de deux bases libres embarquées (corps MakeHuman, matières Poly Haven).
 - Cible : la beauté d'abord. Au moins 30 images/s en 1080p, qualité haute, sur l'ordinateur de l'auteur (**Intel Arc 140V**), et 60 sur une bonne carte. Les réglages pour petits ordinateurs viendront plus tard. On évite quand même le gaspillage que personne ne voit. Repères, à dépasser si l'image le mérite : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
 
+### Alléger sans que ça se voie
+
+Une illusion qu'on remarque est ratée. De près, on ne retire rien ; on n'économise que sur ce que l'œil ne peut pas voir. Tout nouvel objet, lieu ou personnage suit ces règles :
+
+- **Mémoire.** But : moins de 2,5 Go pour toute la fenêtre du jeu, puis 1,5. Un nouveau lieu ajoute 100 Mo au plus, un nouvel objet 2 Mo au plus. Au-delà, on le dit et on explique pourquoi.
+- **Loin.** Tout objet de plus de 2 000 triangles, ou répété plus de vingt fois, a au moins deux versions : la belle, et une légère (un quart des triangles ou moins) quand il devient petit à l'écran. On passe de l'une à l'autre en fondu, jamais d'un coup.
+- **Caché.** Ce qui est derrière un mur ou dans une maison fermée n'est pas dessiné. Un petit objet lointain ne projette pas d'ombre.
+- **Partagé.** Deux objets semblables utilisent la même forme et les mêmes images ; seules la taille, la couleur et l'usure changent.
+- **Rendu.** Une fois sur la carte graphique, une forme ou une image fixe ne garde pas de copie en mémoire vive (`src/coeur/optique/`). Un code qui doit la relire plus tard le signale. Les grandes images de couleur sont compressées d'avance (`outils/fabriquer_bc7.mjs`) ; on ne compresse jamais un relief sans comparer à l'œil, surtout la peau et la pierre taillée.
+- **Preuve.** Mémoire et images par seconde avant et après, deux captures au même endroit, puis marche et galop. Si quelque chose saute ou s'abîme, on retire.
+
 ## 2. Direction artistique : « clair-obscur »
 
 Un monde **grave, tactile et habité par la lumière**. Références : Georges de La Tour et Rembrandt pour les intérieurs, les peintres orientalistes (Fromentin, Guillaumet) pour la poussière et le soleil, *Ghost of Tsushima* pour le vent et la couleur du ciel. Ni dessin animé, ni jouet, ni image de synthèse lisse et brillante.
@@ -199,6 +210,8 @@ Il faut un vrai oui à la première ou à la deuxième, et aucun non aux questio
 
 **Comment on vérifie** : à chaque version jouable, l'auteur joue librement, puis répond à deux questions : « Qu'est-ce que tu voulais faire ensuite ? » et « As-tu envie d'y retourner demain ? » S'il n'a rien à répondre à la première, on corrige avant d'ajouter du contenu.
 
+**L'histoire est libre** (décision de l'auteur, 30 décembre 2026) : on ne rejoue pas la vie d'Ibn Khaldoun à l'identique, on s'ennuierait. Quand l'aventure et l'exactitude se contredisent, l'aventure gagne, quitte à faire des erreurs d'histoire. On écrit une mission en partant de ce qui accroche (un enjeu, un danger, un choix, une surprise), puis on y accroche le vrai. Ce qui est inventé reste marqué [F], pour savoir où on en est. Le respect de la foi (section 11) ne se négocie pas.
+
 ## 10. Des lieux habités
 
 Un lieu où il n'y a que l'utile sonne faux. Partout, le joueur doit sentir que **des gens vivent là, et qu'ils étaient là il y a une minute**. Un lieu n'est pas fini tant qu'il ne répond pas à trois questions : qui vit ici ? que faisait-on juste avant ? qu'est-ce qu'on a oublié ?
@@ -219,6 +232,33 @@ Un lieu où il n'y a que l'utile sonne faux. Partout, le joueur doit sentir que 
 - **Personne n'est fait en série.** Deux personnes visibles ensemble ne partagent jamais la même silhouette, la même tenue et la même pose. On reconnaît un métier à son corps, à ses mains et à ses taches avant de lire son étal. Chacun a sa place à lui, son heure et sa manie ; aucun rang de gens tournés du même angle.
 - **Rien d'anachronique** : pas de figuier de Barbarie, d'agave, de tomate, de piment, de maïs, de pomme de terre, d'eucalyptus ni de bougainvillier ; ni thé, ni café, ni tabac.
 - Fluidité : objets regroupés par zone, simplifiés avec la distance, sans apparition visible.
+
+### Des gens qui ont une âme
+
+« Ils s'en foutent, c'est juste des PNJ » (l'auteur, 30 décembre 2026). Une âme, pas une biographie : rien à lire, tout se voit dans l'instant.
+- **Chacun fait attention à quelque chose** : ses mains, un visage, un bruit, toi. Jamais un regard dans le vide.
+- **Le corps pèse** : poids sur une jambe, mains occupées, fatigue et âge dans le dos. Jamais un piquet.
+- **On est avec quelqu'un** : des paires et des petits groupes serrés, avec de vrais vides entre eux.
+- **Le visage dit ce que fait le corps** : effort, rire, agacement, tendresse. Jamais une humeur tirée au sort.
+- **Le monde les touche** : on court, on renverse, il pleut, un enfant tombe, des têtes se tournent, chacune avec son retard.
+
+L'épreuve : cacher le décor sur une image, et pouvoir dire ce que chacun est en train de vivre.
+
+**La grille, devant huit images d'une scène, sans le son.** 8 oui sur 10 pour valider ; un échec à la 1, la 3 ou la 10 suffit à refuser.
+1. Sait-on qui parle ?
+2. Celui qui écoute fait-il quelque chose ?
+3. Les yeux visent-ils un point précis ?
+4. Yeux, tête et buste ont-ils des directions différentes ?
+5. Le poids est-il sur une jambe ou une fesse ?
+6. Les deux mains font-elles des choses différentes ?
+7. Une image montre-t-elle une préparation, avant l'action ?
+8. Devine-t-on leur lien par la distance ou le toucher ?
+9. Devine-t-on l'émotion en cachant la bouche, puis les yeux ?
+10. Chacun a-t-il une pose bien à lui ? Deux poses pareilles, c'est raté.
+
+### Le feu, l'eau, la fumée, la poussière
+
+Le jeu ne peut pas calculer un vrai feu soixante fois par seconde, mais il peut en rejouer un. On calcule le mouvement une fois, hors du jeu (`outils/elements/`), et le jeu rejoue une courte boucle qu'il éclaire et déforme. Jamais une forme lisse, jamais une tache ronde, jamais une masse blanche.
 
 ## 11. La foi, dans la vie de tous les jours
 

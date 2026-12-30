@@ -7,6 +7,8 @@ Le 29 décembre 2026, le projet repart de zéro : même vision, technique plus s
 | Document | Rôle |
 |---|---|
 | [CONCEPTION.md](CONCEPTION.md) | Premier jeu jouable : techno, direction artistique, géographie, architecture, missions |
+| [12-la-suite.md](12-la-suite.md) | Ce qui existe, ce qu'il reste à faire et dans quel ordre |
+| [11-langue-arabe.md](11-langue-arabe.md) | Le jeu en arabe : comment c'est fait, ce qu'il faut faire relire |
 
 ## Vision durable
 
