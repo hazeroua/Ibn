@@ -20,8 +20,12 @@ export const rtl = () => code === 'ar';
 /** La ponctuation qui suit un nom : « Rachid : » en français, « رشيد: » en arabe. */
 export const deuxPoints = () => (code === 'ar' ? ': ' : ' : ');
 
-/** Une parole citée : « comme ça » en français, «هكذا» en arabe, sans espaces. */
-export const citer = (t) => (code === 'ar' ? `«${t}»` : `« ${t} »`);
+/** Une parole citée : « comme ça » en français, «هكذا» en arabe, sans espaces. Déjà entre guillemets, elle reste telle quelle ; une citation à l'intérieur passe entre “ ”. */
+export function citer(t) {
+  if (/^«[^«»]*»$/.test(t)) return t;
+  const d = String(t).replace(/«\s?/g, '“').replace(/\s?»/g, '”');
+  return code === 'ar' ? `«${d}»` : `« ${d} »`;
+}
 
 /** Traduit une phrase au moment de l'afficher. Appelable à chaque image : une phrase déjà vue ne coûte qu'une lecture. */
 export function tr(texte) {
