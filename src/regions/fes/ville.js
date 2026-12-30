@@ -36,7 +36,7 @@ export function creerFes(ctx) {
   const medina = A.lieu('medina', -10, -7, 236, (B) => {
     for (const m of L) maison(B, m, r);
     B.enMatiere('pierre_lisse'); berges(B, H, ponts(H));
-    remparts(B, H, ENCEINTE, PORTES, eau); B.enMatiere('chaux'); teinturiers(B, H, r); couvert(B, H, 'attarine', r); couvert(B, H, 'ceinture_o', r, { trous: 0.45 });
+    remparts(B, H, ENCEINTE, PORTES, eau); B.enMatiere('chaux'); teinturiers(B, H, r); couvert(B, H, 'attarine', r);
     cedresCaches(B, H, CEDRES, r); treille(B, H, -54, 20, 0.05, 6, 4.6, r); treille(B, H, 118, 27, 1.5, 5, 3.6, r);
   }, { monde: true, y: 20, loin: 9e9, moyen: 12, pres: 40, paquets: 2, chantier: { x0: -262, z0: -200, lx: 490, lz: 384, nx: 6, nz: 10, tranches: 5, base: 20, series: true }, lumiere: 'centre' });
   const bati = (id, R, f, o = {}) => { const t = T[id]; A.lieu(id, t.x, t.z, R, f, { y: t.y, loin: 9e9, moyen: 12, pres: 45, chantier: { nx: 3, nz: 3 }, ...o }); };
@@ -64,8 +64,8 @@ export function creerFes(ctx) {
     { bete: creerDromadaire({ graine: 9, charge: true, detail: 1 }), x: -276, z: 6, angle: 1.9 }, { bete: creerDromadaire({ graine: 17, charge: false, couche: true, detail: 1 }), x: -272, z: 13, angle: 0.7 }, { bete: creerDromadaire({ graine: 26, charge: true, couche: true, detail: 1 }), x: -266, z: 19, angle: 2.6 },
     { bete: creerDromadaire({ graine: 31, charge: false, detail: 1 }), x: -271.4, z: 17.6, angle: -0.6 }, { bete: creerDromadaire({ graine: 38, charge: true, couche: true, detail: 1 }), x: -277, z: 14.4, angle: 2.2 }, { bete: creerMule({ graine: 52 }), x: -257, z: 25.8, angle: 3.3 }, { bete: creerAne({ graine: 57, charge: true }), x: -251, z: 39.4, angle: 3.0 },
     { bete: creerMule({ graine: 4 }), ...pres('talaa_kebira', 30, 1, 0.9, plein) }, { bete: creerAne({ graine: 12, charge: true }), ...pres('talaa_kebira', 104, -1, 0.9, -plein) }, { bete: creerAne({ graine: 21, charge: true }), ...pres('andalous', 40, 1, 0.9, plein) }, { bete: creerMule({ graine: 33, couleur: '#5d4a3c' }), ...pres('jdid', 70, -1, 0.9, plein) }, { bete: creerAne({ graine: 41, charge: false }), ...pres('teinturiers', 52, 1, 1, plein) },
-    ...anesQuiBoivent(H).map((p, i) => ({ bete: (i === 1 ? creerMule : creerAne)({ graine: 143 + i * 7, charge: i === 2 }), x: p.x, z: p.z, angle: p.angle + (i - 1) * 0.16 })),
-    ...[['attarine', 60, 1], ['seffarine', 6, -1], ['quai_n', 68, 1], ['guissa', 60, 1], ['nord', 80, 1], ['rive_est', 40, -1], ['talaa_seghira', 90, -1]].map(([id, s, c], i) => ({ bete: creerChat({ graine: 70 + i * 3 }), ...pres(id, s, c, 0.5) })),
+    ...anesQuiBoivent(H).slice(1).map((p, i) => ({ bete: (i === 1 ? creerMule : creerAne)({ graine: 143 + i * 7, charge: i === 2 }), x: p.x, z: p.z, angle: p.angle + (i - 1) * 0.16 })),
+    ...[['attarine', 60, 1], ['quai_n', 68, 1], ['guissa', 60, 1], ['nord', 80, 1], ['rive_est', 40, -1], ['talaa_seghira', 90, -1]].map(([id, s, c], i) => ({ bete: creerChat({ graine: 70 + i * 3 }), ...pres(id, s, c, 0.5) })),
     ...Array.from({ length: 11 }, (_, i) => ({ bete: (i % 4 ? creerMouton : creerChevre)({ graine: 90 + i * 5 }), x: -106 + Math.sin(i * 2.4) * (4 + i), z: -330 + Math.cos(i * 2.4) * (4 + i * 0.8), angle: i * 1.7 })),
   ]);
   const gens = creerGens(ctx, { rues: rues.map((u) => u.p), passants: 96, postes: postes(H), graine: 1354, portee: 240, feux: [{ x: camp.x, y: camp.y + 0.92, z: camp.z, force: 2.4 }] }), R = creerRencontresFes(ctx);

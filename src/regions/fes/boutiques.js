@@ -21,7 +21,7 @@ export function boutique(B, x, l, metier, r, m) {
   // Le creux : un fond noir qui s'éclaire à peine, des flancs, deux étagères
   B.d.quad([-a, bas, z], [a, bas, z], [a, bas + h, z], [-a, bas + h, z], ton(fond, 3.2), ton(fond, 3.2), ton(fond, 1.5), ton(fond, 1.5));
   for (const s of [-1, 1]) B.d.boite(s * (a + 0.06), bas - 0.1, 0.09, 0.15, h + 0.2, 0.2, ton(bois, 0.85), { haut: bois, faces: 'EOSH' });
-  B.d.boite(0, bas + h, 0.11, l + 0.4, 0.17, 0.26, bois, { faces: 'EOSHB' }); B.g.boite(0, 0, 0.26, l + 0.1, bas - 0.05, 0.54, ton(m.mur, 0.62), { haut: ton(m.mur, 0.9), faces: 'EOSH' }); B.solide(0, 0, 0.26, l + 0.1, bas, 0.56);
+  B.d.boite(0, bas + h, 0.11, l + 0.4, 0.17, 0.26, bois, { faces: 'EOSHB' }); B.g.boite(0, -2, 0.26, l + 0.1, bas + 1.95, 0.54, ton(m.mur, 0.62), { haut: ton(m.mur, 0.9), faces: 'EOSH' }); B.solide(0, -2, 0.26, l + 0.1, bas + 2, 0.56);
   B.d.boite(0, bas - 0.06, 0.32, l + 0.22, 0.08, 0.74, CLAIR, { haut: ton(CLAIR, 1.05), faces: 'EOSHB' });
   const v = r.entre(0.55, 0.8); B.d.pose(0, bas + h + 0.14, 0.12, 0, r.entre(0.18, 0.42)); B.d.boite(0, 0, v / 2, l + 0.1, 0.055, v, ton(bois, 0.9), { haut: bois, faces: 'EOSNHB' }); B.d.fin(); // le volet du haut
   for (const s of [-1, 1]) B.f.poutre([s * a, bas + h * 0.72, 0.18], [s * (a - 0.05), bas + h + 0.02, v * 0.9], 0.05, CEDRE);

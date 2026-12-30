@@ -58,12 +58,12 @@ export function teinturiers(B, H, r) {
 }
 
 /** Couverture de lattes et de roseaux du souk : le soleil tombe en barreaux. */
-export function couvert(B, H, id, r, { h = 4.7, pas = 2.5, trous = 0.18 } = {}) {
-  const l = rue(id).l + 0.7, P = leLong(id, pas, 1.2);
-  P.forEach((p, i) => {
+export function couvert(B, H, id, r) {
+  const h = 4.7, pas = 2.5, l = rue(id).l + 0.7, P = leLong(id, pas, 1.2), nu = [0, 1, 2, 3, 7, 15, 16, 17, 32]; // là, un mur manque
+  P.forEach((p, i) => { if (nu.includes(i)) return;
     const y = H(p.x, p.z) + h; B.ici(p.x, p.z).pose(p.x, y, p.z, p.a); B.d.poutre([-l / 2, 0, 0], [l / 2, 0.05, 0], 0.17, CEDRE); if (i % 2 === 0) for (const s of [-1, 1]) B.d.poutre([s * (l / 2 - 0.05), -0.9, 0], [s * (l / 2 - 0.8), -0.06, 0], 0.1, CEDRE);
     if (i % 3 === 1) { B.d.poutre([0, 0, 0], [0, -0.75, 0], 0.03, C.fer); E.corpsLanterne(B, 0, -1.25, 0, 1.7); }
-    const q = P[i + 1]; if (q && !r.chance(trous)) { const dy = H(q.x, q.z) + h - y, n = Math.round(l / 0.24); for (let k = 0; k < n; k++) { if (r.chance(0.1)) continue; const x = -l / 2 + (k + 0.5) * (l / n); B.d.poutre([x, 0.12, -0.1], [x + r.entre(-0.05, 0.05), 0.12 + dy, pas + 0.12], 0.055, r.chance(0.3) ? 0xa58f5e : CEDRE_CLAIR); } }
+    const q = P[i + 1]; if (q && !nu.includes(i + 1) && !r.chance(0.18)) { const dy = H(q.x, q.z) + h - y, n = Math.round(l / 0.24); for (let k = 0; k < n; k++) { if (r.chance(0.1)) continue; const x = -l / 2 + (k + 0.5) * (l / n); B.d.poutre([x, 0.12, -0.1], [x + r.entre(-0.05, 0.05), 0.12 + dy, pas + 0.12], 0.055, r.chance(0.3) ? 0xa58f5e : CEDRE_CLAIR); } }
     B.fin();
   });
 }
@@ -85,24 +85,23 @@ export function scenes() {
     S('talaa_kebira', 46, -1, 0.7, { nom: 'le porteur parti boire', sale: U, objets: [['ballot', 0, 0, { a: 0.1 }], ['ballot', 0.3, 0.05, { y: 0.48, a: 0.3 }], ['babouches', 1.0, 0.2, {}], ['cruche_haute', -0.9, 0.1, {}]] }),
     S('talaa_kebira', 82, 1, 0.8, { nom: 'les jarres du matin', sale: T, objets: [['pyramide_jarres', 0, 0, {}], ['jarre_cassee', 1.4, 0.4, { h: 0.6 }], ['tessons', 1.6, 0.9, { n: 14 }]] }),
     S('talaa_kebira', 124, -1, 0.7, { nom: 'le barbier absent', sale: U, objets: [['banc_rue', 0, 0, { a: 0 }], ['bassine', 0.9, 0.1, {}], ['aiguiere', 1.2, -0.1, {}], ['natte', 0, 0.7, { a: 0, l: 1.6, p: 0.8 }]] }),
-    S('talaa_kebira', 158, 1, 0.8, { nom: 'les sacs du moulin', sale: [0.2, 0, 0.1], objets: [['sac', 0, 0, { ouvert: 'ble' }], ['sac', 0.6, 0.1, {}], ['sac', -0.6, 0.05, {}], ['sac', 0.2, 0.4, { couche: true }], ['pelle', 1.2, 0.1, { rx: -0.3 }]] }),
-    S('talaa_seghira', 32, -1, 0.7, { nom: 'le bois du four', sale: F, objets: [['branchages', 0, 0, {}], ['buches', 1.1, 0.1, { n: 10 }], ['hache', 0.6, 0.6, {}]] }),
-    S('talaa_seghira', 74, 1, 0.7, { nom: 'la partie laissée', sale: U, objets: [['natte', 0, 0.2, { a: 0, l: 1.8, p: 1 }], ['ecuelle', -0.4, 0.2, { plein: 'olives' }], ['ecuelle', 0.4, 0.3, {}], ['pain', 0.1, 0.1, { entame: true }], ['babouches', 0.9, 0.7, {}]] }),
-    S('talaa_seghira', 112, -1, 0.7, { nom: 'les briques du voisin', sale: T, objets: [['treteau', 0, 0, { a: 0, l: 1.6, p: 0.6, garni: [], drape: false }], ['planche', 0.9, 0.3, { l: 1.8 }], ['marteau', 0.2, 0.7, {}], ['seau', -1, 0.2, { plein: 'eau' }]] }),
+    S('talaa_seghira', 32, -1, 0.7, { nom: 'le bois du four', sale: F, objets: [['branchages', 0, 0, {}], ['buches', 1.1, 0.1, { n: 10 }]] }),
+    S('talaa_seghira', 74, 1, 0.7, { nom: 'la partie laissée', sale: U, objets: [['natte', 0, 0.2, { a: 0, l: 1.8, p: 1 }], ['ecuelle', -0.4, 0.2, { plein: 'olives' }], ['ecuelle', 0.4, 0.3, {}], ['pain', 0.1, 0.1, { entame: true }]] }),
+    S('talaa_seghira', 112, -1, 0.7, { nom: 'les briques du voisin', sale: T, objets: [['treteau', 0, 0, { a: 0, l: 1.6, p: 0.6, garni: [], drape: false }], ['planche', 0.9, 0.3, { l: 1.8 }], ['seau', -1, 0.2, { plein: 'eau' }]] }),
     S('attarine', 16, 1, 0.6, { nom: 'les sacs d’épices', sale: U, objets: [['sac', 0, 0, { ouvert: 'epice', h: 0.6 }], ['sac', 0.55, 0.05, { ouvert: 'safran', h: 0.55 }], ['sac', -0.55, 0.05, { ouvert: 'noix', h: 0.6 }], ['balance', 1.1, 0.1, {}]] }),
     S('attarine', 44, -1, 0.6, { nom: 'un tapis de roses', sale: [0.1, 0, 0], objets: [['natte', 0, 0, { a: 0.05, l: 1.6, p: 0.7 }], ['couffin', 0, 0, { plein: 'oignon' }], ['couffin', 0.7, 0, {}]] }),
     S('seffarine', 14, 1, 1.0, { nom: 'le chaudron de noces', sale: F, objets: [['tas_cuivres', 0, 0, {}], ['marmite', 1.1, 0.2, { t: 2 }], ['marteau', 0.7, 0.8, {}], ['billot', -0.9, 0.3, {}]] }),
     S('seffarine', 34, -1, 1.0, { nom: 'les plateaux à polir', sale: F, objets: [['plat', 0, 0, { t: 1.6 }], ['plat', 0.2, 0.1, { y: 0.06, t: 1.4 }], ['bassine', 0.9, 0.1, {}], ['billot', -0.8, 0, {}], ['marteau', -0.8, 0, { y: 0.45 }]] }),
     S('seffarine', 50, 1, 1.0, { nom: 'le feu du dinandier', sale: [0.2, 0.6, 0], objets: [['foyer_eteint', 0, 0, { k: 0.8 }], ['marmite', 0.8, 0.3, {}], ['sac', -0.9, 0, { ouvert: 'charbon' }]] }),
-    S('ceinture_o', 22, 1, 0.7, { nom: 'les livres au soleil', sale: [0.1, 0, 0], objets: [['treteau', 0, 0, { a: 0, l: 1.7, p: 0.6, garni: [] }], ['tas_livres', -0.4, 0, { y: 0.72 }], ['tas_livres', 0.4, 0, { y: 0.72 }]] }),
+    S('ceinture_o', 30, 1, 0.7, { nom: 'les livres au soleil', sale: [0.1, 0, 0], objets: [['treteau', 0, 0, { a: 0, l: 1.7, p: 0.6, garni: [] }], ['tas_livres', -0.4, 0, { y: 0.72 }], ['tas_livres', 0.4, 0, { y: 0.72 }]] }),
     S('teinturiers', 26, -1, 1.0, { nom: 'la garance', sale: T, objets: [['sac', 0, 0, { ouvert: 'epice' }], ['cuve', 1.3, 0, { bain: 0x7c2f22 }], ['fil_echeveaux', -0.8, 0.3, { a: 0 }]] }),
-    S('teinturiers', 78, -1, 1.0, { nom: 'la laine à laver', sale: T, objets: [['couffin', 0, 0, { plein: 'laine' }], ['couffin', 0.8, 0.1, { plein: 'laine' }], ['sac', -0.7, 0, { ouvert: 'laine' }], ['seau', 0.4, 0.8, { plein: 'eau' }]] }),
+    S('teinturiers', 78, -1, 1.0, { nom: 'la laine à laver', sale: T, objets: [['couffin', 0, 0, { plein: 'laine' }], ['couffin', 0.8, 0.1, { plein: 'laine' }], ['sac', -0.7, 0, { ouvert: 'laine' }]] }),
     S('quai_n', 30, 1, 0.7, { nom: 'les peaux qui attendent', sale: T, objets: [['pile_peaux', 0, 0, {}], ['pile_peaux', 1.1, 0.1, {}], ['seau', -0.8, 0.3, {}]] }),
     S('quai_n', 60, -1, 0.7, { nom: 'la chaux renversée', sale: [0.5, 0, 0.3], objets: [['sac', 0, 0, { ouvert: 'sel', couche: true }], ['sac', 0.7, 0.1, {}], ['pelle', -0.6, 0.2, { rx: -0.3 }]] }),
     S('nord', 40, 1, 0.6, { nom: 'le potier rince', sale: T, objets: [['pyramide_jarres', 0, 0, {}], ['ecuelle', 1.0, 0.3, {}], ['ecuelle', 1.2, 0.1, {}]] }), S('nord', 120, -1, 0.6, { nom: 'une échelle oubliée', sale: U, objets: [['echelle', 0, -0.3, { a: 0 }], ['couffin', 0.9, 0.2, {}]] }),
     S('guissa', 30, 1, 0.7, { nom: 'l’olivier de la montée', sale: U, objets: [['couffin', 0, 0, { plein: 'olives' }], ['couffin', 0.7, 0.1, { plein: 'olives' }], ['jarre_cassee', -0.9, 0.2, { h: 0.5 }]] }), S('guissa', 92, -1, 0.7, { nom: 'le banc des vieux', sale: U, objets: [['banc_rue', 0, 0, { a: 0 }], ['cruche_haute', 1.1, 0, {}]] }),
     S('andalous', 24, 1, 0.8, { nom: 'le pain porté au four', sale: U, objets: [['treteau', 0, 0, { a: 0, l: 1.6, p: 0.6, garni: [], couleur: 0xb9ab8c }], ['pain', -0.60, 0.18, { y: 0.71, k: 0.15, entame: false }], ['pain', -0.22, 0.18, { y: 0.71, k: 0.15, entame: false }], ['pain', 0.16, 0.18, { y: 0.71, k: 0.15, entame: false }], ['pain', 0.54, 0.18, { y: 0.71, k: 0.15, entame: false }], ['pain', -0.43, 0.42, { y: 0.71, k: 0.15, entame: false }], ['pain', -0.05, 0.42, { y: 0.71, k: 0.15, entame: false }], ['pain', 0.33, 0.42, { y: 0.71, k: 0.15, entame: false }], ['couffin', 1.1, 0.1, {}]] }), S('ftouh', 40, -1, 0.8, { nom: 'les jarres d’huile', sale: T, objets: [['grande_jarre', 0, 0, {}], ['grande_jarre', 0.9, 0.1, {}], ['outre', -0.7, 0.2, {}]] }),
-    S('rive_sud', 30, 1, 0.7, { nom: 'la meule fendue', sale: U, objets: [['roue', 0, 0, { cassee: true, y: 0.1, rx: 0.15 }], ['sac', 0.9, 0.1, { ouvert: 'ble' }], ['sac', 1.4, 0.2, {}]] }), S('jdid', 50, 1, 0.8, { nom: 'le bât du mulet', sale: U, objets: [['selle', 0, 0, {}], ['ballot', 0.9, 0.1, {}], ['crottin', 0, 1.1, {}]] }),
+    S('rive_sud', 30, 1, 0.7, { nom: 'la meule fendue', sale: U, objets: [['roue', 0, 0, { cassee: true, y: 0.1, rx: 0.15 }], ['sac', 0.9, 0.1, { ouvert: 'ble' }]] }), S('jdid', 50, 1, 0.8, { nom: 'le bât du mulet', sale: U, objets: [['selle', 0, 0, {}], ['ballot', 0.9, 0.1, {}], ['crottin', 0, 1.1, {}]] }),
     // Le fondouk : chacun surveille ses marchandises et celles du voisin
     { nom: 'le drap de Flandre', x: -64.2, z: -75.4, a: 0.3, sale: U, portee: 1.6, objets: [['ballot', 0, 0, {}], ['ballot', 0.95, 0.1, { a: 0.2 }], ['ballot', 0.45, 0.05, { y: 0.48, a: -0.1 }], ['ballot', -0.9, 0.5, { a: 0.5 }], ['corde_trainee', 1.6, 1, { l: 2.4 }]] },
     { nom: 'la pesée du safran', x: -51.8, z: -85.2, a: -0.5, sale: [0.1, 0, 0], portee: 1.5, objets: [['treteau', 0, 0, { a: 0, l: 1.6, p: 0.6, garni: [], couleur: 0xb9ab8c }], ['balance', 0, 0, { y: 0.72 }], ['sac', -1.2, 0.1, { ouvert: 'safran', h: 0.55 }], ['sac', 1.2, 0, { ouvert: 'epice', h: 0.6 }]] },

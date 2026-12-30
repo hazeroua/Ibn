@@ -43,7 +43,7 @@ export function pontCoupe(B, r, G) {
   B.fin(); B.solide(0, -0.2, 6.6, l + 0.6, 0.6, 5.6); B.solide(0, -3.4, 3.7, l + 0.6, 3.6, 1.2);
   B.g.tronc(0, -3.4, 3.4, l + 1, 3.3, 2.2, 0.82, ton(SOMBRE, 0.85), PIERRE); // pile, arrachée au départ de la seconde arche
   for (let i = 0; i < 6; i++) { B.pose(r.entre(-1.6, 1.6), -0.35 - i * 0.3, 2.6 - i * 0.28, r() * 6, r.entre(-0.4, 0.4)); eboulis(B, r.entre(0.6, 1.1), SOMBRE, PIERRE); B.fin(); }
-  for (let i = 0; i < 26; i++) { const x = r.entre(-9, 10), z = r.entre(-7, 1.5), e = r.entre(0.3, 1.5); B.pose(x, G(x, z) - e * 0.25, z, r() * 6, r.entre(-0.4, 0.4), r.entre(-0.4, 0.4)); eboulis(B, e, SOMBRE, melange(PIERRE, CLAIR, r())); B.fin(); if (e > 1) B.rond(x, G(x, z), z, e * 0.5, e * 0.6); }
+  for (let i = 0; i < 26; i++) { const x = r.entre(-4, 10), z = r.entre(-7, 1.5), e = r.entre(0.3, 1.5); B.pose(x, G(x, z) - e * 0.25, z, r() * 6, r.entre(-0.4, 0.4), r.entre(-0.4, 0.4)); eboulis(B, e, SOMBRE, melange(PIERRE, CLAIR, r())); B.fin(); if (e > 1) B.rond(x, G(x, z), z, e * 0.5, e * 0.6); }
 }
 
 /** Tour de guet carrée, à demi ruinée, d'où l'on compte ceux qui passent. */

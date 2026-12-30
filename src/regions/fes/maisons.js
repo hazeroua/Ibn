@@ -76,7 +76,7 @@ export function implanterZone(H, libre, [x0, x1, z0, z1], graine) {
 export function maison(B, m, r) {
   B.ici(m.x, m.z).pose(m.x, m.porte, m.z, m.a);
   const { l, p, h } = m, creux = Math.min(0, m.bas - m.porte) - 0.5, vieux = r.chance(0.45), mur = m.mur, pied = melange(ton(mur, 0.62), 0x7a5f45, 0.45), hp = r.entre(0.5, 1.05), e = 0.26, a = l / 2, b = p / 2;
-  if (creux < -0.55) B.g.boite(0, creux, 0, l - 0.04, -creux + 0.02, p - 0.04, ton(0x8f7758, 0.7), { haut: ton(0x9b8160, 0.86), faces: 'EOSN', arr: 0 }); // soubassement de pierre côté pente
+  if (creux < -0.55) B.g.boite(0, creux, 0, l + 0.3, -creux + 0.02, p + 0.3, ton(0x8f7758, 0.7), { haut: ton(0x9b8160, 0.86), faces: 'EOSN', arr: 0 }); // soubassement de pierre côté pente
   if (l * p < 14) { B.g.boite(0, 0, 0, l, h, p, pied, { haut: mur, dessus: ton(mur, 1.05) }); B.solide(0, creux, 0, l, h - creux, p); B.fin(); return; }
   B.enMatiere(vieux ? 'pise' : 'chaux'); coque(B, { l, p, h, hp, e, mur, pied, soub: m.facade ? r.entre(0.5, 0.95) : 0.01, facade: m.facade, couvre: r.chance(0.3) ? BRIQUE : ton(mur, 1.08), i: m.i });
   B.solide(0, creux, 0, l, h - creux, p); for (const s of [-1, 1]) { B.solide(0, h, s * (b - e / 2), l, hp, e); B.solide(s * (a - e / 2), h, 0, e, hp, p - 2 * e); }
