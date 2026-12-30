@@ -39,7 +39,7 @@ export async function creerPnj(ctx) {
     const position = new THREE.Vector3(o.x, o.y ?? collisions.sol(o.x, terrain.hauteur(o.x, o.z), o.z), o.z), vitesse = new THREE.Vector3();
     const etat = { vitesse: 0, auSol: true, vy: 0, assis: false, monte: false, tourne: 0 };
     const detail = suivreDetail(humain);
-    let routine = null, angleBase = o.angle ?? 0, tourne = 0, gesteBoucle = null;
+    let routine = null, angleBase = o.angle ?? 0, tourne = 0, gesteBoucle = null, retard = 1;
 
     /** Marche vers un point ; renvoie la distance restante. */
     function marcher(but, allure, dt, arret = 0.35) {
@@ -154,7 +154,10 @@ export async function creerPnj(ctx) {
           } else if (p.fixe) { humain.regarder?.(null); p.fixe = false; }
         }
         etat.vitesse = Math.hypot(vitesse.x, vitesse.z); etat.tourne = tourne;
-        humain.maj(dt, etat);
+        // Loin ou dans le dos, il s'anime moins souvent ; sa place, elle, est juste à chaque image
+        const e = ctx.camera.matrixWorld.elements, dx = position.x - c.x, dz = position.z - c.z, dc = Math.hypot(dx, dz), dos = dc > 3.5 && -(dx * e[8] + dz * e[10]) < dc * 0.5 * Math.hypot(e[8], e[10]);
+        retard += dt; if (!ctx.cameraJeu?.prise && retard < (dos ? 0.09 : dc > 20 ? 0.062 : dc > 12 ? 0.045 : 0)) return;
+        humain.maj(Math.max(dt, Math.min(0.1, retard)), etat); retard = 0;
       },
     };
     function placer() { humain.groupe.position.copy(position); humain.groupe.rotation.y = p.angle; }

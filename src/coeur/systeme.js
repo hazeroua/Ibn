@@ -34,16 +34,24 @@ export function creerSauvegarde(cle = 'ibn.partie.v1') {
 }
 
 /**
- * Qualité adaptative. Elle ne descend d'une marche qu'après plusieurs secondes de lenteur réelle, sans compter les accrocs isolés,
- * et remonte dès que la machine respire. Une marche qui vient d'échouer est retentée de plus en plus rarement.
+ * Qualité adaptative. Elle part tout de suite de la bonne marche : celle de la dernière partie, sinon une marche sage sur une puce intégrée.
+ * Elle descend après deux secondes de lenteur, sans compter les accrocs isolés, et remonte quand la machine a de la marge.
+ * Une marche qui vient d'échouer est retentée de plus en plus rarement.
  * `auto` peut être coupé par les réglages (regler(niveau) le coupe, regler('auto') le rétablit).
  */
 export function creerQualite(renderer, evenements) {
-  const max = Math.min(devicePixelRatio || 1, 1.5), FENETRE = 1.5, LENT = 36, ALAISE = 28;
+  const max = Math.min(devicePixelRatio || 1, 1.5), FENETRE = 1, LENT = 34.5, ALAISE = 24, SAGE = 1.4e6, CLE = 'ibn.marche';
   // De la plus belle à la plus légère : le lissage part avant la netteté, les ombres en dernier
   const MARCHES = [{ niveau: 2, ratio: max }, { niveau: 1, ratio: max }];
   for (const r of [1.3, 1.15, 1, 0.85]) if (r < max - 0.01) MARCHES.push({ niveau: 1, ratio: r });
   const bas = MARCHES[MARCHES.length - 1].ratio; MARCHES.push({ niveau: 0, ratio: bas }); for (const r of [0.75, 0.65]) if (r < bas) MARCHES.push({ niveau: 0, ratio: r, nue: true });
+  const ecran = () => `${innerWidth}x${innerHeight}x${max}`; // la marche retenue ne vaut que pour cet écran
+  function depart() {
+    try { const s = JSON.parse(localStorage.getItem(CLE)); if (s?.ecran === ecran() && MARCHES[s.marche]) return s.marche; } catch { /* rien de retenu */ }
+    const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), carte = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || '');
+    if (!/intel|radeon(\(tm\))? graphics|adreno|mali/i.test(carte)) return 0;
+    let m = 1; while (MARCHES[m + 1].niveau === 1 && innerWidth * innerHeight * MARCHES[m].ratio ** 2 > SAGE) m++; return m;
+  }
   const essais = MARCHES.map(() => 8); // fenêtres d'aisance à attendre avant de retenter chaque marche
   let ratio = max, marche = 0, somme = 0, n = 0, pire = 0, pire2 = 0, lentes = 0, bonnes = 0, calme = 2, depuis = 1e9, monte = false;
   const q = {
@@ -51,10 +59,10 @@ export function creerQualite(renderer, evenements) {
     get ratio() { return ratio; },
     get marche() { return marche; },
     regler(v) {
-      q.auto = v === 'auto'; marche = 0; lentes = bonnes = 0; calme = 2; depuis = 1e9; essais.fill(8);
-      q.niveau = q.auto ? 2 : Math.max(0, Math.min(2, v | 0));
-      q.ombres = q.niveau > 0;
-      appliquer(q.auto ? max : [Math.min(0.8, max), Math.min(1, max), max][q.niveau]);
+      q.auto = v === 'auto'; marche = q.auto ? depart() : 0; lentes = bonnes = 0; calme = 2; depuis = 1e9; essais.fill(8);
+      q.niveau = q.auto ? MARCHES[marche].niveau : Math.max(0, Math.min(2, v | 0));
+      q.ombres = q.auto ? !MARCHES[marche].nue : q.niveau > 0;
+      appliquer(q.auto ? MARCHES[marche].ratio : [Math.min(0.8, max), Math.min(1, max), max][q.niveau]);
       evenements.emettre('qualite', q);
     },
     /** `reel` : durée de l'image en secondes, non bornée. */
@@ -67,18 +75,18 @@ export function creerQualite(renderer, evenements) {
       if (!q.auto) return;
       if (calme > 0) { calme--; return; }
       lentes = ms > LENT ? lentes + 1 : 0; bonnes = ms < ALAISE ? bonnes + 1 : ms < LENT ? bonnes : 0;
-      if (lentes >= 4 && marche < MARCHES.length - 1) { // six secondes de suite sous 28 images par seconde
-        if (monte && depuis < 14) essais[marche] = Math.min(80, essais[marche] * 2); // on venait d'y remonter : trop tôt
+      if ((lentes >= 2 || (lentes && ms > 45)) && marche < MARCHES.length - 1) { // deux secondes de suite sous 29 images par seconde, une seule si c'est franc
+        if (monte && depuis < 20) essais[marche] = Math.min(80, essais[marche] * 2); // on venait d'y remonter : trop tôt
         aller(marche + 1);
       } else if (marche > 0 && bonnes >= essais[marche - 1]) aller(marche - 1);
     },
   };
   function aller(m) {
     const avant = q.niveau, o = q.ombres, d = MARCHES[m]; monte = m < marche; marche = m; lentes = bonnes = 0; calme = 1; depuis = 0;
-    q.niveau = d.niveau; q.ombres = !d.nue; if (d.ratio !== ratio) appliquer(d.ratio); if (avant !== q.niveau || o !== q.ombres) evenements.emettre('qualite', q);
+    q.niveau = d.niveau; q.ombres = !d.nue; if (d.ratio !== ratio) appliquer(d.ratio); try { localStorage.setItem(CLE, JSON.stringify({ ecran: ecran(), marche: m })); } catch { /* stockage indisponible */ } if (avant !== q.niveau || o !== q.ombres) evenements.emettre('qualite', q);
   }
   function appliquer(r) { ratio = r; renderer.setPixelRatio(r); }
-  appliquer(max);
+  marche = depart(); q.niveau = MARCHES[marche].niveau; q.ombres = !MARCHES[marche].nue; appliquer(MARCHES[marche].ratio);
   return q;
 }
 

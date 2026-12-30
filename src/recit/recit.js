@@ -9,7 +9,7 @@ import { TYPES } from './etapes.js';
 import { creerAncres } from './ancres.js';
 import { creerActeurs } from './acteurs.js';
 import { creerInteractions, creerRencontres, creerObservations, creerAmbianceDuMonde } from './rencontres.js';
-import { creerCinematiques } from './cinematiques.js';
+import { HISTOIRE } from '../regions/region.js';
 import { creerParoles, completer } from './paroles.js';
 import { creerQuestions } from './questions.js';
 import { creerAssise } from './assise.js';
@@ -21,6 +21,8 @@ import { creerTrouvailles } from './trouvailles.js';
 import { creerBadauds } from './badauds.js';
 import { creerAbriRecit } from './abri_recit.js';
 
+/** En balade, aucun film : ni leurs scènes ni Damas ne sont chargés. */
+const SANS_FILM = { active: false, id: null, preparer: async () => {}, jouer: async () => {}, oublier: () => {}, arreter: () => {}, passer: () => {}, avancer: () => {}, maj: () => {} };
 const CLE = 'ibn.recit.v1';
 const ETAPES = [MISSION1, MISSION2].flatMap((mi) => mi.etapes.map((e) => ({ ...e, mission: mi })));
 const indexDe = (id) => ETAPES.findIndex((e) => e.id === id);
@@ -58,7 +60,7 @@ export function creerRecit(ctx) {
     m.paroles = creerParoles(m); m.questions = creerQuestions(m); m.assise = creerAssise(m); m.secrets = creerSecrets(m);
     m.lecon = creerLecon(m); m.priere = creerPriereRecit(m); m.muletier = creerMuletier(m); m.trouvailles = creerTrouvailles(m); m.badauds = creerBadauds(m); m.abri = creerAbriRecit(m);
     m.acteurs.surPlacer = (id) => { m.priere.oublier(id); m.abri.oublier(id); };
-    m.cinematiques = creerCinematiques(ctx, m);
+    m.cinematiques = HISTOIRE ? (await import('./cinematiques.js')).creerCinematiques(ctx, m) : SANS_FILM;
     m.rencontres = creerRencontres(m);
     m.observations = creerObservations(m);
     m.monde = creerAmbianceDuMonde(m);

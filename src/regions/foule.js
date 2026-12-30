@@ -29,7 +29,7 @@ export function creerGens(ctx, { rues = [], passants = 0, postes = [], graine = 
   for (let i = 0; i < alleures; i++) gens.push(fiche({ habit: RUE[i % RUE.length], allure: entre(0.85, 1.35), cote: entre(0.1, 1.05) * (alea() < 0.5 ? -1 : 1), seuil: (i + 0.5) / alleures, lampe: i % 3 === 0, porte: i % 7 === 2 }));
   vetir(gens, graine); // à chacun son corps et ses vêtements
   const loin = gens.length ? creerFoule(gens.map((g) => g.modele)) : null; if (loin) ctx.scene.add(loin.groupe);
-  const corps = creerCorps(ctx, creerHumain, { preparer: preparerHumain, oublier: oublierHumain }, 30), lampions = creerLampions(ctx.scene);
+  const corps = creerCorps(ctx, creerHumain, { preparer: preparerHumain, oublier: oublierHumain }), lampions = creerLampions(ctx.scene);
   const px = { x: 0, y: 0, z: 0 }, vx = { x: 0, y: 0, z: 0 };
   const oeil = { x: 0, y: 0, z: 0 }, dir = { x: 0, y: 0, z: 0 }; let ronde = 0;
   /** Rien entre l'œil et ce point ? */

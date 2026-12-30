@@ -7,7 +7,7 @@ const CLE = 'ibn.reglages';
 const DEFAUT = { general: 0.8, musique: 0.7, effets: 0.9, ambiance: 0.8, voix: 0.9, parler: true, sensibilite: 0.5, inverserY: false, qualite: 1, texte: 1, secousses: true, murmures: true, sudEnHaut: false };
 
 export function lireReglages(ctx) {
-  const r = { ...DEFAUT, qualite: ctx.qualite ? ctx.qualite.niveau : 1 };
+  const r = { ...DEFAUT, qualite: ctx.qualite ? (ctx.qualite.auto ? 2 : ctx.qualite.niveau) : 1 }; // 2 : le jeu règle lui-même (main.js)
   try { Object.assign(r, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* stockage indisponible */ }
   return r;
 }

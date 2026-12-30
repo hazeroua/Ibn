@@ -25,7 +25,7 @@ import * as G from './rendu/nuanceurs.js';
 import { reglerMatieres } from './matieres.js';
 import { demander } from './programmes.js';
 
-const NB_ECLAT = 5;
+const NB_ECLAT = 5, CLAIR = 0.0006, DOREE = 0.0011; // poussière d'un plein jour (invisible, donc pas calculée) et d'un soir doré (monde/atmosphere.js)
 /** Lumière réelle sur 32 bits par pixel au lieu de 64 : la mémoire est ce qui manque le plus à une puce intégrée. */
 const COMPACT = { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type };
 
@@ -99,13 +99,16 @@ export function creerRendu(renderer, { niveau = 2, ambiance = 'jour' } = {}) {
     e.version = s.version;
   }
 
+  /** Sous la poussière d'un plein jour, rien : quatorze lectures de la carte d'ombre par point, que personne ne voyait. Le raccord est continu. */
+  const poussiere = (d) => (d >= DOREE ? d : d < CLAIR * 1.02 ? 0 : ((d - CLAIR * 1.02) * DOREE) / (DOREE - CLAIR * 1.02));
+
   function lireAir(scene, camera) {
     const a = scene.userData.air, vue = camera.matrixWorldInverse; uAir.densite.value = a?.densite ?? 0; uAir.soleil.value.w = uAir.contact.value.w = 0; if (!a) return;
     uAir.versMonde.value.copy(camera.matrixWorld);
     const s = a.soleil, carte = s?.lumiere.shadow.map?.depthTexture;
     if (s && carte && s.lumiere.castShadow) {
       uAir.tOmbre.value = carte; uAir.versOmbre.value.multiplyMatrices(s.lumiere.shadow.matrix, camera.matrixWorld); uAir.soleilPoussiere.value.set(s.sol ?? 0, s.amincir ?? 0.1);
-      v.subVectors(s.lumiere.position, s.lumiere.target.position).transformDirection(vue); uAir.soleil.value.set(v.x, v.y, v.z, s.densite); uAir.contact.value.set(v.x, v.y, v.z, s.contact ?? 0);
+      v.subVectors(s.lumiere.position, s.lumiere.target.position).transformDirection(vue); uAir.soleil.value.set(v.x, v.y, v.z, poussiere(s.densite)); uAir.contact.value.set(v.x, v.y, v.z, s.contact ?? 0);
       uAir.soleilCouleur.value.set(s.lumiere.color.r, s.lumiere.color.g, s.lumiere.color.b).multiplyScalar(s.lumiere.intensity);
     }
     for (let i = 0; i < 4; i++) {
@@ -172,7 +175,7 @@ export function creerRendu(renderer, { niveau = 2, ambiance = 'jour' } = {}) {
     /** Demande les programmes de la scène, de ses ombres et des effets, sans attendre : à rappeler quand la scène s'enrichit. */
     demander(objet, camera, scene = objet) {
       dimensionner(); renderer.setRenderTarget(T.scene); demander(renderer, objet, camera, scene);
-      if (!rendu.effets) { rendu.effets = true; const s = new THREE.Scene(), voir = (l, vers) => { s.children = l.map((m) => new THREE.Mesh(triangle, m)); renderer.setRenderTarget(vers); renderer.compile(s, oeil); }; voir(Object.values(M).filter((m) => m !== M.contours && m !== M.final), T.air); voir([M.final], T.sortie); voir([M.contours], null); if (niveau > 1) voir([M.final], null); }
+      if (!rendu.effets) { rendu.effets = true; const s = new THREE.Scene(), voir = (l, vers) => { s.children = l.map((m) => new THREE.Mesh(triangle, m)); renderer.setRenderTarget(vers); renderer.compile(s, oeil); }; voir(Object.values(M).filter((m) => m !== M.contours && m !== M.final), T.air); voir([M.final], T.sortie); voir([M.contours], null); voir([M.final], null); }
       renderer.setRenderTarget(null);
     },
     /** Luminance moyenne, avant étalonnage, d'un carré de l'image HDR (mise au point seulement : lent). x, y : 0 à 1 depuis le haut à gauche. */
