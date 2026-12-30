@@ -33,7 +33,7 @@ export function creerLecon(m) {
   /** Installe le cercle, ou le range. */
   function installer(oui) {
     if (oui === la) return; la = oui;
-    if (!oui) { rendre(); for (const id of ELEVES) ctx.pnj.retirer(id); pnj('abd_salam')?.lever(); if (main) main.visible = false; montrees = false; finir(); return; }
+    if (!oui) { rendre(); for (const id of ELEVES) ctx.pnj.retirer(id); pnj('abd_salam')?.lever(); if (main) main.visible = false; if (montrees) j.humain.prise('G', null); montrees = false; finir(); return; }
     E = m.ancres.ecole(); cacher();
     const poser = (id, a) => { const p = m.acteurs.placer(id, { ancre: a }); p.regarde = false; p.asseoir(); p.humain?.regarder?.(null); return p; };
     poser('abd_salam', E.maitre); E.voisins.forEach((a, i) => ELEVES[i] && poser(ELEVES[i], a));
@@ -95,7 +95,7 @@ export function creerLecon(m) {
       if (!la) return;
       cacher(); for (const f of caches) { f.conduit = true; f.visible = false; }          // l'assemblée se repose d'elle-même quand l'heure saute
       const q = j.position, dedans = E.salle && q.z > E.maitre.z - 6.5 && q.x < 8.6 && q.y < 14 && !j.aCheval;
-      if (dedans !== montrees) { montrees = dedans; if (dedans && !main) { main = paire(); main.name = 'babouches_en_main'; j.humain.ancre('mainG').add(main); } if (main) main.visible = dedans; tHeros = 0.3; }
+      if (dedans !== montrees) { montrees = dedans; if (dedans && !main) { main = paire(); main.name = 'babouches_en_main'; j.humain.ancre('mainG').add(main); } if (main) main.visible = dedans; j.humain.prise('G', dedans ? 'poing' : null); tHeros = 0.3; }
       if (montrees && tHeros > 0 && (tHeros -= dt) <= 0) ctx.priere?.seuil?.heros?.(null);   // il les porte : elles ne sont pas sur le seuil
       faire(dt);
       if (tRire > 0) tRire -= dt;

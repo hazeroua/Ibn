@@ -1,6 +1,6 @@
-/** Ce que l'histoire met dans les mains : une paire de babouches, un livre ouvert, et le geste de lire. */
+/** Ce que l'histoire met dans les mains : une paire de babouches, un livre, et le geste de lire. */
 import * as THREE from 'three';
-import { GESTES, fen } from '../personnages/corps/gestes.js';
+import { GESTES } from '../personnages/corps/gestes.js';
 import { I } from '../personnages/corps/squelette.js';
 import { mettreMain } from '../personnages/corps/poses.js';
 
@@ -33,25 +33,30 @@ export function livre() {
     const plat = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.006, 0.17), reliure), pages = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.016, 0.158), papier); plat.position.set(s * 0.058, 0, 0); pages.position.set(s * 0.055, 0.011, 0);
     const aile = new THREE.Group(); aile.add(plat, pages); aile.rotation.z = s * 0.24; g.add(aile);
   }
-  const feuille = new THREE.Mesh(new THREE.PlaneGeometry(0.102, 0.152).rotateX(-Math.PI / 2).translate(0.053, 0.02, 0), papier); feuille.name = 'feuille'; feuille.rotation.z = 0.24; g.add(feuille);
   g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); return g;
 }
 
+/** Le même, fermé : le dos en haut, la tranche vers le bas. */
+export function livreFerme() {
+  babouche(); const g = new THREE.Group();
+  for (const [x, y, l, h, p, m] of [[-0.0095, 0, 0.003, 0.115, 0.17, reliure], [0.0095, 0, 0.003, 0.115, 0.17, reliure], [0, 0.0555, 0.022, 0.004, 0.17, reliure], [0, 0, 0.016, 0.107, 0.16, papier]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), m); o.position.set(x, y, 0); o.castShadow = o.receiveShadow = true; g.add(o); }
+  return g;
+}
+
 /**
- * Lire, le livre posé devant la poitrine. `lecture.leve` (0 à 1) : il lève le nez de sa page.
- * L'accrocher à `ancre('torse')` ; la main droite tourne une page de temps en temps.
+ * Lire, le livre posé sur les deux paumes. `lecture.leve` (0 à 1) : il lève le nez de sa page.
  */
 export const lecture = { leve: 0 };
 GESTES.lire_en_selle ??= {
   duree: 9, boucle: true, libre: 0.8, poser(P, u, t, f, c) {
-    const e = fen(u, 0.8, 0.86, 0.9, 0.97), z = 0.3 + c.saillie, bas = 1 - lecture.leve;
+    const z = 0.3 + c.saillie, bas = 1 - lecture.leve;
     P[I.H] += 0.3 * bas; P[I.C] += 0.12 * bas; P[I.T] += 0.05; P[I.H + 1] += 0.05 * Math.sin(t * 0.7) * bas;
-    mettreMain(P, 1, 0.105, 1.145, z, 0.8, -0.6, -0.4, 0, 0.3, -0.5, 0.35); mettreMain(P, -1, 0.105 - 0.13 * e, 1.145 + 0.05 * Math.sin(e * Math.PI), z + 0.01, 0.8, -0.6, -0.4, 0, 0.3, -0.5, 0.35);
+    mettreMain(P, 1, 0.105, 1.145, z, 0.8, -0.6, -0.4, 0, 0.3, -0.5, 0.35); mettreMain(P, -1, 0.105, 1.145, z + 0.01, 0.8, -0.6, -0.4, 0, 0.3, -0.5, 0.35);
     f.regardY -= 0.55 * bas; f.plisser = Math.max(f.plisser, 0.25 * bas);
   },
 };
 /** Met le livre dans les mains d'un humain ; rend de quoi l'enlever. */
 export function faireLire(h) {
-  const l = livre(); l.position.set(0, -0.02, 0.345); l.rotation.set(0.62, 0, 0); h.ancre('torse').add(l); h.geste('lire_en_selle', { boucle: true });
+  const l = livre(); l.position.set(0, -0.11, 0.345); l.rotation.set(0.62, 0, 0); h.ancre('torse').add(l); h.geste('lire_en_selle', { boucle: true });
   return () => { l.removeFromParent(); h.geste(null); };
 }

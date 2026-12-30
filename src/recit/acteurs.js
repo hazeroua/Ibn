@@ -95,17 +95,16 @@ export function creerActeurs(ctx, ancres) {
   /** Joue un dialogue en mettant les interlocuteurs en scène. */
   async function converser(lignes, { autre = null, camera = true, mise = null } = {}) {
     const j = ctx.joueur, face = autre && ctx.pnj.obtenir(autre), filme = camera && face && ctx.camera && Math.hypot(face.position.x - j.position.x, face.position.z - j.position.z) < 9;
-    const moi = ++numero;
-    j.figer(true);
-    if (face) {
-      face.rester?.();
-      if (!j.aCheval) j.angle = Math.atan2(face.position.x - j.position.x, face.position.z - j.position.z);
-      if (mise !== 'puits' || !JOUER.puits) face.tournerVers?.({ x: j.position.x, z: j.position.z }); if (MAINS_PRISES.has(face.gesteRecit)) face.humain?.geste?.(null);
-      j.humain?.regarder?.(oeil(autre).clone()); face.humain?.regarder?.(oeil('ibn').clone());
-    }
-    const regardait = face?.regarde; let parleur = null, jeu = null;
+    const moi = ++numero, regardait = face?.regarde; let parleur = null, jeu = null;
     const taire = () => { if (parleur) humain(parleur)?.parler?.(false); parleur = null; };
     try {                                                          // tout ce qui peut échouer est ici : le joueur ne reste jamais figé
+      j.figer(true);
+      if (face) {
+        face.rester?.();
+        if (!j.aCheval) j.angle = Math.atan2(face.position.x - j.position.x, face.position.z - j.position.z);
+        if (mise !== 'puits' || !JOUER.puits) face.tournerVers?.({ x: j.position.x, z: j.position.z }); if (MAINS_PRISES.has(face.gesteRecit)) face.humain?.geste?.(null);
+        j.humain?.regarder?.(oeil(autre).clone()); face.humain?.regarder?.(oeil('ibn').clone());
+      }
       if (filme) {
         rangerBarq(face); jeu = (mise && creerMise(ctx, ancres, mise, autre)) || null;
         conversation = { autre, lieu: mise, neuf: true, face: null, fov: ctx.camera.fov, mise: jeu, suite: [], t: 0, n: 0 }; ctx.cameraJeu?.prendre(); cadrer(autre);
@@ -119,11 +118,11 @@ export function creerActeurs(ctx, ancres) {
         },
       });
     } finally {
+      if (moi === numero) j.figer(false);                          // en premier : une erreur plus bas ne bloque plus le joueur
       taire(); jeu?.sortir(); if (filme && !jeu) { face.regarde = regardait; face.humain?.ressentir?.('calme', 0); j.humain?.ressentir?.('calme', 0); } j.humain?.regarder?.(null); face?.humain?.regarder?.(null);
       if (moi === numero) {                                       // une autre conversation a pu commencer entre-temps
         if (MAINS_PRISES.has(face?.gesteRecit)) face.humain?.geste?.(face.gesteRecit, { boucle: true });
         if (conversation) { conversation = null; eteindreVisage(); ouverture = Math.min(ouverture, Math.max(0.3, nuit())); ctx.cameraJeu?.reprendre(true); }
-        j.figer(false);
       }
     }
   }

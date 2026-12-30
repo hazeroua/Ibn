@@ -18,7 +18,7 @@ import { APPAREILS, COINS, EAUX, PORTANTS, PUITS } from './lieux.js';
 const SOL = 12, HAUTEURS = { aulx: 0.8, piments: 0.78, lanterne: 0.62, calebasse: 0.74 }, RAYONS = { aulx: 0.07, piments: 0.07, lanterne: 0.11, calebasse: 0.1 };
 
 export function creerObjetsVifs(ctx, { endroits, traces }) {
-  const reserve = creerReserve(ctx), eau = creerEau(ctx, traces), choses = creerChoses(ctx, reserve, { zonesEau: EAUX, eau }), suites = creerSuites(ctx, choses), J = ctx.joueur, S = choses.S, manques = [];
+  const reserve = creerReserve(ctx), eau = creerEau(ctx), choses = creerChoses(ctx, reserve, { zonesEau: EAUX, eau }), suites = creerSuites(ctx, choses), J = ctx.joueur, S = choses.S, manques = [];
   const appareils = creerAppareils(ctx, reserve, { traces, eau, dire: suites.dire }), R = ctx.pnj.foule.vie.rues;
   const local = (l, u, v) => ({ x: l.x + u * Math.cos(l.a) + v * Math.sin(l.a), z: l.z - u * Math.sin(l.a) + v * Math.cos(l.a) });
 

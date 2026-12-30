@@ -1,6 +1,6 @@
 /**
  * Mission 2, retournement : du rempart ouest, Abd al-Rahman et Rachid voient l'armée arriver.
- * Ibn veut que les siens aient été prévenus ; il cache qu'il se sent coupable ; ce qui le trahit : il compte encore, les lèvres et les doigts.
+ * Ibn veut que les siens aient été prévenus ; il cache qu'il se sent coupable ; ce qui le trahit : il compte encore, du bout des lèvres.
  * Rachid veut descendre ; il le cache à son ami ; ce qui le trahit : il se penche. Ibn le voit.
  */
 import { diriger } from './jeu.js';
@@ -73,8 +73,8 @@ export async function armee(ctx, m, k) {
   k.dire(32.6, 'ibn', 'Et c’est assez pour prendre Tunis.', 3, ibn.h);
   k.dire(35.8, 'rachid', 'Tu avais raison, alors.', 2.2, rachid.h); k.a(35.6, () => rachid.h.regarder(YI));
   // Il compte encore ; Rachid l'écoute à peine, il est déjà en bas
-  k.a(28.4, () => { ibn.main('D', [0.1, 1.22, 0.27], { coude: [0.8, -0.6, -0.1], tourne: [0, 1, 0], doigts: 0.5, vif: 20 }); ibn.vit('concentration', 1, horizon); rachid.corps({ avant: 0.14 }, 9); }); k.a(30.2, () => rachid.h.regarder(YI)); k.a(31.6, () => { rachid.vit('surprise', 0.5, horizon); });
-  k.a(32.4, () => { ibn.main('D', null, { vif: 12 }); ibn.vit('inquietude', 0.8, horizon); }); k.a(34.4, () => ibn.corps({ epaules: -0.02, baisse: 0.06 }, 8)); k.a(36.6, () => { rachid.vit('tendresse', 0.7, YI); rachid.corps({ cote: -0.14, avant: 0 }, 18); }); k.a(37, () => ibn.choc({ cote: -0.6 }));
+  k.a(28.4, () => { ibn.vit('concentration', 1, horizon); rachid.corps({ avant: 0.14 }, 9); }); k.a(30.2, () => rachid.h.regarder(YI)); k.a(31.6, () => { rachid.vit('surprise', 0.5, horizon); });
+  k.a(32.4, () => ibn.vit('inquietude', 0.8, horizon)); k.a(34.4, () => ibn.corps({ epaules: -0.02, baisse: 0.06 }, 8)); k.a(36.6, () => { rachid.vit('tendresse', 0.7, YI); rachid.corps({ cote: -0.14, avant: 0 }, 18); }); k.a(37, () => ibn.choc({ cote: -0.6 }));
   k.a(37.6, () => { ibn.vit('accable', 0.7, 'mains'); ibn.corps({ avant: 0.08, baisse: 0.1 }, 9); }); k.a(39.4, () => ibn.h.regarder(YR)); k.a(41.4, () => { ibn.h.regarder(horizon); ibn.corps({ baisse: 0 }, 9); });
   // Il se penche vers les bannières ; Ibn le regarde, et il se reprend
   k.a(44.2, () => { rachid.vit('jubile', 0.7, horizon); rachid.corps({ avant: 0.26, cote: 0, baisse: -0.08 }, 8); }); k.a(45.7, () => ibn.vit('inquietude', 1, YR));

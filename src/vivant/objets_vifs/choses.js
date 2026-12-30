@@ -32,7 +32,7 @@ export function creerChoses(ctx, reserve, { zonesEau, eau }) {
         e.panier = o; S.vientDe(e.i, o.i); if (!S.reveiller(e.i)) { oter(e); return; } const v = e.i * 3, g = 0.7 + 0.9 * ((j * 0.618) % 1); S.V[v] = S.V[k] * 0.6 + ax * g + Math.cos(t) * 0.35; S.V[v + 1] = 0.5; S.V[v + 2] = S.V[k + 2] * 0.6 + az * g + Math.sin(t) * 0.35;
       }
     }
-    if (o.mouille) { o.mouille = false; if (F.vide) changer(o, F.vide); eau.gerbe(S.P[k], S.bas(o.i) + 0.05, S.P[k + 2], 18); eau.flaque(S.P[k], S.P[k + 2]); sonner('eau', S.P[k], S.P[k + 2], 0.9); }
+    if (o.mouille) { o.mouille = false; if (F.vide) changer(o, F.vide); eau.gerbe(S.P[k], S.bas(o.i) + 0.05, S.P[k + 2], 18); sonner('eau', S.P[k], S.P[k + 2], 0.9); }
   }
   /** Une jarre vole en éclats : son col roule encore, les tessons s'éparpillent. */
   function briser(o) {

@@ -129,7 +129,7 @@ export function creerHud(ctx, racine, appris) {
       const j = ctx.joueur, cam = ctx.camera; if (!j || !cam || hud.classList.contains('cache')) return;
       const e = cam.matrixWorld.elements, cap = (Math.atan2(-e[8], e[10]) * 180) / Math.PI;
       const reperes = (ctx.recit && ctx.recit.reperes) || [];
-      const cle = cap + j.position.x * 0.7 + j.position.z * 1.3 + reperes.length * 1000 + (reperes[0] ? reperes[0].x + reperes[0].z : 0);
+      let cle = cap + j.position.x * 0.7 + j.position.z * 1.3 + reperes.length * 1000; for (const r of reperes) cle += r.x + r.z * 1.7;
       if (Math.abs(cle - dernierAngle) > 0.02) { dernierAngle = cle; dessinerBoussole(cap, reperes, j.position.x, j.position.z); }
       const end = j.aCheval && ctx.cheval ? ctx.cheval.endurance : 1;
       souffle.classList.toggle('cache', !(end < 0.985));

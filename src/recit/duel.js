@@ -2,7 +2,6 @@
  * Le duel devant la foule : trois mensonges de Bou Saïd, trois choses vues à lui sortir du sac. On ne perd jamais, on fait rire.
  * Pas ramassé, ou sac refermé : on répond avec des mots, comme n'importe qui.
  */
-import * as THREE from 'three';
 import { DUEL, OBJETS_PREUVES, PREUVES, RIEN } from './donnees/duel.js';
 
 /** La partie a été quittée pendant qu'il fouillait dans son sac. */
@@ -31,13 +30,12 @@ export function jouerDuel(m, e, fini) {
       qui: 'bousaid', texte: M.mensonge, juste: bons,
       async rate(x) {
         if (!m.valide(e)) throw PARTI; const c = preuveDe(x); ratees++; essai++; const rire = DUEL.rires[(ratees - 1) % DUEL.rires.length];
-        await montrerDePres(1.25); if (!m.valide(e)) throw PARTI;
         await dire([...(c ? [{ qui: 'ibn', texte: PREUVES[c], geste: 'montrer_objet' }] : []), { qui: 'bousaid', texte: c ? M.rate[c] : RIEN[x] ?? RIEN.autre, geste: 'rire', effet: () => { reagir('rire'); foule('hilare'); ctx.son?.jouer('foule', { volume: 0.55, hauteur: 1.25, distance: 4 }); } }, { ...rire, geste: 'rire', effet: () => reagir('rire') }, { qui: 'rachid', texte: M.souffle[Math.min(essai, M.souffle.length - 1)] }]);
         if (!m.valide(e)) throw PARTI; ctx.joueur.figer(true); return DUEL.relances[(ratees - 1) % DUEL.relances.length];
       },
     }).catch((x) => { if (x !== PARTI) throw x; return null; });
     if (!m.valide(e)) { ctx.joueur.figer(false); return; }
-    if (id) { await montrerDePres(1.7); if (!m.valide(e)) return; await dire([{ qui: 'ibn', texte: PREUVES[M.juste], geste: 'montrer_objet' }, ...gagner(i)]); S.ranger(); } else { S.ranger(); await parMots(i, 1); }
+    if (id) { await dire([{ qui: 'ibn', texte: PREUVES[M.juste], geste: 'montrer_objet' }, ...gagner(i)]); S.ranger(); } else { S.ranger(); await parMots(i, 1); }
   }
 
   /** La même question avec des mots : les trois preuves, jamais dans le même ordre. */
@@ -71,19 +69,6 @@ export function jouerDuel(m, e, fini) {
   let large = -1;
   function filmer(dt) { const c = ctx.camera; large += dt; c.position.set(39.5 - large * 0.12, 14.9 - large * 0.06, 12.5 - large * 0.22); c.up.set(0, 1, 0); c.lookAt(38, 12.6, 1); if (c.fov !== 50) { c.fov = 50; c.updateProjectionMatrix(); } }
 
-  /** L'objet vient de sortir du sac : un plan court sur la main, la foule derrière, sans un mot. */
-  const main = new THREE.Vector3(), vise = new THREE.Vector3(); let pres = -1;
-  async function montrerDePres(duree) {
-    const c = ctx.camera, fov = c.fov; ctx.joueur.figer(true); ctx.cameraJeu?.prendre(); m.badauds.degager(ctx.joueur.position, p.position); p.humain?.geste?.('reflechir'); ctx.interface.discret?.(true); pres = 0; await m.attendre(duree); pres = -1; c.fov = fov; c.updateProjectionMatrix();
-    if (!m.valide(e)) { ctx.cameraJeu?.reprendre(); ctx.interface.discret?.(false); ctx.joueur.figer(false); }
-  }
-  function filmerMain(dt) {
-    const c = ctx.camera, j = ctx.joueur; j.humain.ancre('mainD').getWorldPosition(main);
-    if (!pres) vise.copy(main); else vise.lerp(main, 1 - Math.exp(-dt * 7)); pres += dt;
-    const x = p.position.x - j.position.x, z = p.position.z - j.position.z, d = Math.hypot(x, z) || 1, av = (0.66 - pres * 0.03) / d, co = 0.24 / d;
-    c.position.set(vise.x + x * av - z * co, vise.y + 0.03, vise.z + z * av + x * co); c.up.set(0, 1, 0); c.lookAt(vise.x, vise.y + 0.1, vise.z); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); }
-  }
-
   const retirer = m.interactions.ajouter({
     id: `etape_${e.id}`, pnj: 'bousaid', rayon: 5, priorite: 5, texte: e.invite, si: () => !m.priere.absent('bousaid'),
     async faire() {
@@ -100,8 +85,8 @@ export function jouerDuel(m, e, fini) {
   });
   let parti = false;
   return {
-    maj(dt) { if (large >= 0) filmer(dt); if (pres >= 0) filmerMain(dt); const x = m.priere.absent('bousaid'); if (x !== parti) { parti = x; ctx.interface.detailObjectif(x ? 'À la prière. De retour juste après.' : e.detail || ''); } },
+    maj(dt) { if (large >= 0) filmer(dt); const x = m.priere.absent('bousaid'); if (x !== parti) { parti = x; ctx.interface.detailObjectif(x ? 'À la prière. De retour juste après.' : e.detail || ''); } },
     reperes: () => [{ x: p.position.x, z: p.position.z, type: 'objectif' }], sortir: retirer,
-    essai: { faire() { const a = p.angle || 0; ctx.joueur.teleporter(p.position.x + Math.sin(a) * 2, p.position.z + Math.cos(a) * 2, a + Math.PI, p.position.y); }, get ratees() { return ratees; }, get pres() { return pres; } },
+    essai: { faire() { const a = p.angle || 0; ctx.joueur.teleporter(p.position.x + Math.sin(a) * 2, p.position.z + Math.cos(a) * 2, a + Math.PI, p.position.y); }, get ratees() { return ratees; } },
   };
 }

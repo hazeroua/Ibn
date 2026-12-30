@@ -32,7 +32,7 @@ export function creerSuites(ctx, choses) {
   function ranger(p) {
     if (p.tas) { for (const e of p.tas) choses.oter(e); p.tas = null; } if (p.objet) { if (p.objet === api.mains?.tenu) return false; choses.oter(p.objet); p.objet = null; }
     const age = p.casse >= 0 ? jour - p.casse : 9;
-    if (age === 1) { p.tas = []; for (let i = 0; i < 4; i++) { const e = choses.creer(i % 2 ? 'eclat_a' : 'eclat_b', p.x + 0.07 * Math.cos(i * 1.8), p.y + 0.025 * i, p.z + 0.07 * Math.sin(i * 1.8), i); if (e) { e.debris = true; p.tas.push(e); } } } else if (age > 1 || age < 0) { p.casse = -1; poser(p); } else return true;
+    if (age === 1) { p.tas = []; for (let i = 0; i < 4; i++) { const e = choses.creer(i % 2 ? 'eclat_a' : 'eclat_b', p.x + 0.07 * Math.cos(i * 1.8), p.y + 0.025 * i, p.z + 0.07 * Math.sin(i * 1.8), i); if (e) { e.debris = true; p.tas.push(e); } } } else if (age > 1) { p.casse = -1; poser(p); } else return true;
     p.jour = jour; return true;
   }
   function poser(p) { const o = choses.creer(p.nom, p.x, p.y, p.z, p.cap, p); if (!o) return; p.objet = o; if (o.F.vide && o.plein) o.plus = p.nom; if (p.couche) { const q = o.i * 4, S = choses.S, r = o.F.corps.r[1]; S.Q[q] = Math.SQRT1_2 * Math.cos(p.cap / 2); S.Q[q + 1] = Math.SQRT1_2 * Math.sin(p.cap / 2); S.Q[q + 2] = -Math.SQRT1_2 * Math.sin(p.cap / 2); S.Q[q + 3] = Math.SQRT1_2 * Math.cos(p.cap / 2); S.P[o.i * 3 + 1] = p.y + r; choses.suivre(o); } }

@@ -32,7 +32,7 @@ export function creerCarte(ctx, racine, menus, reglages) {
     const g = c.getContext('2d'), e = ctx.recit?.etat, obs = new Set(e?.observations || []);
     g.clearRect(0, 0, L, H);
     const lieux = ctx.terrain.LIEUX || {};
-    for (const id of obs) { const l = lieux[id]; if (!l) continue; const [x, y] = projeter(id === 'aqueduc' ? -640 : id === 'oliveraie' ? -470 : l.x, id === 'aqueduc' ? 1100 : l.z, sud); g.fillStyle = '#e9a21b'; tracerEtoile(g, x + tailleDe(id) * 0.44, y - tailleDe(id) * 0.4, 15); g.fill(); g.strokeStyle = '#3a2413'; g.lineWidth = 2; g.stroke(); }
+    for (const id of obs) { const l = lieux[id]; if (!l) continue; const [x, y] = placeDe(l, sud); g.fillStyle = '#e9a21b'; tracerEtoile(g, x + tailleDe(id) * 0.44, y - tailleDe(id) * 0.4, 15); g.fill(); g.strokeStyle = '#3a2413'; g.lineWidth = 2; g.stroke(); }
     for (const r of ctx.recit?.reperes || []) {
       const [x, y] = projeter(r.x, r.z, sud);
       if (r.type === 'objectif' || r === ctx.voyage?.cap) { g.strokeStyle = r.type === 'objectif' ? '#8c2f39' : '#2f5468'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 42, 0.3, 6.1); g.stroke(); g.beginPath(); g.arc(x, y, 46, 1.2, 4.4); g.stroke(); }
