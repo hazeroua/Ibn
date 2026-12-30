@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>IBN : banc d'image — la tente de Tamerlan</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #a89878; font: 13px/1.5 system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .bande { position: fixed; left: 0; right: 0; height: calc((100vh - 100vw / 2.388) / 2); background: #000; z-index: 2; } .haut { top: 0; } .bas { bottom: 0; }
+  #aide { position: fixed; z-index: 3; left: 18px; bottom: 12px; opacity: .75; }
+  .nu #aide { display: none; }
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div class="bande haut"></div><div class="bande bas"></div>
+<div id="aide">A, B, C, D (touches 1 à 4) : plans de référence · glisser : regarder · ZQSD, A, E : se déplacer · molette : focale · P : profondeur de champ · 0, 9, 8 : qualité</div>
+<script type="module">
+// Banc d'image. banc.html?plan=A|B|C|D · ?niveau=0|1|2 · ?fige : rien ne bouge seul (captures) · ?sans : sans personnages
+import * as THREE from 'three';
+import { creerRendu } from '/src/coeur/rendu.js';
+import { matieresPretes } from '/src/coeur/matieres.js';
+import { creerDamas } from '/src/monde/damas.js';
+import { creerHumain } from '/src/personnages/humain.js';
+import { GESTES } from '/src/personnages/corps/gestes.js';
+import { I } from '/src/personnages/corps/squelette.js';
+
+const q = new URLSearchParams(location.search), fige = q.has('fige'), PI = Math.PI;
+if (fige) document.body.classList.add('nu');
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(renderer.domElement);
+const rendu = creerRendu(renderer, { niveau: +(q.get('niveau') ?? 2) }), D = creerDamas(), A = D.ancres, scene = D.scene;
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 2000);
+renderer.toneMappingExposure = 1.25; // celle que le récit donne à Damas
+
+
+// Les trois hommes, mis en place comme dans le récit
+const gens = [];
+function homme(options, place, etat = {}) {
+  const h = creerHumain(options), e = { vitesse: 0, auSol: true, vy: 0, assis: false, monte: false, tourne: 0, ...etat };
+  h.groupe.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  h.groupe.position.set(place.x, place.y, place.z); h.groupe.rotation.y = place.angle; scene.add(h.groupe);
+  const a = { h, etat: e, lent: 1, maj(dt) { h.maj(dt * a.lent, e); }, oeil() { h.groupe.updateWorldMatrix(true, true); return h.ancre('tete').getWorldPosition(new THREE.Vector3()); } }; for (let i = 0; i < 70; i++) a.maj(1 / 30); gens.push(a); return a;
+}
+let tam, ibn, debout, rachid; const vers = new THREE.Vector3();
+if (!q.has('sans')) {
+  tam = homme({ tenue: 'tamerlan', graine: 1336 }, A.tamerlan, { assis: A.tamerlan.siege }); ibn = homme({ tenue: 'vieil_ibn', graine: 1332, neige: 0.6 }, A.ibn_tente, { assis: true });
+  debout = homme({ tenue: 'vieil_ibn', graine: 1332, neige: 1 }, { x: -0.1, y: 0, z: A.tente_seuil.z + 0.5, angle: 0 });
+  const L = A.rachid_lumiere; rachid = homme({ tenue: 'soldat', graine: 7, barbe: 'pleine', couleurs: { cheveux: '#cfc8bc', robe: '#4a4658' } }, { ...L, angle: Math.atan2(A.ibn_tente.x - L.x, A.ibn_tente.z - L.z) });
+  tam.h.regarder(ibn.oeil()); tam.h.humeur('colere'); ibn.h.regarder(tam.oeil()); debout.h.regarder(tam.oeil()); rachid.h.regarder(ibn.oeil());
+  scene.userData.sonde.cacher.push(...gens.map((g) => g.h.groupe));
+}
+
+const libre = { lacet: 0, tangage: 0 }; let plan = null;
+function cadrer(nom) {
+  const c = A.plans[nom] ?? A.cameras[nom]; if (!c) return; plan = nom; camera.position.copy(c.position); camera.lookAt(c.cible); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); scene.userData.profondeur = c.flou ?? null; scene.userData.cadre = 2.388;
+  const v = c.cible.clone().sub(c.position); libre.lacet = Math.atan2(v.x, v.z); libre.tangage = Math.atan2(v.y, Math.hypot(v.x, v.z));
+  if (tam) { debout.h.groupe.visible = nom === 'A'; ibn.h.groupe.visible = nom !== 'A' && nom !== 'arrivee'; tam.h.geste(null); tam.lent = 1; ibn.h.regarder(nom === 'C' ? vers.set(-0.9, 1, A.ibn_tente.z + 2.6) : tam.oeil());
+    if (nom === 'B') { tam.h.geste('piece', { boucle: true }); } rachid.h.geste(nom === 'D' ? 'pommeau' : null, { boucle: true }); }
+}
+function vivre(dt) { for (const g of gens) if (g.h.groupe.visible) g.maj(dt); D.maj(dt, camera.position); }
+function image() { rendu.render(scene, camera); }
+
+const touches = new Set();
+addEventListener('keydown', (e) => { touches.add(e.code); const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) cadrer('ABCD'[i]); const n = { Digit0: 0, Digit9: 1, Digit8: 2 }[e.code]; if (n !== undefined) rendu.regler(n); if (e.code === 'KeyP') scene.userData.profondeur = scene.userData.profondeur ? null : { foyer: 0, ouverture: 2.8 }; });
+addEventListener('keyup', (e) => touches.delete(e.code));
+addEventListener('pointermove', (e) => { if (!e.buttons) return; plan = null; libre.lacet -= e.movementX * 0.003; libre.tangage = Math.max(-1.5, Math.min(1.5, libre.tangage - e.movementY * 0.003)); });
+addEventListener('wheel', (e) => { camera.fov = Math.max(10, Math.min(80, camera.fov * (1 + e.deltaY * 0.0008))); camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const vise = new THREE.Vector3();
+function piloter(dt) {
+  const t = (a, b) => (touches.has(a) ? 1 : 0) - (touches.has(b) ? 1 : 0), av = t('KeyW', 'KeyS'), co = t('KeyD', 'KeyA'), ha = t('KeyE', 'KeyQ'), k = dt * (touches.has('ShiftLeft') ? 9 : 2); if (av || co || ha) plan = null; if (plan) return;
+  const s = Math.sin(libre.lacet), c = Math.cos(libre.lacet); camera.position.x += (s * av - c * co) * k; camera.position.z += (c * av + s * co) * k; camera.position.y += ha * k;
+  camera.lookAt(vise.set(s * Math.cos(libre.tangage), Math.sin(libre.tangage), c * Math.cos(libre.tangage)).add(camera.position));
+}
+
+/** Pour les scripts : tout est piloté à la main. */
+window.banc = {
+  THREE, D, A, rendu, renderer, camera, scene, gens: { tam, ibn, debout, rachid }, cadrer,
+  async poser(nom, secondes = 1.5) { cadrer(nom); for (let t = 0; t < secondes; t += 1 / 30) vivre(1 / 30); image(); image(); },
+  avancer(s) { for (let t = 0; t < s; t += 1 / 30) vivre(1 / 30); image(); },
+  /** Temps moyen d'une image, la carte graphique ayant tout fini. */
+  chrono(n = 40) { const gl = renderer.getContext(), un = new Uint8Array(4), attendre = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, un); for (let i = 0; i < 6; i++) image(); attendre(); renderer.info.autoReset = false; renderer.info.reset(); image(); const { calls, triangles } = renderer.info.render; renderer.info.autoReset = true; attendre(); const t = performance.now(); for (let i = 0; i < n; i++) { vivre(1 / 60); image(); } attendre(); return { ms: (performance.now() - t) / n, calls, triangles }; },
+  /** Éclairement des deux joues : luminance HDR à côté du nez, de part et d'autre. */
+  joues(g, ecart = 0.045, haut = -0.035) { const o = g.oeil(), lit = {}; const e = new THREE.Euler().setFromQuaternion(g.h.os.tete.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); for (const [n, s] of [['gauche', 1], ['droite', -1]]) { const p = new THREE.Vector3(s * ecart, haut, 0.085).applyEuler(e).add(o).project(camera); lit[n] = rendu.lire(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5, 5); lit[n + 'XY'] = [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; } return lit; },
+};
+await matieresPretes; cadrer(q.get('plan') ?? 'A'); D.maj(0.001, camera.position); await rendu.preparer(scene, camera);
+if (!fige) { let avant = performance.now(); renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - avant) / 1000); avant = t; piloter(dt); vivre(dt); image(); }); }
+window.banc.pret = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>IBN : interface seule</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14101f; }
+  canvas#vue { position: fixed; inset: 0; width: 100%; height: 100%; }
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="vue"></canvas>
+<script type="module">
+  // Banc d'essai du récit, de l'interface et du son, avec un ctx simulé.
+  // scene.html            : écran titre, puis la partie
+  // scene.html?vide       : interface nue, pilotée depuis la console (window.ctx)
+  // scene.html?etape=xxx  : saute à une étape du récit
+  import { creerCtxSimule } from '/src/interface/demo/ctxSimule.js';
+  import { creerSon } from '/src/audio/son.js';
+  import { creerInterface } from '/src/interface/interface.js';
+  import { creerLangue } from '/src/langue/langue.js';
+
+  const q = new URLSearchParams(location.search);
+  const ctx = window.ctx = await creerCtxSimule({ canvas: document.getElementById('vue') });
+  ctx.langue = await creerLangue(ctx);
+  ctx.son = creerSon(ctx);
+  ctx.interface = creerInterface(ctx);
+  await ctx.interface.pret;
+  if (!q.has('nu')) {
+    const { creerRecit } = await import('/src/recit/recit.js');
+    ctx.recit = creerRecit(ctx);
+    await ctx.recit.pret;
+  }
+
+  // Déplacement sommaire au clavier, pour parcourir l'histoire sans les autres modules.
+  const touches = new Set();
+  const NOMS = { KeyE: 'action', KeyC: 'observer', Tab: 'carnet', KeyM: 'carte', Escape: 'pause', KeyF: 'monter', Space: 'saut', ShiftLeft: 'courir' };
+  addEventListener('keydown', (e) => { if (e.code === 'Tab') e.preventDefault(); touches.add(e.code); if (NOMS[e.code]) ctx.entrees[NOMS[e.code]] = true; });
+  addEventListener('keyup', (e) => { touches.delete(e.code); if (NOMS[e.code]) ctx.entrees[NOMS[e.code]] = false; });
+  let avant = performance.now();
+  function image(t) {
+    const dt = Math.min(0.05, (t - avant) / 1000); avant = t;
+    ctx.temps.dt = dt; ctx.temps.ecoule += dt;
+    const j = ctx.joueur;
+    if (!ctx.entrees.gele && !j.fige) {
+      const v = (touches.has('KeyW') - touches.has('KeyS')) * (touches.has('ShiftLeft') ? 30 : 6);
+      j.angle += (touches.has('KeyA') - touches.has('KeyD')) * dt * 2;
+      j.position.x += Math.sin(j.angle) * v * dt; j.position.z += Math.cos(j.angle) * v * dt;
+      if (v) j.position.y = ctx.terrain.hauteur(j.position.x, j.position.z);
+    }
+    ctx.placerCamera();
+    ctx.recit?.maj?.(dt); ctx.interface.maj(dt);
+    ctx.renderer.render(ctx.sceneActive ?? ctx.scene, ctx.camera);
+    requestAnimationFrame(image);
+  }
+  requestAnimationFrame(image);
+  window.pret = true;
+  if (!q.has('nu') && !q.has('vide')) {
+    if (q.has('etape')) { await ctx.recit.demarrer({ nouvelle: true, sauter: q.get('etape') }); }
+    else {
+      await ctx.recit.demarrer();
+    }
+  }
+</script>
+</body>
+</html>
