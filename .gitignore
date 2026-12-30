@@ -7,3 +7,7 @@ desktop.ini
 /videos/
 # Images compressées refaites par outils/fabriquer_bc7.mjs, pas encore utilisées par le jeu
 /ressources/bc7/
+
+# Moteur Godot (à télécharger, voir README) et ses fichiers de travail
+/.moteur/
+/jeu/.godot/

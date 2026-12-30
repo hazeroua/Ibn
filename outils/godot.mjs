@@ -1,0 +1,56 @@
+/**
+ * Godot sans fenêtre, pour vérifier le jeu sans rien ouvrir sur l'ordinateur de l'auteur.
+ *
+ *   node outils/godot.mjs importer                          prépare les ressources
+ *   node outils/godot.mjs verifier                          importe, puis charge tous les scripts et toutes les scènes
+ *   node outils/godot.mjs lancer [res://scene.tscn] [s]     joue s secondes de jeu, aussi vite que possible
+ *   node outils/godot.mjs script res://outils/x.gd [...]    lance un script d'outil
+ *   node outils/godot.mjs doc <Classe> [mot]                la documentation du moteur, hors ligne
+ *
+ * Une seule commande à la fois sur le projet : les autres attendent leur tour. Moteur : dossier `.moteur/`, hors du dépôt.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RACINE = fileURLToPath(new URL('..', import.meta.url)), MOTEUR = path.join(RACINE, '.moteur'), JEU = path.join(RACINE, 'jeu'), VERROU = path.join(MOTEUR, 'occupe'), DOC = path.join(MOTEUR, 'extension_api.json');
+const exe = existsSync(MOTEUR) && readdirSync(MOTEUR).find((f) => /^Godot.*console.*(exe|64)$/.test(f)), [quoi, ...reste] = process.argv.slice(2), dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+if (!exe) { console.error('Godot manque dans .moteur/ (voir README).'); process.exit(2); }
+
+function vivant(pid) { try { process.kill(pid, 0); return true; } catch { return false; } }
+/** Attend son tour, quatre minutes au plus. */
+function prendre() {
+  for (const fin = Date.now() + 240000; Date.now() < fin; dormir(500)) {
+    try { mkdirSync(VERROU); writeFileSync(path.join(VERROU, 'pid'), String(process.pid)); return; } catch { /* occupé */ }
+    try { const pid = +readFileSync(path.join(VERROU, 'pid'), 'utf8'); if (!vivant(pid)) rmSync(VERROU, { recursive: true, force: true }); } catch { try { if (Date.now() - statSync(VERROU).mtimeMs > 10000) rmSync(VERROU, { recursive: true, force: true }); } catch { /* libéré entre-temps */ } }
+  }
+  console.error('Godot est resté occupé quatre minutes.'); process.exit(3);
+}
+/** Toujours `--headless` : aucune fenêtre, aucun son. */
+function godot(args, secondes = 100) {
+  const r = spawnSync(path.join(MOTEUR, exe), ['--headless', ...args], { cwd: RACINE, encoding: 'utf8', timeout: secondes * 1000, maxBuffer: 1 << 28 }), s = `${r.stdout ?? ''}${r.stderr ?? ''}`.split(/\r?\n/).filter((l) => l.trim() && !/^Godot Engine v|^\s*$/.test(l));
+  if (r.error?.code === 'ETIMEDOUT') s.push(`ERREUR : arrêté après ${secondes} s`); return { code: r.status, lignes: s };
+}
+const mauvaises = (l) => l.filter((x) => /ERROR|ERREUR|WARNING: .*(leak|null)|Parse Error|Invalid|at: /.test(x));
+
+if (/display-driver|rendering-driver|--editor|^-e$/.test(reste.join(' '))) { console.error('Sans fenêtre seulement.'); process.exit(2); }
+prendre(); let code = 0;
+try {
+  if (quoi === 'importer') { const r = godot(['--path', JEU, '--import']); console.log(mauvaises(r.lignes).slice(0, 60).join('\n') || 'import : aucune erreur'); code = mauvaises(r.lignes).length ? 1 : 0; }
+  else if (quoi === 'verifier') { const a = godot(['--path', JEU, '--import']), b = godot(['--path', JEU, '-s', 'res://outils/verifier.gd']), m = [...mauvaises(a.lignes), ...mauvaises(b.lignes)]; console.log([...m.slice(0, 60), ...b.lignes.filter((l) => /^verifier/.test(l)), `erreurs : ${m.length}`].join('\n')); code = m.length ? 1 : 0; }
+  else if (quoi === 'lancer') { const scene = reste.find((x) => x.startsWith('res://')), s = Number(reste.find((x) => /^\d+$/.test(x)) ?? 20), r = godot(['--path', JEU, ...(scene ? [scene] : []), '--fixed-fps', '30', '--quit-after', String(s * 30), '--', ...reste.filter((x) => x.startsWith('--'))]); console.log(r.lignes.slice(0, 40).concat(r.lignes.length > 90 ? ['…', ...r.lignes.slice(-50)] : r.lignes.slice(40)).join('\n')); console.log('erreurs :', mauvaises(r.lignes).length, '| sortie', r.code); code = r.code || (mauvaises(r.lignes).length ? 1 : 0); }
+  else if (quoi === 'script') { const r = godot(['--path', JEU, '-s', ...reste]); console.log(r.lignes.slice(-200).join('\n')); code = r.code ?? 1; }
+  else if (quoi === 'doc') {
+    if (!existsSync(DOC)) spawnSync(path.join(MOTEUR, exe), ['--headless', '--dump-extension-api-with-docs'], { cwd: MOTEUR, timeout: 100000 });
+    const A = JSON.parse(readFileSync(DOC, 'utf8')), T = [...A.classes, ...A.builtin_classes], net = (t) => (t ?? '').replace(/\[\/?(codeblocks?|gdscript|csharp|b|i|code|param|member|method|constant|enum|signal|url[^\]]*)\]/g, '').replace(/\s+/g, ' ').trim(), mot = reste[1]?.toLowerCase();
+    let c = T.find((x) => x.name.toLowerCase() === (reste[0] ?? '').toLowerCase());
+    if (!c) console.log('Classes proches :', T.map((x) => x.name).filter((n) => n.toLowerCase().includes((reste[0] ?? '').toLowerCase())).slice(0, 80).join(', '));
+    else {
+      const type = (m) => m.return_value?.type ?? m.return_type ?? 'void', args = (m) => (m.arguments ?? []).map((a) => a.name + ': ' + a.type + (a.default_value !== undefined ? ' = ' + a.default_value : '')).join(', '), L = [];
+      for (let k = c; k; k = mot ? T.find((x) => x.name === k.inherits) : null) for (const [q, l] of [['prop', k.properties ?? k.members], ['fonc', k.methods], ['signal', k.signals], ['enum', k.enums?.flatMap((e) => e.values)]]) for (const m of l ?? []) if (!mot || m.name.toLowerCase().includes(mot)) L.push(`${q} ${k.name}.${m.name}${q === 'fonc' || q === 'signal' ? '(' + args(m) + ') -> ' + type(m) : q === 'prop' ? ': ' + m.type : ' = ' + m.value}  ${net(m.description).slice(0, mot ? 700 : 130)}`);
+      console.log(`${c.name} < ${c.inherits ?? ''}\n${net(c.description).slice(0, mot ? 300 : 1800)}\n` + L.join('\n').slice(0, 14000));
+    }
+  } else console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
+} finally { rmSync(VERROU, { recursive: true, force: true }); }
+process.exit(code);
