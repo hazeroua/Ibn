@@ -30,14 +30,27 @@ export function ramener({ p, no }, B, noeud, X, Nn, Nr, creux) {
   return { dp, dn };
 }
 
+/** Ramène un sommet de culotte vers l'axe de la cuisse ou du tibia, le plus proche des deux : il s'enfonce sans jamais ressortir de l'autre côté. */
+function versAxe(i, p, dp, B, corps, f) {
+  if (f <= 0) return; const k = 12 * i, x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2], X = B[k] * x + B[k + 3] * y + B[k + 6] * z + B[k + 9], Y = B[k + 1] * x + B[k + 4] * y + B[k + 7] * z + B[k + 10], Z = B[k + 2] * x + B[k + 5] * y + B[k + 8] * z + B[k + 11]; let m = 1e9, ux = 0, uy = 0, uz = 0;
+  for (const o of x > 0 ? [0, 8] : [24, 32]) {
+    const ax = corps[o], ay = corps[o + 1], az = corps[o + 2], bx = corps[o + 4] - ax, by = corps[o + 5] - ay, bz = corps[o + 6] - az, t = Math.min(1, Math.max(0, ((X - ax) * bx + (Y - ay) * by + (Z - az) * bz) / (bx * bx + by * by + bz * bz + 1e-9)));
+    const dx = ax + t * bx - X, dy = ay + t * by - Y, dz = az + t * bz - Z, d = dx * dx + dy * dy + dz * dz; if (d < m) { m = d; ux = dx * f; uy = dy * f; uz = dz * f; }
+  }
+  // Au genou plié, les os mêlés écrasent l'espace : on approche le résultat pas à pas, sans pouvoir le dépasser
+  let s = 0; for (let u = 0; u < 9; u++) s += B[k + u] ** 2; s = 1 / (s || 1);
+  for (let t = 0; t < 40; t++) { const a = s * (B[k] * ux + B[k + 1] * uy + B[k + 2] * uz), b = s * (B[k + 3] * ux + B[k + 4] * uy + B[k + 5] * uz), c = s * (B[k + 6] * ux + B[k + 7] * uy + B[k + 8] * uz); dp[3 * i] += a; dp[3 * i + 1] += b; dp[3 * i + 2] += c; ux -= B[k] * a + B[k + 3] * b + B[k + 6] * c; uy -= B[k + 1] * a + B[k + 4] * b + B[k + 7] * c; uz -= B[k + 2] * a + B[k + 5] * b + B[k + 8] * c; }
+}
+
 /** Sous une robe longue, la culotte s'aplatit : aucun genou ne ressort. La ceinture, elle, reste par-dessus la robe qui bouffe. */
-export function ajuster({ p, no, habits, rejete }, noeud, dp, basRobe, B, corps) {
+export function ajuster({ p, no, habits, rejete, tendue }, noeud, dp, basRobe, B, corps, rentre = 0.62) {
   const cape = !rejete && habits.some((h) => (h & 15) === 5); // sous le burnous, la manche est tassée contre le bras
   const pente = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const axe = [0, 0, 0]; if (cape) { for (let i = 0; i < noeud.length; i++) if ((habits[i] & 15) === 2) { axe[0] += Math.abs(p[3 * i]); axe[1] += p[3 * i + 2]; axe[2]++; } axe[0] /= axe[2] || 1; axe[1] /= axe[2] || 1; } const bc = 1.07 - 0.05 * pente(0.089, 0.095, corps[51]); // le milieu du bras
   for (let i = 0; i < noeud.length; i++) {
     if (noeud[i] >= 0) continue; const h = habits[i] & 15, x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2];
     if (cape && h === 2) { const f = Math.min(0.026 + 0.012 * pente(bc, bc + 0.06, y), Math.max(0, Math.hypot(Math.abs(x) - axe[0], z - axe[1]) - 0.045 + 0.021 * pente(bc, bc + 0.06, y))) * pente(1.36, 1.24, y) * pente(0.93, 1.0, y); const ax = x - Math.sign(x) * axe[0], az = z - axe[1], l = Math.hypot(ax, az) || 1; dp[3 * i] -= (f * ax) / l; dp[3 * i + 2] -= (f * az) / l; }
+    if (h === 9 && tendue) { versAxe(i, p, dp, B, corps, rentre * pente(basRobe + 0.02, basRobe + 0.14, y) * pente(0.92, 0.82, y)); continue; }
     if (h === 9 && basRobe < 0.42) { const f = 0.034 * pente(basRobe + 0.04, basRobe + 0.16, y) * pente(0.9, 0.8, y); for (let l = 0; l < 3; l++) dp[3 * i + l] -= f * no[3 * i + l];
       // La pointe du genou plié rentre vers le creux de la jambe : l'étoffe seule en garde la forme
       const g = Math.exp(-(((y - 0.5) / 0.1) ** 2)); if (g < 0.03) continue; const o = x > 0 ? 0 : 24, k = 12 * i; let ux = (corps[o] + corps[o + 12]) / 2 - corps[o + 4], uy = (corps[o + 1] + corps[o + 13]) / 2 - corps[o + 5], uz = (corps[o + 2] + corps[o + 14]) / 2 - corps[o + 6]; const l = Math.hypot(ux, uy, uz) || 1, m = (g * Math.min(0.1, 0.6 * l)) / l; ux *= m; uy *= m; uz *= m;
@@ -100,5 +113,5 @@ export function relever(m, os, mous, fin, sortir) {
     t[0] = a; t[1] = b; t[2] = c; ecarter(3, marge); ecarter(2, marge); t[0] = b; t[1] = c; ecarter(2, marge); t[0] = c; t[1] = a; ecarter(2, marge);
   }
   for (let k = 0; k < N; k++) if (X[3 * k + 1] < 0.008) X[3 * k + 1] = 0.008;
-  const r = ramener(m, B, noeud, X, Nn, Nr, creux); ajuster(m, noeud, r.dp, fin.basRobe, B, fin.corps); return r;
+  const r = ramener(m, B, noeud, X, Nn, Nr, creux); ajuster(m, noeud, r.dp, fin.basRobe, B, fin.corps, 0.8); return r; // ses facettes larges passent plus près de la jambe
 }

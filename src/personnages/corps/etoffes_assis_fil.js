@@ -6,12 +6,14 @@ const doux = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 /** Couche d'une pièce (PIECE, etoffes.js) : la robe dessous, puis gilet, tablier, manteau et ceinture, burnous et voile. */
 const COUCHE = [2, 0, 0, 1, 3, 4, 4, 4, 4, 0];
 const EPAIS = 0.014, PAS = 1 / 60;
+/** Robe longue, jambes croisées : largeur en plus entre les genoux, longueur en moins devant, et ce que l'ourlet rentre sous les genoux. */
+const CREUX = 1, COURT = 0.55, OURLET = 0.006;
 
 /** Un fil ne s'allonge pas, se tasse à regret ; un pli ne se referme pas comme une feuille de papier. */
-function tendre(E, X, W, raide) {
+function tendre(E, X, W, raide, tasse = 0.35) {
   for (let k = 0; k < E.length; k += 4) {
     const a = E[k] | 0, b = E[k + 1] | 0, r = E[k + 2], wa = W[a], wb = W[b], A = 3 * a, C = 3 * b, dx = X[C] - X[A], dy = X[C + 1] - X[A + 1], dz = X[C + 2] - X[A + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
-    const c = E[k + 3] > 0 ? (l > r ? 1 : 0.35 + 0.4 * raide) : l < 0.72 * r ? 0.22 + 0.5 * raide : l > r ? 0.1 : 0.012 + 0.2 * raide, f = ((l - r) / l / (wa + wb)) * c;
+    const c = E[k + 3] > 0 ? (l > r ? 1 : tasse + 0.4 * raide) : l < 0.72 * r ? 0.22 + 0.5 * raide : l > r ? 0.1 : 0.012 + 0.2 * raide, f = ((l - r) / l / (wa + wb)) * c;
     X[A] += dx * f * wa; X[A + 1] += dy * f * wa; X[A + 2] += dz * f * wa; X[C] -= dx * f * wb; X[C + 1] -= dy * f * wb; X[C + 2] -= dz * f * wb;
   }
 }
@@ -40,13 +42,44 @@ function tourner(cotes, avant, corps, nb) {
     for (let q = 3 * k; q < cotes.length; q += 3 * nb) { const x = cotes[q], y = cotes[q + 1], z = cotes[q + 2], d = (vx * x + vy * y + vz * z) * g; cotes[q] = x * c + vy * z - vz * y + vx * d; cotes[q + 1] = y * c + vz * x - vx * z + vy * d; cotes[q + 2] = z * c + vx * y - vy * x + vz * d; }
   }
 }
+/** La pointe d'un genou qui a crevé l'étoffe : ce qui est entré loin dedans ressort par devant, jamais par l'arrière. */
+function parDevant(x, y, z, corps, e) {
+  for (let o = 0; o < 48; o += 24) {
+    const m = corps[o + 7] + e, ex = x - corps[o + 4], ey = y - corps[o + 5], ez = z - corps[o + 6], h = ex * ex + ey * ey + ez * ez; if (h > 0.6 * m * m) continue;
+    let dx = corps[o + 4] - (corps[o] + corps[o + 12]) / 2, dy = corps[o + 5] - (corps[o + 1] + corps[o + 13]) / 2, dz = corps[o + 6] - (corps[o + 2] + corps[o + 14]) / 2 + 0.03; const l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9; dx /= l; dy /= l; dz /= l;
+    const p = ex * dx + ey * dy + ez * dz, f = Math.min(0.03, Math.sqrt(p * p + m * m - h) - p); sortie[0] = dx * f; sortie[1] = dy * f; sortie[2] = dz * f; return 1;
+  }
+  return 0;
+}
 /** Le milieu des fils ne traverse pas non plus une jambe : c'est ce qui tient l'étoffe sur la pointe d'un genou. */
-function heurterFils(E, X, W, corps, nb, e, cotes) {
+function heurterFils(E, X, W, corps, nb, e, cotes, tendue) {
   for (let k = 0, q = 0; k < E.length; k += 4, q += 3 * nb) {
     if (!(E[k + 3] > 0)) continue; const a = E[k] | 0, b = E[k + 1] | 0, A = 3 * a, B = 3 * b, s = W[a] + W[b];
-    if (!sortir((X[A] + X[B]) / 2, (X[A + 1] + X[B + 1]) / 2, (X[A + 2] + X[B + 2]) / 2, corps, 0, nb, e, cotes, q)) continue;
+    const x = (X[A] + X[B]) / 2, y = (X[A + 1] + X[B + 1]) / 2, z = (X[A + 2] + X[B + 2]) / 2; if (!(tendue && parDevant(x, y, z, corps, e)) && !sortir(x, y, z, corps, 0, nb, e, cotes, q)) continue;
     const f = 2 / s, g = f * W[a] / 1, h = f * W[b] / 1; for (let l = 0; l < 3; l++) { X[A + l] += sortie[l] * g * 0.7; X[B + l] += sortie[l] * h * 0.7; }
   }
+}
+/** La main posée sur la cuisse appuie sur l'étoffe : elle ne disparaît pas dedans. mains : poignet puis bout des doigts, à gauche et à droite. */
+function appuyer(mains, ids, X, W) {
+  for (let m = 0; m < 12; m += 6) {
+    const mx = mains[m], my = mains[m + 1], mz = mains[m + 2], ux = mains[m + 3] - mx, uy = mains[m + 4] - my, uz = mains[m + 5] - mz, l = ux * ux + uz * uz + 1e-9;
+    for (let k = 0; k < ids.length; k++) {
+      const o = 3 * ids[k]; if (!W[ids[k]]) continue; const x = X[o] - mx, z = X[o + 2] - mz, s = Math.min(1, Math.max(0, (x * ux + z * uz) / l)), dx = x - ux * s, dz = z - uz * s, r = dx * dx + dz * dz; if (r > 0.0036) continue;
+      const h = my + uy * s - 0.02 + 2 * r; if (X[o + 1] > h && X[o + 1] < h + 0.08) X[o + 1] = Math.max(h, X[o + 1] - 0.008);
+    }
+  }
+}
+/** Une facette large coupe tout droit au travers d'un genou : son centre et le milieu de ses côtés en sortent aussi. */
+function heurterFacettes(F, couche, X, W, corps, nb, e, neutre) {
+  for (let f = 0; f < F.length; f += 3) {
+    if (couche[F[f]] !== 0) continue;
+    for (let m = 0; m < 4; m++) { // le centre, puis les trois côtés
+      const a = F[f + (m === 2 ? 1 : m === 3 ? 2 : 0)], b = F[f + (m === 1 ? 1 : m === 2 ? 2 : m === 3 ? 0 : 1)], c = m ? a : F[f + 2], n = m ? 2 : 3; let x = X[3 * a] + X[3 * b], y = X[3 * a + 1] + X[3 * b + 1], z = X[3 * a + 2] + X[3 * b + 2]; if (!m) { x += X[3 * c]; y += X[3 * c + 1]; z += X[3 * c + 2]; }
+      neutre.fill(0); if (!parDevant(x / n, y / n, z / n, corps, e) && !sortir(x / n, y / n, z / n, corps, 0, nb, e, neutre, 0)) continue;
+      for (let l = 0; l < 3; l++) { X[3 * a + l] += 0.7 * W[a] * sortie[l]; X[3 * b + l] += 0.7 * W[b] * sortie[l]; if (!m) X[3 * c + l] += 0.7 * W[c] * sortie[l]; }
+    }
+  }
+  neutre.fill(0);
 }
 /** Le noeud i sort du corps, du siège, de la couche du dessous et du sol ; l'étoffe accroche ce qu'elle touche. */
 function heurter(i, X, V, corps, nb, siege, e, j, Nn, cotes) {
@@ -109,7 +142,9 @@ export function poser(d) {
     const dx = R[3 * a] - R[3 * b], dy = R[3 * a + 1] - R[3 * b + 1], dz = R[3 * a + 2] - R[3 * b + 2], l = Math.hypot(dx, dy, dz) || 1e-5, y = (R[3 * a + 1] + R[3 * b + 1]) / 2;
     // Le manteau : la longueur de trop se ramasse en plis sous les cuisses au lieu de traîner par terre
     if (piece[a] === 5) return l * (1 - court * ((dy * dy) / (l * l)) * doux(0.95, 0.72, y) - 0.3 * court * ((dx * dx + dz * dz) / (l * l)) * doux(0.8, 0.4, y));
-    return l * (1 + ample * ((dx * dx + dz * dz) / (l * l)) * doux(0.92, 0.5, y));
+    // Jambes croisées : devant, l'étoffe se creuse d'un genou à l'autre, et l'ourlet remonte assez pour laisser voir les pieds
+    const av = d.tendue && couche[a] === 0 ? doux(-0.08, 0.11, (R[3 * a + 2] + R[3 * b + 2]) / 2) : 0, plat = (dx * dx + dz * dz) / (l * l);
+    return l * (1 + (ample * doux(0.92, 0.5, y) + CREUX * av * doux(0.8, 0.6, y) * doux(0.3, 0.42, y)) * plat - COURT * av * (1 - plat) * doux(0.56, 0.44, y));
   };
   for (let f = 0; f < F.length; f += 3) for (let k = 0; k < 3; k++) {
     const a = F[f + k], b = F[f + (k + 1) % 3], c = F[f + (k + 2) % 3]; if (hote[a] >= 0 || hote[b] >= 0 || hote[c] >= 0) continue; const cle = a < b ? a * N + b : b * N + a, v = bords.get(cle), q = couche[a], ample = q === 0 || q === 1 ? d.ample : q === 4 ? 0.06 : 0.04;
@@ -118,7 +153,7 @@ export function poser(d) {
   // Où se tient l'étoffe attachée au corps, à chaque étape du mouvement
   const tous = corps.length / 8, jambes = tous - 5, K = d.cles.nb, nos = os.length, ncs = corps.length, tenus = []; for (let i = 0; i < N; i++) if (tenu[i] && !W[i]) tenus.push(i);
   const A = new Float32Array(K * tenus.length * 3); for (let c = 0; c < K; c++) for (let u = 0; u < tenus.length; u++) { const i = de[tenus[u]]; for (let k = 0; k < 4; k++) { const v = sw[4 * i + k]; if (!v) continue; const o = c * nos + 16 * si[4 * i + k]; for (let l = 0; l < 3; l++) A[3 * (c * tenus.length + u) + l] += v * (d.cles.os[o + l] * p[3 * i] + d.cles.os[o + 4 + l] * p[3 * i + 1] + d.cles.os[o + 8 + l] * p[3 * i + 2] + d.cles.os[o + 12 + l]); } }
-  const chair = new Float32Array(ncs), ancien = new Float32Array(ncs), MOUVEMENT = 150, REPOS = 90;
+  const chair = new Float32Array(ncs), ancien = new Float32Array(ncs), MOUVEMENT = d.tendue ? 110 : 150, REPOS = d.tendue ? 55 : 90;
   const epaules = tenus.filter((i) => piece[i] === 5 && mou[de[i]] > 0.03), neutre = new Float32Array(3 * tous); // tenues au corps, elles laissent quand même passer le bras
   const bouger = (s) => { const f = Math.min(1, s / MOUVEMENT) * (K - 1), a = Math.min(K - 2, Math.floor(f)), t = f - a; for (let k = 0; k < ncs; k++) chair[k] = d.cles.corps[a * ncs + k] * (1 - t) + d.cles.corps[(a + 1) * ncs + k] * t; for (let u = 0; u < tenus.length; u++) for (let l = 0; l < 3; l++) X[3 * tenus[u] + l] = A[3 * (a * tenus.length + u) + l] * (1 - t) + A[3 * ((a + 1) * tenus.length + u) + l] * t; for (const i of epaules) { if (sortir(X[3 * i], X[3 * i + 1], X[3 * i + 2], chair, tous - 4, tous, 0.032 - 0.02 * doux(1.3, 1.39, R[3 * i + 1]), neutre, 0)) for (let l = 0; l < 3; l++) X[3 * i + l] += sortie[l]; neutre.fill(0); } };
   // 4. Une couche après l'autre ; chacune se pose sur le corps et sur celles du dessous
@@ -134,16 +169,17 @@ export function poser(d) {
   };
   for (let q = 0; q < 5; q++) {
     const E = Float32Array.from(L[q]), ids = []; for (let i = 0; i < N; i++) if (couche[i] === q && tenu[i] && hote[i] < 0) ids.push(i); if (!ids.length) continue;
-    const cape = q === 4 && ids.some((i) => piece[i] === 5), nb = cape ? tous : jambes, e = EPAIS + 0.0075 * q, voisin = new Int32Array(N).fill(-1);
+    const cape = q === 4 && ids.some((i) => piece[i] === 5), nb = cape ? tous : jambes, tendue = d.tendue && q === 0, e = EPAIS + 0.0075 * q, voisin = new Int32Array(N).fill(-1);
     for (const i of ids) if (W[i]) for (let k = 0; k < 3; k++) { X[3 * i + k] = R[3 * i + k] + (alea() - 0.5) * 0.006; V[3 * i + k] = X[3 * i + k]; }
     const PASSES = MOUVEMENT + REPOS, cotes = new Float32Array(3 * nb * N), cotesF = new Float32Array(3 * nb * (E.length / 4));
     for (let s = 0; s < PASSES; s++) {
       ancien.set(chair); bouger(s); if (s && s <= MOUVEMENT) { tourner(cotes, ancien, chair, nb); tourner(cotesF, ancien, chair, nb); } const amorti = s < PASSES - 40 ? 0.96 : 0.82, pese = -9.8 * PAS * PAS;
       for (const i of ids) { if (!W[i]) continue; const o = 3 * i; for (let k = 0; k < 3; k++) { const a = X[o + k]; let m = (a - V[o + k]) * amorti; m = m > 0.02 ? 0.02 : m < -0.02 ? -0.02 : m; V[o + k] = a; X[o + k] = a + m + (k === 1 ? pese : 0); }
-        if (q === 0 && !siege && d.ample > 0.2 && X[o + 1] < 0.22) { const g = 0.01 * (1 - X[o + 1] / 0.22); X[o] -= X[o] * g; X[o + 2] -= (X[o + 2] - 0.1) * g; } } // l'ourlet rentre sous les genoux au lieu de pendre comme une nappe
+        if (q === 0 && !siege && (tendue || d.ample > 0.2) && X[o + 1] < 0.22) { const g = (tendue ? OURLET : 0.01) * (1 - X[o + 1] / 0.22); X[o] -= X[o] * g; X[o + 2] -= (X[o + 2] - 0.1) * g; } } // l'ourlet rentre sous les genoux au lieu de pendre comme une nappe
       if (grille && s >= MOUVEMENT * 0.8 && s % 6 === 0) for (const i of ids) { if (!W[i]) continue; const a = Math.round(X[3 * i] / PASG), b = Math.round(X[3 * i + 1] / PASG), c = Math.round(X[3 * i + 2] / PASG); let m = 0.0049, j = -1; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let z = -1; z < 2; z++) { const l = grille.get(cleG(a + u, b + v, c + z)); if (l) for (const t of l) { const h = (X[3 * t] - X[3 * i]) ** 2 + (X[3 * t + 1] - X[3 * i + 1]) ** 2 + (X[3 * t + 2] - X[3 * i + 2]) ** 2; if (h < m) { m = h; j = t; } } } voisin[i] = j; }
+      if (tendue && d.mains && s >= MOUVEMENT) appuyer(d.mains, ids, X, W);
       for (let it = 0; it < 8; it++) {
-        tendre(E, X, W, cape ? 0.6 : q === 4 ? 1 : 0); if (it % 2 === 0) continue; if (it === 3 || it === 7) heurterFils(E, X, W, chair, nb, e - 0.003, cotesF);
+        tendre(E, X, W, cape ? 0.6 : q === 4 ? 1 : 0, tendue ? 0.03 : 0.35); if (it % 2 === 0) continue; if (it === 3 || it === 7) heurterFils(E, X, W, chair, nb, e - 0.003, cotesF, tendue);
         for (let u = 0; u < ids.length; u++) if (W[ids[u]]) heurter(ids[u], X, V, chair, nb, s > MOUVEMENT * 0.6 ? siege : null, e, voisin[ids[u]], Nn, cotes);
       }
     }
@@ -155,11 +191,13 @@ export function poser(d) {
         for (const i of epaules) { if (sortir(X[3 * i], X[3 * i + 1], X[3 * i + 2], chair, tous - 4, tous, 0.034 - 0.02 * doux(1.3, 1.39, R[3 * i + 1]), neutre, 0)) for (let l = 0; l < 3; l++) X[3 * i + l] += sortie[l]; neutre.fill(0); }
       }
     }
-    else if (q === 0 && !siege && d.ample > 0.2) { // la robe retombe en rond entre les genoux : ni boîte, ni coin dressé
+    else if (q === 0 && !siege && (tendue || d.ample > 0.2)) { // la robe retombe en rond entre les genoux : ni boîte, ni coin dressé
       const som = new Float32Array(3 * N), nbv = new Float32Array(N);
-      for (let t = 0; t < 1; t++) {
+      for (let t = 0; t < (tendue ? 5 : 1); t++) {
         som.fill(0); nbv.fill(0); for (let k = 0; k < E.length; k += 4) if (E[k + 3] > 0) { const a = E[k] | 0, b = E[k + 1] | 0; nbv[a]++; nbv[b]++; for (let l = 0; l < 3; l++) { som[3 * a + l] += X[3 * b + l]; som[3 * b + l] += X[3 * a + l]; } }
-        for (const i of ids) if (W[i] > 0.9 && nbv[i] > 2) { const o = 3 * i, n = nbv[i]; X[o] += 0.4 * (som[o] / n - X[o]); X[o + 1] += 0.4 * Math.min(0.004, som[o + 1] / n - X[o + 1]); X[o + 2] += 0.4 * (som[o + 2] / n - X[o + 2]); heurter(i, X, V, chair, nb, siege, e, voisin[i], Nn, cotes); }
+        if (tendue && d.mains) appuyer(d.mains, ids, X, W);
+        for (const i of ids) if (W[i] > 0.9 && nbv[i] > 2) { const o = 3 * i, n = nbv[i]; X[o] += 0.4 * (som[o] / n - X[o]); X[o + 1] += 0.4 * Math.min(0.004, som[o + 1] / n - X[o + 1]); X[o + 2] += 0.4 * (som[o + 2] / n - X[o + 2]); heurter(i, X, V, chair, nb, siege, tendue ? e - 0.008 : e, voisin[i], Nn, cotes); }
+        if (tendue) for (let u = 0; u < 2; u++) heurterFacettes(F, couche, X, W, chair, nb, e - 0.012, neutre);
       }
     }
     // Le bourrelet du burnous se replie : trop raide pour suivre le sol, il pendrait comme un fil de fer. Le galon, lui, est dans l'étoffe

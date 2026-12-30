@@ -26,15 +26,15 @@ import { prologue as prologueAncien } from './scenes/prologue_ancien.js';
 import { tente as tenteAncienne } from './scenes/tente_ancienne.js';
 import { armee as armeeAncienne } from './scenes/arrivee_ancienne.js';
 
-const NUIT = '#080605', MAINTIEN = 1.1, PATIENCE = 180000, RETARD = 40000, VIDE = new THREE.Scene(); // ms. PATIENCE : garde-fou seulement, car dessiner avec un programme pas prêt fige la page jusqu'à ce qu'il le soit ; attendre ne la fige pas. RETARD : ce qu'on laisse à la carte pour finir ses images
+const NUIT = '#080605', MAINTIEN = 1.1, PATIENCE = 180000, RETARD = 40000, ROBES = 8000, VIDE = new THREE.Scene(); // ms. PATIENCE : garde-fou seulement, car dessiner avec un programme pas prêt fige la page jusqu'à ce qu'il le soit ; attendre ne la fige pas. RETARD : ce qu'on laisse à la carte pour finir ses images
 
-/** avant : carton tenu le temps de bâtir une scène lourde · sansFondu : on entre directement depuis le jeu · fin : couleur du fondu de sortie, ou null. */
+/** avant : carton tenu le temps de bâtir une scène lourde · sansFondu : on entre directement depuis le jeu · fin : couleur du fondu de sortie, ou null · robes : des assis dès la première image, leur étoffe doit être posée avant. */
 const SCENES = {
   prologue: { creer: JOUER.prologue ? prologue : prologueAncien, ambiance: 'damas', fin: '#f6e6bd', ouverture: 2.4, apres: (ui) => ui.carton('Tunis, 1347', { sous: 'Cinquante-trois ans plus tôt.', duree: 2.6, jour: true }) },
   serment: { creer: serment, fin: NUIT },
   revelation: { creer: revelation, fin: null, sansFondu: true },
   armee: { creer: JOUER.rempart ? armee : armeeAncienne, fin: NUIT },
-  tente: { creer: JOUER.tente ? tente : tenteAncienne, fin: NUIT, ouverture: 1.8, avant: ['Damas, 1401', 'Cinquante-trois ans plus tard.'] },
+  tente: { creer: JOUER.tente ? tente : tenteAncienne, fin: NUIT, ouverture: 1.8, robes: true, avant: ['Damas, 1401', 'Cinquante-trois ans plus tard.'] },
 };
 
 /** Proportions de l'image au cinéma : les bandes de la feuille de style cachent le reste. */
@@ -242,6 +242,7 @@ export function creerCinematiques(ctx, m) {
         else if (!s.scene && !def.sansFondu && ctx.rendu?.demander) await Promise.race([demanderTout(ctx.scene, ctx.camera), new Promise((ok) => setTimeout(ok, 8000))]).catch(() => {}); // jouée dans le monde : ce qu'elle y ajoute se prépare sous le noir
         if (c === moi) ctx.sceneActive = s.scene ?? null;
         if (c === moi && !def.sansFondu) { if (def.ambiance) ctx.son?.imposerAmbiance?.(def.ambiance); await repeter(moi, performance.now() + RETARD); } // on entend le lieu avant de le voir : jamais un noir muet
+        const robes = def.robes && s.scene?.userData.robes; if (robes) for (const t = performance.now(); c === moi && !robes() && performance.now() - t < ROBES;) await pause(0.05); // l'étoffe des assis se calcule à part : brute, elle gâcherait leur plan
       } catch (e) {                                               // une scène en panne ne bloque jamais l'histoire
         console.error(`Cinématique ${id} :`, e); fil.finir(); fermer?.(); moi.interrompue = true; demonter(moi); fin(); return promesse;
       }

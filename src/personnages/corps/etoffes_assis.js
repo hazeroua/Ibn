@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PLAN, NOMS_OS, D, I, appliquer, creerRobe, osDeRobe } from './squelette.js';
 import { assis, repos } from './poses.js';
+import { affiner } from './etoffes_assis_fin.js';
 
 import { MESURE_SOMMET, MESURE_PLACE, MESURE_PARS } from './etoffes_mesure.js';
 
@@ -46,39 +47,57 @@ function prendrePose(t, forme, carac, facon, siege, part = 1) {
   // La taille et les bras, en dernier : seuls le burnous et le voile s'y posent
   boudin('ventre', [-0.075 * g, 0.045, v * 0.3], 0.122 * g + v * 0.45, 'ventre', [0.075 * g, 0.045, v * 0.3], 0.122 * g + v * 0.45);
   for (const c of ['G', 'D']) { boudin('bras' + c, [0, -0.03, 0], 0.036, 'bras' + c, [0, D.coude - D.epaule[1], 0], 0.058); boudin('avantBras' + c, [0, 0, 0], 0.058, 'avantBras' + c, [0, D.poignet - D.coude + 0.03, 0], 0.046); }
-  return { M, corps: Float32Array.from(corps) };
+  const mains = []; for (const c of ['G', 'D']) for (const y of [0, -0.16]) { a.set(0, y, 0).applyMatrix4(os['main' + c].matrixWorld); mains.push(a.x, a.y, a.z); } // du poignet au bout des doigts
+  return { M, corps: Float32Array.from(corps), mains: Float32Array.from(mains) };
 }
 
-// ——— Le fil à part ———
-let fil = null, numero = 0; const attente = new Map();
-function envoyer(d) {
-  return new Promise((ok) => {
-    const seul = async () => ok((await import('./etoffes_assis_fil.js')).poser(d));
-    if (fil === null) { try { fil = new Worker(new URL('./etoffes_assis_fil.js', import.meta.url), { type: 'module' }); fil.onmessage = ({ data }) => { const f = attente.get(data.numero); attente.delete(data.numero); f?.(data); }; fil.onerror = () => { fil = false; for (const f of attente.values()) f(null); attente.clear(); }; } catch { fil = false; } }
-    if (!fil) return seul();
-    const k = ++numero; attente.set(k, (r) => (r ? ok(r) : seul())); fil.postMessage({ ...d, numero: k });
-  });
+// ——— Les fils à part ———
+// Deux calculs à la fois, et les gens proches passent devant : personne ne reste avec sa jupe brute sous nos yeux.
+let fils = null, numero = 0; const attendent = [];
+const seul = async (T) => T.ok((await import('./etoffes_assis_fil.js')).poser(T.d));
+function ouvrirFils() {
+  fils = []; const nb = (globalThis.navigator?.hardwareConcurrency ?? 4) >= 8 ? 2 : 1;
+  for (let i = 0; i < nb; i++) try {
+    const f = new Worker(new URL('./etoffes_assis_fil.js', import.meta.url), { type: 'module' }); f.tache = null; fils.push(f);
+    f.onmessage = ({ data }) => { const T = f.tache; f.tache = null; servir(); T?.ok(data); };
+    f.onerror = () => { const T = f.tache; fils.splice(fils.indexOf(f), 1); if (T) seul(T); servir(); };
+  } catch { break; }
 }
+function servir() {
+  if (!fils.length) { for (const T of attendent.splice(0)) seul(T); return; }
+  for (const f of fils) {
+    if (f.tache || !attendent.length) continue; let m = 0; for (let i = 1; i < attendent.length; i++) if (attendent[i].rang > attendent[m].rang) m = i;
+    const T = f.tache = attendent.splice(m, 1)[0]; f.postMessage({ ...T.d, numero: ++numero });
+  }
+}
+/** Met un calcul en file ; T.rang : la finesse du modèle qui l'attend (2 proche, 1 moyen), tenue à jour tant qu'il n'est pas prêt. */
+function envoyer(T, d) { if (!fils) ouvrirFils(); return new Promise((ok) => { T.d = d; T.ok = ok; attendent.push(T); servir(); }); }
 
 /** Ampleur d'étoffe que chaque façon d'être assis fait déborder : autant de plis au sol. */
 const AMPLE = { tailleur: 0.6, genou: 0.5, genoux: 0.34, talons: 0.1, accroupi: 0.3, siege: 0.2 };
+/** Jambes croisées sous une robe longue : assez d'ampleur pour faire le tour des deux genoux, et une étoffe souple qui se creuse entre eux au lieu de gonfler. */
+const TENDUE = 0.8, tendue = (t, facon) => (facon === 'tailleur' || facon === 'genou') && (t.robe.bas ?? 0.13) < 0.42;
 /** Pose sur une géométrie les écarts calculés. */
-function coudre(g, r, dp, dn) {
+function coudre(g, r, dp, dn, neuve) {
   if (g.userData.jete) return; const A = g.attributes, P = new THREE.BufferAttribute(dp, 3), N = new THREE.BufferAttribute(dn, 4, true);
-  let q = g; if (A.aAssisP) { // déjà assis d'une autre façon : une géométrie soeur, qui partage tout le reste
+  let q = g; if (neuve) (g.userData.soeurs ??= []).push(q = neuve); else if (A.aAssisP) { // déjà assis d'une autre façon : une géométrie soeur, qui partage tout le reste
     q = new THREE.BufferGeometry(); for (const n in A) q.setAttribute(n, A[n]); q.setIndex(g.index); q.morphAttributes = g.morphAttributes; q.morphTargetsRelative = g.morphTargetsRelative; q.userData = { triangles: g.userData.triangles, visibles: g.userData.visibles, debout: g }; q.setDrawRange(g.drawRange.start, g.drawRange.count); (g.userData.soeurs ??= []).push(q);
   }
   q.setAttribute('aAssisP', P); q.setAttribute('aAssisN', N); r.geo = q; r.pret = true;
 }
+/** Qui passe d'abord : les héros, puis le plus proche. */
+const rang = (g, t) => g.userData.detail + (t.heros ? 2 : 0);
 /** Écarts d'une géométrie pour une façon d'être assis ; null tant qu'ils ne sont pas prêts. */
 function demander(g, t, forme, carac, facon, siege) {
-  const l = g.userData.assises ??= new Map(), cle = facon + Math.round(siege * 40); let r = l.get(cle); if (r) return r;
+  const l = g.userData.assises ??= new Map(), cle = facon + Math.round(siege * 40); let r = l.get(cle); if (r) { if (r.tache) r.tache.rang = rang(g, t); return r; }
   // Corps proche et corps moyen d'une même personne : un seul calcul, sur le plus fin, pour que rien ne bouge quand on approche
   const jumelle = g.userData.jumelle?.() ?? null, fine = jumelle && g.userData.detail === 1 ? jumelle : g, moyenne = fine === g ? jumelle : g, inscrire = (h) => { const m = h.userData.assises ??= new Map(); if (m.has(cle)) return null; const q = { geo: null, pret: false }; m.set(cle, q); return q; };
   const r1 = inscrire(fine), r2 = moyenne && inscrire(moyenne); r = l.get(cle);
   const cles = { nb: ETAPES, os: new Float32Array(16 * NB * ETAPES), corps: null }; let fin; for (let k = 0; k < ETAPES; k++) { fin = prendrePose(t, forme, carac, facon, siege, k / (ETAPES - 1)); cles.os.set(fin.M, 16 * NB * k); (cles.corps ??= new Float32Array(fin.corps.length * ETAPES)).set(fin.corps, fin.corps.length * k); }
-  const { M, corps } = fin, decrire = (h) => ({ p: h.attributes.position.array, no: h.attributes.normal.array, index: h.userData.visibles ? h.index.array.slice(0, h.userData.visibles) : h.index.array, si: h.attributes.skinIndex.array, sw: h.attributes.skinWeight.array, habits: h.userData.habits, rejete: !!t.burnous?.rejete });
-  envoyer({ ...decrire(fine), moyen: r2 ? decrire(moyenne) : null, os: M, cles, mous: MOUS, corps, siege: siege > 0.05 ? [siege, 0.17, 0.15, -0.07] : null, ample: AMPLE[facon] ?? 0.3, graine: Math.floor(t.graine) + 3 }).then(({ dp, dn, dp2, dn2 }) => { if (r1) coudre(fine, r1, dp, dn); if (r2) coudre(moyenne, r2, dp2, dn2); });
+  const { M, corps } = fin, decrire = (h) => ({ p: h.attributes.position.array, no: h.attributes.normal.array, index: h.userData.visibles ? h.index.array.slice(0, h.userData.visibles) : h.index.array, si: h.attributes.skinIndex.array, sw: h.attributes.skinWeight.array, habits: h.userData.habits, rejete: !!t.burnous?.rejete, tendue: tendue(t, facon) && siege <= 0.05 });
+  const large = siege <= 0.05 && tendue(t, facon), neuve = r1 && large ? affiner(fine) : null, loin = r2 && large ? affiner(moyenne, 0.07) : null;
+  const T = { rang: rang(g, t), d: null, ok: null }; for (const q of [r1, r2]) if (q) q.tache = T;
+  envoyer(T, { ...decrire(neuve ?? fine), moyen: r2 ? decrire(loin ?? moyenne) : null, os: M, cles, mous: MOUS, corps, mains: neuve && !carac.port?.mains ? fin.mains : null, siege: siege > 0.05 ? [siege, 0.17, 0.15, -0.07] : null, ample: tendue(t, facon) ? TENDUE : AMPLE[facon] ?? 0.3, graine: Math.floor(t.graine) + 3 }).then(({ dp, dn, dp2, dn2 }) => { T.d = null; for (const q of [r1, r2]) if (q) q.tache = null; if (r1) coudre(fine, r1, dp, dn, neuve); if (r2) coudre(moyenne, r2, dp2, dn2, loin); });
   return r;
 }
 /** À la mise au rebut d'un modèle : ses soeurs partent avec lui. */
@@ -86,14 +105,14 @@ export function jeterAssises(g) { if (!g) return; g.userData.jete = true; for (c
 
 /** L'étoffe assise d'une personne : `maj` chaque image, avec le poids de l'assise (0 debout, 1 assis), la façon et le siège. */
 export function creerAssise(maille, os, t, forme, carac) {
-  let k = 0; const m = os.mesure.scale;
+  let k = 0, dernier = null; const m = os.mesure.scale, demandes = [];
   return {
     /** Eau et poussière sur l'habit, de 0 à 1 (etoffes_temps.js les tient). */
     eau: 0, poussiere: 0,
     maj(dt, poids, facon, siege) {
       const g = maille.geometry, base = g.userData.debout ?? g; let vise = 0;
       if (poids > 0.02 && base.userData.habits) {
-        const r = demander(base, t, forme, carac, facon, siege); vise = r.pret ? poids : 0;
+        const r = demander(base, t, forme, carac, facon, siege); if (r !== dernier) { dernier = r; if (!demandes.includes(r)) demandes.push(r); } vise = r.pret ? poids : 0;
         if (r.pret) { if (r.geo !== g) maille.geometry = r.geo; } else if (g !== base) maille.geometry = base;
         if (k === 0 && vise > 0.98) k = maille.userData.vuAssis ? 0 : 1; // déjà assis quand on le découvre : pas de mise en place sous nos yeux
         maille.userData.vuAssis = true;
@@ -101,5 +120,7 @@ export function creerAssise(maille, os, t, forme, carac) {
       k = vise < k ? vise : Math.min(vise, k + dt * 3.5); m.set(1 + k, 1 + this.eau, 1 + this.poussiere);
     },
     get dose() { return k; },
+    /** Vrai quand tout ce que cette personne a demandé est calculé, gros plan compris. */
+    get prete() { return demandes.every((r) => r.pret); },
   };
 }

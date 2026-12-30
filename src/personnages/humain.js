@@ -443,6 +443,8 @@ export function creerHumain(options = {}) {
     grosPlan(oui) { impose = oui ?? null; basculer(); },
     /** Fabrique d'avance le gros plan, pour qu'une cinématique ne marque pas d'arrêt. */
     preparer() { sculpterGrosPlan(t, RANG_OS, fourruresDe(t)); modeler(t, 3); },
+    /** Vrai quand son habit assis est calculé pour chaque modèle déjà montré : une scène peut l'attendre sous le noir. */
+    get drape() { return assise.prete; },
     /** Phase de la foulée (0 et 0,5 = poses des talons gauche et droit), pour les bruits de pas. */
     get phase() { return phase; },
     liberer() { groupe.removeFromParent(); maille.skeleton.dispose(); },
