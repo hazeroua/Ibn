@@ -191,15 +191,16 @@ export function creerCiel(ctx) {
   const axeX = new THREE.Vector3(), axeY = new THREE.Vector3(), centre = new THREE.Vector3(), avant = new THREE.Vector3(), ancre = new THREE.Vector3();
   const HAUT = new THREE.Vector3(0, 1, 0);
 
-  let attenteOmbre = 0;
+  let attenteOmbre = 0; const vuJ = new THREE.Vector3();
   /**
    * Cale le centre des ombres sur la grille de texels : aucun scintillement en marchant. La carte n'est redessinée
-   * qu'une image sur deux (une sur quatre sous la lune) : c'est la moitié du dessin de la ville en moins.
+   * qu'une image sur deux (une sur quatre sous la lune) : c'est la moitié du dessin de la ville en moins. Dès que l'on court ou
+   * galope, elle l'est à chaque image : sinon l'ombre de Barq sautait de 30 cm derrière lui, une image sur deux.
    */
   function placerOmbres() {
-    if (--attenteOmbre > 0) return;
+    const j = ctx.joueur?.position ?? ctx.camera.position, vite = j.distanceToSquared(vuJ) > 0.0036; vuJ.copy(j); // plus de 6 cm par image
+    if (--attenteOmbre > 0 && !vite) return;
     attenteOmbre = ciel.nuit > 0.9 ? 4 : 2; lumiere.shadow.needsUpdate = ctx.qualite.ombres || !lumiere.shadow.map;
-    const j = ctx.joueur?.position ?? ctx.camera.position;
     ctx.camera.getWorldDirection(avant);
     avant.y = 0;
     centre.copy(ctx.camera.position).distanceToSquared(j) > 3600 ? centre.copy(ctx.camera.position) : centre.copy(j);

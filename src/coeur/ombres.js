@@ -15,7 +15,7 @@ import { SALLE } from '../monde/batiments/mosquee_plan.js';
 /** [x0, x1, z0, z1] : murs extérieurs. Voir batiments/zitouna.js et mosquee_andalous.js. */
 const ENCLOS = [[-47, 9.8, -31, 23], [86, 99, 14, 28]], ABORDS = 11;
 const aRedessiner = (l) => l.shadow?.needsUpdate;
-const CORPS = 74, POILS = 9, PETIT = 0.012; // mètres, mètres, rayon / distance
+const CORPS = 32, POILS = 9, PETIT = 0.22; // mètres ; PETIT : rayon d’un objet sans ombre, à toute distance, sinon son ombre apparaît et disparaît au galop
 
 const LOIN = 74, FOULE = 260, COUR = 42;
 const DROITS = [0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0]; // états d'un fidèle où il est debout (personnages/priere/flux.js)
@@ -63,7 +63,7 @@ export function trierOmbres(renderer, scene, camera, ctx) {
       if (!non && !o.isInstancedMesh) {
         const s = o.boundingSphere ?? o.geometry.boundingSphere;
         if (o.isSkinnedMesh) { C.setFromMatrixPosition(o.matrixWorld); non = C.distanceTo(p) > (/poil|brin|meche/.test(o.material.name ?? '') ? POILS : CORPS); }
-        else if (s && s.radius > 0 && s.radius < 1.2) { C.copy(s.center).applyMatrix4(o.matrixWorld); non = s.radius * o.matrixWorld.getMaxScaleOnAxis() < PETIT * C.distanceTo(p); }
+        else if (s && s.radius > 0) non = s.radius * o.matrixWorld.getMaxScaleOnAxis() < PETIT;
       }
       if (non) ecartes.push(o);
     }
