@@ -12,12 +12,12 @@ import { SIGNE, VUES } from './vues_arbres.js';
 export const PRES = 12, LOIN = 80; // plus près, la plante est toujours montrée ; plus loin, ce n'est qu'une image légère
 const CASE = 6, CARRE = 8, HAUT = 5.6, cle = (i, j) => (i + 500) * 1000 + j + 500;
 /** Des scènes ont été retirées depuis le calcul de la table : rang d'alors de chaque scène gardée. À mettre à null après un nouveau calcul. */
-const ANCIEN = { scenes: 74, somme: 9396.325354712084, rangs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 35, 36, 37, 38, 39, 40, 42, 44, 45, 46, 47, 48, 50, 51, 52, 60, 61, 62, 63, 64, 65, 66, 68, 69, 70, 71, 72, 73] };
+const ANCIEN = { scenes: 74, somme: 9396.325354712084, rangs: [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 26, 27, 28, 30, 35, 36, 37, 38, 39, 40, 42, 44, 45, 46, 47, 48, 50, 51, 52, 60, 61, 62, 63, 64, 66, 68, 69, 70] };
 
 /** Une scène vue comme une plante unique : sa boîte réelle n'est lue que par le calcul de la table. */
 function scene(l) {
   const mat = new Float32Array(16); mat[0] = mat[5] = mat[10] = mat[15] = 1; mat[12] = l.x; mat[14] = l.z;
-  const forme = { get geometry() { const b = new THREE.Box3(); for (const o of l.niveaux) if (o) b.union(new THREE.Box3().setFromObject(o)); b.min.x -= l.x; b.max.x -= l.x; b.min.z -= l.z; b.max.z -= l.z; return { boundingBox: b }; } };
+  const forme = { get geometry() { const b = l.boite.clone(); b.min.x -= l.x; b.max.x -= l.x; b.min.z -= l.z; b.max.z -= l.z; return { boundingBox: b }; } };
   return { n: 1, mat, pres: forme, loin: forme, seule: true, r: l.r };
 }
 

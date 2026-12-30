@@ -16,7 +16,8 @@ import { objet } from './catalogue.js';
 /** Pose les objets d'une scène dans un établi. sol(x, z) : hauteur du terrain au point du monde. */
 export function garnir(A, S, sol = () => 0, graine = 1) {
   const c = Math.cos(S.a ?? 0), s = Math.sin(S.a ?? 0);
-  S.objets.forEach(([nom, x, z, o = {}], i) => {
+  S.objets.forEach(([nom, x, z, o = {}, rang], ici) => {
+    const i = rang ?? ici; // une scène coupée en deux garde le même tirage au sort
     const { a, y = 0, t = 1, rx = 0, rz = 0, sale, ...options } = o; A.graine(graine * 131 + i * 17 + 3); const dx = a === undefined ? 0 : A.r(-0.05, 0.05), wx = S.x + x * c + z * s, wz = S.z - x * s + z * c;
     A.salir(...(sale ?? S.sale ?? [0.15, 0, 0])); A.poser(wx, sol(wx, wz) + (S.y ?? 0) + y, wz, (S.a ?? 0) + (a ?? A.r(0, 6.28)) + dx, rx, rz); if (t !== 1) A.taille(t); if (nom === 'mur_pise' || nom === 'talus') { const ca = Math.cos((S.a ?? 0) + (a ?? 0)), sa = Math.sin((S.a ?? 0) + (a ?? 0)), y0 = sol(wx, wz); options.pente = (u) => sol(wx + u * ca, wz - u * sa) - y0; } objet(A, nom, options); A.fin();
   });
@@ -30,6 +31,12 @@ export function tracer(T, S) {
     else if (f === 'mur') { const [x, y, z, a, ...r] = p, [X, Z] = w(x, z); T.mur(X, y + (S.y ?? 0), Z, a + (S.a ?? 0), ...r); }
     else T[f](p[0].map(([x, z]) => w(x, z)), ...p.slice(1));
   }
+}
+
+/** Les solides d'une scène : des boîtes simples, seulement pour ce qui est gros. */
+export function solidifier(S, sol, collisions) {
+  const c = Math.cos(S.a ?? 0), s = Math.sin(S.a ?? 0);
+  for (const [x, z, dx, dz, h, a = 0] of S.solides ?? []) { const X = S.x + x * c + z * s, Z = S.z - x * s + z * c; collisions?.ajouterBoite({ x: X, y: sol(X, Z) + (S.y ?? 0), z: Z, lx: dx * 2, ly: h, lz: dz * 2, rotY: (S.a ?? 0) + a }); }
 }
 
 /** Lieu clos : tout est posé d'un coup, une scène par objet affiché pour que le cadre en écarte. */
@@ -52,9 +59,9 @@ function ranger(o, d) { const k = -49 + Math.min(d, 90) * 0.1; if (o.isMesh) o.r
 export function creerDecors(scenes, { sol = () => 0, collisions = null, graine = 1, portees = [7, 34, 150], avance = false, relief = 0, differe = false } = {}) {
   const groupe = new THREE.Group(), lots = []; groupe.name = 'décors';
   scenes.forEach((S, i) => {
-    const c = Math.cos(S.a ?? 0), s = Math.sin(S.a ?? 0); let r = 1; for (const [, x, z] of S.objets) r = Math.max(r, Math.hypot(x, z) + 0.6);
+    let r = 1; for (const [, x, z] of S.objets) r = Math.max(r, Math.hypot(x, z) + 0.6);
     const l = { S, i, r, x: S.x, z: S.z, y: sol(S.x, S.z), niveaux: [null, null, null], montre: -1, voile: null, cache: false }; lots.push(l);
-    for (const [x, z, dx, dz, h, a = 0] of S.solides ?? []) { const X = S.x + x * c + z * s, Z = S.z - x * s + z * c, y = sol(X, Z) + (S.y ?? 0); collisions?.ajouterBoite({ x: X, y, z: Z, lx: dx * 2, ly: h, lz: dz * 2, rotY: (S.a ?? 0) + a }); }
+    solidifier(S, sol, collisions);
   });
   const fabriquer = (l, n) => { if (n === 1 && l.S.leger && l.niveaux[2]) { l.niveaux[1] = l.niveaux[2]; return; } const o = garnir(new Etabli({ finesse: n }), l.S, sol, graine + l.i).maille({ ombre: l.S.ombre !== false, nom: l.S.nom }); o.visible = false; groupe.add(o); l.niveaux[n] = o; if (!l.voile && l.S.traces) { const T = new Traces(relief ? (x, z) => sol(x, z) + relief : sol, graine + l.i); tracer(T, l.S); if (T.n) { l.voile = T.maille(); l.voile.visible = false; groupe.add(l.voile); } } };
   /** differe : attend `asseoir()`, quand le sol n'a son vrai relief qu'après la construction (la ville). */

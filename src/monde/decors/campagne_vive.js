@@ -121,7 +121,7 @@ export function creerCampagneVive(ctx, { PISTES }) {
 
   // La roue d'abord : son canal choisit sa route, les champs se rangent autour
   for (const S of [...STATIONS].sort((a, b) => (b[4] === 'noria') - (a[4] === 'noria'))) { const [id, s, c, d, genre, o = {}] = S, q = long(id, s); if (!q || !GENRES[genre](q, c, d, o)) manquees.push(`${genre} ${id} ${s}`); }
-  const decors = creerDecors(scenes, { sol: H, collisions: ctx.collisions, graine: 1411, portees: [6, 30, 170] }); groupe.add(decors.groupe);
+  const decors = creerDecors(scenes, { sol: H, collisions: ctx.collisions, graine: 1411, portees: [0, 15, 170] }); groupe.add(decors.groupe);
   if (etoffes.length) { const parZone = new Map(); for (const E of etoffes) { const k = Math.round(E.x / 260) + ':' + Math.round(E.z / 260); if (!parZone.has(k)) parZone.set(k, []); parZone.get(k).push(E); } for (const L of parZone.values()) { const m = creerEtoffes(L, { nom: 'étoffes de la campagne', graine: L.length + 3 }); groupe.add(m); lots.push({ o: m, x: m.geometry.boundingSphere.center.x, z: m.geometry.boundingSphere.center.z, portee: 330 }); } }
   const fumees = feux.length ? creerFumees(feux, { couleur: 0xcac5bd, clarte: 1.6, opacite: 0.36, bouffees: 28, monte: 11, file: 24, taille: 1.6, vitesse: 0.032, nom: 'fumée des fours' }) : null; if (fumees) groupe.add(fumees);
 

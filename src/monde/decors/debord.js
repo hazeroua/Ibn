@@ -4,18 +4,19 @@
  *   const debord = creerDebord({ libre, collisions, portes, occupes, hauteur });   quand tous les murs existent
  *   debord.maj(camera, tout)       à chaque image : ne recalcule que si l'œil a bougé ou tourné
  *
- * Chaque ensemble n'est fabriqué qu'une fois, en deux finesses, puis répété par la carte graphique. On n'affiche que ce qui est
- * près, ou dans la rue où l'on se trouve : les murs cachent le reste. Aucune mémoire n'est réservée pendant le jeu.
+ * Chaque ensemble n'est fabriqué qu'une fois, en deux finesses, et posé une fois pour toutes ; les lots (lots.js) le répètent. On ne
+ * montre que ce qui est près, ou dans la rue où l'on se trouve : les murs cachent le reste. Aucune mémoire n'est réservée pendant le jeu.
  */
 import * as THREE from 'three';
 import { creerHasard } from '../../coeur/hasard.js';
 import { EMPRISES, RUES, SOL, dansRect, distanceRue } from '../batiments/plan.js';
 import { Etabli } from './etabli.js';
 import { garnir } from './pose.js';
+import { MENU, creerLots, separer } from './lots.js';
 import { COMMUN, COMMUN_M, MUR, QUARTIERS, SOL as AU_SOL, TRAVERS } from './ensembles.js';
 import { PENDUS, SOUK_OUEST, SOUK_EST, ETALS } from './ensembles_souk.js';
 
-const PRES = 9, LOIN = 27, ENFILADE = 66, PLACES = [20, 56]; // mètres ; nombre de copies affichées au plus, par finesse
+const PRES = 9, LOIN = 27, ENFILADE = 66; // mètres
 /** Ce qui pend sous les auvents du souk : assez de sortes pour ne jamais revoir la même à deux boutiques d'écart. */
 const AUVENTS = Object.keys(PENDUS).filter((k) => k.startsWith('p_'));
 const TOUS = { ...AU_SOL, ...MUR, ...TRAVERS, ...ETALS, ...PENDUS };
@@ -87,14 +88,15 @@ export function creerDebord({ libre, collisions, portes = [], occupes = [], haut
 
   const placees = performance.now();
 
-  // ——— Fabrication : une fois par ensemble et par finesse ———
-  const noms = [...new Set(poses.map((p) => p.nom))], series = noms.map((nom, i) => {
-    const E = TOUS[nom], haut = !!(MUR[nom] || TRAVERS[nom] || PENDUS[nom]);
-    return [1, 2].map((finesse, f) => { const o = garnir(new Etabli({ finesse, graine: 1 }), { x: 0, z: 0, a: 0, sale: [0.22, 0.03, 0], objets: E.objets.map(([q, x, z, o], j) => [q, x, z, q === 'tapis_roule' && !o.couleur ? { ...o, couleur: TAPIS[(i + j) % TAPIS.length] } : o]) }, () => 0, 7 + i).maille({ nom }), L = [];
-      o.traverse((q) => { if (!q.isMesh) return; const I = new THREE.InstancedMesh(q.geometry, q.material, PLACES[f]); I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.setColorAt(0, new THREE.Color(1, 1, 1)); I.instanceColor.setUsage(THREE.DynamicDrawUsage); I.count = 0; I.visible = false; I.frustumCulled = false; I.matrixAutoUpdate = false; I.receiveShadow = true; I.renderOrder = f === 0 ? -50 : -47; I.castShadow = f === 0 && !q.material.defines?.OBJ_ALPHA; I.name = nom; I.userData.haut = haut; groupe.add(I); L.push(I); }); return { L, n: 0 }; });
+  // ——— Fabrication : une fois par ensemble et par finesse, puis une place par pièce ———
+  const L = creerLots('la ville déborde', -50, false), noms = [...new Set(poses.map((p) => p.nom))], pieces = noms.map((nom, i) => {
+    const l = [], [grands, petits] = separer(TOUS[nom].objets.map(([q, x, z, o], j) => [q, x, z, q === 'tapis_roule' && !o.couleur ? { ...o, couleur: TAPIS[(i + j) % TAPIS.length] } : o]));
+    for (const [objets, finesse, menu] of [[grands, 1, false], [grands, 2, false], [petits, 1, true], [petits, 2, true]]) { if (!objets.length) continue; const A = garnir(new Etabli({ finesse, graine: 1 }), { x: 0, z: 0, a: 0, sale: [0.22, 0.03, 0], objets }, () => 0, 7 + i); for (const [e, lot] of [[A, finesse === 1 && !menu ? L.ombre : L.fixe], [A.plantes, L.plantes]]) if (e?.i.length) l.push({ lot, forme: lot.forme(e.geometrie()), pres: finesse === 1, menu }); }
+    return l;
   });
-  const faite = performance.now(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), der = { x: 1e9, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
-  for (const p of poses) p.i = noms.indexOf(p.nom);
+  for (const p of poses) { p.montre = 0; p.pieces = pieces[noms.indexOf(p.nom)].map((q) => ({ lot: q.lot, i: q.lot.place(q.forme), pres: q.pres, menu: q.menu })); }
+  for (const k of [L.ombre, L.fixe, L.plantes]) k.finir(groupe);
+  const faite = performance.now(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0), der = { x: 1e9, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
 
   /** Chaque ensemble suit le sol une fois pour toutes, à la première image : le relief de la ville n'est réglé qu'après la pose. */
   let assis = false;
@@ -103,8 +105,16 @@ export function creerDebord({ libre, collisions, portes = [], occupes = [], haut
     for (const p of poses) {
       const E = TOUS[p.nom], sol = AU_SOL[p.nom] || ETALS[p.nom], w = (E.l ?? 2) * 0.4, f = (E.d ?? 0.7) * p.sz, c = Math.cos(p.a), s = Math.sin(p.a), H = (x, z) => hauteur(p.x + x * c + z * s, p.z - x * s + z * c);
       if (sol) { const g = H(-w, f * 0.5), d = H(w, f * 0.5), b = H(0, f * 0.12), v = H(0, f * 0.9); N.set(-(d - g) / (2 * w), 1, -(v - b) / (f * 0.78)); N.x = Math.max(-0.06, Math.min(0.06, N.x)); N.z = Math.max(-0.06, Math.min(0.06, N.z)); N.normalize(); P.set(p.x, Math.min((g + d + b + v) / 4, Math.min(g, d, b, v) + 0.035) - 0.02, p.z); } else { N.copy(HAUT); P.set(p.x, H(0, 0.3) + 0.01 + p.y, p.z); }
-      qa.setFromAxisAngle(HAUT, p.a); q.setFromUnitVectors(HAUT, N.applyQuaternion(qa)); q.multiply(qa); S.set(p.sx, 1, p.sz); p.m = M.compose(P, q, S).toArray(new Float32Array(16)); p.hy = P.y;
+      qa.setFromAxisAngle(HAUT, p.a); q.setFromUnitVectors(HAUT, N.applyQuaternion(qa)); q.multiply(qa); S.set(p.sx, 1, p.sz); M.compose(P, q, S); for (const e of p.pieces) { e.lot.poser(e.i, M); e.lot.teindre(e.i, p.t * (1 + 0.1 * p.c), p.t, p.t * (1 - 0.14 * p.c)); }
     }
+  }
+  /** 0 : caché ; 1 : de près ; 2 : forme simple ; 3 : forme simple, sans les petits objets. */
+  function rang(p, x, z, plat, fx, fz, toits) {
+    const ux = p.x - x, uz = p.z - z, d2 = ux * ux + uz * uz; if (d2 > ENFILADE * ENFILADE) return 0; const d = Math.sqrt(d2);
+    // Derrière l'œil, on ne garde que ce dont l'ombre peut entrer dans l'image ; large de soixante-dix degrés de chaque côté
+    if (d > 7 + p.r && plat > 0.4 && ux * fx + uz * fz < d * 0.36 - p.r) return 0;
+    if (toits) { if (d > 42) return 0; } else if (d > LOIN) { const R = p.rue, t = (x - R.x) * R.dx + (z - R.z) * R.dz, c = Math.abs((x - R.x) * R.dz - (z - R.z) * R.dx); if (c > R.demi || t < -45 || t > R.L + 45) return 0; }
+    return d - p.r * 0.5 < PRES ? 1 : d < MENU ? 2 : 3;
   }
   return {
     groupe, poses, noms, durees: { pose: placees - depart, fabrication: faite - placees },
@@ -112,16 +122,11 @@ export function creerDebord({ libre, collisions, portes = [], occupes = [], haut
       const e = camera.matrixWorld.elements, x = e[12], y = e[13], z = e[14], dx = -e[8], dy = -e[9], dz = -e[10];
       groupe.visible = Math.abs(x) < 200 && Math.abs(z) < 180 && y < SOL + 45; if (!groupe.visible) return; if (!assis) asseoir();
       if (!tout && (x - der.x) ** 2 + (y - der.y) ** 2 + (z - der.z) ** 2 < 0.36 && dx * der.dx + dy * der.dy + dz * der.dz > 0.993) return; der.x = x; der.y = y; der.z = z; der.dx = dx; der.dy = dy; der.dz = dz;
-      for (let i = 0; i < series.length; i++) series[i][0].n = series[i][1].n = 0; const toits = y > SOL + 5, plat = Math.hypot(dx, dz) || 1, fx = dx / plat, fz = dz / plat;
+      const toits = y > SOL + 5, plat = Math.hypot(dx, dz) || 1, fx = dx / plat, fz = dz / plat;
       for (let i = 0; i < poses.length; i++) {
-        const p = poses[i], ux = p.x - x, uz = p.z - z, d2 = ux * ux + uz * uz; if (d2 > ENFILADE * ENFILADE) continue; const d = Math.sqrt(d2);
-        // Derrière l'œil, on ne garde que ce dont l'ombre peut entrer dans l'image ; large de soixante-dix degrés de chaque côté
-        if (d > 7 + p.r && plat > 0.4 && ux * fx + uz * fz < d * 0.36 - p.r) continue;
-        if (d > LOIN && !toits) { const R = p.rue, t = (x - R.x) * R.dx + (z - R.z) * R.dz, c = Math.abs((x - R.x) * R.dz - (z - R.z) * R.dx); if (c > R.demi || t < -45 || t > R.L + 45) continue; } else if (toits && d > 42) continue;
-        let f = d - p.r * 0.5 < PRES ? 0 : 1, s = series[p.i][f]; if (s.n >= PLACES[f]) continue;
-        for (let k = 0; k < s.L.length; k++) { const I = s.L[k], A = I.instanceMatrix.array, C = I.instanceColor.array, o = s.n * 16; for (let j = 0; j < 16; j++) A[o + j] = p.m[j]; C[s.n * 3] = p.t * (1 + 0.1 * p.c); C[s.n * 3 + 1] = p.t; C[s.n * 3 + 2] = p.t * (1 - 0.14 * p.c); } s.n++;
+        const p = poses[i], n = rang(p, x, z, plat, fx, fz, toits); if (n === p.montre) continue; p.montre = n;
+        for (let k = 0; k < p.pieces.length; k++) { const e = p.pieces[k]; e.lot.montrer(e.i, n > 0 && e.pres === (n === 1) && (n < 3 || !e.menu)); }
       }
-      for (let i = 0; i < series.length; i++) for (let f = 0; f < 2; f++) { const s = series[i][f]; for (let k = 0; k < s.L.length; k++) { const I = s.L[k]; I.count = s.n; I.visible = s.n > 0; if (s.n) { I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; } } }
     },
   };
 }

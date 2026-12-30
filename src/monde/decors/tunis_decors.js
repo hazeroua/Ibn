@@ -4,26 +4,22 @@
  *   const decors = creerDecorsTunis(ctx, groupe, maisons);   à la fin de creerTunis, quand tous les murs existent
  *   decors.maj(oeil, dt)                            à chaque image ; ne travaille qu'une fois sur quatre
  *
- * Tout est fabriqué au chargement : rien ne se construit pendant qu'on joue.
+ * Tout est fabriqué au chargement et réuni par matière : rien ne se construit ni ne bouge pendant qu'on joue.
  */
 import * as THREE from 'three';
 import { creerHasard } from '../../coeur/hasard.js';
 import { RUES, SOL } from '../batiments/plan.js';
-import { OBJETS } from './catalogue.js';
-import { creerDecors } from './pose.js';
+import { creerDecorsReunis } from './reunis.js';
 import { Traces } from './traces.js';
 import { creerDebord } from './debord.js';
 import { ILOTS } from './ilots.js';
 import { creerVolee } from './volee.js';
-import { MENUS, PIEDS, PIGEONS, PLACE, RUELLE, SOUK } from './tunis_scenes.js';
+import { PIEDS, PIGEONS, PLACE, RUELLE, SOUK } from './tunis_scenes.js';
 import { FAUBOURG, SEMIS, cimetiere } from './faubourg_scenes.js';
 import { BETES_BORD, BETES_PORTE, BORD, PISTE, PORTE } from './piste_scenes.js';
 import { BADAUDS, CONTEUR } from './conteur.js';
 import { creerPorteVivante } from './porte_vivante.js';
 import { creerEnseignesVille } from './enseignes_ville.js';
-
-/** Jouet d'enfant, le même que dans le butin de Damas, cinquante ans plus tard. [F] */
-OBJETS.cheval_de_bois ??= (A) => { const c = 0x6a4a2e; A.matiere(8).tube([[0, 0.12, -0.08, 0.028], [0, 0.125, 0, 0.026], [0, 0.13, 0.07, 0.03], [0, 0.19, 0.105, 0.02], [0, 0.215, 0.12, 0.022], [0, 0.195, 0.165, 0.012]], 9, c, { sub: 2 }); for (const s of [-1, 1]) for (const z of [-0.075, 0.065]) A.boite(s * 0.018, 0.02, z, 0.016, 0.1, 0.02, c, { fil: 'y', k: 0.004 }); A.boite(0, 0.008, 0, 0.07, 0.014, 0.24, 0x5a2a20, { k: 0.004 }); };
 
 const RUE = RUES.find((r) => r.nom === 'rue Haute').p;
 /** Point et direction à `s` mètres du début d'une ligne brisée. */
@@ -44,23 +40,19 @@ export function creerDecorsTunis(ctx, parent, maisons = []) {
     return null;
   }
   const ruelle = RUELLE.map((S) => adosser(S, S.s, S.c, Math.min(1.25, Math.max(...S.objets.map((o) => Math.abs(o[1]))) - 0.1))).filter(Boolean), pieds = [];
-  // Le bas des murs, par tronçons de huit mètres : un seul objet affiché pour huit ou dix petites choses
-  for (let t = 0; t < 6; t++) { let base = null; for (let s = t * 8.2 + 1; s < t * 8.2 + 9; s += 1.9) for (const c of [-1, 1]) { const S = adosser({}, s + r() * 0.8, c, 0.1); if (!S) continue; base ??= { nom: 'au pied des murs', leger: true, x: S.x, z: S.z, a: 0, sale: [0.3, 0, 0], ombre: false, objets: [], traces: [] }; const co = Math.cos(S.a), si = Math.sin(S.a), dans = (x, z) => [S.x + x * co + z * si - base.x, S.z - x * si + z * co - base.z]; for (const [n, x, z, o] of PIEDS[Math.floor(r() * PIEDS.length)]) base.objets.push([n, ...dans(x, z), { ...o, a: S.a + r() * 0.6 }]); if (r() < 0.6) { const [x, z] = dans(0, 0.03); base.traces.push(['mur', x, 0.55 + r() * 0.9, z, S.a, 0.6 + r() * 0.9, 1 + r(), ['coulure', 'suie', 'mousse', 'coulure'][Math.floor(r() * 4)], { coule: true, force: 0.8 }]); } } if (base) pieds.push(base); }
-
-  // Ce que la foule laisse tomber : un seul objet pour toute la place, un autre pour le souk
-  const menus = (nom, x, z, n, tirer) => ({ nom, leger: true, x, z, a: 0, sale: [0.3, 0, 0], ombre: false, objets: Array.from({ length: n }, (_, i) => { const [q, o] = MENUS[i % MENUS.length], [u, v] = tirer(); return [q, u - x, v - z, { ...o }]; }), traces: Array.from({ length: Math.round(n / 5) }, (_, i) => { const [u, v] = tirer(); return ['tache', u - x, v - z, 0.5 + r() * 0.9, ['poussiere', 'mouille', 'paille', 'boue_seche'][i % 4], { force: 0.8 }]; }) });
-  const semees = [menus('ce qui traîne sur la place', 35, -2, 50, () => { for (;;) { const x = 16 + r() * 38, z = -25 + r() * 47; if (Math.hypot(x - 30, z + 14) > 4.8 && (x > 19 || z > 1)) return [x, z]; } }) /* ni sur le seuil de la mosquée, ni au bord du bassin */, menus('ce qui traîne dans le souk', 30, 56, 30, () => [30 + (r() < 0.5 ? -1 : 1) * (1 + r() * 1.5), 26 + r() * 60])];
+  // Le bas des murs, par tronçons de huit mètres : de l’herbe et des coulures
+  for (let t = 0; t < 6; t++) { let base = null; for (let s = t * 8.2 + 1; s < t * 8.2 + 9; s += 1.9) for (const c of [-1, 1]) { const S = adosser({}, s + r() * 0.8, c, 0.1); if (!S) continue; base ??= { nom: 'au pied des murs', x: S.x, z: S.z, a: 0, sale: [0.3, 0, 0], ombre: false, objets: [], traces: [] }; const co = Math.cos(S.a), si = Math.sin(S.a), dans = (x, z) => [S.x + x * co + z * si - base.x, S.z - x * si + z * co - base.z]; for (const [n, x, z, o] of PIEDS[Math.floor(r() * PIEDS.length)]) base.objets.push([n, ...dans(x, z), { ...o, a: S.a + r() * 0.6 }]); if (r() < 0.6) { const [x, z] = dans(0, 0.03); base.traces.push(['mur', x, 0.55 + r() * 0.9, z, S.a, 0.6 + r() * 0.9, 1 + r(), ['coulure', 'suie', 'mousse', 'coulure'][Math.floor(r() * 4)], { coule: true, force: 0.8 }]); } } if (base) pieds.push(base); }
 
   // Les petites scènes du souk se serrent au pied du comptoir, devant le client ; le grand déballage occupe l'autre moitié (debord.js)
   const ranger = (S) => { if (!S.a) return { ...S, ombre: false }; const i = Math.round((S.z - 26) / 4), rang = i + (S.a > 0 ? (i === 11 ? 1 : 0) : i === 5 ? -1 : i === 14 ? 1 : 0); return { ...S, z: 26 + 4 * rang - 0.35, ombre: false, objets: S.objets.filter((o) => Math.abs(o[1]) < 0.95) }; };
 
-  // Le bord de la piste : talus, cabanes, haltes, puis de petites choses tous les douze mètres là où la place est libre
+  // Le bord de la piste : talus, cabanes, haltes, puis une souche, une roche ou des branches là où la place est libre
   const bord = BORD.map((S) => { const q = long(PISTE, S.s), nx = q.dz * S.c, nz = -q.dx * S.c; return { ...S, x: q.x + nx * S.d, z: q.z + nz * S.d, a: Math.atan2(-nx, -nz) }; });
-  const semis = []; for (let i = 0, s = 24; s < 500; s += 10 + r() * 5, i++) { const q = long(PISTE, s), c = i % 2 ? 1 : -1, d = 4.8 + r() * 3.4; if (bord.some((b) => b.c === c && Math.abs(b.s - s) < 6)) continue; semis.push({ nom: 'au bord de la piste', leger: true, portee: 0.6, x: q.x + q.dz * d * c, z: q.z - q.dx * d * c, a: r() * 6, sale: [0.4, 0, 0], ombre: r() < 0.5, objets: SEMIS[(i * 3) % SEMIS.length] }); }
+  const semis = []; for (let i = 0, s = 24; s < 500; s += 18 + r() * 8, i++) { const q = long(PISTE, s), c = i % 2 ? 1 : -1, d = 4.8 + r() * 3.4; if (bord.some((b) => b.c === c && Math.abs(b.s - s) < 6)) continue; semis.push({ nom: 'au bord de la piste', portee: 0.6, x: q.x + q.dz * d * c, z: q.z - q.dx * d * c, a: r() * 6, sale: [0.4, 0, 0], objets: SEMIS[(i * 3) % SEMIS.length] }); }
 
-  const ville = creerDecors([...ruelle, ...pieds, ...SOUK.map(ranger), ...PLACE, ...ILOTS, ...CONTEUR, ...semees], { sol: (x, z) => H(x, z) + 0.004, collisions: ctx.collisions, graine: 1347, portees: [4.5, 14, 48], avance: true, relief: 0.012, differe: true });
+  const ville = creerDecorsReunis([...ruelle, ...pieds, ...SOUK.map(ranger), ...PLACE, ...ILOTS, ...CONTEUR], { nom: 'décors de la ville', sol: (x, z) => H(x, z) + 0.004, collisions: ctx.collisions, graine: 1347, portee: 48, relief: 0.012 });
   const debord = creerDebord({ libre, collisions: ctx.collisions, portes, hauteur: (x, z) => H(x, z), occupes: [...ruelle.map((S) => [S.x, S.z, S.objets.some((o) => o[0] === 'linge') ? 0 : 1.1, true]), ...PLACE.map((S) => [S.x, S.z, 1.5]), ...ILOTS.map((S) => [S.x, S.z, 2.7]), [38, 6, 8]] });
-  const abords = creerDecors([...FAUBOURG, ...cimetiere(r), ...PORTE, ...bord, ...semis], { sol: (x, z) => H(x, z), collisions: ctx.collisions, graine: 1349, portees: [5, 19, 98], avance: true, relief: 0.045 }); groupe.add(ville.groupe, abords.groupe, debord.groupe);
+  const abords = creerDecorsReunis([...FAUBOURG, ...cimetiere(r), ...PORTE, ...bord, ...semis], { nom: 'décors des abords', sol: (x, z) => H(x, z), collisions: ctx.collisions, graine: 1349, portee: 98, relief: 0.045 }); groupe.add(ville.groupe, abords.groupe, debord.groupe);
   for (const l of abords.lots) if (!/bord de la piste/.test(l.S.nom) && !l.S.degage) ctx.vegetation?.exclure?.(l.x, l.z, l.r + (/four|ratés|roseaux|potier|cimetière|tombes/.test(l.S.nom) ? 1.8 : -0.3));
   for (const S of [...PORTE, ...bord]) if (S.degage) ctx.vegetation?.exclure?.(S.x, S.z, S.degage);
   ctx.vegetation?.exclure?.(-34, 197, 13.5);
@@ -84,7 +76,7 @@ export function creerDecorsTunis(ctx, parent, maisons = []) {
   return {
     groupe, ville, abords, debord, betes, badauds: BADAUDS, porte, enseignes, etats: porte.etats, scenes: ville.lots.length + abords.lots.length, manquantes: RUELLE.length - ruelle.length, objets: ville.objets + abords.objets,
     maj(oeil, dt = 0) {
-      const tout = dt === true, pas = tout ? 0 : dt; if (!assis) { assis = true; ville.asseoir(); } ville.maj(oeil, tout); abords.maj(oeil, tout); porte.maj(oeil, pas, tout); enseignes.maj(oeil); if (ctx.camera) debord.maj(ctx.camera, tout); const pres = Math.hypot(oeil.x - 32, oeil.z + 2) < 60; pigeons.groupe.visible = pres; if (pres) pigeons.maj(pas, oeil);
+      const tout = dt === true, pas = tout ? 0 : dt; if (!assis) { assis = true; ville.asseoir(); abords.asseoir(); } ville.maj(oeil, tout); abords.maj(oeil, tout); porte.maj(oeil, pas, tout); enseignes.maj(oeil); if (ctx.camera) debord.maj(ctx.camera, tout); const pres = Math.hypot(oeil.x - 32, oeil.z + 2) < 60; pigeons.groupe.visible = pres; if (pres) pigeons.maj(pas, oeil);
       ornieres.visible = tout || Math.abs(oeil.x) > 150 || oeil.z < -135 || oeil.z > 84 || oeil.y > 18; // de l’intérieur des murs, la piste ne se voit pas
       ville.groupe.visible = Math.abs(oeil.x) < 230 && Math.abs(oeil.z) < 210;
       for (let i = 0; i < betes.length; i++) { const q = betes[i], d = (oeil.x - q.x) ** 2 + (oeil.z - q.z) ** 2; q.b.groupe.visible = d < 6400; if (d < 3000 && (q.age += pas) > 0.05) { q.b.maj(Math.min(q.age, 0.1), repos); q.age = 0; } }
