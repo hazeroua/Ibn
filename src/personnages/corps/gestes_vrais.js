@@ -25,7 +25,6 @@ const VISAGES = {
   sourire(f, k) { f.sourire = Math.max(f.sourire, 0.9 * k); f.plisser = Math.max(f.plisser, 0.3 * k); },
   tendre(f, k) { f.sourire = Math.max(f.sourire, 0.35 * k); f.peine += 0.25 * k; f.sourcils += 0.3 * k; },
   triste(f, k) { f.peine += 0.8 * k; f.plisser = Math.max(f.plisser, 0.3 * k); f.regardY -= 0.35 * k; },
-  songe(f, k) { f.regardY -= 0.2 * k; f.plisser = Math.max(f.plisser, 0.15 * k); },
   froid(f, k) { f.plisser = Math.max(f.plisser, 0.4 * k); f.levres = Math.max(f.levres, 0.6 * k); f.peine += 0.3 * k; },
   colere(f, k) { f.colere += 0.9 * k; f.plisser = Math.max(f.plisser, 0.35 * k); },
   effort(f, k) { f.colere += 0.35 * k; f.levres = Math.max(f.levres, 0.5 * k); },
@@ -76,7 +75,7 @@ const MAINS = [I.BRASG, I.BRASD];
 
 /** Table des gestes venus de l'enregistrement, versée dans GESTES (gestes.js). */
 export const VRAIS = {};
-for (const nom in CLIPS) {
+for (const nom in CLIPS) if (!nom.startsWith('marche_')) { // les marches sont à poses.js
   const c = CLIPS[nom], commun = { duree: c.duree, boucle: c.boucle, libre: c.duo ? 0.3 : 0.45, vrai: true };
   VRAIS[nom] = { ...commun, entrer: (k) => entrer(c, false, k), poser(P, u, t, f, k) { jouer(c, false, P, u, t, f, k); } };
   VRAIS[nom + '_haut'] = { ...commun, entrer: (k) => entrer(c, true, k), poser(P, u, t, f, k) { jouer(c, true, P, u, t, f, k); } };

@@ -39,15 +39,12 @@ export function etaler(P) {
   return o;
 }
 
-/** Longueur de jambe de la personne filmée → la nôtre. */
-export function echelleDe(m) { const l = (n) => long(m.repos[n]); return (D.cuisse + D.tibia) / ((l('LeftLeg') + l('RightLeg') + l('LeftFoot') + l('RightFoot')) / 2); }
-
 /**
  * @param m mouvement (lireBvh)  @param {{ de: number, a: number, ips: number, repere?: { x: number, z: number, angle: number }, sol?: number }} o passage, en secondes
  * @returns {{ P: Float64Array[], repere: { x, z, angle }, appuis: boolean[][] }}
  */
-export function ramener(m, { de, a, ips = 30, repere = null, assis = false, bascule = 0, elan = false }) {
-  const n = Math.round((a - de) * ips) + 1, k = echelleDe(m), images = [];
+export function ramener(m, { de, a, ips = 30, repere = null, bascule = 0, elan = false, brut = false }) {
+  const n = Math.round((a - de) * ips) + 1, l = (n) => long(m.repos[n]), k = (2 * (D.cuisse + D.tibia)) / (l('LeftLeg') + l('RightLeg') + l('LeftFoot') + l('RightFoot')), images = []; // k : longueur de jambe de la personne filmée → la nôtre
   for (let i = 0; i < n; i++) images.push(m.pose(Math.round((de + i / ips) * 120)));
   // Le sol sous chaque pied : la hauteur basse de la cheville sur tout l'enregistrement
   const sol = {};
@@ -82,9 +79,9 @@ export function ramener(m, { de, a, ips = 30, repere = null, assis = false, basc
     }
     return P;
   });
-  if (!assis && !elan) redresser(sortie);
-  derouler(sortie); lisser(sortie, assis ? 2 : 1);
-  return { P: sortie, repere: R, appuis: ancrer(sortie, ips) };
+  if (!elan) redresser(sortie);
+  derouler(sortie); lisser(sortie);
+  return { P: sortie, repere: R, appuis: brut ? null : ancrer(sortie, ips) };
 }
 
 /** Les capteurs avancent aussi le bassin de quelques centimètres : debout, on aurait l'air de skier. En moyenne, il revient à sa place au-dessus des chevilles ; les mouvements restent. */
@@ -103,7 +100,7 @@ function derouler(L) {
   for (const i of [I.BRASG + 7, I.BRASD + 7]) { let m = 0; for (const P of L) m += P[i] / L.length; const t = 2 * Math.PI * Math.round(m / (2 * Math.PI)); for (const P of L) P[i] = borner(P[i] - t, -1.9, 1.9); }
 }
 /** Un tout petit lissage : les enregistrements tremblent un peu, le geste garde son élan. */
-function lisser(L, fois2 = 1) { for (let f = 0; f < fois2; f++) { const C = L.map((P) => P.slice()); for (let k = 1; k < L.length - 1; k++) for (let i = 0; i < I.TAILLE; i++) L[k][i] = 0.25 * C[k - 1][i] + 0.5 * C[k][i] + 0.25 * C[k + 1][i]; } }
+function lisser(L) { const C = L.map((P) => P.slice()); for (let k = 1; k < L.length - 1; k++) for (let i = 0; i < I.TAILLE; i++) L[k][i] = 0.25 * C[k - 1][i] + 0.5 * C[k][i] + 0.25 * C[k + 1][i]; }
 
 /** Un pied posé ne bouge plus d'un millimètre : on repère les appuis, on les fige, on raccorde de chaque côté. */
 function ancrer(L, ips) {
@@ -145,16 +142,4 @@ export function retourner(P) {
 export function boucler(L, n) {
   const z = L.length - 1;
   for (let k = 0; k <= n; k++) { const w = lisse(0, n, k), P = L[z - n + k]; for (let i = 0; i < I.TAILLE; i++) P[i] += w * (L[0][i] - P[i]); }
-}
-
-/** Contrôles : glissement des appuis, jambes trop courtes, mains dans le corps, coudes en avant. */
-export function controler(L, appuis, ips) {
-  let glisse = 0, manque = 0, dedans = 0, coude = 0, poignet = 0;
-  L.forEach((P, k) => {
-    const o = etaler(P);
-    [I.JAMBEG, I.JAMBED].forEach((j, c) => { if (k && appuis[c][k] && appuis[c][k - 1]) glisse = Math.max(glisse, Math.hypot(P[j] - L[k - 1][j], P[j + 2] - L[k - 1][j + 2])); });
-    manque = Math.max(manque, o.piedG.manque, o.piedD.manque);
-    for (const [, s, q] of COTES) { const y = P[q + 1]; if (y > 0.85 && y < 1.4 && Math.hypot(P[q] / 0.17, P[q + 2] / 0.13) < 1) dedans++; if (P[q + 5] > 0.75 && P[q + 4] > 0) coude++; if (Math.abs(P[q + 7]) > 1.7) poignet++; }
-  });
-  return { glisse: +(glisse * 1000).toFixed(1), manque: +(manque * 100).toFixed(1), dedans, coude, poignet };
 }

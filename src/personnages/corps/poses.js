@@ -1,10 +1,11 @@
 // Poses de base d'un humain : repos, marche et course, saut, assis, à cheval, grimpe.
 // Une pose est un Float32Array (voir I dans squelette.js) ; les mains sont données dans le
 // repère du buste au repos, les chevilles dans celui du personnage (sol à y = 0).
-import { I } from './squelette.js';
+import { I, D } from './squelette.js';
 import { TAU, adoucir, borner, courbe, frac, mixer, onduler } from './maths.js';
 import { porterRepos, porterMarche, porterAssis } from './ports.js';
 import { FACONS, faconDe } from './assises.js';
+import { lireClip } from './gestes_donnees.js';
 
 /** Écrit la cible d'une main. s = +1 gauche, -1 droite ; x, px, ry, rz comptés vers l'extérieur. */
 export function mettreMain(P, s, x, y, z, px, py, pz, rx = 0, ry = 0, rz = 0, doigts = 0.35) {
@@ -59,76 +60,55 @@ export function repos(P, t, c) {
   }
 }
 
-const FOULEE = [[0, 0.5], [1.4, 1.4], [2.4, 2.0], [4, 2.72], [5.5, 3.3], [7.5, 4.0]];
-const APPUI = [[0, 0.7], [1.4, 0.61], [2.2, 0.5], [3, 0.4], [4, 0.35], [5.5, 0.295], [7.5, 0.255]];
+const FOULEE = [[0, 0.5], [1.4, 1.4], [2.4, 1.64], [4, 2.6], [5.5, 3.3], [7.5, 4.0]];
+const APPUI = [[0, 0.62], [1.6, 0.62], [2.3, 0.55], [3, 0.38], [4, 0.3], [5.5, 0.25], [7.5, 0.21]];
 /** Distance parcourue en un cycle (deux pas) à la vitesse v : la phase avance de v / foulee(v). */
 export const foulee = (v) => courbe(FOULEE, v);
 /** Part du cycle pendant laquelle un pied reste au sol. */
 export const partAppui = (v) => courbe(APPUI, v);
+/** Avance et hauteur de la cheville quand le pied roule de a radians, sur le talon (a < 0) ou sur la pointe. */
+export const rouler = (a) => (a >= 0 ? 0.095 + 0.085 * Math.sin(a) - 0.095 * Math.cos(a) : -0.055 + 0.085 * Math.sin(a) + 0.055 * Math.cos(a));
+export const lever = (a) => 0.085 * Math.cos(a) + (a >= 0 ? 0.095 : -0.055) * Math.sin(a);
 
-const p0 = [0, 0, 0], p1 = [0, 0, 0];
-/** Position [z, y, tangage] de la cheville à l'appui, s de 0 (pose) à 1 (envol). */
-function appui(out, s, ls, course, zc) {
-  const zPied = zc + ls * (0.5 - s);
-  const pose = -mixer(0.36, 0.06, course) * (1 - adoucir(0, 0.17, s));
-  const envol = mixer(0.95, 1.05, course) * adoucir(mixer(0.56, 0.42, course), 1.04, s) ** 1.25;
-  const a = pose + envol, c = Math.cos(a), n = Math.sin(a);
-  if (a >= 0) { out[1] = 0.085 * c + 0.095 * n; out[0] = zPied + 0.095 + 0.085 * n - 0.095 * c; } else { out[1] = 0.085 * c - 0.055 * n; out[0] = zPied - 0.055 + 0.085 * n + 0.055 * c; }
-  out[2] = a;
-}
-
+const JAMBES = [I.JAMBEG, I.JAMBED], AMPLES = [I.BR + 1, I.V + 1, I.T + 1, I.C + 1, I.BRASG + 2, I.BRASD + 2], X = new Float32Array(I.TAILLE), p0 = [0, 0, 0], p1 = [0, 0, 0];
 /** Marche et course. p : phase 0..1 (0 = talon gauche posé), v : vitesse en m/s ramenée à 1,75 m. */
 export function marche(P, p, v, c) {
+  const R = c.film ? adoucir(2.0, 3.63, v) : 1;
+  if (R < 1) { marcher(P, p, v, c); if (R > 0) { courir(X, p, v, c); melanger(P, X, R); } } else courir(P, p, v, c);
+  vouter(P, c.voute * (1 - 0.4 * R)); porterMarche(P, p, c, R);
+  if (c.garde && R < 1) versMain(P, -1, 1 - R, 0.31, 1.06, 0.24, 0.8, -0.6, -0.5, 0, 0, 0, 0.95);
+}
+/** Hauteur du bassin (écart au repos) quand la jambe c, longue de L, est posée sur son pied. */
+export function hauteur(P, c, L) { const j = JAMBES[c], s = c ? -1 : 1, r = P[I.BR + 2], dx = P[j] - P[I.B] - s * D.hanche[0], dz = P[j + 2] - P[I.B + 2]; return P[j + 1] + Math.sqrt(Math.max(0.3, L * L - dx * dx - dz * dz)) - D.hanche[1] - s * D.hanche[0] * Math.sin(r); }
+/** Les pas d'une vraie personne (outils/gestes/marche.mjs) ; plus vite, ils s'allongent. Dans le film, un pied dit l'avance de sa plante et sa hauteur au-dessus du sol. */
+function marcher(P, p, v, c) {
+  const f = c.film, m = f.moy, F = foulee(v) * c.demarche.court, F0 = f.fin[0], k = Math.min(1.3, F / F0), b = I.B + 1;
+  lireClip(f, p * f.duree, P);
+  for (let i = 0; i < AMPLES.length; i++) { const q = AMPLES[i]; P[q] = m[q] + (P[q] - m[q]) * k; }
+  P[b] = m[b] - 0.0038 + 0.0043 * k * k * Math.cos(2 * TAU * (p - 0.256)) + 0.007 * (F * F - F0 * F0); /* le bassin filmé tombait trop sec sur le talon */ P[I.B + 2] += 0.2 * Math.max(0, F - 1.2); /* plus vite, le corps passe en avant de ses pieds */ P[I.BRASG] *= c.carrure; P[I.BRASD] *= c.carrure;
+  if (c.boite) { const e = Math.sin(Math.PI * borner((frac(p + 0.5) - 0.62) / 0.38, 0, 1)), g = c.boite * Math.max(0, -Math.cos(TAU * (p - 0.31))), j = I.JAMBED; P[j] -= c.boite * (0.03 + 0.09 * e); P[j + 1] *= 1 - 0.7 * c.boite; P[b] -= 0.035 * g; P[I.BR + 2] -= 0.1 * g; P[I.T] += 0.06 * g; } // Tamerlan : la jambe droite, raide, passe par le côté
+  for (let i = 0; i < 2; i++) { const j = JAMBES[i], a = (P[j + 3] *= Math.min(1, k)); P[j + 1] += lever(a); P[j] += rouler(a) * Math.sin(P[j + 4]); P[j + 2] = P[j + 2] * F + rouler(a) * Math.cos(P[j + 4]); }
+}
+
+/** Position [z, y, tangage] de la cheville d'un coureur à l'appui, s de 0 (pose) à 1 (envol). */
+function appui(out, s, ls) { const a = -0.06 * (1 - adoucir(0, 0.17, s)) + 1.05 * adoucir(0.42, 1.04, s) ** 1.25; out[0] = -0.1 + ls * (0.5 - s) + rouler(a); out[1] = lever(a); out[2] = a; }
+function courir(P, p, v, c) {
   P.fill(0);
-  const R = adoucir(2.0, 3.1, v), f = foulee(v), d = courbe(APPUI, v), ls = f * d;
-  const zc = mixer(0.015, -0.02, R), pm = d / 2;
+  const f = foulee(v) * c.demarche.court, d = partAppui(v), ls = f * d, g = adoucir(0.8, 2, v); // g : sans gestes.bin, on marche avec la course, à petits pas ras
   for (let s = 1; s >= -1; s -= 2) {
-    const q = frac(p + (s > 0 ? 0 : 0.5)), raide = c.boite && s < 0 ? c.boite : 0;
-    let x = mixer(0.078, 0.05, R), y, z, a, o;
-    if (q < d) {
-      appui(p0, q / d, ls, R, zc);
-      z = p0[0]; y = p0[1]; a = p0[2]; o = Math.max(0, a);
-    } else {
-      const u = (q - d) / (1 - d), w = f * (1 - d);
-      appui(p0, 1, ls, R, zc); appui(p1, 0, ls, R, zc);
-      // Hermite : le pied quitte et retrouve le sol à la vitesse du sol, sans à-coup.
-      const u2 = u * u, u3 = u2 * u;
-      z = (2 * u3 - 3 * u2 + 1) * p0[0] - (u3 - 2 * u2 + u) * w * 0.6 + (3 * u2 - 2 * u3) * p1[0] - (u3 - u2) * w * 0.6;
-      const lever = mixer(0.045 + 0.02 * v, 0.14 + 0.026 * v, R) * (1 - raide * 0.7);
-      y = mixer(p0[1], p1[1], adoucir(0, mixer(0.6, 1, R), u)) + lever * Math.sin(Math.PI * Math.pow(u, 0.72)) ** 1.25;
-      a = mixer(p0[2], p1[2], adoucir(0, 0.85, u)) + R * 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.5)) ** 2;
-      o = p0[2] * (1 - adoucir(0, 0.3, u));
-      x += raide * 0.09 * Math.sin(Math.PI * u) - (1 - raide) * 0.012 * Math.sin(Math.PI * u);
-    }
-    mettrePied(P, s, x + (raide ? 0.03 : 0), y, z, a, mixer(0.14, 0.04, R), o, mixer(0.1, 0.06, R));
+    const q = frac(p + (s > 0 ? 0 : 0.5));
+    if (q < d) { appui(p0, q / d, ls); mettrePied(P, s, 0.05, p0[1], p0[0], p0[2], 0.04, Math.max(0, p0[2]), 0.06); continue; }
+    // Hermite : le pied quitte et retrouve le sol à la vitesse du sol, sans à-coup.
+    const u = (q - d) / (1 - d), w = f * (1 - d), u2 = u * u, u3 = u2 * u; appui(p0, 1, ls); appui(p1, 0, ls);
+    mettrePied(P, s, 0.05 - 0.012 * Math.sin(Math.PI * u), mixer(p0[1], p1[1], adoucir(0, 1, u)) + (0.04 + g * (0.1 + 0.026 * v)) * Math.sin(Math.PI * Math.pow(u, 0.72)) ** 1.25,
+      (2 * u3 - 3 * u2 + 1) * p0[0] - (u3 - 2 * u2 + u) * w * 0.6 + (3 * u2 - 2 * u3) * p1[0] - (u3 - u2) * w * 0.35,
+      mixer(p0[2], p1[2], adoucir(0, 0.85, u)) + 0.45 * g * Math.sin(Math.PI * Math.min(1, u * 1.5)) ** 2, 0.04, p0[2] * (1 - adoucir(0, 0.3, u)), 0.06);
   }
-  const haut = Math.cos(2 * TAU * (p - pm)), lat = Math.cos(TAU * (p - pm)), av = Math.cos(TAU * p), n = Math.min(1, v / 1.4);
-  P[I.B] = mixer(0.026, 0.008, R) * lat * n;
-  P[I.B + 1] = mixer(-0.034 + 0.016 * haut * n, -0.062 - 0.036 * haut, R);
-  P[I.BR] = mixer(0.02, 0.13, R); P[I.BR + 1] = -mixer(0.13, 0.17, R) * av * n; P[I.BR + 2] = mixer(0.055, 0.05, R) * lat * n;
-  P[I.V] = mixer(0.02, 0.06, R); P[I.V + 1] = mixer(0.1, 0.14, R) * av * n; P[I.V + 2] = -mixer(0.05, 0.045, R) * lat * n;
-  P[I.T] = mixer(0.02, 0.07, R) + 0.012 * haut; P[I.T + 1] = mixer(0.12, 0.2, R) * av * n; P[I.T + 2] = -0.02 * lat * n;
-  P[I.C] = -mixer(0.01, 0.1, R); P[I.C + 1] = -mixer(0.05, 0.09, R) * av * n;
-  P[I.H] = -mixer(0.03, 0.12, R) - 0.012 * haut; P[I.H + 1] = -mixer(0.04, 0.08, R) * av * n;
-  const ampli = mixer(0.2, 0.48, Math.min(1, v / 2)) * n;
-  for (let s = 1; s >= -1; s -= 2) {
-    const b = -s * Math.cos(TAU * (p - 0.03)); // bras opposé à la jambe
-    const th = 0.1 + ampli * b, r = 0.51 - 0.02 * Math.max(0, b), k = (b + 1) / 2;
-    const mx = c.carrure * (0.228 - 0.025 * Math.max(0, b)), my = 1.408 - r * Math.cos(th), mz = r * Math.sin(th);
-    mettreMain(P, s, mixer(mx, mixer(0.27, 0.14, k), R), mixer(my, mixer(1.06, 1.3, k), R), mixer(mz, mixer(-0.05, 0.3, k), R),
-      0.35, mixer(0, -0.35, R), -1, 0, 0.1, -0.1 * R, mixer(0.4, 0.95, R));
-  }
-  vouter(P, c.voute * (1 - 0.4 * R));
-  if (c.boite) {
-    const g = Math.max(0, -lat) * c.boite * n;
-    P[I.B + 1] -= 0.035 * g; P[I.BR + 2] -= 0.1 * g; P[I.V + 2] += 0.04 * g; P[I.T] += 0.06 * g; P[I.B] -= 0.03 * g;
-  }
-  porterMarche(P, p, c, R);
-  if (c.garde && R < 1) {
-    const g = 1 - R, k = I.BRASD;
-    const m = [-0.31, 1.06 + 0.012 * haut, 0.24 + 0.02 * av, -0.8, -0.6, -0.5, 0, 0, 0, 0.95];
-    for (let i = 0; i < 10; i++) P[k + i] = mixer(P[k + i], m[i], g);
-  }
+  const haut = Math.cos(2 * TAU * (p - d / 2)), lat = Math.cos(TAU * (p - d / 2)), av = Math.cos(TAU * p);
+  P[I.B] = 0.008 * lat; P[I.B + 1] = -0.047 - 0.021 * haut;
+  P[I.BR] = 0.03 + 0.1 * g; P[I.BR + 1] = -0.17 * av; P[I.BR + 2] = 0.05 * lat; P[I.V] = 0.06; P[I.V + 1] = 0.14 * av; P[I.V + 2] = -0.045 * lat;
+  P[I.T] = 0.07 + 0.012 * haut; P[I.T + 1] = 0.2 * av; P[I.T + 2] = -0.02 * lat; P[I.C] = -0.1; P[I.C + 1] = -0.09 * av; P[I.H] = -0.12 - 0.012 * haut; P[I.H + 1] = -0.08 * av;
+  for (let s = 1; s >= -1; s -= 2) { const k = (1 - s * Math.cos(TAU * (p - 0.03))) / 2; mettreMain(P, s, mixer(0.27, 0.14, k), mixer(1.06, 1.3, k), mixer(-0.05, 0.3, k), 0.35, -0.35, -1, 0, 0.1, -0.1, 0.95); } // bras opposé à la jambe
 }
 
 /** Saut : jambe groupée à la montée, jambes tendues vers le sol à la descente. */
@@ -200,14 +180,4 @@ export function grimpe(P, phase, c) {
   mettrePied(P, 1, 0.14, 0.27 - 0.17 * s1, 0.12, 0.25, 0.3, 0.2, 0.7, 0.2, 1); mettrePied(P, -1, 0.14, 0.27 + 0.17 * s1, 0.12, 0.25, 0.3, 0.2, 0.7, 0.2, 1);
 }
 
-/** Petits pas sur place quand on pivote à l'arrêt. k : intensité 0..1. */
-export function pivoter(P, p, k) {
-  for (let s = 1; s >= -1; s -= 2) {
-    const j = s > 0 ? I.JAMBEG : I.JAMBED, l = Math.max(0, Math.sin(TAU * p + (s > 0 ? 0 : Math.PI)));
-    P[j + 1] += 0.05 * k * l; P[j + 3] += 0.35 * k * l;
-  }
-  P[I.B] += 0.015 * k * Math.sin(TAU * p + Math.PI);
-}
-
 export const melanger = (P, Q, w) => { for (let i = 0; i < I.TAILLE; i++) P[i] += (Q[i] - P[i]) * w; };
-export { borner };

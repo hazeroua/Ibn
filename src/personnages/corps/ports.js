@@ -59,13 +59,10 @@ export function porterRepos(P, t, c) {
   else if (q.pied === 4) { P[I.JAMBEG] -= 0.035; P[I.JAMBED] += 0.035; } // les pieds joints
   P[I.H + 2] += (q.b - 0.5) * 0.2; P[I.H] += (q.d - 0.45) * 0.17; P[I.H + 1] += (q.a - 0.5) * 0.3; P[I.T + 1] += (q.c - 0.5) * 0.17; P[I.V] += (q.d - 0.5) * 0.05; P[I.T + 2] += (q.a - 0.5) * 0.05; porterDroit(P, q);
 }
-/** En marchant : certains gardent une main au dos, à la ceinture ou au voile ; chacun a son port de tête. */
+/** En marchant : seules les mains qui portent, ou qui tiennent le voile, quittent le balancement filmé. */
 export function porterMarche(P, t, c, course) {
-  const q = c.port; if (!q) return; const w = 0.9 * (1 - course);
-  if (w > 0.01 && !(q.couvert && q.mains === 6 && !q.tient) && ((q.tient && q.tient !== 'droit') || q.mains === 3 || q.mains === 4 || q.mains === 6 || q.mains === 8 || q.mains === 5 || q.mains === 7 || q.mains === 9)) mains(P, t, c, w);
-  P[I.H + 2] += (q.b - 0.5) * 0.12; P[I.H] += (q.d - 0.4) * 0.14; P[I.T] += (q.d - 0.5) * 0.08; P[I.T + 2] *= 0.7 + 1.1 * q.a; P[I.B] *= 0.7 + 0.9 * q.c;
-  nuancer(P, q, 1.35 * (1 - course), false);
-  const ampli = 0.55 + 0.9 * q.a; for (const k of [I.BRASG, I.BRASD]) P[k + 2] = 0.03 + (P[k + 2] - 0.03) * (q.mains ? 0.75 : ampli);
+  const q = c.port; if (!q) return;
+  if (course < 1 && ((q.tient && q.tient !== 'droit') || (q.mains === 6 && !q.couvert))) mains(P, t, c, 0.9 * (1 - course));
   porterDroit(P, q);
 }
 /** Assis : les mains aux genoux, jointes, un coude au genou ; le dos plus ou moins rond. */

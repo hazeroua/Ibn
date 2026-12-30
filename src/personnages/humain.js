@@ -29,6 +29,7 @@ import { creerCapuchon, enCapuchon } from './corps/capuchon.js';
 import { Parole } from './corps/parole.js';
 import * as poses from './corps/poses.js';
 import { GESTES, NOMS_GESTES } from './corps/gestes.js';
+import { CLIPS } from './corps/gestes_donnees.js';
 import { adoucir, borner, bosse, hasard, mixer, suivre, onduler } from './corps/maths.js';
 import { CLES, EMOTIONS } from './corps/emotions.js';
 
@@ -186,7 +187,7 @@ export function creerHumain(options = {}) {
   const forme = gabarit(t), listeRobe = osDeRobe(os), etoffe = creerRobe();
   const carac = {
     voute: t.voute, boite: t.boite, garde: t.garde ? 1 : 0, lent: t.lent ? 1 : 0, carrure: t.carrure * (t.burnous ? 1.03 : 1), decalage: alea() * 30, port: t.port ?? null,
-    saillie: Math.max(0, forme.corps.av - 0.15), pente: t.pente ?? 0, ecart: t.ecart ?? 0, libre: 1, duo: null, inertie: new Inertie(), demarche: new Demarche(!!t.heros), enferme: !!(t.burnous && !t.burnous.rejete) || (t.coiffe?.type === 'voile' && !t.coiffe.style), barbeLongue: t.barbe === 'longue',
+    saillie: Math.max(0, forme.corps.av - 0.15), pente: t.pente ?? 0, ecart: t.ecart ?? 0, libre: 1, duo: null, inertie: new Inertie(), demarche: new Demarche(!!t.heros), film: CLIPS[t.taille < 1.45 ? 'marche_enfant' : t.lent || (!t.heros && t.corps?.ans > 60) ? 'marche_vieux' : 'marche_adulte'], enferme: !!(t.burnous && !t.burnous.rejete) || (t.coiffe?.type === 'voile' && !t.coiffe.style), barbeLongue: t.barbe === 'longue',
   };
   const facon = faconDe(carac), assise = creerAssise(maille, os, t, forme, carac), habits = creerTemps(t.robe.sale ?? 1, (t.graine * 0.37) % 1), capuchon = creerCapuchon(t, batir, (t.graine * 0.61) % 1); // sa façon de s'asseoir, et son habit posé dessus
   const tempo = t.port?.tempo ?? 1; // chacun son rythme
@@ -195,7 +196,7 @@ export function creerHumain(options = {}) {
   const visage = { cligner: 0, bouche: 0, levres: 0, sourcils: 0, colere: 0, regardX: 0, regardY: 0, plisser: 0, sourire: 0, peine: 0, malice: t.visage.malice || 0 };
   let saccade = 0, sx = 0, sy = 0, ex = 0, ey = 0;
   const poids = { marche: 0, air: 0, assis: 0, monte: 0, grimpe: 0 };
-  let temps = alea() * 40, phase = alea(), allure = 0, tourne = 0, penche = 0, accel = 0;
+  let temps = alea() * 40, phase = alea(), allure = 0, tourne = 0, penche = 0;
   let enAir = 0, chute = 0, reception = 0, elan = 0, siege = 0;
   let cible = null, lacet = 0, tangage = 0, humeur = null, tenu = 0, attend = 0, oeilY = 0, oeilX = 0, converge = 0.004, hoche = 0;
   const emoi = Object.fromEntries(CLES.map((k) => [k, 0])); let ressent = EMOTIONS.calme, vigueur = 0;
@@ -308,7 +309,7 @@ export function creerHumain(options = {}) {
 
     /**
      * Fait vivre le personnage. etat : { vitesse (m/s), auSol, vy (m/s), tourne (rad/s, > 0 vers sa gauche),
-     * assis (true = en tailleur, nombre = hauteur du siège), monte (true ou cheval.cavalier), grimpe (bool) }.
+     * assis (true = en tailleur, nombre = hauteur du siège), monte (true ou cheval.cavalier), grimpe (bool), sol (collisions.sol : les pieds suivent pentes et marches) }.
      */
     maj(dt, etat = ETAT_VIDE) {
       basculer();
@@ -317,9 +318,7 @@ export function creerHumain(options = {}) {
       const monture = etat.monte || null, assisDemande = etat.assis || etat.assis === 0;
       if (affaires) deposer(assisDemande || (!!actuel && actuel.nom.startsWith('priere')), dt);
       const v = monture ? 0 : Math.abs(etat.vitesse || 0) / echelle, solide = etat.auSol !== false;
-      const avant = allure;
       allure = suivre(allure, v, 14, dt);
-      accel = suivre(accel, dt > 0 ? borner((allure - avant) / dt, -9, 9) : 0, 7, dt);
       tourne = suivre(tourne, etat.tourne || 0, 8, dt);
 
       // Contact : on tolère les petites marches avant de déclencher la pose de saut.
@@ -339,7 +338,7 @@ export function creerHumain(options = {}) {
       if (typeof etat.assis === 'number') siege = etat.assis / echelle; else if (etat.assis) siege = 0;
 
       const pieds = carac.demarche; phase = pieds.suivre(dt, v, allure, phase, groupe, maille.scale, solide && !monture && !etat.grimpe && poids.air + poids.assis + poids.monte + poids.grimpe < 0.02);
-      if (solide || etat.grimpe) phase = (phase + dt * (etat.grimpe ? Math.max(0.6, v) / 1.1 : pieds.rythme(v / poses.foulee(allure)))) % 1;
+      if (solide || etat.grimpe) phase = (phase + dt * (etat.grimpe ? Math.max(0.6, v) / 1.1 : pieds.rythme(v / (poses.foulee(allure) * pieds.court)))) % 1;
       const wm = adoucir(0.03, 0.55, allure);
       poids.marche = wm;
       vivre(dt);
@@ -348,15 +347,11 @@ export function creerHumain(options = {}) {
       if (wm > 0.001) {
         poses.marche(Q, phase, allure, carac);
         poses.melanger(P, Q, wm);
-        const a = accel * (1 - wm * 0.2) * 0.022;
-        P[I.BR] += borner(a, -0.16, 0.2);
       }
-      pieds.corriger(P, Q, dt, phase, v, allure, wm); pieds.dresser(P, 1 - wm, carac.lent);
-      const pivot = 0; // les pieds se replacent d'eux-mêmes (demarche.js)
-      if (pivot > 0.01) {
-        if (wm < 0.2) phase = (phase + dt * 1.5 * pivot) % 1;
-        poses.pivoter(P, phase, pivot);
-      }
+      // Virage : tout le corps se penche vers l'intérieur, depuis ses pieds ; la tête anticipe.
+      penche = suivre(penche, borner(tourne * allure * 0.022, -0.3, 0.3) * wm * (1 - poids.air) + (monture ? borner(tourne * 0.09, -0.16, 0.16) : 0), 8, dt);
+      os.racine.rotation.z = monture ? -penche : 0; P[I.B] += 0.54 * penche; P[I.BR + 2] -= penche;
+      pieds.corriger(P, Q, dt, phase, v, allure, wm, etat.sol, maille.scale); pieds.dresser(P, 1 - wm, carac.lent, dt);
       if (poids.air > 0.003) { poses.saut(Q, temps, etat.vy || 0, carac); poses.melanger(P, Q, poids.air); }
       if (poids.assis > 0.003) { poses.assis(Q, temps, siege, carac); poses.melanger(P, Q, poids.assis); }
       if (poids.grimpe > 0.003) { poses.grimpe(Q, phase, carac); poses.melanger(P, Q, poids.grimpe); }
@@ -377,10 +372,6 @@ export function creerHumain(options = {}) {
       if (visage.sourire) visage.plisser = Math.max(visage.plisser, (t.visage.contenu ? 0.5 : 0.35) * visage.sourire);
       if (t.visage.contenu) { visage.sourcils += 0.3 * visage.sourire; visage.sourire *= 0.07; } // rit des yeux seulement
 
-      // Virage : tout le corps se penche vers l'intérieur, la tête anticipe.
-      const inclinaison = borner(tourne * allure * 0.022, -0.3, 0.3) * wm * (1 - poids.air) + (monture ? borner(tourne * 0.09, -0.16, 0.16) : 0);
-      penche = suivre(penche, inclinaison, 8, dt);
-      os.racine.rotation.z = -penche;
       P[I.H + 1] += borner(tourne * 0.12, -0.35, 0.35); P[I.H + 2] += penche * 0.6 + emoi.penche;
 
       habits.maj(dt, groupe.matrixWorld, monture ? monture.vitesse ?? etat.vitesse ?? 0 : allure, !!monture); assise.eau = habits.eau; assise.poussiere = habits.poussiere; if (capuchon && !montre && !fondu) capuchon.maj(maille, humain.detail, habits.eau);

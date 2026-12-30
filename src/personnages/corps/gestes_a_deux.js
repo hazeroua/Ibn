@@ -106,13 +106,6 @@ function mettre(x, X, Z, angle) {
 }
 const tour = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
-/** Les gestes à deux : écart entre les corps, durée, boucle, et qui touche quoi. */
-export function gestesADeux() {
-  const L = {};
-  for (const n in CLIPS) if (CLIPS[n].paire) { const c = CLIPS[n], nom = c.duo; L[nom] = { a: n, b: nom + '_b', duree: c.duree, boucle: c.boucle, ecart: Math.hypot(c.paire.place[0], c.paire.place[1]), contacts: c.paire.contacts.map((q) => `${'ab'[q.qui]} : main ${q.main} → ${q.sur}`) }; }
-  return L;
-}
-
 /** Ce rôle tend-il le bras devant lui ? Il pose la main sur l'autre, ou son poignet reste loin devant plus d'un tiers de seconde. */
 const tendus = new Map();
 function tendLeBras(nom, i) {
@@ -127,17 +120,16 @@ export function peutJouerADeux(a, b, nom) { return !!CLIPS[nom + '_b'] && !!CLIP
 /**
  * Joue un geste à deux. a agit, b reçoit ; l'un et l'autre : un humain, un PNJ, un passant ou le joueur.
  * options : { ancre: 'a' | 'b' (qui ne bouge pas ; 'b' par défaut), placer: true | false (false : on reste où l'on est, les mains se rejoignent quand même),
- *   glisser: 0.55 (secondes pour prendre sa place), tenir (secondes de plus, mains en contact), haut: false (jamais les jambes), regards: true (ils se regardent ; false : l'appelant s'en charge),
- *   echange: false (true : si l'habit de a l'empêche de tendre le bras, b prend son rôle) }
+ *   glisser: 0.55 (secondes pour prendre sa place), tenir (secondes de plus, mains en contact), regards: true (ils se regardent ; false : l'appelant s'en charge) }
  * Rend { fini: Promise<boolean> (faux si on les a dérangés), arreter(net), duree }
  * arreter() relâche en une demi-seconde et garde la place où ils sont arrivés ; arreter(true) lâche tout de suite et ne les déplace plus (scène passée, téléportation), ou null si le geste n'existe pas ou si un manteau fermé l'empêche (peutJouerADeux) : l'appelant en choisit un autre.
  */
-export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.55, tenir = CLIPS[nom + '_a']?.paire?.tenir ?? 0, haut = false, regards = true, echange = false } = {}) {
+export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.55, tenir = CLIPS[nom + '_a']?.paire?.tenir ?? 0, regards = true } = {}) {
   const clips = [CLIPS[nom + '_a'], CLIPS[nom + '_b']]; if (!clips[0]?.paire || !clips[1]) { console.warn('Geste à deux inconnu : ' + nom); return null; }
-  if (!peutJouerADeux(a, b, nom)) { if (!echange || !peutJouerADeux(b, a, nom)) return null; [a, b] = [b, a]; ancre = ancre === 'a' ? 'b' : 'a'; }
+  if (!peutJouerADeux(a, b, nom)) return null;
   const qui = [a, b], H = qui.map(humainDe); if (!H[0].carac || !H[1].carac) return null;
   for (const h of H) h.carac.duo?.arreter();
-  const { place, contacts } = clips[0].paire, d = clips[0].duree, boucle = clips[0].boucle, taille = (H[0].taille + H[1].taille) / 3.5, noms = ['a', 'b'].map((c) => `${nom}_${c}${haut ? '_haut' : ''}`);
+  const { place, contacts } = clips[0].paire, d = clips[0].duree, boucle = clips[0].boucle, taille = (H[0].taille + H[1].taille) / 3.5, noms = ['a', 'b'].map((c) => `${nom}_${c}`);
   // Le milieu de la prise : c'est là qu'on s'attarde si l'on demande de tenir
   const c0 = contacts[0], milieu = c0 && !boucle ? borner((Math.max(0, c0.de) + Math.min(d, c0.a)) / 2, 0.2, d - 0.2) : d / 2, total = boucle ? Infinity : d + (tenir > 0 ? tenir + 0.4 : 0);
   /** Temps vécu → temps du film ; pendant la tenue, le film ralentit, s'arrête, puis repart. */
@@ -153,7 +145,6 @@ export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.
     const an = fixe ? o.angle - place[2] : o.angle, cs = Math.cos(an), sn = Math.sin(an), dx = ex * cs + ez * sn, dz = -ex * sn + ez * cs, g = fixe ? -1 : 1;
     n.x = o.x + g * dx; n.z = o.z + g * dz; n.angle = fixe ? an : an + place[2];
   }
-  const cote = !placer && Math.cos(S[0].angle - S[1].angle) > 0.4; // côte à côte : on se serre la main devant soi, entre les deux
 
   const roles = H.map((h, i) => ({
     h, c: h.carac, clip: clips[i], t: 0, base: null, buste: new Buste(h), pas: taille / (h.taille / 1.75), lire() { return film(this.t); }, arreter: () => finir(false),
@@ -163,7 +154,7 @@ export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.
       if (!lache) {
         if (placer && this.t < glisser + 0.2 && i !== fixe) { const k = glisser > 0 ? adoucir(0, glisser, this.t) : 1, s = S[i], n = but[i]; mettre(qui[i], s.x + (n.x - s.x) * k, s.z + (n.z - s.z) * k, s.angle + tour(n.angle - s.angle) * k); }
         if (this.t > 0.1 && h.gesteActuel !== noms[i]) finir(false); // un autre geste l'a pris
-        else if (!clips[i].haut && !haut && !cote && this.c.libre < 0.4 && this.t > 0.6 && placer) finir(false); // il marche, on l'a dérangé
+        else if (!clips[i].haut && this.c.libre < 0.4 && this.t > 0.6 && placer) finir(false); // il marche, on l'a dérangé
         else if (this.t >= total) finir(true);
         // Celui qui a de la peine relève les yeux juste avant la fin, jamais tout de suite
         if (regards && !this.releve && clips[i].visage === 'triste' && this.t > total - 1.1) { this.releve = true; h.regarder(autre.os.tete); }
@@ -178,24 +169,16 @@ export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.
       if (placer && debout(this) && this.pas !== 1) { const k = 1 + (this.pas - 1) * (lache ? 1 - adoucir(0, 0.45, this.quitte) : adoucir(0, 0.35, this.t)); for (const j of PLACES) { P[j] *= k; P[j + 2] *= k; } }
       if (placer && i !== fixe && debout(this) && !lache && this.t < Math.max(0.75, glisser + 0.2)) this.c.inertie?.marcher(P, S[i], but[i], situer(qui[i]), h.taille / 1.75);
       if (force <= 0) { if (this.c.duo === this) this.c.duo = null; return; }
-      // Côte à côte, celui qui reçoit avance aussi sa main vers le milieu
-      if (cote && i === 1) for (const q of contacts) if (q.qui === 0 && q.sur.startsWith('main')) {
-        const w = poids(q, t) * force; if (w <= 0) continue; this.buste.lire(P); H[0].os.torse.updateWorldMatrix(true, false);
-        v2.setFromMatrixPosition(H[0].os.torse.matrixWorld); point.set(0, 0, 0); this.buste.versMonde(point); epMonde.copy(point); point.add(v2).multiplyScalar(0.5);
-        ax.set(0, 0, 1).applyQuaternion(h.groupe.getWorldQuaternion(q1)); point.addScaledVector(ax, 0.37 * h.taille / 1.75); point.y -= 0.12;
-        doigts.subVectors(v2, epMonde); doigts.y = 0; doigts.normalize().addScaledVector(ax, 0.8); creux.crossVectors(doigts, v1.set(0, 1, 0)); if (creux.dot(ax) > 0) creux.negate();
-        saisir(this, P, q.sur.at(-1) === 'G' ? 1 : -1, w, true, 0.5);
-      }
       if (i === 1 && clips[1].visage === 'triste') { // la peine penche la tête, sans jamais la poser sur la main de l'autre
         const w = adoucir(0, 0.4, this.t) * force; let s = 0; for (const k of DOS) s += P[k]; const r = Math.max(0, s - 0.16) * 0.75 * w; if (s > 0) for (const k of DOS) P[k] -= (r * P[k]) / s;
         const h = P[I.C] + P[I.H], m = Math.max(0, h - 0.22) * 0.85 * w; if (h > 0) { P[I.C] -= (m * P[I.C]) / h; P[I.H] -= (m * P[I.H]) / h; }
         for (const q of contacts) if (q.sur.startsWith('haut')) { const g = q.sur.endsWith('G') ? 1 : -1, z = poids(q, t) * force; P[I.H + 2] += 0.1 * g * z; P[I.C + 2] += 0.05 * g * z; } // elle s'écarte du côté où la main se pose
       }
-      if (nom === 'serrer_main' && !cote) { // on se serre la main droit : le dos se redresse, le regard reste où il était
+      if (nom === 'serrer_main') { // on se serre la main droit : le dos se redresse, le regard reste où il était
         const w = 0.6 * poids(contacts[0], t) * force; let r = 0; for (const k of DOS) { const m = Math.max(0, P[k]) * w; P[k] -= m; r += m; } P[I.C] += 0.35 * r; P[I.H] += 0.65 * r;
       }
       for (const q of contacts) {
-        if (q.qui !== i && nom === 'serrer_main' && !cote) { // la main tendue : à plat, le pouce en haut, entre les deux corps
+        if (q.qui !== i && nom === 'serrer_main') { // la main tendue : à plat, le pouce en haut, entre les deux corps
           const w = poids(q, t) * force, k = I.BRASD; if (w <= 0) continue; this.buste.lire(P); H[0].os.torse.updateWorldMatrix(true, false);
           v2.setFromMatrixPosition(H[0].os.torse.matrixWorld); point.set(0, 0, 0); this.buste.versMonde(point); doigts.subVectors(v2, point); doigts.y = 0; doigts.normalize();
           epMonde.set(P[k], P[k + 1] - D.torse, P[k + 2]); this.buste.versMonde(epMonde); const y = (epMonde.y + point.y - 0.14) / 2; point.add(v2).multiplyScalar(0.5); point.y = y;
@@ -203,7 +186,7 @@ export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.
         }
         if (q.qui !== i && q.sur.startsWith('haut')) { P[q.sur.endsWith('G') ? I.EG : I.ED] -= 0.017 * poids(q, t) * force; continue; } // l'épaule cède sous la main
         if (q.qui !== i) { // la main que l'on tient répond : poignet droit, doigts qui se referment
-          if (q.sur.startsWith('main') && !cote) { const w = poids(q, t) * force, k = q.sur.endsWith('G') ? I.BRASG : I.BRASD; P[k + 6] *= 1 - 0.8 * w; P[k + 8] *= 1 - 0.8 * w; P[k + 9] += (FERME.main - P[k + 9]) * w;
+          if (q.sur.startsWith('main')) { const w = poids(q, t) * force, k = q.sur.endsWith('G') ? I.BRASG : I.BRASD; P[k + 6] *= 1 - 0.8 * w; P[k + 8] *= 1 - 0.8 * w; P[k + 9] += (FERME.main - P[k + 9]) * w;
             if (nom === 'main_dans_main') { const g = 0.8 * w; P[k] += ((k === I.BRASG ? 0.25 : -0.25) - P[k]) * g; P[k + 1] += (0.9 - P[k + 1]) * g; P[k + 2] += (0.05 - P[k + 2]) * g; } // les mains jointes se balancent, bas
           }
           continue;
@@ -217,7 +200,7 @@ export function jouerADeux(a, b, nom, { ancre = 'b', placer = true, glisser = 0.
       }
     },
   }));
-  const debout = (r) => !haut && !r.clip.haut && r.c.libre > 0.6;
+  const debout = (r) => !r.clip.haut && r.c.libre > 0.6;
   /** Où en est le corps au moment où il s'arrête : la fin du film, ou l'endroit où on l'a interrompu. */
   function lireFin(r) { const x = r.lire(); if (x >= d - 0.05) return r.clip.fin; lireClip(r.clip, Math.min(d, x), libre); return [(libre[I.JAMBEG] + libre[I.JAMBED]) / 2, (libre[I.JAMBEG + 2] + libre[I.JAMBED + 2]) / 2, libre[I.BR + 1]]; }
   const poids = (q, t) => { const w = boucle ? adoucir(0, 0.5, roles[q.qui].t) : adoucir(q.de - RAMPE, q.de, t) * (1 - adoucir(q.a, q.a + (q.sur.startsWith('haut') ? 0.6 : RAMPE), t)); return w; };

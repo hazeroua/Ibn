@@ -67,11 +67,12 @@ vec3 deplierTeinte(float c) { return pow(vec3(floor(c / 65536.0), mod(floor(c / 
         vMesure.x = 0.85 * uMeteo.x; // de loin, chacun est mouillé comme la rue
         float ang = balance.x * pas.y * sin(pas.x), cote = balance.y > 1.2 ? -sign(balance.x) : 0.0;
         ang += (cote > 0.5 ? maintien.x : cote < -0.5 ? maintien.y : 0.0) * (1.0 - min(0.7, pas.y * 1.6));
+        float pli = abs(balance.x) > 0.9 && transformed.y < 0.49 ? pas.y * 2.4 * max(0.0, balance.x * cos(pas.x)) : 0.0, yg = transformed.y - 0.49; // la jambe qui passe plie le genou
+        if (pli > 0.0) { transformed.y = 0.49 + yg * cos(pli) - transformed.z * sin(pli); transformed.z = transformed.z * cos(pli) + yg * sin(pli); }
         float yy = transformed.y - balance.y, ca = cos(ang), sa = sin(ang);
         if (balance.y > 0.0) { transformed.y = balance.y + yy * ca + transformed.z * sa; transformed.z = transformed.z * ca - yy * sa; transformed.x -= cote * maintien.z * yy; }
         float haut = max(0.0, transformed.y - 1.0); float dos_ = min(haut, 0.44); transformed.z += maintien.w * (dos_ * dos_ * 1.5 + (haut - dos_) * 0.45); transformed.y -= maintien.w * haut * 0.2; // au-dessus du col, la tête suit sans s'allonger
-        transformed.y += pas.y * 0.05 * abs(cos(pas.x));
-        transformed.x += pas.y * 0.05 * cos(pas.x) * step(0.9, transformed.y);
+        transformed.y -= 0.88 * (1.0 - cos(pas.y * sin(pas.x))); // jambes écartées, tout le corps descend : le pied reste au sol
         // Assis : le bas du corps se tasse, les genoux viennent en avant
         float bas = clamp(transformed.y / 0.93, 0.0, 1.0); transformed.y -= pas.z * bas; transformed.z += pas.z * 0.62 * sin(bas * 3.14159); transformed.x *= 1.0 + pas.z * 0.7 * sin(bas * 3.14159) * step(balance.y, 1.2);`);
   } });
@@ -125,9 +126,9 @@ export function creerFoule(liste) {
         for (let q0 = 0; q0 < l.length; q0++) {
           const m = l[q0]; if (!m.visible) continue;
           const i = n++, s = Math.sin(m.angle), q = Math.cos(m.angle), j = d + i * PAR, c = m.teintes, a = m.maintien;
-          m.phase = (m.phase + (dt * m.vitesse * TAU) / foulee(m.vitesse)) % TAU;
+          m.phase = (m.phase + (dt * m.vitesse * TAU) / (m.haut * foulee(m.vitesse / m.haut))) % TAU;
           T[j] = q * m.large; T[j + 1] = 0; T[j + 2] = -s * m.large; T[j + 5] = m.haut; T[j + 8] = s * m.fond; T[j + 10] = q * m.fond; T[j + 12] = m.x; T[j + 13] = m.y; T[j + 14] = m.z; T[j + 15] = 1;
-          T[j + 16] = m.phase; T[j + 17] = Math.min(0.6, m.vitesse * 0.3); T[j + 18] = m.assis === true ? 0.78 : m.assis || 0;
+          T[j + 16] = m.phase; T[j + 17] = Math.min(0.6, foulee(m.vitesse) * 0.27 * Math.min(1, m.vitesse * 3)); T[j + 18] = m.assis === true ? 0.78 : m.assis || 0;
           T[j + 19] = c[0]; T[j + 20] = c[1]; T[j + 21] = c[2]; T[j + 22] = c[3]; T[j + 23] = a[0]; T[j + 24] = a[1]; T[j + 25] = a[2]; T[j + 26] = a[3];
         }
         im.count = n; im.visible = n > 0;

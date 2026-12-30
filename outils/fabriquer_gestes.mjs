@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lireBvh, ry, tourner, plus, moins, long } from './gestes/bvh.mjs';
-import { I, D, ramener, etaler, controler, placeDe, retourner, boucler } from './gestes/corps.mjs';
-import { SEULS, DEUX, BASCULES } from './gestes/passages.mjs';
+import { I, D, ramener, etaler, placeDe, retourner, boucler } from './gestes/corps.mjs';
+import { cycle } from './gestes/marche.mjs';
+import { SEULS, DEUX, MARCHES, BASCULES } from './gestes/passages.mjs';
 
 const dossier = process.argv[2], IPS = 30, SORTIE = fileURLToPath(new URL('../ressources/gestes.bin', import.meta.url));
 if (!dossier) { console.error('Il manque le dossier des fichiers .bvh'); process.exit(1); }
@@ -26,11 +27,10 @@ function ranger(nom, L, infos) {
   blocs.push(q); rang += q.length;
 }
 const passage = (f, de, a, o = {}) => ramener(lire(f), { de, a, ips: IPS, bascule: BASCULES[f.split('_')[0]] ?? 0, ...o });
-const dire = (nom, R) => { const c = controler(R.P, R.appuis, IPS), f = placeDe(R.P.at(-1)); console.log(nom.padEnd(18), `${(R.P.length / IPS).toFixed(1)} s`, `pied ${c.glisse} mm, jambe +${c.manque} cm, main dans le corps ${c.dedans}, coude ${c.coude}, poignet ${c.poignet}, fin ${f.map((x) => x.toFixed(2)).join(' ')}`); };
 
 /** Pour une boucle : le début et la fin, autour de ceux demandés, où le corps est le plus au même endroit. */
 function raccorder(s) {
-  const m = lire(s.f), g = Math.max(0, s.de - 1), d = Math.min(m.n / 120 - 0.05, s.a + 1.5), L = passage(s.f, g, d, { assis: s.siege }).P;
+  const m = lire(s.f), g = Math.max(0, s.de - 1), d = Math.min(m.n / 120 - 0.05, s.a + 1.5), L = passage(s.f, g, d).P;
   let mieux = 1e9; const de0 = s.de, a0 = s.a;
   for (let i = 0; i <= Math.round((de0 + 1 - g) * IPS); i += 2) for (let j = Math.max(i + 60, Math.round((a0 - 1.5 - g) * IPS)); j < L.length; j += 2) {
     let e = 0; for (let c = 0; c < I.TAILLE; c++) { const x = L[i][c] - L[j][c]; e += x * x * (c >= I.JAMBEG && (c - I.JAMBEG) % 9 < 3 ? 60 : c < 3 ? 12 : 1); }
@@ -40,10 +40,8 @@ function raccorder(s) {
 
 for (const [nom, s] of Object.entries(SEULS)) {
   if (s.boucle) raccorder(s);
-  const R = passage(s.f, s.de, s.a, { assis: s.siege }); if (s.boucle) boucler(R.P, Math.round(s.boucle * IPS)); dire(nom, R);
-  // Assis : la hauteur du siège, sous le bassin
-  const siege = s.siege ? r4(R.P.reduce((t, P) => t + P[1], 0) / R.P.length + D.bassin - 0.105) : undefined;
-  ranger(nom, R.P, { boucle: !!s.boucle, haut: s.haut, siege, miroir: s.miroir, visage: s.visage });
+  const R = passage(s.f, s.de, s.a); if (s.boucle) boucler(R.P, Math.round(s.boucle * IPS));
+  ranger(nom, R.P, { boucle: !!s.boucle, haut: s.haut, miroir: s.miroir, visage: s.visage });
 }
 
 /** Le point visé chez l'autre, dans le repère commun (sert seulement à vérifier que le bras y arrive). */
@@ -55,7 +53,7 @@ function vise(o, quoi) {
 }
 for (const [nom, s] of Object.entries(DEUX)) {
   const R = [s.a, s.b].map((f) => passage(f, s.de, s.fin, { elan: s.elan })), bo = s.boucle ? Math.round(s.boucle * IPS) : 0;
-  R.forEach((r, i) => { if (s.retourner?.includes('ab'[i])) r.P = r.P.map(retourner); if (bo) boucler(r.P, bo); dire(nom + '.' + 'ab'[i], r); });
+  R.forEach((r, i) => { if (s.retourner?.includes('ab'[i])) r.P = r.P.map(retourner); if (bo) boucler(r.P, bo); });
   // La place de b dans le repère de a
   const [A, B] = R.map((r) => r.repere), v = tourner(ry(-A.angle), [B.x - A.x, 0, B.z - A.z]);
   let angle = B.angle - A.angle;
@@ -92,6 +90,8 @@ for (const [nom, s] of Object.entries(DEUX)) {
   R.forEach((r, i) => ranger(`${nom}_${'ab'[i]}`, r.P, { boucle: !!bo, haut: s.haut, miroir: false, visage: s.visage?.[i], duo: nom }));
   clips[nom + '_a'].paire = { place, contacts, tenir: s.tenir ?? 0, proche: !!s.proche };
 }
+
+for (const [nom, s] of Object.entries(MARCHES)) { const C = cycle(lire(s.f), { ...s, bascule: BASCULES[s.f.split('_')[0]] ?? 0 }); ranger(nom, C.P, { boucle: true, fin: [r4(C.foulee), 0, 0] }); }
 
 let entete = Buffer.from(JSON.stringify({ ips: IPS, clips })); entete = Buffer.concat([entete, Buffer.alloc((4 - (entete.length % 4)) % 4, 32)]);
 const tete = Buffer.alloc(4); tete.writeUInt32LE(entete.length);

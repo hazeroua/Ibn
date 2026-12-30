@@ -1,10 +1,13 @@
 // Les passages retenus dans les enregistrements de Carnegie Mellon. Temps en secondes dans le fichier d'origine.
-// SEULS : f fichier, de/a passage, boucle (secondes de raccord), haut (jamais les jambes), siege (assis sur un tabouret), miroir: false (la main droite compte), visage.
+// SEULS : f fichier, de/a passage, boucle (secondes de raccord), haut (jamais les jambes), miroir: false (la main droite compte), visage.
 // proche : distance entre les bustes pendant le contact (on était filmé plus loin) ; biais : a se tient de côté, vers la gauche de b (radians) ; tenir : secondes de contact en plus.
 // DEUX : a est celui qui agit, b l'autre. contacts : [qui, sa main, ce qu'elle touche chez l'autre, début, fin].
 
 /** Bassin mal calé chez quelques personnes filmées, en radians. */
 export const BASCULES = { 40: 0.1, 80: 0.15, 111: 0.3, 113: 0.24 };
+
+/** Trois marches : un cycle de deux pas chacune. */
+export const MARCHES = { marche_adulte: { f: '82_10', de: 1.73, a: 2.87 }, marche_vieux: { f: '69_72', de: 1.1, a: 2.53 }, marche_enfant: { f: '56_07', de: 13.87, a: 15.1 } };
 
 export const SEULS = {
   parler_vrai: { f: '19_08', de: 1.0, a: 9.4, boucle: 0.8, visage: 'parler' },
