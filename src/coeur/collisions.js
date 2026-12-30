@@ -118,9 +118,9 @@ export function creerCollisions(hauteurTerrain) {
           if (repousser(BOUT, 0.3, taille - 0.3, MARCHE)) { r.mur = true; mx += murX; mz += murZ; position.x += murX; position.z += murZ; }
         }
         if (repousser(position, rayon, taille, MARCHE, gens, long > 0)) { r.mur = true; mx += murX; mz += murZ; }
-        if (long > 0 && gens) { // le poitrail : devant les gens seulement, contre un mur il coincerait
-          BOUT.x = position.x + sa * long; BOUT.z = position.z + ca * long; BOUT.y = position.y; murX = murZ = 0;
-          if (heurterGens(BOUT, 0.4, true)) { r.mur = true; mx += murX; mz += murZ; position.x += murX; position.z += murZ; r.tourne += (murX * ca - murZ * sa) / long; }
+        if (long > 0 && gens) { // jusqu'au bout du museau : devant les gens seulement, contre un mur il coincerait
+          BOUT.x = position.x + sa * (long + 0.05); BOUT.z = position.z + ca * (long + 0.05); BOUT.y = position.y; murX = murZ = 0;
+          if (heurterGens(BOUT, 0.5, true)) { r.mur = true; mx += murX; mz += murZ; position.x += murX; position.z += murZ; r.tourne += (murX * ca - murZ * sa) / long; }
         }
         if (pose) {
           const s = api.sol(position.x, position.y, position.z, MARCHE, 0.1);

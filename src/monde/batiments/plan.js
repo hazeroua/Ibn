@@ -152,8 +152,8 @@ export const ANCRES = {
 
 /** Longues boucles pour les rondes des passants : les rues elles-mêmes, dans l'ordre, échantillonnées. */
 ANCRES.rues = [
-  ...RUES.filter(r => !/saut|Planches|Escalier|chemin/.test(r.nom)).map(r => r.p.filter(([x, z]) => Math.abs(x) < 164 && Math.abs(z) < 146)),
-  [[30, 26], [30, 44], [30, 66], [30, 86]],
+  ...RUES.filter(r => !/saut|Planches|Escalier|chemin|pied de la Kasbah/.test(r.nom)).map(r => r.p.filter(([x, z]) => Math.abs(x) < 164 && Math.abs(z) < 146)),
+  [[30, 26], [30, 44], [30, 66], [30, 86]], [[-91, -62], [-91, 12], [-90.2, 17], [-90.2, 28]], // le second, au pied de la Kasbah, passe au large de la tour
   [[17, 18], [43.6, 18.5], [43.6, 2], [41, -19], [26, -18], [17.5, -4]],
 ].filter(p => p.length > 1).map(p => p.map(([x, z]) => ({ x, y: SOL, z })));
 
