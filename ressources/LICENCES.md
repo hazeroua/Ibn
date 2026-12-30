@@ -108,18 +108,58 @@ Le cyprès, le palmier, les chardons, les fenouils et l'herbe rase sont modelés
 
 ## Sons : `sons/`
 
-- **Origine** : VCSL, Versilian Community Sample Library (Versilian Studios LLC, github.com/sgossner/VCSL).
-- **Licence** : CC0 1.0 (domaine public), d'après le fichier `LICENSE` du projet.
-- **Transformation** : prises choisies, une seule voie, 44,1 kHz et 16 bits, silences coupés, grondement de salle ôté, niveau égalisé, format FLAC sans perte. `index.json` donne la hauteur mesurée de chaque corde.
+- **De vrais enregistrements**, tous CC0 ou domaine public. Le jeu n'en calcule aucun ; un son sans fichier se tait.
+- **Transformation** : prises coupées, une seule voie, 44,1 kHz, grondement ôté, niveau égalisé, lits refermés en boucle, format Ogg Vorbis.
+- **Refaire les fichiers** : `node outils/preparer_sons.mjs --ffmpeg <ffmpeg> <dossiers des prises>`, qui remplit aussi la table ci-dessous.
 
-| Fichiers | Enregistrement d'origine | Emploi dans le jeu |
-|---|---|---|
-| mains_* | Claps, SoloClap | claquements de mains, superposés par le code |
-| corde_* | Bowed Psaltery, Pluck | qanun |
+<!-- prises : début -->
+| Son du jeu | Prise d'origine | Licence | Auteur | Page |
+|---|---|---|---|---|
+| pas_pierre | pas_pierre.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html |
+| pas_pierre | course_dur.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/fast-steps-on-concrete-s1319.html |
+| pas_terre | pas_terre.mp3 | CC0 1.0 | Joseph SARDIN & Axeline T. | https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html |
+| pas_terre | pas_galets.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| pas_sable | pas_terre.mp3 | CC0 1.0 | Joseph SARDIN & Axeline T. | https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html |
+| pas_bois | pas_bois.mp3 | CC0 1.0 | DavidGreck | https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html |
+| reception | saut_dur.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/jumping-on-concrete-1-s1835.html |
+| reception | saut_terre.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html |
+| sabot_pierre | cheval_pas_dur.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/horse-steps-on-concrete-s0496.html |
+| sabot_pierre | cheval_trot.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/horse-trotting-s0610.html |
+| sabot_terre | cheval_pas_terre.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/horse-walking-on-a-path-s1854.html |
+| galop_pierre | cheval_galop_dur.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/horse-gallop-s0611.html |
+| galop_terre | cheval_galop_herbe.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/horse-gallop-tall-grass-s1850.html |
+| hennir | cheval_hennir.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/neighing-horse-2-s0859.html |
+| ebrouer | cheval_ebroue.mp3 | CC0 1.0 | DenisChardonnet | https://bigsoundbank.com/breath-of-a-horse-2-s0286.html |
+| souffle | cheval_souffle.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/breath-horse-4-s1543.html |
+| ane | ane.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| chevre | chevres.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| mouton | moutons.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| coq | coq.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| chien | chiens.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/2-dogs-barking-s0868.html |
+| pigeons | pigeons.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/pigeons-fighting-s0841.html |
+| hirondelles | hirondelles.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/swallows-1-s1015.html |
+| marteau | forgeron.mp3 | CC0 1.0 | Pablo BERGEL | https://bigsoundbank.com/anvil-1-s3589.html |
+| marteau | enclume.ogg | CC0 | bigsoundbank.com (Joseph Sardin, Clarisse, Pablo Bergel) |  |
+| porte | porte_bois.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/wooden-barn-door-s0538.html |
+| casse | jarre_cassee.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/broken-plate-8-s1650.html |
+| objet | objet_tombe.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/wooden-chair-falling-on-carpet-s0516.html |
+| tissu | tissu_secoue.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/flag-1-s1787.html |
+| page | page_tournee.mp3 | CC0 1.0 | DavidGreck | https://bigsoundbank.com/turned-page-s0164.html |
+| clic | menu_clic.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/macbook-trackpad-simple-click-s1740.html |
+| tonnerre | tonnerre.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/thunder-s2718.html |
+| foule_proche | marche_foule.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/outdoor-market-1-s2728.html |
+| foule_loin | marche_foule.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/outdoor-market-1-s2728.html |
+| rue | rue_calme.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/small-pedestrian-street-s0527.html |
+| vent | vent_leger.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/wind-in-tall-grass-s0908.html |
+| oiseaux | oiseaux_matin.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/awakening-birds-s0222.html |
+| grillons | grillon.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/field-cricket-s1020.html |
+| rivage | mer_calme.mp3 | CC0 1.0 | DenisChardonnet | https://bigsoundbank.com/beach-small-waves-s0265.html |
+| fontaine | fontaine.mp3 | CC0 1.0 | Olivier du Japon | https://bigsoundbank.com/fountain-of-a-japanese-temple-s0913.html |
+| feu | feu_bois.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/fireplace-2-s0031.html |
+| pluie | pluie_sol.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/rain-on-puddle-s1290.html |
+<!-- prises : fin -->
 
 **Appel à la prière** : `adhan/marrakech.mp3`, « Call Of Prayer - ADHAN - Marrakech » par Redalemage, freesound.org/s/583206, CC0 1.0. Volume monté, une seule voie, MP3 ; rien d'autre.
-
-Tous les autres sons (pas, sabots, vent, bêtes, ville, eau, feu, neige, oud, luth, ney, gasba) sont calculés par le jeu, sans enregistrement.
 
 ## Musiques : `musiques/`
 

@@ -6,7 +6,7 @@ Priorité absolue : **la sensation de voyage et de liberté** (marcher dans une 
 ## 1. Techno
 
 - **Three.js, modules ES, aucun build.** `index.html` + import map vers `vendor/three/`. `Jouer.bat` lance `serveur.mjs` (Node, zéro dépendance) et ouvre le navigateur.
-- JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : la géométrie, les motifs et les sons sont générés par le code, à partir de deux bases libres embarquées (corps MakeHuman, matières Poly Haven).
+- JavaScript moderne avec JSDoc, code et commentaires en français, fichiers courts. Aucune ressource téléchargée à l'exécution : la géométrie et les motifs sont générés par le code, à partir de deux bases libres embarquées (corps MakeHuman, matières Poly Haven). Les sons sont de vrais enregistrements libres, embarqués ; aucun n'est calculé.
 - Cible : la beauté d'abord. Au moins 30 images/s en 1080p, qualité haute, sur l'ordinateur de l'auteur (**Intel Arc 140V**), et 60 sur une bonne carte. Les réglages pour petits ordinateurs viendront plus tard. On évite quand même le gaspillage que personne ne voit. Repères, à dépasser si l'image le mérite : `InstancedMesh` ou géométries fusionnées, moins de 250 draw calls, moins de 600 000 triangles visibles, une seule lumière à ombres (carte 2048 qui suit le joueur), `pixelRatio` plafonné à 1.5 et baissé tout seul si ça rame, aucune allocation dans les boucles `maj`.
 
 ### Alléger sans que ça se voie
@@ -160,7 +160,7 @@ Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tame
 **La règle : le silence d'abord.** Par défaut, on n'entend que le monde : vent, pas, sabots, souffle du cheval, cuir, eau, voix. La musique n'entre que si le moment le mérite, avec **un seul instrument**, elle dit une chose, puis elle s'en va. Si une scène tient sans elle, on l'enlève. C'est parce qu'elle est rare qu'elle touche.
 
 **Deux familles, à ne pas mélanger**
-- **Le discret, fabriqué par le code** : sons du monde et, de loin en loin, quelques notes en arrière-plan. Le joueur ne doit presque pas le remarquer.
+- **Les sons du monde, de vrais enregistrements libres** : chacun a une cause visible (un pied, une bête, un étal, une fontaine, un feu), vient de son endroit et faiblit avec la distance. Un son qui manque se tait ; on n'en calcule aucun.
 - **Les grands moments, de vrais morceaux enregistrés**, choisis par l'auteur du jeu. Chacun a un emplacement prêt dans `ressources/musiques/`. Tant que le fichier manque, le moment se joue avec les seuls sons du monde. Un morceau n'entre dans le jeu qu'avec sa source et ses droits notés dans `ressources/LICENCES.md`.
 
 | Emplacement | Moment | Durée | Ce qu'il doit porter |
@@ -173,9 +173,9 @@ Statuts : [H] historique, [P] plausible, [F] fiction. [H] la rencontre avec Tame
 | `separation` | « Je veux être de ce côté-là. » | 30 à 45 s | La rupture |
 | `generique` | Fin du premier chapitre | 2 à 3 min | Ce qui reste |
 
-**En arrière-plan, par le code** : deux ou trois notes de luth grave sur « Tu as vieilli, Abd al-Rahman. », des mains qui claquent sur les toits quand Hamdan est tout près, une phrase courte à chaque preuve.
+**Aucune musique calculée** : ni notes en arrière-plan, ni musiciens de synthèse. Entre deux vrais morceaux, on entend le monde.
 
-**Dans le monde ouvert** : galoper, marcher et explorer se font **sans musique**. Une phrase d'oud ou de ney, de vingt à quarante secondes, peut accompagner un moment fort (un sommet, l'oasis au couchant), au plus une fois toutes les dix minutes et jamais deux fois au même endroit. Sinon, la musique vient de gens qu'on croise : un musicien au funduq, un berger, une veillée de nomades. On peut s'arrêter pour l'écouter, ou passer son chemin. Devant la Zitouna, aucune musique.
+**Dans le monde ouvert** : galoper, marcher et explorer se font **sans musique**. Un musicien croisé ne joue que s'il a un vrai enregistrement. Devant la Zitouna, aucune musique.
 
 ## 9. Donner envie de revenir
 

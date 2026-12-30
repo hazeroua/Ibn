@@ -1,29 +1,187 @@
 {
-  "mains.seule": [
-    {"fichier":"mains_seule_1.flac"},
-    {"fichier":"mains_seule_2.flac"},
-    {"fichier":"mains_seule_3.flac"},
-    {"fichier":"mains_seule_4.flac"}
-  ],
-  "mains.foule": [
-    {"fichier":"mains_foule_1.flac"},
-    {"fichier":"mains_foule_2.flac"},
-    {"fichier":"mains_foule_3.flac"},
-    {"fichier":"mains_foule_4.flac"},
-    {"fichier":"mains_foule_5.flac"},
-    {"fichier":"mains_foule_6.flac"}
-  ],
-  "qanun": [
-    {"fichier":"corde_466.flac","hz":465.9},
-    {"fichier":"corde_932.flac","hz":931.93},
-    {"fichier":"corde_523.flac","hz":522.79},
-    {"fichier":"corde_1046.flac","hz":1046.49},
-    {"fichier":"corde_588.flac","hz":587.68},
-    {"fichier":"corde_1174.flac","hz":1174.22},
-    {"fichier":"corde_658.flac","hz":658.27},
-    {"fichier":"corde_1318.flac","hz":1317.85},
-    {"fichier":"corde_740.flac","hz":739.57},
-    {"fichier":"corde_1478.flac","hz":1478.21},
-    {"fichier":"corde_831.flac","hz":830.59}
-  ]
+ "pas_pierre": [
+  "pas_pierre_1.ogg",
+  "pas_pierre_2.ogg",
+  "pas_pierre_3.ogg",
+  "pas_pierre_4.ogg",
+  "pas_pierre_5.ogg",
+  "pas_pierre_6.ogg",
+  "pas_pierre_7.ogg",
+  "pas_pierre_8.ogg"
+ ],
+ "pas_terre": [
+  "pas_terre_1.ogg",
+  "pas_terre_2.ogg",
+  "pas_terre_3.ogg",
+  "pas_terre_4.ogg",
+  "pas_terre_5.ogg",
+  "pas_terre_6.ogg",
+  "pas_terre_7.ogg",
+  "pas_terre_8.ogg"
+ ],
+ "pas_sable": [
+  "pas_sable_1.ogg",
+  "pas_sable_2.ogg",
+  "pas_sable_3.ogg",
+  "pas_sable_4.ogg",
+  "pas_sable_5.ogg",
+  "pas_sable_6.ogg"
+ ],
+ "pas_bois": [
+  "pas_bois_1.ogg",
+  "pas_bois_2.ogg",
+  "pas_bois_3.ogg",
+  "pas_bois_4.ogg",
+  "pas_bois_5.ogg",
+  "pas_bois_6.ogg"
+ ],
+ "reception": [
+  "reception_1.ogg",
+  "reception_2.ogg"
+ ],
+ "sabot_pierre": [
+  "sabot_pierre_1.ogg",
+  "sabot_pierre_2.ogg",
+  "sabot_pierre_3.ogg",
+  "sabot_pierre_4.ogg",
+  "sabot_pierre_5.ogg",
+  "sabot_pierre_6.ogg",
+  "sabot_pierre_7.ogg",
+  "sabot_pierre_8.ogg"
+ ],
+ "sabot_terre": [
+  "sabot_terre_1.ogg",
+  "sabot_terre_2.ogg",
+  "sabot_terre_3.ogg",
+  "sabot_terre_4.ogg",
+  "sabot_terre_5.ogg",
+  "sabot_terre_6.ogg"
+ ],
+ "galop_pierre": [
+  "galop_pierre_1.ogg",
+  "galop_pierre_2.ogg",
+  "galop_pierre_3.ogg",
+  "galop_pierre_4.ogg",
+  "galop_pierre_5.ogg",
+  "galop_pierre_6.ogg"
+ ],
+ "galop_terre": [
+  "galop_terre_1.ogg",
+  "galop_terre_2.ogg",
+  "galop_terre_3.ogg",
+  "galop_terre_4.ogg",
+  "galop_terre_5.ogg",
+  "galop_terre_6.ogg"
+ ],
+ "hennir": [
+  "hennir_1.ogg",
+  "hennir_2.ogg",
+  "hennir_3.ogg"
+ ],
+ "ebrouer": [
+  "ebrouer_1.ogg"
+ ],
+ "souffle": [
+  "souffle_1.ogg"
+ ],
+ "ane": [
+  "ane_1.ogg"
+ ],
+ "chevre": [
+  "chevre_1.ogg",
+  "chevre_2.ogg",
+  "chevre_3.ogg"
+ ],
+ "mouton": [
+  "mouton_1.ogg",
+  "mouton_2.ogg",
+  "mouton_3.ogg"
+ ],
+ "coq": [
+  "coq_1.ogg",
+  "coq_2.ogg",
+  "coq_3.ogg"
+ ],
+ "chien": [
+  "chien_1.ogg",
+  "chien_2.ogg",
+  "chien_3.ogg"
+ ],
+ "pigeons": [
+  "pigeons_1.ogg",
+  "pigeons_2.ogg",
+  "pigeons_3.ogg"
+ ],
+ "hirondelles": [
+  "hirondelles_1.ogg",
+  "hirondelles_2.ogg",
+  "hirondelles_3.ogg"
+ ],
+ "marteau": [
+  "marteau_1.ogg",
+  "marteau_2.ogg",
+  "marteau_3.ogg",
+  "marteau_4.ogg",
+  "marteau_5.ogg",
+  "marteau_6.ogg",
+  "marteau_7.ogg",
+  "marteau_8.ogg"
+ ],
+ "porte": [
+  "porte_1.ogg",
+  "porte_2.ogg",
+  "porte_3.ogg"
+ ],
+ "casse": [
+  "casse_1.ogg"
+ ],
+ "objet": [
+  "objet_1.ogg",
+  "objet_2.ogg",
+  "objet_3.ogg",
+  "objet_4.ogg",
+  "objet_5.ogg"
+ ],
+ "tissu": [
+  "tissu_1.ogg"
+ ],
+ "page": [
+  "page_1.ogg"
+ ],
+ "clic": [
+  "clic_1.ogg"
+ ],
+ "tonnerre": [
+  "tonnerre_1.ogg"
+ ],
+ "foule_proche": [
+  "foule_proche_1.ogg"
+ ],
+ "foule_loin": [
+  "foule_loin_1.ogg"
+ ],
+ "rue": [
+  "rue_1.ogg"
+ ],
+ "vent": [
+  "vent_1.ogg"
+ ],
+ "oiseaux": [
+  "oiseaux_1.ogg"
+ ],
+ "grillons": [
+  "grillons_1.ogg"
+ ],
+ "rivage": [
+  "rivage_1.ogg"
+ ],
+ "fontaine": [
+  "fontaine_1.ogg"
+ ],
+ "feu": [
+  "feu_1.ogg"
+ ],
+ "pluie": [
+  "pluie_1.ogg"
+ ]
 }

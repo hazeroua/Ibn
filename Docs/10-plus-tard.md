@@ -7,7 +7,7 @@ Ce qu'on a décidé de ne pas faire dans cette version, avec de quoi reprendre s
 **Décision du 30 décembre 2026 :** la V1 sort sans voix. La fabrication des voix est remise à plus tard, à la demande de l'auteur. Quand elle reprendra : **en arabe d'abord**, des voix réalistes, pour donner une âme aux personnages.
 
 **Ce qui est prêt**
-- Le jeu sait jouer une voix : lèvres, souffle et tête suivent le son (`src/audio/voix.js`). Sans fichier son, rien ne change.
+- Le lecteur de voix a été retiré avec les sons calculés, le 30 décembre 2026. Il est dans Git au commit `b93aa8e` (`src/audio/voix.js` et `voix_lecture.js`) : lèvres, souffle et tête suivaient le son.
 - 196 répliques, environ 11 minutes, avec les voyelles, l'intention de jeu et une fiche par voix : `outils/voix/repliques.json`. **À faire relire par un arabophone.**
 - Le modèle gratuit [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (licence Apache 2.0, usage commercial permis) a été téléchargé et vérifié. Il crée une voix à partir d'une description, sans copier une vraie personne.
 

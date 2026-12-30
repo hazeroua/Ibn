@@ -1,104 +1,83 @@
 /**
- * Le moteur audio, indépendant du jeu : il reçoit un AudioContext ou un OfflineAudioContext.
+ * Le lecteur de sons : il lit de vrais enregistrements, et rien d'autre.
  *
- *   musique ─ (creux et baisse pendant les paroles) ─┐
- *   effets  ─┬───────────────────────────────────────┤ général ─ limiteur ─ sortie
- *   loin    ─┤  lieu (réverbération commune)         │
- *   ambiance ────────────────────────────────────────┘
+ *   musique ─ baisse pendant les paroles ─┐
+ *   effets ───────────────────────────────┤ général ─ limiteur ─ sortie
+ *   ambiance ─ baisse pendant les paroles ┘
+ *
+ * Douze sons à la fois au plus, lits compris. Un fichier absent ou illisible se tait.
  */
-import { creerAtelier } from './atelier.js';
-import { creerEspaces } from './espaces.js';
-import { creerAmbiances } from './ambiances.js';
-import { creerAllures } from './allures.js';
 import { creerMorceaux } from './morceaux.js';
-import { interpreter } from './interprete.js';
-import { SONS, ALIAS, SR_SON } from './monde/table.js';
+import { SONS, resoudre } from './table.js';
 
-/** Au-delà, on renonce aux sons les plus faibles. */
-const VOIX_MAX = 44, MAINS = 8;
+const DOSSIER = new URL('../../ressources/sons/', import.meta.url), MAX = 12;
 /** Équilibre entre les familles, avant les réglages du joueur. */
-const EQUILIBRE = { general: 1, musique: 0.9, effets: 1, ambiance: 0.8, voix: 1.5 };
+const EQUILIBRE = { general: 1, musique: 0.9, effets: 1, ambiance: 0.8 };
+const borner = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /** @param {BaseAudioContext} ac */
 export function creerMoteurAudio(ac) {
-  const general = ac.createGain(), limiteur = ac.createDynamicsCompressor(), sortie = ac.createGain();
-  limiteur.threshold.value = -7; limiteur.knee.value = 5; limiteur.ratio.value = 14; limiteur.attack.value = 0.002; limiteur.release.value = 0.16;
-  sortie.gain.value = 0.92; general.connect(limiteur).connect(sortie).connect(ac.destination);
-  const bus = {}; for (const n of ['musique', 'effets', 'ambiance', 'voix']) bus[n] = ac.createGain();
-  const creux = ac.createBiquadFilter(), baisse = ac.createGain(), baisseAmb = ac.createGain(), baisseEff = ac.createGain(); creux.type = 'peaking'; creux.frequency.value = 1900; creux.Q.value = 0.6; creux.gain.value = 0;
-  bus.musique.connect(creux).connect(baisse).connect(general); bus.effets.connect(baisseEff).connect(general); bus.voix.connect(general); bus.ambiance.connect(baisseAmb).connect(general);
-  const espaces = creerEspaces(ac, general), envoi = ac.createGain(), loin = ac.createGain(), envoiLoin = ac.createGain(); envoi.gain.value = 0.2; envoiLoin.gain.value = 0.55; loin.gain.value = 1.7;
-  bus.effets.connect(envoi).connect(espaces.entree); loin.connect(bus.ambiance); loin.connect(envoiLoin).connect(espaces.entree); espaces.aller('patio');
+  const general = ac.createGain(), limiteur = ac.createDynamicsCompressor(); limiteur.threshold.value = -7; limiteur.knee.value = 5; limiteur.ratio.value = 14; limiteur.attack.value = 0.002; limiteur.release.value = 0.16;
+  general.connect(limiteur).connect(ac.destination);
+  const bus = {}, retrait = {}; for (const n of ['musique', 'effets', 'ambiance']) { bus[n] = ac.createGain(); retrait[n] = ac.createGain(); bus[n].connect(retrait[n]).connect(general); }
 
-  const atelier = creerAtelier(ac.sampleRate), tampons = new Map(), derniers = new Map(); let voix = 0, voixMax = 0, refus = 0;
+  let index = null, refus = 0; const prises = new Map(), dernieres = new Map(), departs = new Map(), voix = [], lits = new Map();
+  const pret = fetch(new URL('index.json', DOSSIER)).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((l) => { index = l; for (const n in SONS) if (SONS[n].avance) charger(n); });
 
-  /** Signal -> tampon ; `s.voies` = 2 : gauche puis droite, bout à bout. */
-  function enTampon(s, sr = ac.sampleRate) { const v = s.voies || 1, n = Math.max(1, s.length / v), b = ac.createBuffer(v, n, sr); for (let c = 0; c < v; c++) b.copyToChannel(v > 1 ? s.subarray(c * n, (c + 1) * n) : s, c); return b; }
-  /** Commande un son à l'atelier s'il manque encore ; appelle `pret` quand il arrive. */
-  function obtenir(cle, fabriquer, pret) { const b = tampons.get(cle); if (b && b.duration) { return b; } if (b) { if (pret) b.push(pret); return null; } const l = pret ? [pret] : []; tampons.set(cle, l); fabriquer().then((t) => { tampons.set(cle, t); for (const f of l) f(t); }); return null; }
-  /** Un exemplaire différent du précédent. */
-  function autre(cle, n) { if (n < 2) return 0; const d = derniers.get(cle) ?? -1; let k = Math.floor(Math.random() * (n - 1)); if (k >= d && d >= 0) k++; derniers.set(cle, k); return k; }
+  /** Les fichiers d'un son, ou ceux de son remplaçant. @returns {string|null} le son réellement lu */
+  function disponible(nom) { for (let n = nom, k = 0; n && k < 4; n = SONS[n]?.repli, k++) if (Array.isArray(index?.[n]) && index[n].length) return n; return null; }
+  /** Va chercher les prises d'un son. Rend la liste, qui se remplit au fil des arrivées. */
+  function charger(nom) {
+    let l = prises.get(nom); if (l) return l; prises.set(nom, l = []);
+    l.arrivee = Promise.any((index?.[nom] ?? []).map((f) => fetch(new URL(f, DOSSIER)).then((r) => { if (!r.ok) throw new Error('introuvable'); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => l.push(b)).catch((e) => { console.warn(`Son : ${f} ne peut pas être lu.`, e.message); throw e; }))).catch(() => {});
+    return l;
+  }
+  /** Une prise différente de la précédente. */
+  function choisir(nom, l) { const d = dernieres.get(nom) ?? -1; let k = Math.floor(Math.random() * (l.length > 1 && d >= 0 ? l.length - 1 : l.length)); if (l.length > 1 && d >= 0 && k >= d) k++; k = Math.min(k, l.length - 1); dernieres.set(nom, k); return l[k]; }
 
-  /** Lit un tampon. `loinDe` : distance en m, qui voile et éloigne. */
-  function lire(b, { quand = 0, gain = 1, vite = 1, pan = 0, distance = 0, ambiant = false, noeud = null }) {
-    if (voix >= VOIX_MAX && gain < 0.2) { refus++; return; }
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = vite; g.gain.value = gain; let n = src;
-    if (distance > 4) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = 420 + 13000 * Math.exp(-distance / 48); n = n.connect(f); }
-    n = n.connect(g); if (pan) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n = n.connect(p); }
-    n.connect(noeud || (ambiant ? loin : bus.effets)); src.start(Math.max(ac.currentTime, quand)); voix++; voixMax = Math.max(voixMax, voix); src.onended = () => { voix--; n.disconnect(); };
+  /** Fait une place : le plus faible s'efface, ou bien le nouveau renonce. */
+  function place(gain) {
+    let n = voix.length; for (const x of lits.values()) if (x.src) n++; if (n < MAX) return true;
+    let bas = null; for (const v of voix) if (!bas || v.gain < bas.gain) bas = v; if (!bas || bas.gain >= gain) { refus++; return false; }
+    voix.splice(voix.indexOf(bas), 1); const t = ac.currentTime; bas.g.gain.setTargetAtTime(0, t, 0.012); try { bas.src.stop(t + 0.06); } catch { /* déjà finie */ } return true;
   }
 
   /**
    * Joue un son du monde.
-   * @param {string} nom clé de SONS, ou synonyme
-   * @param {object} o volume · hauteur · pan · distance (m) · delai (s) · quand (horloge audio) · pied · et les options du son : sol, course, chausse, espece, long
+   * @param {string} demande nom de SONS, ou nom employé par le jeu (voir table.js)
+   * @param {object} o volume · hauteur · pan · distance (m) · delai (s) · quand (horloge audio) · ambiant (baisse avec l'ambiance) · sol, course, espece
    */
-  function jouer(nom, o = {}) {
-    nom = ALIAS[nom] || nom; const S = SONS[nom]; if (!S) return false;
-    const d = o.distance || 0, gain = S.gain * (o.volume ?? 1) * (d ? 1 / (1 + Math.pow(d / 14, 1.35)) : 1); if (gain < 0.0012) return false;
-    const options = S.cle?.(o), base = options ? nom + Object.values(options).join('|') : nom, v = o.pied === undefined ? autre(base, S.n) : nom === 'sabot' ? o.pied + 4 * autre(base + o.pied, S.n / 4) : o.pied + 2 * autre(base + o.pied, S.n / 2), voulu = Math.max(ac.currentTime, o.quand ?? 0) + (o.delai || 0);
-    const p = { quand: voulu, gain, vite: (o.hauteur || 1) * (1 + (Math.random() - 0.5) * 2 * S.varie), pan: o.pan || 0, distance: d, ambiant: !!o.ambiant };
-    const b = obtenir(base + '#' + v, () => atelier.son(nom, v, options, SR_SON).then((s) => enTampon(s, SR_SON)), (t) => { if (ac.currentTime < voulu + (o.ambiant ? 5 : 0.3)) lire(t, p); });
-    if (b) lire(b, p); return true;
-  }
-  /** Fabrique d'avance tous les exemplaires d'un son. */
-  function preparer(nom, o = {}) { const S = SONS[nom], options = S.cle?.(o), base = options ? nom + Object.values(options).join('|') : nom; for (let v = 0; v < S.n; v++) obtenir(base + '#' + v, () => atelier.son(nom, v, options, SR_SON).then((s) => enTampon(s, SR_SON))); }
-
-  /** Une phrase d'instrument, dans un nœud donné ou en arrière-plan. @returns {number} durée en s */
-  function dire(P, noeud, gain) {
-    const notes = interpreter(P.texte, { inst: P.inst, tonique: P.tonique, mode: P.mode, unite: P.unite, al: Math.random, force: 0.66, orne: 0.18, libre: 0.7 });
-    atelier.ligne(P.inst, notes, 1 + Math.floor(Math.random() * 1e6)).then((s) => lire(enTampon(s), { quand: ac.currentTime + 0.05, gain, noeud })); return notes.reduce((m, x) => Math.max(m, x.t + x.d), 0) + 1.5;
-  }
-  const retrait = ac.createGain(), enFond = ac.createGain(); enFond.connect(bus.musique); enFond.connect(retrait).connect(espaces.entree); retrait.gain.value = 0.9;
-  const ambiant = (P) => dire(P, enFond, P.volume);
-
-  /** Un musicien du décor : sa place, son éloignement, le mur entre nous. */
-  function musicien() {
-    const air = ac.createBiquadFilter(), g = ac.createGain(), pan = ac.createStereoPanner(), e = ac.createGain(); air.type = 'lowpass'; air.frequency.value = 4000; g.gain.value = 0; e.gain.value = 0; air.connect(g).connect(pan).connect(bus.musique); air.connect(e).connect(espaces.entree); let der = 0;
-    return {
-      placer(v, cote, d, mur) { if (!v && !der) return; der = v; const m = ac.currentTime; g.gain.setTargetAtTime(v * (mur ? 0.45 : 1), m, 0.2); e.gain.setTargetAtTime(v * (0.3 + 0.5 * Math.min(1, d / 40)), m, 0.2); pan.pan.setTargetAtTime(cote, m, 0.15); air.frequency.setTargetAtTime(mur ? 700 : 900 + 9000 * Math.exp(-d / 45), m, 0.2); },
-      dire: (P) => dire(P, air, 0.75),
-    };
+  function jouer(demande, o = {}) {
+    const voulu = resoudre(demande, o), nom = voulu && disponible(voulu); if (!nom || ac.state !== 'running') return false;
+    const S = SONS[voulu], d = o.distance || 0, m = ac.currentTime; if (S.lit || d > (S.portee ?? 45)) return false;
+    const fin = d ? borner((1 - d / (S.portee ?? 45)) * 4, 0, 1) / (1 + (d / (S.ref ?? 9)) ** 1.35) : 1, gain = S.gain * Math.min(1.2, o.volume ?? 1) * fin; if (gain < 0.002) return false;
+    const quand = Math.max(m, o.quand ?? 0) + (o.delai || 0); if (S.repos && Math.abs(quand - (departs.get(voulu) ?? -99)) < S.repos) return false;
+    const l = charger(nom); if (!l.length && !o.rappel) { l.arrivee.then(() => { if (l.length && ac.currentTime - m < 0.5) jouer(demande, { ...o, rappel: true }); }); return false; } // première demande : la prise arrive, le son part aussitôt
+    if (!l.length || !place(gain)) return false; departs.set(voulu, quand);
+    const src = ac.createBufferSource(), g = ac.createGain(); let n = src; src.buffer = choisir(nom, l); src.playbackRate.value = borner(o.hauteur || 1, 0.85, 1.18) * (0.96 + Math.random() * 0.08); g.gain.value = gain;
+    if (d > 6) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = nom === 'tonnerre' ? 200 + 5000 * Math.exp(-d / 900) : 900 + 14000 * Math.exp(-d / 60); n = n.connect(f); } // l'air mange les aigus
+    n = n.connect(g); if (o.pan) { const p = ac.createStereoPanner(); p.pan.value = borner(o.pan, -0.9, 0.9); n = n.connect(p); }
+    n.connect(o.ambiant ? bus.ambiance : bus.effets); const v = { src, g, gain }; voix.push(v); src.onended = () => { const k = voix.indexOf(v); if (k >= 0) voix.splice(k, 1); n.disconnect(); }; src.start(quand); return true;
   }
 
-  /** Mains dans une cour, tout bas : elles n'existent que tant que `intensite` est haute. */
-  let pouls = 0, coup = 0, mainsG = 0;
-  function mains(intensite) { mainsG = intensite; }
-  function claquer() {
-    const m = ac.currentTime; if (mainsG < 0.05) { pouls = 0; return; } if (!pouls) { pouls = m + 0.25; coup = 0; }
-    while (pouls < m + 0.25) { const k = coup++ % 8; if (k !== 3 && k !== 6) { const v = autre('mains', MAINS), quand = pouls + (Math.random() - 0.5) * 0.012, gain = mainsG * (k === 0 || k === 5 ? 0.34 : 0.2); const b = obtenir('mains#' + v, () => atelier.mains(v).then((s) => enTampon(s))); if (b) lire(b, { quand, gain, noeud: enFond, distance: 18 }); } pouls += 0.215; }
+  /** Un son qui dure : lit d'ambiance, fontaine, feu, pluie. `cle` : une par source. À rappeler souvent ; volume 0 l'éteint en fondu. */
+  function tenir(cle, nom, volume, pan = 0, fondu = 1.2) {
+    let x = lits.get(cle); const v = volume > 0.01 ? volume * SONS[nom].gain : 0, t = ac.currentTime;
+    if (!x) { if (!v) return; lits.set(cle, x = { src: null, g: null, p: null, vide: 0 }); }
+    if (!x.src) {
+      const n = v && disponible(nom), l = n && charger(n); if (!l?.length || !place(1)) return;
+      x.src = ac.createBufferSource(); x.g = ac.createGain(); x.p = ac.createStereoPanner(); x.src.buffer = choisir(n, l); x.src.loop = true; x.g.gain.value = 0; x.src.connect(x.g).connect(x.p).connect(bus.ambiance); x.src.start(0, Math.random() * x.src.buffer.duration);
+    }
+    x.g.gain.setTargetAtTime(v, t, fondu); x.p.pan.setTargetAtTime(borner(pan, -0.85, 0.85), t, 0.2);
+    if (v) x.vide = 0; else if (!x.vide) x.vide = t; else if (t - x.vide > fondu * 6) { x.src.stop(); x.p.disconnect(); lits.delete(cle); }
   }
-
-  const M = { ac, atelier, jouer };
-  const ambiances = creerAmbiances(M, bus.ambiance), allures = creerAllures(M), morceaux = creerMorceaux(ac, bus.musique);
 
   return {
-    ...M, bus, general, espaces, ambiances, allures, morceaux, preparer, ambiant, musicien, mains,
-    /** À appeler plusieurs fois par seconde : prépare la suite. */
-    planifier() { ambiances.planifier(); claquer(); espaces.menage(); },
-    /** Une parole passe avant la musique : elle baisse, surtout là où se tient la voix. */
-    parole(actif, vraie = false) { const t = ac.currentTime, tau = actif ? 0.18 : 0.8; if (vraie) baisseEff.gain.setTargetAtTime(actif ? 0.65 : 1, t, tau); baisse.gain.setTargetAtTime(actif ? 0.45 : 1, t, tau); creux.gain.setTargetAtTime(actif ? -4 : 0, t, tau); baisseAmb.gain.setTargetAtTime(actif ? 0.7 : 1, t, tau); },
+    ac, bus, general, pret, jouer, tenir, morceaux: creerMorceaux(ac, bus.musique),
+    /** Une parole passe avant le reste. */
+    parole(actif) { const t = ac.currentTime, tau = actif ? 0.18 : 0.8; retrait.musique.gain.setTargetAtTime(actif ? 0.45 : 1, t, tau); retrait.ambiance.gain.setTargetAtTime(actif ? 0.7 : 1, t, tau); },
     volume(quoi, v) { const n = quoi === 'general' ? general : bus[quoi]; if (n) n.gain.setTargetAtTime(v * EQUILIBRE[quoi], ac.currentTime, 0.08); },
-    get mesure() { return { voix, voixMax, refus, atelier: atelier.mesure }; },
+    /** Pour le banc d'écoute. */
+    get mesure() { return { voix: voix.length, lits: lits.size, refus }; }, existe: (nom) => index?.[nom]?.length ?? 0,
   };
 }

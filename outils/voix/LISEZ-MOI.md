@@ -1,11 +1,11 @@
 # Les voix : où on en est, comment reprendre
 
-**État au 30 décembre 2026.** La V1 sort sans voix : l'auteur a remis leur fabrication à plus tard. Le jeu sait déjà les jouer. Tant que `ressources/voix/ar/index.json` est vide, tout se passe par écrit, et les réglages « Voix » restent cachés.
+**État au 30 décembre 2026.** La V1 sort sans voix : l'auteur a remis leur fabrication à plus tard. Tout se passe par écrit, et les réglages « Voix » restent cachés.
 
 ## Ce qui est prêt
 - `repliques.json` : 196 répliques (prologue, missions 1 et 2, tente), environ 11 minutes de voix (durée estimée). On y trouve aussi une fiche de voix par personnage, 10 rires et souffles à enregistrer à part, et 6 mots tunisiens proposés.
 - `preparer.mjs` (avec `mesures.mjs`) : transforme les prises en fichiers du jeu.
-- `src/audio/voix.js` : joue la prise depuis la bouche du personnage. Le sous-titre, les lèvres, la tête, la main et la caméra la suivent.
+- Le lecteur de voix (`src/audio/voix.js` et `voix_lecture.js`) a été retiré du jeu avec les sons calculés. Pour reprendre, le remettre depuis le commit Git `b93aa8e` et le rebrancher dans `src/audio/son.js`. Il jouait la prise depuis la bouche du personnage ; le sous-titre, les lèvres, la tête, la main et la caméra la suivaient.
 
 **Essayé seulement avec des sons fabriqués, hors du jeu.** Aucune voix n'a encore été entendue dans le vrai jeu : c'est la première chose à vérifier.
 

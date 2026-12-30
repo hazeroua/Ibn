@@ -7,75 +7,47 @@
 <style>
   body { margin: 0; padding: 28px 34px 60px; background: #17120e; color: #e8dcc4; font: 16px/1.5 Georgia, serif; }
   h1 { font-weight: normal; font-size: 26px; margin: 0 0 4px; } h2 { font-weight: normal; font-size: 18px; color: #c9a45c; margin: 26px 0 8px; } p { margin: 4px 0; color: #b5a689; }
-  button { font: inherit; font-size: 15px; background: #2a2119; color: #e8dcc4; border: 1px solid #59462c; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; } button:hover, button:focus-visible { border-color: #c9a45c; } button.actif { background: #c9a45c; color: #17120e; } button:disabled { opacity: 0.45; cursor: default; }
-  label { display: grid; grid-template-columns: 260px 320px 90px; gap: 14px; align-items: center; margin: 5px 0; } input[type=range] { accent-color: #c9a45c; width: 100%; }
-  table { border-collapse: collapse; } td { padding: 3px 18px 3px 0; } td.vide { color: #8a7a60; }
-  #etat { font-variant-numeric: tabular-nums; } canvas { display: block; width: 100%; max-width: 900px; height: 110px; background: #0e0b08; margin-top: 10px; }
+  button { font: inherit; font-size: 15px; background: #2a2119; color: #e8dcc4; border: 1px solid #59462c; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; } button.actif { background: #c9a45c; color: #17120e; } button:disabled { opacity: 0.4; cursor: default; }
+  label { display: grid; grid-template-columns: 260px 320px 90px; gap: 14px; align-items: center; margin: 5px 0; } td { padding: 3px 18px 3px 0; }
 </style>
 </head>
 <body>
 <h1>Banc d'écoute</h1>
-<p>Le moteur du jeu, tel quel. Mettez un casque.</p>
+<p>Le lecteur du jeu, tel quel. Un bouton gris : la prise manque encore, le jeu se tait.</p>
 <h2>Les sept grands moments</h2>
 <p>Déposez un morceau dans <code>ressources/musiques/</code>, par exemple <code>serment.mp3</code>, puis rechargez cette page.</p>
-<table><tbody id="moments"></tbody></table>
-<p><button id="arret">Arrêter le morceau</button><button id="parole">Quelqu'un parle</button></p>
+<table><tbody id="moments"></tbody></table><button id="arret">Arrêter le morceau</button>
 <h2>Les lieux</h2><div id="lieux"></div>
 <label>Heure<input type="range" id="heure" min="0" max="23.5" step="0.5" value="10"><output></output></label>
-<label>Altitude, en mètres<input type="range" id="altitude" min="2" max="150" step="1" value="12"><output></output></label>
-<label>Distance des murs de Tunis, en mètres<input type="range" id="murs" min="0" max="500" step="5" value="500"><output></output></label>
-<h2>Barq</h2>
-<label>Allure, en m/s<input type="range" id="allure" min="0" max="14" step="0.1" value="0"><output></output></label>
-<h2>Les pas</h2>
-<label>Vitesse, en m/s<input type="range" id="marche" min="0" max="6" step="0.1" value="0"><output></output></label>
-<h2>Le sol, pour les pas et les sabots</h2><div id="sols"></div>
-<h2>Musique en arrière-plan</h2><div id="phrases"></div><div id="musiciens"></div>
-<h2>Un par un</h2><div id="sons"></div><div id="oiseaux"></div>
-<h2>Mesures</h2><p id="etat">En attente d'un premier clic.</p><canvas id="onde" width="900" height="110"></canvas>
-
+<label>Gens autour de soi<input type="range" id="presse" min="0" max="1" step="0.1" value="0"><output></output></label>
+<h2>Barq et les pas</h2>
+<label>Barq, en m/s<input type="range" id="allure" min="0" max="14" step="0.1" value="0"><output></output></label>
+<label>Abd al-Rahman, en m/s<input type="range" id="marche" min="0" max="6" step="0.1" value="0"><output></output></label><div id="sols"></div>
+<h2>Un par un</h2>
+<label>Distance, en mètres<input type="range" id="distance" min="0" max="100" step="1" value="0"><output></output></label><div id="sons"></div>
+<p id="etat">En attente d'un premier clic.</p>
 <script type="module">
   import { creerMoteurAudio } from '/src/audio/moteur.js';
-  import { chargerEchantillons } from '/src/audio/echantillons.js';
-  import { LIEUX_VIVANTS } from '/src/audio/ambiances.js';
+  import { creerAmbiances, LIEUX } from '/src/audio/ambiances.js';
+  import { creerAllures } from '/src/audio/allures.js';
   import { EMPLACEMENTS } from '/src/audio/morceaux.js';
-  import { PONCTUATIONS, MOMENTS, MUSICIENS } from '/src/audio/phrases.js';
-  import { SONS } from '/src/audio/monde/table.js';
-  import { NOMS_SOLS } from '/src/audio/monde/sols.js';
-  import { OISEAUX } from '/src/audio/monde/betes.js';
+  import { SONS } from '/src/audio/table.js';
 
-  const $ = (id) => document.getElementById(id), val = (id) => +$(id).value;
-  let M = null, an = null, sol = 'terre', lieu = 'aucune', parle = false, mains = false, dCheval = 0, dPas = 0, dernier = 0, gens = null;
-  function moteur() {
-    if (M) { M.ac.resume(); return M; }
-    const ac = new AudioContext(); M = window.M = creerMoteurAudio(ac); M.volume('musique', 0.7); M.volume('ambiance', 0.8); M.volume('effets', 0.9); M.volume('general', 0.8);
-    an = ac.createAnalyser(); an.fftSize = 2048; M.general.connect(an); chargerEchantillons(ac, M.atelier); setInterval(() => M.planifier(), 60); return M;
-  }
-  const bouton = (parent, texte, fn) => { const b = document.createElement('button'); b.textContent = texte.replaceAll('_', ' '); b.onclick = () => fn(b); $(parent).append(b); return b; };
-  const seul = (b) => { for (const x of b.parentNode.children) x.classList.toggle('actif', x === b); };
-
-  const lignes = {};
-  for (const n in EMPLACEMENTS) { const tr = $('moments').insertRow(), b = document.createElement('button'); b.textContent = n; b.disabled = true; b.onclick = () => moteur().morceaux.jouer(n, { encore: true, retard: 0 }); tr.insertCell().append(b); tr.insertCell().textContent = EMPLACEMENTS[n].moment; lignes[n] = [b, tr.insertCell()]; lignes[n][1].textContent = '…'; }
-  // L'inventaire n'a pas besoin de son : un contexte muet suffit
-  const muet = new OfflineAudioContext(1, 1, 44100), { creerMorceaux } = await import('/src/audio/morceaux.js');
-  creerMorceaux(muet, muet.destination).inventaire().then((l) => { for (const e of l) { const [b, c] = lignes[e.nom]; b.disabled = !e.fichier; c.textContent = e.fichier ? e.fichier + (e.credit ? ', ' + e.credit : '') : 'vide'; c.className = e.fichier ? '' : 'vide'; } document.body.dataset.pret = 'oui'; });
-  $('arret').onclick = () => M?.morceaux.arreter(3); $('parole').onclick = (e) => { parle = !parle; e.target.classList.toggle('actif', parle); moteur().parole(parle); };
-
-  for (const n in LIEUX_VIVANTS) bouton('lieux', n === 'aucune' ? 'silence' : n, (b) => { lieu = n; moteur().ambiances.regler(n, val('heure')); M.espaces.aller({ tente: 'tente', ville: 'souk', zitouna: 'patio', toits: 'toits', montagne: 'plaine', damas: 'plaine', camp: 'plaine' }[n] || 'desert', 1.5); seul(b); });
-  for (const n of NOMS_SOLS) { const b = bouton('sols', n, () => { sol = n; seul(b); }); if (n === sol) b.className = 'actif'; }
-  bouton('phrases', '« Tu as vieilli »', () => moteur().ambiant(PONCTUATIONS.vieilli)); PONCTUATIONS.preuves.forEach((p, i) => bouton('phrases', 'preuve ' + (i + 1), () => moteur().ambiant(p))); for (const n in MOMENTS) bouton('phrases', n, () => moteur().ambiant(MOMENTS[n]));
-  bouton('phrases', 'mains sur les toits', (b) => { mains = !mains; b.classList.toggle('actif', mains); moteur().mains(mains ? 1 : 0); });
-  for (const n in MUSICIENS) bouton('musiciens', 'musicien : ' + n, () => { moteur(); gens ||= M.musicien(); gens.placer(0.5, 0.2, 7, false); const T = MUSICIENS[n]; gens.dire({ ...T, texte: T.phrases[Math.floor(Math.random() * T.phrases.length)] }); });
-  for (const n in SONS) if (n !== 'oiseau') bouton('sons', n, () => moteur().jouer(n, { sol, volume: 1 }));
-  for (const n in OISEAUX) bouton('oiseaux', n, () => moteur().jouer('oiseau', { espece: n, distance: 12 }));
-  for (const i of document.querySelectorAll('input[type=range]')) { const dire = () => { i.nextElementSibling.textContent = i.value; }; dire(); i.addEventListener('input', () => { dire(); moteur(); if (i.id === 'heure') M.ambiances.regler(lieu, val('heure')); }); }
-
-  const g = $('onde').getContext('2d'), onde = new Float32Array(2048); let tE = 0;
+  const $ = (id) => document.getElementById(id), val = (id) => +$(id).value, index = await fetch('/ressources/sons/index.json').then((r) => r.json()).catch(() => ({}));
+  let M = null, B = null, A = null, sol = 'terre', lieu = 'aucune', dC = 0, dP = 0, avant = 0; const tenus = new Set();
+  function moteur() { if (M) { M.ac.resume(); return M; } M = window.M = creerMoteurAudio(new AudioContext()); B = creerAmbiances(M); A = creerAllures(M); return M; }
+  const bouton = (ou, texte, fn) => { const b = document.createElement('button'); b.textContent = texte.replaceAll('_', ' '); b.onclick = () => { moteur(); fn(b); }; $(ou).append(b); return b; }, seul = (b) => { for (const x of b.parentNode.children) x.classList.toggle('actif', x === b); };
+  for (const n in EMPLACEMENTS) { const tr = $('moments').insertRow(), b = document.createElement('button'); b.textContent = n; b.onclick = () => moteur().morceaux.jouer(n, { encore: true, retard: 0 }); tr.insertCell().append(b); tr.insertCell().textContent = EMPLACEMENTS[n].moment; }
+  $('arret').onclick = () => M?.morceaux.arreter(2);
+  for (const n in LIEUX) bouton('lieux', n === 'aucune' ? 'silence' : n, (b) => { lieu = n; seul(b); });
+  for (const n of ['pierre', 'terre', 'sable', 'bois', 'eau']) { const b = bouton('sols', n, () => { sol = n; seul(b); }); }
+  for (const n in SONS) { const b = bouton('sons', n, () => { if (!SONS[n].lit) M.jouer(n, { distance: val('distance') }); else { const oui = !tenus.delete(n); if (oui) tenus.add(n); b.classList.toggle('actif', oui); M.tenir('banc_' + n, n, oui ? 1 : 0); } }); b.disabled = !index[n]?.length; }
+  for (const i of document.querySelectorAll('input')) { const dire = () => { i.nextElementSibling.textContent = i.value; }; dire(); i.oninput = () => { dire(); moteur(); }; }
+  setInterval(() => { if (!M) return; B.maj(lieu, val('heure'), val('presse')); for (const n of tenus) M.tenir('banc_' + n, n, 1); $('etat').textContent = `${M.mesure.voix} sons et ${M.mesure.lits} lits, ${M.mesure.refus} refusés · morceau : ${M.morceaux.enCours ?? 'aucun'}`; }, 500);
   requestAnimationFrame(function image(t) {
-    const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t; requestAnimationFrame(image); if (!M) return; const v = val('allure'), w = val('marche');
-    if (v > 0.4 && (dCheval += v * dt) >= (v < 2.6 ? 0.85 : v < 6.5 ? 1.35 : v < 11 ? 3.1 : 4.4)) { dCheval = 0; M.allures.foulee({ v, sol, eau: sol === 'eau' }); }
-    if (w > 0.3 && (dPas += w * dt) >= (w < 3 ? 0.74 : 1.55)) { dPas = 0; M.allures.pas({ v: w, sol, eau: sol === 'eau' }); }
-    if (t - tE > 100) { const e = Math.min(0.2, (t - tE) / 1000); tE = t; M.ambiances.situer(e, { y: val('altitude'), v, murs: val('murs') }); if (v) M.allures.reposer(e, { v }); const m = M.mesure; $('etat').textContent = `${m.voix} voix (au plus ${m.voixMax}) · ${m.atelier.rendus} sons fabriqués en ${m.atelier.ms.toFixed(0)} ms · morceau : ${M.morceaux.enCours ?? 'aucun'}`; }
-    an.getFloatTimeDomainData(onde); g.fillStyle = '#0e0b08'; g.fillRect(0, 0, 900, 110); g.strokeStyle = '#c9a45c'; g.beginPath(); for (let i = 0; i < 900; i++) g.lineTo(i, 55 - onde[i * 2] * 110); g.stroke();
+    const dt = Math.min(0.05, (t - avant) / 1000); avant = t; requestAnimationFrame(image); if (!M) return; const v = val('allure'), w = val('marche');
+    if (v > 0.4 && (dC += v * dt) >= (v < 2.6 ? 0.85 : v < 6.5 ? 1.35 : v < 11 ? 3.1 : 4.4)) { dC = 0; A.foulee({ v, sol, eau: sol === 'eau' }); }
+    if (w > 0.3 && (dP += w * dt) >= (w < 3.4 ? 0.72 : 1.3)) { dP = 0; A.pas({ v: w, sol, eau: sol === 'eau' }); }
   });
 </script>
 </body>
