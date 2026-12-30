@@ -16,7 +16,7 @@ function croisements(pistes) {
     const f = q => (q.x - AQUEDUC.x0) * UZ - (q.z - AQUEDUC.z0) * UX, a = p.points[i], b = p.points[i + 1], u = f(a), v = f(b);
     if (u * v > 0) continue;
     const t = u / (u - v), s = (a.x + (b.x - a.x) * t - AQUEDUC.x0) * UX + (a.z + (b.z - a.z) * t - AQUEDUC.z0) * UZ;
-    if (s > 10 && s < L - 10) r.push([s, Math.min(7.8, Math.max(4.9, 3.8 * Math.hypot(b.x - a.x, b.z - a.z) / (Math.abs(u - v) || 1)))]);
+    if (s > 10 && s < L - 10) r.push([s, Math.min(13.2, Math.max(4.9, 5 * Math.hypot(b.x - a.x, b.z - a.z) / (Math.abs(u - v) || 1)))]);
   }
   return r.sort((a, b) => a[0] - b[0]);
 }
@@ -24,11 +24,11 @@ function croisements(pistes) {
 /** Aqueduc géant : piles à ressauts, arches, seconde arche de contreventement, brèches et éboulis. */
 export function aqueduc(B, H, pistes, r) {
   const angle = Math.atan2(UX, UZ), piles = [], bornes = [0, ...croisements(pistes).flatMap(([s, d]) => [s - d, s + d]), L - 60];
-  for (let i = 0; i < bornes.length - 1; i++) { const a = bornes[i], b = bornes[i + 1], n = Math.max(1, Math.round((b - a) / 9)); for (let k = 0; k < n; k++) piles.push(a + (b - a) * k / n); }
+  for (let i = 0; i < bornes.length - 1; i++) { const a = bornes[i], b = bornes[i + 1], n = i % 2 ? 1 : Math.max(1, Math.round((b - a) / 9)); for (let k = 0; k < n; k++) piles.push(a + (b - a) * k / n); }
   piles.push(L - 60);
   const surPiste = (x, z) => pistes.some(p => p.points.some(q => Math.hypot(q.x - x, q.z - z) < p.largeur + 4));
   // Brèches : quelques travées effondrées, jamais deux grandes de suite
-  const casse = new Set(); for (let i = 9; i < piles.length - 12; i += r.entier(13, 24)) { casse.add(i); if (r.chance(0.45)) casse.add(i + 1); }
+  const casse = new Set(); for (let i = 9; i < piles.length - 12; i += r.entier(13, 24)) { casse.add(i); if (r.chance(0.45)) casse.add(i + 1); } piles.forEach((s, i) => { if (piles[i + 1] - s > 16) casse.add(i); });
   for (let i = 0; i < piles.length; i++) {
     const s = piles[i], [x, z] = point(s), h0 = Math.min(H(x, z), H(x + 1.6, z), H(x - 1.6, z)) - 0.6, haut = niveau(s), h = haut - h0, ruine = casse.has(i) || casse.has(i - 1);
     if (h < 2.5) break;

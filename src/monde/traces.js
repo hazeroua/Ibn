@@ -37,9 +37,9 @@ export function creerTraces(ctx, { interdit }) {
     for (let i = 0; i < N; i++) {
       const s = (i + 0.5) * 2, x = l.x0 + ux * s - uz * Math.sin(s * 0.13 + l.h * 9) * 0.5, z = l.z0 + uz * s + ux * Math.sin(s * 0.13 + l.h * 9) * 0.5, trou = bruit(s / 7 + l.h * 80, l.x0 / 13);
       if (trou > 0.52 || interdit(x, z, 1, 1.4) || distanceOued(x, z) < 1 || distanceSente(x, z) ** 2 < 1.4 || !loinAqueduc(x, z, 11)) continue;
-      const y0 = hauteur(x - ux, z - uz), y1 = hauteur(x + ux, z + uz); if (Math.min(y0, y1) < 0.4 || Math.abs(y1 - y0) > 1.5) continue;
+      const y0 = hauteur(x - ux, z - uz), y1 = hauteur(x + ux, z + uz); if (Math.min(y0, y1) < 0.4 || terrain.normale(x, z, n).y < 0.97 || !collisions.libre(x, (y0 + y1) / 2 + 0.3, z, 0.9, 0.4)) continue;
       const eboule = trou > 0.3 || h() < 0.05, c = Math.cos(a), si = Math.sin(a), e = eboule ? 1 : 0.86 + l.h * 0.25;
-      m4.set(c, 0, si, x, (y1 - y0) / 2, e, 0, (y0 + y1) / 2 - 0.02, -si, 0, c, z, 0, 0, 0, 1); // la pente cisaille le mur, les pierres restent d'aplomb
+      m4.set(c, 0, si, x, (y1 - y0) / 2, e, 0, (y0 + y1) / 2 - 0.07, -si, 0, c, z, 0, 0, 0, 1); // la pente cisaille le mur, les pierres restent d'aplomb
       ranger(eboule ? 'eboule' : h() < 0.5 ? 'muretA' : 'muretB', x, z, m4, 0.86 + h() * 0.2);
       if (!eboule) collisions?.ajouterBoite({ x, y: Math.min(y0, y1) - 0.3, z, lx: 2, ly: 0.7, lz: 0.5, rotY: a }); // assez bas pour l'enjamber, à pied ou à cheval
     }
@@ -70,7 +70,7 @@ export function creerTraces(ctx, { interdit }) {
       const g = choisir(x, z, tir); if (!g) continue;
       const r = RAYON[g] ?? 1.5; if (hauteur(x, z) < 0.35 || interdit(x, z, 1.05, r + 1.2) || interdit(x + r, z, 1, r) || distanceOued(x, z) < r + 2 || !loinAqueduc(x, z, r + 12)) continue;
       const v = [hauteur(x + r, z), hauteur(x - r, z), hauteur(x, z + r), hauteur(x, z - r)], ecart = (Math.max(...v) - Math.min(...v)) / r + (/aire|meule|gerbes|araire/.test(g) ? Math.abs(parcelle(x, z).bord - 8) * 0.012 : 0);
-      if (ecart < meilleur && ecart < 0.62) { meilleur = ecart; nom = g; X = x; Z = z; }
+      if (ecart < meilleur && ecart < 0.16) { meilleur = ecart; nom = g; X = x; Z = z; }
     }
     if (!nom) continue;
     const r = RAYON[nom] ?? 1.5, a = nom === 'araire' ? -parcelle(X, Z).p.angle + Math.PI / 2 : h() * 6.283, y = hauteur(X, Z);
@@ -78,7 +78,7 @@ export function creerTraces(ctx, { interdit }) {
     if (/gourbi|guet|meule|ruine|puisard|chadouf|epouvantail|gerbes|cueillette/.test(nom)) n.set(0, 1, 0); // ce qui est debout reste d'aplomb
     m4.compose(pos.set(X, y - (n.y === 1 ? meilleur * r * 0.35 : 0.03), Z), q.setFromUnitVectors(haut, n).multiply(qa.setFromAxisAngle(haut, a)), un);
     ranger(nom, X, Z, m4, 0.9 + h() * 0.18); nombre++;
-    ctx.vegetation?.exclure?.(X, Z, r * 0.8, true);
+    ctx.vegetation?.exclure?.(X, Z, r + 1.6, true);
     const c = Math.cos(a), s = Math.sin(a);
     for (const b of M[nom].boites) collisions?.ajouterBoite({ x: X + b.x * c + b.z * s, y: y + b.y - 0.3, z: Z - b.x * s + b.z * c, lx: b.lx, ly: b.ly + 0.3, lz: b.lz, rotY: a + b.a });
   }

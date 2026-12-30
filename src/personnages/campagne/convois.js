@@ -4,7 +4,7 @@ import { amortir, amortirAngle, creerHasard } from '../../coeur/hasard.js';
 import { dansPlages } from '../ville/horaires.js';
 import { MODELES as M } from '../ville/habitants.js';
 
-const MARCHE = 1, VU = 215, JOUR = [5.3, 20.2];
+const MARCHE = 1, VU = 170, JOUR = [5.3, 20.2];
 
 /** Boucle fermée : points à plat, longueurs cumulées. */
 export function boucler(points) {
@@ -61,13 +61,13 @@ export function creerConvois(ctx, corps, reserve, { fiche, dire }) {
   // 1. Sur les pistes : de quoi croiser quelqu'un toutes les demi-minutes à pied
   let k = 0;
   for (const p of ctx.terrain.PISTES) {
-    const voies = [0.9, Math.max(1.2, p.largeur * 0.62)].map((c) => allerRetour(p.points, c)), l = voies[0].L, n = Math.round(l / (p.id === 'cote' || p.id === 'montagne' ? 46 : 60));
+    const voies = [0.9, Math.max(1.2, p.largeur * 0.62)].map((c) => allerRetour(p.points, c)), l = voies[0].L, n = Math.round(l / (p.id === 'cote' || p.id === 'montagne' ? 90 : 120));
     for (let i = 0; i < n; i++) { const B = voies[i % 2]; let type = SUR_PISTE[k++ % SUR_PISTE.length]; if (p.id === 'montagne' && (type === 'anier' || type === 'famille')) type = 'chevrier'; ajouter(type, B, ((i + 0.3 * h()) / n) * B.L); }
     if (p.id === 'carthage' || p.id === 'puits' || p.id === 'oasis') ajouter('cavalier', allerRetour(p.points, 0.4), h() * l, { heures: [6, 19.6] });
   }
   // 2. Loin des pistes : de petites présences, une par grand carré, selon le pays
-  const sec = (x, z) => H(x, z) > 0.8, PIQ = 165, rond = (x, z, r, n = 10) => { const l = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, q = r * (0.7 + 0.5 * h()); l.push([x + Math.sin(a) * q, z + Math.cos(a) * q]); } return l; };
-  for (let i = -11; i < 11; i++) for (let j = -11; j < 11; j++) {
+  const sec = (x, z) => H(x, z) > 0.8, PIQ = 260, rond = (x, z, r, n = 10) => { const l = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, q = r * (0.7 + 0.5 * h()); l.push([x + Math.sin(a) * q, z + Math.cos(a) * q]); } return l; };
+  for (let i = -7; i < 7; i++) for (let j = -7; j < 7; j++) {
     const x = (i + 0.2 + h() * 0.6) * PIQ, z = (j + 0.2 + h() * 0.6) * PIQ, r = 14 + h() * 22; if (Math.abs(x) < 235 && Math.abs(z) < 215) continue;
     const l = rond(x, z, r); if (!l.every(([a, b]) => sec(a, b) && Math.abs(H(a, b) - H(x, z)) < 9)) continue;
     const t = PAR_BIOME[ctx.terrain.biome(x, z)] ?? PAR_BIOME.steppe; ajouter(t[Math.floor(h() * t.length)], boucler(l), h() * 60);
@@ -77,7 +77,7 @@ export function creerConvois(ctx, corps, reserve, { fiche, dire }) {
   lieu(-180, -640, 17, ['voisine', 'flaneur', 'gamins', 'voisine']); lieu(640, 940, 25, ['gamins', 'flaneur', 'voisine', 'nomades', 'chiens']); lieu(1180, 1280, 30, ['voisine', 'flaneur', 'femmes', 'ane_seul']); lieu(-420, 646, 13, ['chien', 'gamins']);
 
   // 4. Les errants : quelques présences qui restent toujours dans les parages du joueur, où qu'il aille. Leur boucle est retracée sur place.
-  const TOURS = 12, errants = ['chevres', 'cueilleuse', 'chien', 'ane_seul', 'chasseur', 'femmes', 'chevrier'].map((t) => { const C = ajouter(t, boucler(Array.from({ length: TOURS }, (_, i) => [1e6 + Math.sin(i), 1e6 + Math.cos(i)])), 0); C.errant = true; C.d = 1e9; return C; });
+  const TOURS = 12, errants = ['chevres', 'cueilleuse', 'chasseur', 'femmes'].map((t) => { const C = ajouter(t, boucler(Array.from({ length: TOURS }, (_, i) => [1e6 + Math.sin(i), 1e6 + Math.cos(i)])), 0); C.errant = true; C.d = 1e9; return C; });
   let relance = 0, solitude = 0, mx = 0, mz = 0, jx = 0, jz = 0; // depuis combien de temps on marche sans croiser personne, et vers où
   /** Trace pour C une boucle allongée qui passe à une vingtaine de mètres devant le joueur. `vite` : le joueur vient d'arriver, on peut naître plus près.
    *  `face` : quelqu'un vient à sa rencontre, de loin. */

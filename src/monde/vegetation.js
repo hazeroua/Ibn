@@ -58,7 +58,7 @@ export function creerVegetation(ctx) {
     const i =Math.floor((x + DEMI) / CA), j = Math.floor((z + DEMI) / CA), cle = j * 1000 + i;
     let c = cases.get(cle);
     if (!c) cases.set(cle, (c = { x: (i + 0.5) * CA - DEMI, z: (j + 0.5) * CA - DEMI, semis: new Semis(), blocs: null, arbres: [] }));
-    const v = 0.88 + alea() * 0.24;
+    const v = 0.88 + alea() * 0.24; if (c.arbres.some((b) => Math.hypot(b.x - x, b.z - z) < 1.6)) return;
     const a = { espece, x, y, z, angle, e: echelle, r: v * teinte, v, b: v * (2 - teinte) };
     c.arbres.push(a);
     a.collision = collisions?.ajouterCylindre({ x, y: y - 0.5, z, r: rayonTronc * echelle, h: 2.4 * echelle });

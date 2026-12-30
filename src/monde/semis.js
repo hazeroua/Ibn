@@ -48,7 +48,7 @@ export function creerSemis({ terrain, interdit }) {
   function banc(x, z, h, s, taille) {
     const n = 2 + h() * 4 | 0;
     for (let i = 0; i < n; i++) {
-      const t = (i - n / 2) * taille * 1.25 + h() * 0.8, X = x + 0.82 * t + (h() - 0.5) * taille, Z = z + 0.57 * t + (h() - 0.5) * taille, e = taille * (i ? 0.35 + h() * 0.55 : 1), g = 0.84 + h() * 0.24;
+      const t = (i - n / 2) * taille * 1.25 + h() * 0.8, X = x + 0.82 * t + (h() - 0.5) * taille, Z = z + 0.57 * t + (h() - 0.5) * taille, e = Math.min(0.42, taille * (i ? 0.35 + h() * 0.55 : 1)), g = 0.84 + h() * 0.24;
       if (interdit(X, Z, 0.95, 1.4)) continue;
       terrain.normale(X, Z, nor); s.planter('rocher', X, hauteur(X, Z) - e * (0.12 + h() * 0.18), Z, -0.6 + (h() - 0.5) * 0.5, e, g, g * 0.97, g * 0.93, nor, 0.6 + h() * 0.4);
     }
@@ -81,10 +81,10 @@ export function creerSemis({ terrain, interdit }) {
       if (tir < 0.5) colonie('laurier', x, z, 6, 3 + h() * 3 | 0, h, s, 0.85, 0.95, 1, 0.95); else if (tir < 0.66) banc(x, z, h, s, 0.5 + h() * 0.7); else if (tir < 0.82) colonie('brindilles', x, z, 3, 3, h, s, 1.1, 0.5, 0.45, 0.38); else colonie('roseau', x, z, 3.5, 8, h, s, 0.8, 0.85, 0.85, 0.75);
       return;
     }
-    if (it < 45) { if (tir < 0.4) banc(x, z, h, s, 0.6 + h() * h() * 1.6); else if (tir < 0.6) colonie('buisson', x, z, 4, 4, h, s, 0.6, 0.95, 1, 0.9); return; }
+    if (it < 45) { if (tir < 0.4) banc(x, z, h, s, 0.5 + h() * h() * 0.5); else if (tir < 0.6) colonie('buisson', x, z, 4, 4, h, s, 0.6, 0.95, 1, 0.9); return; }
     const mont = Math.max(profilDjebel(x, z), poidsMassifs(x, z)), roche = affleurement(x, z);
     terrain.normale(x, z, nor);
-    if (tir < roche * 1.1 + mont * 0.55 + (nor.y < 0.88 ? 0.3 : 0)) { banc(x, z, h, s, (mont > 0.1 ? 0.6 + Math.pow(h(), 2) * 2.6 : 0.45 + h() * h() * 1.5)); return; }
+    if (tir < roche * 1.1 + mont * 0.55 + (nor.y < 0.88 ? 0.3 : 0)) { banc(x, z, h, s, (mont > 0.1 ? 0.55 + h() * h() * 0.6 : 0.45 + h() * h() * 0.5)); return; }
     const { p, bord } = parcelle(x, z), t = p.type;
     if (t === CHAUME || t === LABOUR || t === JARDIN) { if (t !== JARDIN && tir > 0.93) banc(x, z, h, s, 0.5); return; }
     if (t === OLIVAIE) { if (tir < 0.14) colonie('fenouil', x, z, 3, 4, h, s, 0.75, 0.8, 0.8, 0.62); else if (tir < 0.30) colonie('epineux', x, z, 4, 3, h, s, 0.8, 1, 1, 1); else if (tir < 0.42) banc(x, z, h, s, 0.3 + h() * 0.3); else if (tir < 0.56) colonie('folle', x, z, 6, 12, h, s, 0.8, 1, 1, 1); return; }

@@ -36,7 +36,7 @@ export function creerCaravane(ctx, corps, reserve, fabrique, fiche, dire) {
       if (!oui) return;
       for (let i = 0; i < N; i++) {
         const w = betes[i]; w.etat.tourne = poser(w, i * ECART, 0, dt, d); w.etat.vitesse = v; w.d = Math.hypot(w.x - cam.x, w.z - cam.z); w.retard += dt; w.b.groupe.position.set(w.x, w.y, w.z); w.b.groupe.rotation.y = w.angle;
-        if (place && (tick + i) % (w.d < 30 ? 1 : w.d < 90 ? 2 : 4)) continue; w.b.approcher(w.d); reserve.ombrer(w.b, w.d < 34); w.b.maj(Math.min(0.1, w.retard), w.etat);
+        if (place && (tick + i) % (w.d < 30 ? 1 : w.d < 90 ? 2 : 4)) continue; w.b.approcher(w.d); w.b.maj(Math.min(0.1, w.retard), w.etat);
         if (i === N - 1) { dp(w.d); etatP.vitesse = v; petit.maj(Math.min(0.1, w.retard), etatP); } w.retard = 0;
       }
       if (d < 120) for (let i = 0; i < N - 1; i++) {

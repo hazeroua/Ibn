@@ -56,7 +56,7 @@ float decoupe(vec4 c) { vec2 a = dFdx(vFUv) * 1024.0, b = dFdy(vFUv) * 1024.0; f
 void fondre() { float t = trame(gl_FragCoord.xy); if (vFFondu.x < 1.0 && t >= vFFondu.x) discard; if (vFFondu.y > 0.0 && t < vFFondu.y) discard; }`;
 
 const COULEUR = /* glsl */`
-  fondre(); if (trame(gl_FragCoord.xy + 17.0) > smoothstep(0.9, 3.6, length(vViewPosition))) discard; // la caméra ne reste jamais prise dans un arbre
+  fondre(); if (trame(gl_FragCoord.xy + 17.0) > smoothstep(0.5, 1.3, length(vViewPosition))) discard; // la caméra ne reste jamais prise dans un arbre
   vec3 fq = vec3(vFUv, vFQuoi.x); vec4 fC = texture(flCouleurs, fq), fR = texture(flReliefs, fq); float feuille = step(0.5, vFQuoi.y), creuxF = mix(fC.a, 1.0, feuille);
   if (feuille > 0.5) {
     float al = decoupe(fC);

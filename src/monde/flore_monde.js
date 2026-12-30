@@ -21,10 +21,9 @@ const SORTES = {
   chardon: [['chardon', 0.95, N], ['chardon', 0.8, [0.9, 0.88, 0.8]], ['tige_a', 0.5, [1.15, 1, 0.75]]],
   fenouil: [['fenouil', 1, N], ['ferule', 0.95, N], ['tige_b', 0.85, N]], folle: [['folle', 0.85, N], ['folle', 1.05, [1.05, 1, 0.88]]],
   rocher: [['bloc_a', 0.66, N], ['bloc_b', 0.8, N], ['bloc_c', 0.95, [1.3, 1.26, 1.2]], ['bloc_d', 1.3, [1.6, 1.52, 1.4]], ['bloc_c', 0.8, [1.22, 1.2, 1.17]]],
-  falaise: [['paroi_a', 0.42, N], ['falaise_a', 0.26, N], ['paroi_b', 0.62, N], ['bloc_a', 0.8, N]],
   brindilles: [['debris_a', 0.8, [1.7, 1.6, 1.5]], ['debris_b', 0.9, [1.6, 1.5, 1.4]], ['debris_c', 0.8, [1.7, 1.55, 1.4]]], troncMort: [['tronc_mort', 0.8, N]],
   caillou: [['caillou_a', 5.2, [1.75, 1.65, 1.5]], ['caillou_b', 5.2, [1.75, 1.65, 1.5]], ['caillou_c', 5.4, [1.75, 1.65, 1.5]], ['caillou_d', 5.4, [1.75, 1.65, 1.5]]],
-  pierre: [['pierre_a', 2.9, [1.6, 1.52, 1.4]], ['pierre_b', 2.9, [1.6, 1.52, 1.4]], ['bloc_d', 1.2, [1.6, 1.52, 1.4]]],
+  pierre: [['pierre_a', 2.9, [1.6, 1.52, 1.4]], ['pierre_b', 2.9, [1.6, 1.52, 1.4]]],
   herbe: [['touffe_a', 1.15], ['touffe_b', 0.95], ['touffe_c', 1.5], ['epi_a', 1.2], ['epi_b', 1.2], ['gazon_b', 1.3], ['gazon_a', 1.1]],
   alfa: [['touffe_b', 1.7], ['touffe_a', 1.9]],
   legume: [['rosette_a', 1.7, [0.8, 1, 0.8]], ['jeune', 1.5, [0.8, 1, 0.8]], ['rosette_b', 2.4, N]],
@@ -35,27 +34,25 @@ const SORTES = {
 const ARBRE = { bornes: [24, 92], fondu: 7, capacites: [70, 420], ombre: 92, loin: 'arbres' };
 const BUISSON = { bornes: [11, 44], fondu: 5, capacites: [90, 460], ombre: 44, loin: 'buissons' };
 const HAUTE = { bornes: [10, 44], fondu: 5, capacites: [90, 700], ombre: 26, basse: true, loin: 'buissons' };
-const HERBE = { bornes: [5, 26], fondu: 3, capacites: [160, 1500], ombre: 9, basse: true };
+const HERBE = { bornes: [5, 26], fondu: 3, capacites: [240, 1500], ombre: 9, basse: true };
 const CROIX = { bornes: [16, 120], fondu: 10, capacites: [900, 2200], ombre: 22, basse: true };
 const BLOC = { bornes: [14, 55, 300], fondu: 5, capacites: [90, 420, 1600], ombre: 55, pierre: true };
-const PIERRE = { bornes: [6, 22, 85], fondu: 3, capacites: [90, 500, 1500], ombre: 22, pierre: true };
+const PIERRE = { bornes: [6, 22, 28], fondu: 3, capacites: [90, 500, 1500], ombre: 22, pierre: true };
 const CAILLOU = { bornes: [3.5, 11, 40], fondu: 1.6, capacites: [200, 900, 3000], ombre: 7, pierre: true };
-const FALAISE = { bornes: [45, 170, 1500], fondu: 14, capacites: [40, 160, 700], ombre: 100, pierre: true };
 const REGLAGES = [
   [/^(olivier|pistachier|caroubier|figuier|tamaris|pin|mort|cypres|palmier)/, ARBRE], [/^(lentisque|laurier|epineux)/, BUISSON], [/^tige/, HAUTE],
-  [/^(chardon|fenouil|folle|ferule)$/, CROIX], [/^(falaise|paroi)/, FALAISE], [/^(bloc|tronc_mort)/, BLOC], [/^pierre/, PIERRE], [/^(caillou|debris)/, CAILLOU], [/./, HERBE],
+  [/^(chardon|fenouil|ferule)$/, CROIX], [/^(bloc|tronc_mort)/, BLOC], [/^pierre/, PIERRE], [/^(caillou|debris)/, CAILLOU], [/./, HERBE],
 ];
 
 const place = (x, z, g) => { const v = Math.sin(x * 12.9898 + z * 78.233 + g * 37.719) * 43758.5453; return v - Math.floor(v); };
 const mat = new THREE.Matrix4(), quat = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pos = new THREE.Vector3(), ech = new THREE.Vector3(), axe = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
-const DROITS = /^(cypres|palmier)/, PIERRES = /^(bloc|falaise|paroi|pierre|caillou|debris|tronc)/, PAR = 19;
+const DROITS = /^(cypres|palmier)/, PIERRES = /^(bloc|pierre|caillou|debris|tronc)/, PAR = 19;
 
 /** Plantes d'une case, rangées par forme. Même usage que l'ancien Semis. */
 export class SemisFlore {
   constructor() { this.listes = {}; }
   planter(espece, x, y, z, angle, echelle, r, v, b, normale = null, aplati = 1) {
     if (espece === 'caillou' && echelle > 0.17) espece = 'pierre';
-    if (espece === 'rocher' && echelle > 1.75) espece = 'falaise';
     const S = SORTES[espece];
     if (!S) return;
     const h = place(x, z, 1), h2 = place(x, z, 2), h3 = place(x, z, 3), [forme, k, teinte] = S[Math.floor(h * S.length)];

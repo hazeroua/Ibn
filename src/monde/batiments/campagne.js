@@ -49,7 +49,7 @@ export function village(B, r, y0, cx, cz, distPiste) {
   // Rigoles de la noria vers les jardins
   for (const [x, z] of canaux) { const L = Math.hypot(x, z), a = Math.atan2(x, z); B.pose(0, 0, 0, a); B.d.boite(0, 0, L / 2 + 1.6, 0.9, 0.16, L - 3.2, C.pierre, { faces: 'EOH' }); B.d.quad([-0.26, 0.175, L], [0.26, 0.175, L], [0.26, 0.175, 3.2], [-0.26, 0.175, 3.2], C.eau); B.d.boite(0, 0.16, 3.7, 0.7, 0.34, 0.8, C.pierreClaire, { dessus: C.eau }); B.fin(); }
   for (const [x, z, a] of [[9, 12, 0.4], [-13, -9, 2.2], [12, -10, 4]]) { B.pose(x, 0, z, a); E.banc(B, 0, 0, 2.4); E.jarre(B, 1.8, 0, 0, 1.1); E.panier(B, -1.7, 0, 0.1, 0.36, 0.4, C.paille, C.safran); B.fin(); }
-  E.charrette(B, -14, 6, 1.2, r); for (let i = 0; i < 5; i++) chevre(B, -18 + i * 1.6, 0, -19 + (i % 2) * 1.8, r() * 6, r);
+  E.charrette(B, -17.2, 8, 1.2, r); for (let i = 0; i < 5; i++) chevre(B, -18 + i * 1.6, 0, -19 + (i % 2) * 1.8, r() * 6, r);
   return noria(B);
 }
 
@@ -100,7 +100,7 @@ export function puits(B, r) {
   // Abreuvoirs en éventail et rigole
   for (const [x, z, a] of [[5.6, 2.6, 0.4], [6.4, -3.4, -0.35], [-6, 3, -0.5]]) { B.pose(x, 0, z, a); B.solide(0, 0, 0, 1.1, 0.62, 5); B.fin(); }
   // Trois palmiers très hauts : le repère du lieu
-  for (const [x, z, h] of [[-5.5, -6, 13], [-7.6, -3.4, 10.5], [-3.4, -8, 11.5]]) { E.palmier(B, x, -0.2, z, h, r); B.rond(x, 0, z, 0.3, 5); }
+  for (const [x, z, h] of [[-5.5, -6, 13], [-7.6, -3.4, 10.5], [-9.4, -0.6, 11.5]]) { E.palmier(B, x, -0.2, z, h, r); B.rond(x, 0, z, 0.3, 5); }
   // Abri de palmes de la gardienne
   B.pose(9, 0, -9, -0.75); for (const x of [-1.8, 1.8]) for (const z of [-1.4, 1.4]) B.d.boite(x, 0, z, 0.14, 2.4, 0.14, C.bois); for (let i = 0; i < 10; i++) B.d.boite(-2.1 + i * 0.46, 2.4 + (i % 2) * 0.05, 0, 0.42, 0.09, 3.7, ton(C.paille, 0.75 + (i % 3) * 0.14), { faces: 'EOSNHB' }); E.tapis(B, 0, 0.03, 0, 2.6, 2, C.grenat, C.safran); for (let i = 0; i < 4; i++) E.jarre(B, -1.4 + i * 0.75, 0, -1.2, r.entre(0.8, 1.2)); B.solide(0, 0, -1.3, 3.4, 1, 0.6); B.fin();
   for (let i = 0; i < 5; i++) E.jarre(B, 2.6 + (i % 3) * 0.55, 0.05, 3.6 + (i > 2 ? 0.6 : 0), r.entre(0.6, 0.9), r.parmi([C.terre, C.brique]));
@@ -186,7 +186,7 @@ export function pistes(B, H, liste, r) {
   for (const p of liste) {
     const n = p.points.length;
     for (let i = 22; i < n - 6; i += 24) {
-      const a = p.points[i], b = p.points[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), s = i % 48 ? 1 : -1, x = a.x + (b.z - a.z) / L * (p.largeur + 1.3) * s, z = a.z - (b.x - a.x) / L * (p.largeur + 1.3) * s;
+      const a = p.points[i], b = p.points[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), s = i % 48 ? 1 : -1, x = a.x + (b.z - a.z) / L * (p.largeur + 1.3) * s, z = a.z - (b.x - a.x) / L * (p.largeur + 1.3) * s; if (liste.some(q => q !== p && Math.hypot(q.points[0].x - x, q.points[0].z - z) < 6)) continue;
       B.ici(x, z).pose(x, H(x, z) - 0.2, z, Math.atan2(b.x - a.x, b.z - a.z)); B.g.boite(0, 0, 0, 0.9, 0.45, 0.9, ton(C.pierre, 0.7), { haut: C.pierreClaire }); B.g.tour(0, 0.45, 0, [[0.32, 0, ton(C.chaux, 0.75)], [0.28, 1.15, C.blanc], [0.12, 1.4, C.blanc], [0, 1.42, C.blanc]], 8, C.chaux); B.d.tour(0, 1.2, 0, [[0.3, 0, C.terre], [0.3, 0.18, C.terre]], 8, C.terre); B.rond(0, 0, 0, 0.42, 1.8); B.fin();
     }
     if (p.id === 'montagne') continue;
