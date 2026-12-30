@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { maquiller, planDuBanc, plateau, sousLaTente } from './decor.js';
 
 export async function tente(ctx, m, k) {
-  const P = plateau(), A = P.ancres, T = await sousLaTente(P), Y = T.Y, R = T.rachid;
+  const P = await plateau(), A = P.ancres, T = await sousLaTente(P), Y = T.Y, R = T.rachid;
   ctx.son?.imposerAmbiance?.('tente');
   const bas = new THREE.Vector3(-0.9, 1, A.ibn_tente.z + 2.6), vus = (tam, ibn, rachid) => () => { T.tam.h.groupe.visible = tam; T.ibn.h.groupe.visible = ibn; R.h.groupe.visible = rachid; };
   T.ibn.vit('lassitude', 0.6, bas); T.ibn.affaisse = 0.5; R.vit('lassitude', 1, bas); T.tam.vit('calme', 1, 'mains');

@@ -15,7 +15,7 @@ const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 
 /** Construite pendant l'écran titre : on rend la main entre deux personnages, et rien ne s'entend avant l'instant 0. */
 export async function prologue(ctx, m, k) {
-  const P = plateau(), A = P.ancres, scene = P.scene, H = A.rempart_haut, haut = A.corde_haut, bas = A.corde_bas, che = A.chemin, seuil = A.tente_seuil;
+  const P = await plateau(), A = P.ancres, scene = P.scene, H = A.rempart_haut, haut = A.corde_haut, bas = A.corde_bas, che = A.chemin, seuil = A.tente_seuil;
   k.a(0, () => ctx.son?.imposerAmbiance?.('damas')); await souffle();
   const ZC = bas.z + 0.34, ibn = diriger(comedien(scene, { tenue: 'vieil_ibn', graine: 1332, neige: 1 }, { x: bas.x, y: H.y - 0.6, z: ZC, angle: Math.PI })), I = ibn.position; ibn.recul = 9;   // on ne le voit que de loin ou de dos : pas de visage de gros plan, qui figerait l'image
   // Deux ombres tiennent la corde ; une haie de soldats regarde passer le vieil homme
@@ -36,8 +36,8 @@ export async function prologue(ctx, m, k) {
   const devoiler = (v, u) => v.copy(main).lerp(maille, monte1(u)).lerp(D.cible, monte2(u));
 
   const plans = [
-    // 1. La mer de feux, vue du rempart
-    { d: 10, courbe: 'lin', de: [H.x - 6, H.y + 5.2, H.z - 2], a: [H.x - 5, H.y + 5.3, H.z - 1.2], vise: [H.x + 3, 3, 78], fov: 48, fovA: 46 },
+    // 1. La mer de feux, vue du rempart ; plus à gauche ou plus en arrière, la bannière du sultan bouche le bord droit
+    { d: 10, courbe: 'lin', de: [H.x - 5.5, H.y + 5.25, H.z - 1.6], a: [H.x - 5, H.y + 5.3, H.z - 1.2], vise: [H.x + 13, 3, 78], fov: 43, fovA: 42 },
     // 2. D'en bas : un vieil homme au bout d'une corde
     { d: 11.5, courbe: 'lin', de: [2.4, 0.75, 10.4], a: [2.3, 0.8, 10.1], vise: (v) => v.set(-0.2, I.y + 1.25, ZC), fov: 40, fovA: 34 },
     // 3. Seul entre les feux : on le laisse s'éloigner

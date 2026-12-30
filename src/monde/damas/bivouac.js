@@ -48,13 +48,14 @@ export const CAMP = [
 const VOLEE = [[-9.1, 78.6, 1], [-10.3, 77.5, 2.6], [-8.7, 77.3, 4.2], [-8.1, 79.4, 0.3], [7.9, 98.7, 2], [8.6, 101, 5], [10.6, 100.9, 3.4], [12.1, 122.8, 4.6], [11, 124, 2.2], [-6.4, 11.8, 0.9], [-4.7, 9.6, 3.1], [6.3, 45.9, 4]];
 const CHEVAUX = [[-9.75, 106.3, 'bai', 3], [-9.7, 103.9, 'gris', 8], [-9.8, 101.7, 'noir', 5]];
 
-/** @returns {{ groupe, maj(dt, oeil) }} */
-export function creerBivouac(sol) {
-  const decors = creerDecors([...CAMP, ...CAMP_SERRE], { sol: (x, z) => sol(x, z) + 0.02, graine: 1400, portees: [0, 40, 130], avance: true, relief: 0.035 }), groupe = decors.groupe; groupe.name = 'bivouac';
+/** Par étapes. @returns {{ groupe, maj(dt, oeil) }} */
+export function* creerBivouac(sol) {
+  const decors = creerDecors([...CAMP, ...CAMP_SERRE], { sol: (x, z) => sol(x, z) + 0.02, graine: 1400, portees: [0, 40, 130], avance: true, differe: true, relief: 0.035 }), groupe = decors.groupe; groupe.name = 'bivouac';
+  yield* decors.parEtapes();
   const chevaux = CHEVAUX.map(([x, z, robe, graine], i) => { const c = creerCheval({ robe, graine, harnache: false, detail: 1 }); c.groupe.position.set(x, sol(x, z), z); c.groupe.rotation.y = PI / 2 + [0.12, -0.2, 0.3][i]; c.groupe.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); if (i !== 1) c.brouter(true); groupe.add(c.groupe); return c; }), etat = { vitesse: 0, tourne: 0, auSol: true, vy: 0 };
-  for (const c of chevaux) for (let k = 0; k < 30; k++) c.maj(1 / 20, etat);
+  yield; for (const c of chevaux) for (let k = 0; k < 30; k++) c.maj(1 / 20, etat);
 
-  const volee = creerVolee(VOLEE, sol), hommes = creerHommes(sol, creerHasard(1399)); groupe.add(volee.groupe, hommes.groupe); let bete = 1;
+  yield; const volee = creerVolee(VOLEE, sol), hommes = creerHommes(sol, creerHasard(1399)); groupe.add(volee.groupe, hommes.groupe); let bete = 1;
   return {
     groupe, decors,
     maj(dt, oeil, tout = false) { decors.maj(oeil, tout); volee.maj(dt, oeil); hommes.maj(dt); if ((bete += dt) > 0.05) { for (const c of chevaux) if (c.groupe.position.distanceToSquared(oeil) < 2500) c.maj(Math.min(bete, 0.1), etat); bete = 0; } },

@@ -58,11 +58,12 @@ export function creerDecors(scenes, { sol = () => 0, collisions = null, graine =
   });
   const fabriquer = (l, n) => { if (n === 1 && l.S.leger && l.niveaux[2]) { l.niveaux[1] = l.niveaux[2]; return; } const o = garnir(new Etabli({ finesse: n }), l.S, sol, graine + l.i).maille({ ombre: n < 2 && l.S.ombre !== false, nom: l.S.nom }); o.visible = false; groupe.add(o); l.niveaux[n] = o; if (!l.voile && l.S.traces) { const T = new Traces(relief ? (x, z) => sol(x, z) + relief : sol, graine + l.i); tracer(T, l.S); if (T.n) { l.voile = T.maille(); l.voile.visible = false; groupe.add(l.voile); } } };
   /** differe : attend `asseoir()`, quand le sol n'a son vrai relief qu'après la construction (la ville). */
-  const asseoir = () => { for (const l of lots) if (!l.niveaux[2]) { l.y = sol(l.x, l.z); fabriquer(l, 2); if (avance) { fabriquer(l, 1); if (l.S.finesse === 0) fabriquer(l, 0); } } };
+  function* parEtapes() { for (const l of lots) if (!l.niveaux[2]) { l.y = sol(l.x, l.z); fabriquer(l, 2); if (avance) { yield; fabriquer(l, 1); if (l.S.finesse === 0) { yield; fabriquer(l, 0); } } yield; } }
+  const asseoir = () => { for (const _ of parEtapes()); };
   if (!differe) asseoir();
   let tour = 0, suivant = 0;
   return {
-    asseoir,
+    asseoir, /** Le même travail, une forme à la fois. */ parEtapes,
     /** Lieu vaste qu'on aborde de loin : fabrique d'avance la forme de jeu, une scène toutes les huit images. */
     avancer() { if (suivant < lots.length * 8 && suivant++ % 8 === 0) { const l = lots[(suivant - 1) / 8]; if (!l.niveaux[1]) fabriquer(l, 1); } },
     groupe, lots, objets: scenes.reduce((n, S) => n + S.objets.length, 0),

@@ -9,7 +9,7 @@ const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 
 /** Construite pendant l'écran titre : on rend la main entre deux personnages, et rien ne s'entend avant l'instant 0. */
 export async function prologue(ctx, m, k) {
-  const P = plateau(), A = P.ancres, scene = P.scene, H = A.rempart_haut, haut = A.corde_haut, bas = A.corde_bas, che = A.chemin, seuil = A.tente_seuil;
+  const P = await plateau(), A = P.ancres, scene = P.scene, H = A.rempart_haut, haut = A.corde_haut, bas = A.corde_bas, che = A.chemin, seuil = A.tente_seuil;
   k.a(0, () => ctx.son?.imposerAmbiance?.('damas')); await souffle();
   const ZC = bas.z + 0.34, ibn = comedien(scene, { tenue: 'vieil_ibn', graine: 1332, neige: 1 }, { x: bas.x, y: H.y - 0.6, z: ZC, angle: Math.PI }), I = ibn.position; ibn.recul = 9;   // on ne le voit que de loin ou de dos : pas de visage de gros plan, qui figerait l'image
   // Deux ombres tiennent la corde ; une haie de soldats regarde passer le vieil homme

@@ -66,7 +66,10 @@ const creerAncres = () => ({
 
 const maille = (M, ombre = false, options = {}) => { const o = new THREE.Mesh(M.geometrie(), creerMatiere({ uv: true, side: THREE.DoubleSide, ...options })); o.castShadow = ombre; o.receiveShadow = true; return o; };
 
-export function creerDamas() {
+/** Tout d'un bloc : bancs d'essai. */
+export function creerDamas() { const e = construireDamas(); let r; do r = e.next(); while (!r.done); return r.value; }
+/** Le même, par étapes : les films rendent la main entre deux, sinon la page s'arrête plusieurs secondes (recit/scenes/decor.js). */
+export function* construireDamas() {
   const scene = new THREE.Scene(), groupe = new THREE.Group(), r = creerHasard(1401), ancres = creerAncres(), oeil = v(0, 0, 0);
   groupe.name = 'damas'; scene.name = 'Damas, 1401'; scene.background = new THREE.Color(BRUME); scene.fog = new THREE.FogExp2(BRUME, 0.0052); scene.add(groupe);
   const dehors = new THREE.Group(), dedans = new THREE.Group(); groupe.add(dehors, dedans);
@@ -77,27 +80,27 @@ export function creerDamas() {
   const local = ({ x, y, z }, o) => lampes.ajouter({ x, y, z: ZT + z, zone: 'dedans', ...o });
   local(FEUX.brasero, { type: 'brasero', charbons: FEUX.brasero.rayon, taille: 0.8, majeure: true }); local(FEUX.lampe, { type: 'huile', majeure: true }); local(FEUX.fond, { type: 'huile' }); local({ x: -4.26, y: 0.375, z: -1.04 }, { type: 'huile', force: 4, portee: 8 });
   for (const f of flammes(ENTASSEMENT)) local(f, { type: 'huile', force: f.force, portee: 7.5, taille: f.force ? 1.15 : 0.9 }); // les petites lumières : chacune son îlot
-  lampes.sceller(); groupe.add(lampes.groupe);
+  lampes.sceller(); groupe.add(lampes.groupe); yield;
 
   // Dehors
-  const feux = semerFeux(ZT, r), pierre = new Mailleur(), loin = new Mailleur(); rempart(pierre, r); ville(loin, r); engins(loin, ZT);
-  const terre = maille(plaine(feux, { z: ZC, r: R }, r)), armee = camp(feux, ZT, r, ABRIS), mur = maille(pierre, true), corde = creerCorde(ancres); terre.name = 'neige au sol';
-  const cite = new THREE.Group(); cite.add(maille(loin), merlons()); dehors.add(mur, cite, creerMontagnes(sol), armee.groupe, halos(feux, temps), creerFeux(feux.filter((f) => !f.chemin && f.z < 240), temps, { particules: false })); groupe.add(terre); scene.add(corde);
+  const feux = semerFeux(ZT, r), pierre = new Mailleur(), loin = new Mailleur(); rempart(pierre, r); yield; ville(loin, r); engins(loin, ZT); yield;
+  const terre = maille(plaine(feux, { z: ZC, r: R }, r)); yield; const armee = camp(feux, ZT, r, ABRIS); yield; const mur = maille(pierre, true), corde = creerCorde(ancres); terre.name = 'neige au sol';
+  yield; const cite = new THREE.Group(); cite.add(maille(loin), merlons()); yield; dehors.add(mur, cite, creerMontagnes(sol), armee.groupe, halos(feux, temps), creerFeux(feux.filter((f) => !f.chemin && f.z < 240), temps, { particules: false })); groupe.add(terre); scene.add(corde);
 
-  const tasse = solDuCamp({ z: ZC, r: R }); terre.add(tasse.objet);
-  const bivouac = creerBivouac(tasse.hauteur); dehors.add(bivouac.groupe);
+  yield; const tasse = solDuCamp({ z: ZC, r: R }); terre.add(tasse.objet); yield;
+  const bivouac = yield* creerBivouac(tasse.hauteur); dehors.add(bivouac.groupe); yield;
 
   // La tente
   const S = new Mailleur(), coque = new Mailleur(), objets = new Mailleur(), T = new Tapis(), F = new Fourrures();
   S.poser(0, 0, ZC); coque.poser(0, 0, ZC); objets.poser(0, 0, ZT); T.M.poser(0, 0, ZT); F.M.poser(0, 0, ZT);
-  structure(S, coque, r); mobilier(objets, F, r); tapisDuSol(T); for (const t of [...TAPIS, ...TAPIS_JETES]) T.poser(...t);
+  structure(S, coque, r); yield; mobilier(objets, F, r); yield; tapisDuSol(T); for (const t of [...TAPIS, ...TAPIS_JETES]) T.poser(...t);
   S.matiere(MATIERES.laine).nappe(48, 10, (u, w) => { const a = u * PI * 2, q = w * (R + 0.1); return [Math.cos(a) * q, 0.004 + 0.01 * Math.sin(q * 3 + a * 5) * w, Math.sin(a) * q]; }, 0x2a221c, { uv: (u, w) => [Math.cos(u * PI * 2) * w * R, Math.sin(u * PI * 2) * w * R] });
-  const toile = maille(coque, true); const dessus = T.maille(), murs = maille(S), peaux = F.maille(), /* caché quand on est loin dehors */ monde = new THREE.Group(); dedans.add(murs, maille(objets, true), dessus, peaux, monde); dehors.add(toile);
+  yield; const toile = maille(coque, true); const dessus = T.maille(); yield; const murs = maille(S), peaux = F.maille(), /* caché quand on est loin dehors */ monde = new THREE.Group(); dedans.add(murs, maille(objets, true), dessus, peaux, monde); dehors.add(toile);
   dessus.renderOrder = 1; murs.renderOrder = 2; terre.renderOrder = toile.renderOrder = 3; // le plus proche d'abord
 
   // Ce qui encombre, ce qui pend, ceux qui attendent
-  const scenes = [...SCENES, ...ENTASSEMENT, SOL_TENTE]; for (const s of scenes) s.ombre ??= false; const butin = creerDecors(scenes, { graine: 1401, portees: [3.6, 60, 90], avance: true }), quartier = butin.groupe, vu = v(0, 0, 0), haut2 = new Etabli({ finesse: 1, graine: 77 }), taches = new Traces(undefined, 9); haut2.salir(0.2, 0.25); hauteurs(haut2, taches); haut2.salir(0.1, 0.12); cloisons(haut2); quartier.add(haut2.maille({ ombre: true, nom: 'ce qui pend' }), taches.maille()); quartier.position.z = ZT; monde.add(quartier);
-  const gens = GENS.map((g, i) => { const h = creerHumain({ detail: 1, ...g.options }); h.groupe.position.set(g.x, 0, ZT + g.z); h.groupe.rotation.y = g.a; h.groupe.traverse((o) => { if (o.isMesh) { o.castShadow = !!g.ombre; o.receiveShadow = true; } }); monde.add(h.groupe); h.regarder(v(g.vers[0], g.vers[1], ZT + g.vers[2])); if (g.geste) h.geste(g.geste, { boucle: true }); const etat = { vitesse: 0, auSol: true, vy: 0, assis: g.assis ?? false, monte: false, tourne: 0 }; for (let k = 0; k < 40; k++) h.maj(1 / 20, etat); return { h, etat, lent: g.lent ?? 1, age: i * 0.006 }; });
+  const scenes = [...SCENES, ...ENTASSEMENT, SOL_TENTE]; for (const s of scenes) s.ombre ??= false; const butin = creerDecors(scenes, { graine: 1401, portees: [3.6, 60, 90], avance: true, differe: true }), quartier = butin.groupe, vu = v(0, 0, 0), haut2 = new Etabli({ finesse: 1, graine: 77 }), taches = new Traces(undefined, 9); yield; yield* butin.parEtapes(); haut2.salir(0.2, 0.25); hauteurs(haut2, taches); haut2.salir(0.1, 0.12); cloisons(haut2); quartier.add(haut2.maille({ ombre: true, nom: 'ce qui pend' }), taches.maille()); quartier.position.z = ZT; monde.add(quartier);
+  const gens = []; for (const [i, g] of GENS.entries()) { yield; const h = creerHumain({ detail: 1, ...g.options }); h.groupe.position.set(g.x, 0, ZT + g.z); h.groupe.rotation.y = g.a; h.groupe.traverse((o) => { if (o.isMesh) { o.castShadow = !!g.ombre; o.receiveShadow = true; } }); monde.add(h.groupe); h.regarder(v(g.vers[0], g.vers[1], ZT + g.vers[2])); if (g.geste) h.geste(g.geste, { boucle: true }); const etat = { vitesse: 0, auSol: true, vy: 0, assis: g.assis ?? false, monte: false, tourne: 0 }; for (let k = 0; k < 40; k++) h.maj(1 / 20, etat); gens.push({ h, etat, lent: g.lent ?? 1, age: i * 0.006 }); } yield;
 
   // Ciel, neige, rai de lune
   const devant = v(0, 0, 1), ici = v(0, 0, 0), ciel = creerCiel(oeil, devant), neige = creerNeige(temps, { x: 0, z: ZC }, R), haut = v(0, SOMMET, ZC), bas = v(-1.9, 0, ZT - 1.6), flocons = creerRai(temps, haut, bas, COURONNE * 0.85, 1.3); groupe.add(ciel, neige); dedans.add(flocons);
