@@ -174,21 +174,21 @@ export function creerCiel(ctx) {
 
   // Lumière unique à ombres : soleil le jour, lune la nuit
   const lumiere = new THREE.DirectionalLight(0xffffff, 3);
-  const DEMI_OMBRE = 62, MAILLES = 2560; // mailles de 5 cm : au-dessus, l’ombre se décolle des pieds et tout le monde flotte
+  const DEMI_OMBRE = 52, MAILLES = 2560; // mailles de 4 cm : au-dessus, l’ombre se décolle des pieds et tout le monde flotte
   const sc = lumiere.shadow.camera;
   sc.left = sc.bottom = -DEMI_OMBRE; sc.right = sc.top = DEMI_OMBRE; sc.near = 1; sc.far = 520;
   lumiere.shadow.mapSize.set(MAILLES, MAILLES);
-  lumiere.shadow.bias = -0.00014;
-  lumiere.shadow.normalBias = 0.05;
-  lumiere.shadow.radius = 0.9; // plus large, le flou mange l’ombre d’un passant : son cœur pâlit et il flotte
+  lumiere.shadow.bias = -0.00007; // 3,6 cm sur 519 m : moins, les murs se rayent ; plus, le jour passe sous les murs
+  lumiere.shadow.normalBias = 0.04; // une maille
+  lumiere.shadow.radius = 0.6; // plus large, le flou mange l’ombre d’un passant : son cœur pâlit et il flotte
   lumiere.shadow.autoUpdate = false;
   lumiere.castShadow = true;
   const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
   scene.add(lumiere, lumiere.target, hemi);
 
   const dirS = u.dirSoleil.value, dirL = u.dirLune.value;
-  const dirLumiere = new THREE.Vector3(0, 1, 0), voulue = new THREE.Vector3();
-  const axeX = new THREE.Vector3(), axeY = new THREE.Vector3(), centre = new THREE.Vector3(), avant = new THREE.Vector3();
+  const dirLumiere = new THREE.Vector3(0, 1, 0);
+  const axeX = new THREE.Vector3(), axeY = new THREE.Vector3(), centre = new THREE.Vector3(), avant = new THREE.Vector3(), ancre = new THREE.Vector3();
   const HAUT = new THREE.Vector3(0, 1, 0);
 
   let attenteOmbre = 0;
@@ -203,11 +203,12 @@ export function creerCiel(ctx) {
     ctx.camera.getWorldDirection(avant);
     avant.y = 0;
     centre.copy(ctx.camera.position).distanceToSquared(j) > 3600 ? centre.copy(ctx.camera.position) : centre.copy(j);
-    centre.addScaledVector(avant, 31);
+    centre.addScaledVector(avant, 26);
     axeX.crossVectors(HAUT, dirLumiere).normalize();
     axeY.crossVectors(dirLumiere, axeX);
     const texel = (2 * DEMI_OMBRE) / MAILLES;
-    const a = centre.dot(axeX), b = centre.dot(axeY);
+    ancre.copy(j).divideScalar(32).round().multiplyScalar(32); // la grille tourne avec le soleil autour d’un point proche : ici, elle ne bouge presque pas
+    const a = centre.dot(axeX) - ancre.dot(axeX), b = centre.dot(axeY) - ancre.dot(axeY);
     centre.addScaledVector(axeX, Math.round(a / texel) * texel - a).addScaledVector(axeY, Math.round(b / texel) * texel - b);
     lumiere.target.position.copy(centre);
     lumiere.position.copy(centre).addScaledVector(dirLumiere, 260);
@@ -233,11 +234,9 @@ export function creerCiel(ctx) {
       const souffle = temps_?.vent ?? 1; u.derive.value.x += dt * 0.00055 * souffle;
       u.derive.value.y += dt * 0.0002 * souffle;
 
-      // La direction des ombres avance par petits crans, sinon elles fourmillent
-      voulue.copy(h > 5.3 && h < 18.95 ? dirS : dirL);
-      voulue.y = Math.max(voulue.y, 0.17);
-      voulue.normalize();
-      if (dirLumiere.angleTo(voulue) > 0.0035) dirLumiere.copy(voulue);
+      // Les ombres suivent le soleil sans à-coups : par crans, celle d’un mur sautait de 20 cm chaque seconde. Près du couchant, elles ne s’allongent plus
+      dirLumiere.copy(h > 5.3 && h < 18.95 ? dirS : dirL);
+      dirLumiere.y = Math.max(dirLumiere.y, 0.3); dirLumiere.normalize();
 
       lumiere.color.setRGB(pal.lumiere.x, pal.lumiere.y, pal.lumiere.z);
       lumiere.intensity = pal.force * (1 + 0.8 * ciel.nuit);

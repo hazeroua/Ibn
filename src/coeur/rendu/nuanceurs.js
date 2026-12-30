@@ -36,14 +36,9 @@ void main() {
       float o = max(0.0, dot(v, N) / sqrt(d2 + 1e-5) - seuil) * max(0.0, 1.0 - d2 / (rm * rm)); if (pres) s.y += o; else s.x += o;
     }
     ao = 0.2 + 0.8 * (1.0 - min(s.x * 0.58, 0.84)) * (1.0 - min(s.y * 1.0, 0.82)); ao = mix(ao, 1.0, smoothstep(50.0, 90.0, z));
-    // Contact au soleil : la carte d'ombre a des mailles de 8 cm et décolle des pieds. On remonte les derniers centimètres vers le soleil, à l'écran.
     if (contact.w > 0.0 && dot(N, contact.xyz) > 0.04) {
-      vec4 o = versOmbre * vec4(P + N * 0.09, 1.0); float jour = min(o.x, o.y) < 0.0 || max(o.x, o.y) > 1.0 ? 1.0 : texture(tOmbre, vec3(o.xy, o.z - 0.0008));
+      vec4 o = versOmbre * vec4(P + N * 0.09, 1.0); float jour = min(o.x, o.y) < 0.0 || max(o.x, o.y) > 1.0 ? 1.0 : texture(tOmbre, vec3(o.xy, o.z - 0.0001));
       ao = mix(ao, 1.0 - 0.9 * smoothstep(0.06, 0.7, 1.0 - ao), 0.7 * jour); // en plein soleil, un creux léger ne se voit pas : le ciel n'y compte presque plus
-      if (jour > 0.05 && z < 20.0) for (int i = 0; i < 5; i++) {
-        float t = 0.34 * (float(i) + 0.15 + bruit) / 5.0; vec3 p = P + N * (0.006 + 0.0016 * z) + contact.xyz * t; float q = distanceA(p.xy / (-p.z * optique.xy) * 0.5 + 0.5), e = -p.z - q;
-        if (e > 0.004 + 0.0015 * z && e < 0.22) { ao *= 1.0 - contact.w * jour * (1.0 - 0.75 * t / 0.34) * (1.0 - smoothstep(13.0, 20.0, z)); break; }
-      }
     }
   }
   vec3 D = normalize(P), air = vec3(0.0); float loin = min(length(P), 60.0);

@@ -27,7 +27,7 @@ function terrasse(B, t, r) {
     for (const [u, v] of ouv[k] ? [[a, ouv[k][0]], [ouv[k][1], b]] : [[a, b]]) {
       if (v - u < 0.3) continue;
       const [x, z] = f((u + v) / 2), long = k === 'N' || k === 'S';
-      B.bloc(x, h, z, long ? v - u : e, HP, long ? e : v - u, ton(mur, 0.85), { haut: ton(mur, 1.06), dessus: [C.tuile, C.brique, C.chaux][TERRASSES.indexOf(t) % 3] });
+      B.bloc(x, h - 0.13, z, (long ? v - u : e) + 0.04, HP + 0.13, (long ? e : v - u) + 0.04, ton(mur, 0.85), { haut: ton(mur, 1.06), dessus: [C.tuile, C.brique, C.chaux][TERRASSES.indexOf(t) % 3] });
     }
   }
   for (const k of RUES[t.id] || '') {
@@ -83,7 +83,7 @@ export function toits(B, sol, r) {
   const [a, b, c, d] = PIGEONNIER; B.ici(-50, 65).bloc((a + b) / 2, 0, (c + d) / 2, b - a, 12, d - c, ton(C.sable, 0.6), { haut: C.sable });
   for (const [x, s] of [[a - 0.01, -1], [b + 0.01, 1]]) { B.pose(x, 0, (c + d) / 2, s * Math.PI / 2); for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const u = -5 + i * 1.25, y = 9.3 + j * 0.8; B.d.tri([u - 0.18, y, 0.02], [u + 0.18, y, 0.02], [u, y + 0.36, 0.02], C.ombre); B.d.boite(u, y - 0.06, 0.08, 0.46, 0.05, 0.16, C.boisClair, { faces: 'SHB' }); } B.fin(); }
   // T10 : dernier escalier, contre le mur du toit du serment
-  B.ici(-73, 79).pose(-78.2, 0, 0); B.marches(0, H.t10, 84.8, H.t11, 79.4, 1.6, C.pierreClaire); B.bloc(0, H.t10, 78.55, 1.6, H.t11 - H.t10, 1.7, ton(C.chaux, 0.8), { haut: C.blanc }); B.fin();
+  B.ici(-73, 79).pose(-78.2, 0, 0); B.marches(0, H.t10, 84.8, H.t11, 79.4, 1.6, C.pierreClaire); B.bloc(0, H.t10, 78.55, 1.6, H.t11 - H.t10, 1.7, ton(C.chaux, 0.8), { haut: C.blanc, arr: 0 }); B.fin();
   B.pose(0, H.t10, 0); E.linge(B, [-69, 2, 72], [-76, 2, 72], r, 5); for (const x of [-69, -76]) B.d.boite(x, 0, 72, 0.1, 2.1, 0.1, C.bois); for (let i = 0; i < 3; i++) E.panier(B, -69 - i * 0.8, 0, 86, 0.34, 0.4, C.paille, C.safran); B.fin();
   // Pots fleuris et piments qui sèchent, un peu partout
   for (const [id, x, z, k] of [['t1', 8.6, 61.6, 0], ['t1', -4, 61.7, 1], ['t1', 11.8, 74, 1], ['t2', -7.7, 60.7, 0], ['t2', -7.8, 72.3, 1], ['t3', -27.3, 58.7, 1], ['t4', -33.8, 60.7, 0], ['t4', -33.8, 71.2, 1], ['t5', -37.9, 58.7, 1], ['t5', -48.3, 58.7, 0], ['t6', -38.7, 42.2, 1], ['t7', -63.7, 53.3, 0], ['t8', -63.7, 58.7, 1], ['t9', -63.7, 83.3, 0], ['t10', -68, 86.2, 1], ['t11', -93.3, 86.4, 0], ['t11', -79.7, 68.7, 1], ['t11', -93.3, 70.6, 1]]) {

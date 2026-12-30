@@ -15,9 +15,9 @@ import { SALLE } from '../monde/batiments/mosquee_plan.js';
 /** [x0, x1, z0, z1] : murs extérieurs. Voir batiments/zitouna.js et mosquee_andalous.js. */
 const ENCLOS = [[-47, 9.8, -31, 23], [86, 99, 14, 28]], ABORDS = 11;
 const aRedessiner = (l) => l.shadow?.needsUpdate;
-const CORPS = 46, POILS = 9, PETIT = 0.012; // mètres, mètres, rayon / distance
+const CORPS = 74, POILS = 9, PETIT = 0.012; // mètres, mètres, rayon / distance
 
-const PRES = 13.5, LOIN = 74, FOULE = 260, COUR = 42;
+const LOIN = 74, FOULE = 260, COUR = 42;
 const DROITS = [0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0]; // états d'un fidèle où il est debout (personnages/priere/flux.js)
 
 /** Robe évasée, épaules, tête : ce qu'on lit d'une ombre à quinze mètres. */
@@ -37,9 +37,9 @@ function doublures(ctx, scene, camera) {
     T[k] = c; T[k + 2] = -s; T[k + 5] = bas ? t * 0.62 : t; T[k + 8] = s * l; T[k + 10] = c * l; T[k + 12] = g.x; T[k + 13] = g.y; T[k + 14] = g.z; T[k + 15] = 1;
   }
   return () => {
-    const gens = ctx.pnj?.foule?.gens, fideles = ctx.priere?.flux?.fideles, p = camera.position; n = 0;
+    const gens = ctx.pnj?.foule?.gens ?? ctx.tunis?.gens?.gens, fideles = ctx.priere?.flux?.fideles, p = camera.position; n = 0;
     if (gens) for (let i = 0; i < gens.length && n < FOULE; i++) {
-      const g = gens[i]; if (!g.etat) continue; const d = Math.hypot(g.x - p.x, g.z - p.z); if (!(d < LOIN) || !(g.y > -99) || (g.corps && d < PRES)) continue;
+      const g = gens[i]; if (!g.etat) continue; const d = Math.hypot(g.x - p.x, g.z - p.z); if (!(d < LOIN) || !(g.y > -99) || g.corps?.ombre) continue;
       poser(g, g.assis, (g.modele?.taille ?? 1.7) / 1.74);
     }
     // Ceux de la mosquée n'ont jamais d'ombre à eux ; sous le toit de la salle, personne n'en a besoin

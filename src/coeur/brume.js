@@ -108,7 +108,7 @@ vec3 lireClarte(const in vec3 posVue, const in vec3 nVue) {
   if (uClOrigine.w < 0.5) return vec3(0.0);
   vec3 p = ((vec4(posVue, 1.0) - viewMatrix[3]) * viewMatrix).xyz, n = nVue * mat3(viewMatrix);
   // À l'ombre, le jour ne vient pas de partout : du ciel, et surtout de son côté clair. Une joue s'éclaire, l'autre se perd.
-  float cle = dot(n, uClCle.xyz), demi = 0.5 + 0.5 * cle; clSens = 1.0 + uClCle.w * (0.52 * cle - 0.20); clRemplir = uClPlein * mix(1.0, 0.42 + 1.0 * demi * sqrt(demi), uClCle.w);
+  float cle = dot(n, uClCle.xyz), demi = 0.5 + 0.5 * cle, sens = 1.0 + uClCle.w * (0.52 * cle - 0.20); clSens = sens + max(0.0, 2.0 * uClCle.w - 1.0) * (0.10 - 0.12 * cle); clRemplir = uClPlein * mix(1.0, 0.42 + 1.0 * demi * sqrt(demi), uClCle.w);
   vec3 u = (p + n * 1.0 - uClOrigine.xyz) * uClEchelle.xyz, b = min(u, 1.0 - u);
   float bord = min(b.x, b.z);
   vec3 dehors = uClSol * (0.5 - 0.5 * n.y);
@@ -117,7 +117,7 @@ vec3 lireClarte(const in vec3 posVue, const in vec3 nVue) {
   vec4 c = texture(uClCiel, u);
   float vaste = c.r * c.r; vaste *= 1.0 - 0.42 * vaste * max(0.0, 2.0 * uClCle.w - 1.0); // à ciel ouvert, le jour remplissait les ombres jusqu’à les effacer ; les ruelles, qui en voient peu, ne changent pas
   clCiel = mix(1.0, vaste, bord);
-  vec3 plus = mix(dehors, dehors * (uClLieu.y * c.r * c.r) + uClRebond * (c.g * c.g * (1.0 - 0.46 * n.y)) + uClToile.rgb * (c.b * c.b * (0.35 + 0.65 * max(cle, 0.0))), bord) + uClNuit * ((0.35 + 0.65 * c.r) * clSens);
+  vec3 plus = mix(dehors, dehors * (uClLieu.y * c.r * c.r) + uClRebond * (c.g * c.g * (1.0 - 0.46 * n.y)) + uClToile.rgb * (c.b * c.b * (0.35 + 0.65 * max(cle, 0.0))), bord) + uClNuit * ((0.35 + 0.65 * c.r) * sens);
   if (uClEchelle.w > 0.0) {
     vec4 f = texture(uClFeux, u); f.a *= uClLieu.z; vec3 d = f.rgb * 2.0 - 1.0; float l = min(length(d), 1.0);
     plus += uClTeinte * (f.a * f.a * ${CLARTE_MAX.toFixed(1)} * uClEchelle.w * ((1.0 - l) * 0.4 + max(dot(n, d) + 0.12, 0.0)));
@@ -174,6 +174,8 @@ export function installerBrume() {
 		#endif`);
     C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', '$&\n\t\tdirectLight.color *= clNuage( geometryPosition );');
   } else console.warn('Brume : éclairage de Three.js modifié, carte de lumière inactive.');
+  // Au bord de la carte, l’ombre du soleil se fond : coupée net, son bord glissait sur les toits avec la caméra
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 brB = abs( shadowCoord.xy - 0.5 ); return mix( 1.0, shadow, shadowIntensity * ( uClOrigine.w < 0.5 ? 1.0 : 1.0 - smoothstep( 0.45, 0.5, max( brB.x, brB.y ) ) ) );');
   for (const nom of Object.keys(THREE.ShaderLib)) {
     const u = THREE.ShaderLib[nom].uniforms;
     if (u && u.fogColor) Object.assign(u, uBrume, uClarte);
