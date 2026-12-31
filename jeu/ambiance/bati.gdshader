@@ -5,6 +5,9 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://ambiance/matieres.gdshaderinc"
 #include "res://ambiance/rempart.gdshaderinc"
 
+// Valeurs consultables par les outils historiques. Le rendu lit am_cle comme tous les objets.
+uniform float poussiere_souk = 0.0;
+uniform bool rais_simples = false;
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -48,5 +51,5 @@ void fragment() {
 	am_eclairer(v_p + vec3(0.0, 12.0, 0.0), n, vue, r, irr, rad, ciel);
 	IRRADIANCE = vec4(irr, 1.0);
 	RADIANCE = vec4(rad, 1.0);
-	FOG = am_voiler(v_p + vec3(0.0, 12.0, 0.0), CAMERA_POSITION_WORLD);
+	FOG = am_voiler((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 }

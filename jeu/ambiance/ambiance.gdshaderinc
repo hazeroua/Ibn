@@ -10,7 +10,7 @@ global uniform vec3 am_nuit;       // lumière qui a fait le tour des murs
 global uniform vec3 am_toile;      // soleil tamisé par les toiles tendues
 global uniform vec3 am_plein;      // ce que l'air proche rend aux corps
 global uniform vec3 am_bord;       // duvet de la laine du héros, éclairé par le ciel
-global uniform vec4 am_cle;        // côté clair du ciel ; w : combien il compte
+global uniform vec4 am_cle;        // côté clair du ciel ; w : poussière signée (négative pour les rais simples)
 global uniform float am_feux;      // force des lanternes
 global uniform float am_heure;     // entre les deux volumes de soleil
 global uniform float am_moment;    // heure du jour, pour les fenêtres
@@ -26,8 +26,6 @@ global uniform float ciel_voile;
 global uniform sampler3D am_volume_a : filter_linear, repeat_disable;
 global uniform sampler3D am_volume_b : filter_linear, repeat_disable;
 global uniform sampler3D am_volume_feux : filter_linear, repeat_disable;
-uniform float poussiere_souk = 0.0;
-uniform bool rais_simples = false;
 
 const vec3 AM_ORIGINE = vec3(-177.5, 11.95, -157.5);
 const vec3 AM_ECHELLE = vec3(1.0 / 355.0, 1.0 / 15.4, 1.0 / 315.0);
@@ -47,8 +45,10 @@ vec3 am_retour(vec2 p, float face, float ombre) {
 /** Lumière reçue de partout sauf du soleil : ce qui éclaire (irr) et ce qui se reflète (rad). p, n, vue : repère du monde. */
 void am_eclairer(vec3 p, vec3 n, vec3 vue, float rugosite, out vec3 irr, out vec3 rad, out float ciel) {
 	float cle = dot(n, am_cle.xyz);
-	float sens = 1.0 + am_cle.w * (0.52 * cle - 0.20);
-	float franc = max(0.0, 2.0 * am_cle.w - 1.0);
+	// Les outils de portrait renseignent directement la part de ciel (0,5 à 1).
+	float am_part_cle = am_cle.w >= 0.5 ? am_cle.w : 1.0 - 0.5 * am_feux;
+	float sens = 1.0 + am_part_cle * (0.52 * cle - 0.20);
+	float franc = max(0.0, 2.0 * am_part_cle - 1.0);
 	float global_ = sens + franc * (0.10 - 0.12 * cle);
 	vec3 u = (p + n - AM_ORIGINE) * AM_ECHELLE;
 	vec2 b = min(u.xz, 1.0 - u.xz);
@@ -107,15 +107,16 @@ vec4 am_voiler(vec3 p, vec3 oeil) {
 	od += am_brume.y * (1.0 - exp(-d / 420.0)) * exp(-alt / 17.0);
 	float a = clamp(dot(dir, am_soleil) * 0.5 + 0.5, 0.0, 1.0);
 	vec3 teinte = mix(am_horizon, am_halo, min(am_brume.z, 1.0) * pow(a, am_brume.w));
-	if (poussiere_souk > 0.0) {
+	// Le canal global atteint aussi les copies de matière et les lots de silhouettes.
+	if (am_cle.w != 0.0 && abs(am_cle.w) < 0.5) {
 		// Diffusion indirecte dans les parties à l'ombre. Arrêter l'intégration
 		// à la sortie du souk même si la façade au fond est bien plus loin.
 		vec3 bord = mix(vec3(22.8, 12.0, 24.0), vec3(37.2, 19.3, 88.0), step(vec3(0.0), dir));
 		vec3 trajet = abs(bord - oeil) / max(abs(dir), vec3(0.001));
 		float fin = min(d, min(trajet.x, min(trajet.y, trajet.z)));
 		float s = max(0.0, fin - 1.5) * 0.60;
-		if (rais_simples) s += 4.0 * am_rais(oeil, dir, fin);
-		float tau = poussiere_souk * s;
+		if (am_cle.w < 0.0) s += 4.0 * am_rais(oeil, dir, fin);
+		float tau = abs(am_cle.w) * s;
 		teinte = mix(teinte, vec3(0.92, 0.68, 0.40), tau / max(od + tau, 0.00001));
 		od += tau;
 	}

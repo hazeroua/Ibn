@@ -39,6 +39,8 @@ var _derniere_heure := -1.0
 var _rue: ShaderMaterial
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
+var _cote := Vector3.ZERO
+var _air_commun := Vector4.INF
 var _poussiere := ShaderMaterial.new()
 var _densite := CLAIR
 var _amincir := 0.09
@@ -246,8 +248,7 @@ func _poser_couleurs(h: float) -> void:
 	var soir := 1.0 + 2.0 * maxf(0.0, 1.0 - (haut / 0.2 if haut > 0.0 else -haut / 0.45)) * (1.0 - 0.6 * n)
 	_globale(&"am_plein", (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n))
 	_globale(&"am_bord", (c * 0.13 + Color(0.024, 0.03, 0.042) * n) * (1.0 - 0.5 * n))
-	var cote := Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized()
-	RenderingServer.global_shader_parameter_set(&"am_cle", Vector4(cote.x, cote.y, cote.z, 1.0 - 0.5 * n))
+	_cote = Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized()
 	RenderingServer.global_shader_parameter_set(&"am_feux", n)
 	RenderingServer.global_shader_parameter_set(&"am_moment", h)
 	_clarte.suivre(h)
@@ -322,7 +323,15 @@ func _choisir_image(h: float, delta: float) -> void:
 		var bord := minf(7.2 - absf(p.x - 30.0), 32.0 - absf(p.z - 56.0))
 		souk = smoothstep(0.0, 1.5, bord) * smoothstep(0.0, 0.8, 18.4 - p.y)
 		souk *= smoothstep(0.16, 0.55, direction.y) * (1.0 - jour.nuit)
-	Ambiance.air_souk(d * souk, not visible_ici)
+	# Le poids du ciel se déduit déjà de am_feux. Son ancien canal porte le voile.
+	var commun := Vector4(_cote.x, _cote.y, _cote.z, d * souk if visible_ici else -d * souk)
+	if commun != _air_commun:
+		_air_commun = commun
+		RenderingServer.global_shader_parameter_set(&"am_cle", commun)
+		# Conserver la télémétrie de verifier_place sur le mur témoin.
+		var temoin := Ambiance.matiere(&"bati")
+		temoin.set_shader_parameter(&"poussiere_souk", absf(commun.w))
+		temoin.set_shader_parameter(&"rais_simples", not visible_ici)
 	if _air.volumetric_fog_enabled != visible_ici:
 		_air.volumetric_fog_enabled = visible_ici
 	if visible_ici:
