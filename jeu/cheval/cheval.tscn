@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://cheval/barq.gd" id="1"]
+[ext_resource type="Script" path="res://cheval/corps_cheval.gd" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="jambes"]
 radius = 0.4
@@ -9,6 +10,67 @@ height = 1.6
 [sub_resource type="CapsuleShape3D" id="tronc"]
 radius = 0.36
 height = 2.2
+
+[sub_resource type="CapsuleShape3D" id="coiffe"]
+radius = 0.28
+height = 1.2
+
+[sub_resource type="Gradient" id="voile"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.34, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="voile_t"]
+gradient = SubResource("voile")
+
+[sub_resource type="Curve" id="gonfle"]
+_data = [Vector2(0, 0.35), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="gonfle_t"]
+curve = SubResource("gonfle")
+
+[sub_resource type="ParticleProcessMaterial" id="vol"]
+emission_shape = 3
+emission_box_extents = Vector3(0.18, 0.02, 0.7)
+direction = Vector3(0, 0.7, 1)
+spread = 35.0
+initial_velocity_min = 0.3
+initial_velocity_max = 1.1
+gravity = Vector3(0, -0.25, 0)
+damping_min = 0.6
+damping_max = 1.2
+scale_min = 0.5
+scale_max = 1.1
+scale_curve = SubResource("gonfle_t")
+color_ramp = SubResource("voile_t")
+
+[sub_resource type="Gradient" id="rond"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="rond_t"]
+gradient = SubResource("rond")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="poudre"]
+transparency = 1
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.72, 0.54, 0.38, 1)
+albedo_texture = SubResource("rond_t")
+roughness = 1.0
+metallic_specular = 0.0
+billboard_mode = 3
+billboard_keep_scale = true
+proximity_fade_enabled = true
+proximity_fade_distance = 0.35
+
+[sub_resource type="QuadMesh" id="nuage"]
+material = SubResource("poudre")
+size = Vector2(0.75, 0.75)
 
 [node name="Barq" type="CharacterBody3D"]
 collision_layer = 4
@@ -25,5 +87,23 @@ shape = SubResource("jambes")
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.2, 0)
 shape = SubResource("tronc")
 
+[node name="Coiffe" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0.05)
+shape = SubResource("coiffe")
+disabled = true
+
+[node name="Corps" type="Node3D" parent="."]
+script = ExtResource("2")
+
 [node name="Selle" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.05)
+
+[node name="Poussiere" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0.35)
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 1.3
+visibility_aabb = AABB(-6, -1, -4, 12, 5, 18)
+process_material = SubResource("vol")
+draw_pass_1 = SubResource("nuage")
