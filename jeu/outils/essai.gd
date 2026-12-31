@@ -38,6 +38,15 @@ func _chevaucher(h: Heros) -> void:
 	await _tenir([&"siffler"], 0.1)
 	await _attendre(6.0)
 	_voir("Barq vient", _loin(Monde.barq.global_position, h) < 4.0, _loin(Monde.barq.global_position, h))
+	# Près des étals et des gens, Barq reste au pas exprès : le galop s'éprouve hors les murs, vers le lac.
+	var ville := Monde.LIEUX[&"tunis"]
+	var lac := Monde.LIEUX[&"lac"]
+	var route := Vector2(lac.x - ville.x, lac.y - ville.y).normalized() * (ville.z + 30.0)
+	var dehors := Vector3(ville.x + route.x, 0.0, ville.y + route.y)
+	dehors.y = Monde.sol_sous(Vector3(dehors.x, Monde.hauteur(dehors.x, dehors.z), dehors.z), 3.0) + 0.1
+	Monde.barq.global_transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), dehors)
+	Monde.barq.reset_physics_interpolation()
+	await _attendre(0.5)
 	h.placer(Monde.barq.global_position + Monde.barq.global_basis.x * 1.6)
 	await _attendre(0.2)
 	await _tenir([&"monter"], 0.1)
