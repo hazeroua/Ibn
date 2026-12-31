@@ -1,15 +1,13 @@
 extends Node3D
 ## Deux haltes. Un seul lot par espèce et par pâture, y compris au premier plan.
-## Comme dans faune/conduite.js : paître, veiller à l'approche du joueur, reprendre le repas.
 const Catalogue := preload("res://terre/donnees_estive.gd")
 const PACAGES := [Vector2(641, 940), Vector2(397, 96)]
 const GARDES := [Vector2(4.8, 2.4), Vector2(4.7, -4.8)]
 const PLACES := [
-	Vector2(-5.4, -1.7), Vector2(-4.3, -2.6), Vector2(-3.2, -2.3),
+	Vector2(-5.4, -1.7), Vector2(-4.0, -2.84), Vector2(-3.29, -2.17),
 	Vector2(-2.6, -0.5), Vector2(0.1, 0.6), Vector2(0.6, -0.9),
 	Vector2(2.4, -3.1), Vector2(4.6, -1.7), Vector2(5.3, 0.1),
 	Vector2(-5.9, 2.8), Vector2(-3.8, 3.7), Vector2(1.7, 3.6), Vector2(4.6, 4.1),
-	Vector2(-1.6, 5.3),
 ]
 const ROBES := [Vector3(0.85, 0.76, 0.68), Vector3(1.08, 1.07, 1.04), Vector3(0.66, 0.58, 0.53), Vector3(0.99, 0.96, 0.91)]
 const SANS := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -18,7 +16,7 @@ var bruit: Texture2D
 var _catalogue: Catalogue
 var _tentes: Array[MeshInstance3D] = []
 var _troupeaux: Array[Node3D] = []
-var _betes: Array[MultiMeshInstance3D] = []
+var _betes: Array[Lot] = []
 var _matieres: Array[ShaderMaterial] = []
 var _bergers: Array[CorpsAnime] = []
 var _niveaux := Vector2i(-1, -1)
@@ -30,6 +28,31 @@ var _ombre := 0.0
 ## Ces poses fixes servent aussi à borner tout le lot, tête baissée comprise.
 class Lot extends MultiMeshInstance3D:
 	var poses: Array[Transform3D] = []
+	var transition := 0.0
+
+	func fondre(d: float, seuil: float) -> void:
+		var facteur := smoothstep(0.79 * seuil, seuil, d) if seuil > 0 else 0.0
+		if transition != facteur:
+			transition = facteur
+			set_instance_shader_parameter(&"fondu", facteur)
+
+	# Le hameau réutilise la même brebis avec ses propres distances de relève.
+	func _process(_delta: float) -> void:
+		var camera := get_viewport().get_camera_3d()
+		if camera and is_visible_in_tree():
+			var d := camera.global_position.distance_to(global_position)
+			var seuil := 42.0 if d < 42.0 * _portee else (70.0 if d < 70.0 * _portee else 0.0)
+			fondre(d, seuil * _portee)
+
+	var _portee := 1.0
+
+	func _ready() -> void:
+		process_priority = 111
+		_qualite()
+		Reglages.change.connect(_qualite)
+
+	func _qualite() -> void:
+		_portee = Reglages.niveau()["distance"]
 
 	func planter(t: Transform3D) -> void:
 		multimesh.set_instance_transform(poses.size(), t)
@@ -39,6 +62,9 @@ class Lot extends MultiMeshInstance3D:
 
 
 func _ready() -> void:
+	_angles.resize(8)
+	_angles.fill(INF)
+	_cibles.resize(8)
 	_catalogue = load("res://terre/donnees/estive.res")
 	var camp := (load("res://terre/donnees/camp.scn") as PackedScene).instantiate()
 	add_child(camp)
@@ -52,7 +78,6 @@ func _ready() -> void:
 	for espece in 3:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://terre/estive.gdshader")
-		mat.set_shader_parameter(&"carte_bruit", bruit)
 		mat.set_shader_parameter(&"espece", espece)
 		_matieres.append(mat)
 	for i in 2:
@@ -80,6 +105,7 @@ func _paturer(i: int) -> void:
 	_troupeaux.append(groupe)
 	groupe.position = _poser(PACAGES[i])
 	var k := 0
+	var mere := 0.0
 	for espece in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -91,24 +117,35 @@ func _paturer(i: int) -> void:
 		lot.multimesh = mm
 		lot.extra_cull_margin = 0.6
 		groupe.add_child(lot)
+		lot.set_process(false)
 		_betes.append(lot)
+		if espece == 2:
+			# Un seul chien : déplacer le lot lui-même pour conserver une boîte serrée.
+			lot.planter(Transform3D.IDENTITY)
+			mm.set_instance_custom_data(0, Color(r.randf(), 2.0, 2.0, 0.92))
+			_ronde(i, 6.7 * i)
+			continue
 		for j in mm.instance_count:
 			var p: Vector2 = PACAGES[i] + PLACES[k].rotated(1.22 * i)
 			# Les bêtes regardent vers +Z. Plusieurs profils depuis le chemin.
 			var direction := r.randf_range(-0.88, 0.88) + (-1.0 if i else 1.36)
 			if j % 3 == 0:
 				direction += PI
-			if espece == 2:
-				direction = PI - 1.22 * i
+			if k == 1:
+				mere = direction
+			elif k == 2:
+				direction = mere + 0.23
 			var x := _poser(p + Vector2(0.25, 0)) - _poser(p - Vector2(0.25, 0))
 			var z := _poser(p + Vector2(0, 0.25)) - _poser(p - Vector2(0, 0.25))
 			var axe := Basis(Quaternion(Vector3.UP, z.cross(x).normalized())) * Basis(Vector3.UP, direction)
-			var taille := r.randf_range(1.02, 1.16) if k != 2 else 0.77
-			lot.planter(Transform3D(axe.scaled(Vector3.ONE * taille), _poser(p) - groupe.position))
-			var ton: Vector3 = ROBES[(k + i) % 4]
+			var taille := r.randf_range(0.95, 1.14) if k != 2 else 0.73
+			var pose := Transform3D(axe.scaled(Vector3.ONE * taille), _poser(p))
+			lot.planter(Transform3D(pose.basis, pose.origin - groupe.position))
+			var graine := r.randf()
+			var ton := r.randf_range(0.12, 1.0)
 			if espece == 1:
-				ton *= 1.3 + j * 0.79
-			mm.set_instance_custom_data(j, Color(r.randf(), ton.x, ton.y, ton.z))
+				ton = fmod(0.27 * j + 0.09 + 0.51 * i, 1.0)
+			mm.set_instance_custom_data(j, Color(graine, _corrections(pose, true, espece == 1), _corrections(pose, false, espece == 1), ton))
 			k += 1
 	var berger := Corps.passant(674 + i, {"metier": &"paysan", "tenue": &"burnous", "femme": false}) as CorpsAnime
 	berger.position = _poser(PACAGES[i] + GARDES[i]) - groupe.position
@@ -120,6 +157,104 @@ func _paturer(i: int) -> void:
 	groupe.add_child(berger)
 	berger.poser(&"attendre")
 	_bergers.append(berger)
+
+
+# Les deux poses du pied d'un herbivore tiennent dans douze bits.
+# Forward+ garde les quatre flottants des données d'instance en pleine précision.
+func _corrections(pose: Transform3D, avant: bool, chevre: bool) -> float:
+	var code := 0
+	for i in 4:
+		var cote := -1.0 if i < 2 else 1.0
+		var z := (0.28 if avant else -0.276) - cote * (0.034 if avant else 0.039)
+		var p := pose * Vector3(cote * (0.096 if chevre else 0.117), 0, z + 0.125 * (i % 2))
+		var ecart := (Monde.hauteur(p.x, p.z) - p.y) / pose.basis.y.y
+		code |= clampi(roundi(ecart * 1000) + 32, 0, 63) << (6 * i)
+	return float(code)
+
+
+# Le chien tourne à la lisière des chèvres, face à la tangente. La tête guette
+# le troupeau au repos. Une foulée contient deux appuis diagonaux alternés.
+const RAYON := 7.5
+const FOULEES := 54.0
+const PERIODE := 0.46
+const REPOS := 15.0
+const PATTES := [&"avant_g", &"avant_d", &"arriere_g", &"arriere_d"]
+const EMPREINTES := [Vector3(-0.091, 0, 0.282), Vector3(0.091, 0, 0.214),
+	Vector3(-0.091, 0, -0.240), Vector3(0.091, 0, -0.318)]
+var _temps := 0.0
+var _au_repos := Vector2i.ZERO
+# Pendant l'appui, la cible mondiale et la hauteur du sol restent fixes.
+var _angles := PackedFloat64Array()
+var _cibles := PackedVector3Array()
+var _visiteur := Vector3.INF
+
+
+func _process(delta: float) -> void:
+	_temps = fmod(_temps + delta, REPOS + FOULEES * PERIODE)
+	for i in 2:
+		if _troupeaux[i].visible:
+			_ronde(i, fmod(_temps + 6.7 * i, REPOS + FOULEES * PERIODE))
+
+
+func _tour(origine: Vector3, angle: float) -> Transform3D:
+	var centre := Vector2(origine.x, origine.z) + Vector2(sin(angle), cos(angle)) * RAYON
+	return Transform3D(Basis(Vector3.UP, angle + PI * 0.5), _poser(centre))
+
+
+func _ronde(i: int, temps: float) -> void:
+	var lot := _betes[3 * i + 2] as Lot
+	var fixe := int(temps > 1.17 and temps < REPOS - 1.24)
+	if fixe == 1 and _au_repos[i] == 1:
+		return
+	_au_repos[i] = fixe
+	var origine := _troupeaux[i].position
+	var depart := -0.21 + 1.22 * i
+	var assis := smoothstep(0.24, 1.17, temps) - smoothstep(REPOS - 1.24, REPOS - 0.27, temps)
+	var course := clampf((temps - REPOS) / PERIODE, 0.0, FOULEES)
+	# Départ et freinage sans à-coup sur une foulée.
+	if course < 1.0:
+		course = course * course * (2.0 - course)
+	elif course > FOULEES - 1.0:
+		var reste := FOULEES - course
+		course = FOULEES - reste * reste * (2.0 - reste)
+	var a := depart + course * TAU / FOULEES
+	var pose := _tour(origine, a)
+	var inverse := pose.basis.transposed()
+	var bond := 0.0
+	var ramene := smoothstep(0.04, 0.54, temps) - smoothstep(REPOS - 0.67, REPOS - 0.1, temps)
+	# Deux phases pour les quatre pattes. Une diagonale partage son angle.
+	for diagonale in 2:
+		var retard := diagonale * 0.5
+		var phase := course + retard
+		var appui := floorf(phase) + 0.25 - retard
+		var lever := smoothstep(0.5, 1.0, fposmod(phase, 1.0))
+		var de := 0.0 if appui < 0.3 else minf(appui, FOULEES)
+		var vers := FOULEES if appui + 1.0 > FOULEES - 0.3 else appui + 1.0
+		var angle := depart + lerpf(de, vers, lever) * TAU / FOULEES
+		var en_vol := 4.0 * lever * (1.0 - lever)
+		bond += en_vol * 0.018
+		var s := sin(angle)
+		var c := cos(angle)
+		for membre in 2:
+			var j := diagonale if membre == 0 else 3 - diagonale
+			var pied: Vector3 = EMPREINTES[j]
+			# Composer l'empreinte dans le repère radial et tangent de la ronde.
+			var lever_arriere := ramene if j >= 2 else 0.0
+			var indice := i * 4 + j
+			var cible := _cibles[indice]
+			if angle != _angles[indice] or lever_arriere > 0.0:
+				var rayon := RAYON - pied.x
+				var avance := pied.z + 0.177 * lever_arriere
+				cible = origine + Vector3(rayon * s + avance * c, 0, rayon * c - avance * s)
+				cible.y = Monde.hauteur(cible.x, cible.z)
+				_angles[indice] = angle if lever_arriere == 0.0 else INF
+				_cibles[indice] = cible
+			var correction := inverse * (cible - pose.origin) - pied
+			correction.y += 0.094 * en_vol + 0.17 * lever_arriere * (1.0 - lever_arriere)
+			lot.set_instance_shader_parameter(PATTES[j], Vector4(correction.x, correction.y, correction.z, a - angle))
+	lot.set_instance_shader_parameter(&"garde", Vector3(assis, bond, -0.66 * assis))
+	pose.origin -= origine
+	lot.transform = pose
 
 
 func suivre(oeil: Vector3, visiteur: Vector3) -> void:
@@ -136,15 +271,20 @@ func suivre(oeil: Vector3, visiteur: Vector3) -> void:
 		groupe.visible = dans_vue
 		if not dans_vue:
 			continue
+		if visiteur != _visiteur:
+			_visiteur = visiteur
+			for mat in _matieres:
+				mat.set_shader_parameter(&"visiteur", visiteur)
 		var niveau := 0 if d < 14.0 * _distance else (1 if d < 43.0 * _distance else 2)
 		if _niveaux[i] != niveau:
 			_niveaux[i] = niveau
 			for e in 3:
 				_betes[3 * i + e].multimesh.mesh = _catalogue.betes[3 * e + niveau]
+		var seuil := (14.0 if niveau == 0 else (43.0 if niveau == 1 else 0.0)) * _distance
 		for e in 3:
 			var lot := _betes[3 * i + e]
+			lot.fondre(d, seuil)
 			lot.cast_shadow = DOUBLE if d < _ombre else SANS
-			_matieres[e].set_shader_parameter(&"visiteur", visiteur)
 		var berger := _bergers[i]
 		berger.visible = d < 115.0 * _distance
 		if d < 18.0:
@@ -183,3 +323,4 @@ func _poids(n: GeometryInstance3D, maille: Mesh, vue: Callable, nombre: int) -> 
 	for k in maille.get_surface_count():
 		total += Vector2i(maille.surface_get_array_index_len(k) / 3 * nombre, 1) * passages
 	return total
+
