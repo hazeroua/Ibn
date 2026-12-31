@@ -87,8 +87,6 @@ const rabattre = (nom) => {
   if (/^(pouce|index|majeur|annulaire|auriculaire)[GD]$/.test(nom)) return nom.slice(0, -1) + '1' + nom.at(-1);
   if (/^(m|o)\d+$/.test(nom)) return 'bassin';
   if (/^manche/.test(nom)) return nom.replace('manche', 'avantBras');
-  if (/^deltoide/.test(nom)) return nom.replace('deltoide', 'bras');
-  if (/^coude/.test(nom)) return nom.replace('coude', 'avantBras');
   if (/^(barbe|pan|portee)$/.test(nom)) return 'tete';
   if (nom === 'charge') return 'torse';
   if (nom === 'outil') return 'mainD';

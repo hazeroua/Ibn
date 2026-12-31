@@ -12,11 +12,26 @@ const ETATS: Dictionary[StringName, StringName] = {
 	&"parler": &"parler", &"ecouter": &"ecouter", &"attendre": &"attendre", &"vendre": &"vendre",
 }
 ## Passants : distances (m) où l'on passe au niveau suivant, et nombre de pas de physique entre deux poses.
-const NIVEAUX: Array[float] = [12.0, 24.0, 45.0]
-const CADENCES: Array[int] = [1, 2, 3, 6]
-const PORTEES_TISSU: Array[float] = [0.0, 3.0, 5.0, 7.0]
-const PORTEES_OMBRES: Array[float] = [10.0, 16.0, 24.0, 28.0]
-const PORTEES_APPUIS: Array[float] = [6.0, 8.0, 10.0, 12.0]
+const CADENCES := [1,2,3,6]
+var voisin := true
+var ressort := false
+var distance := 0.0
+var rang := false
+var partage := false
+var _trajet := 0.0
+var _cycle := 0.0
+var _fondu := 1.0
+var _pied := 0.0
+var _depart := 0.0
+var _avant := 0.0
+var _decalage := 0.0
+var _intention := Vector3.ZERO
+var _fin_regard := 0.0
+var equilibre := preload("res://corps/equilibre.gd").new()
+var _manuel := false
+var _dernier := -1
+var _appuis := PackedFloat32Array()
+const ALLURES := [&"marche_lente",&"marche",&"marche_vive",&"trot",&"course"]
 const P_ETAT := &"parameters/etat/transition_request"
 const P_VITESSE := &"parameters/allures/blend_position"
 const P_CADENCE := &"parameters/cadence/scale"
@@ -58,16 +73,13 @@ var _intervalle := 1
 var _distances: Node
 var _source_proche: ArrayMesh
 var en_lot := false
-var _cadence_repos := 1
 var _hors_champ := false
-var _lointain := false
 var _visage := true
 var _ombre := true
 var _abrite := false
 var _sonde_mur: RayCast3D
 var _tour := 0
 var _attente := 0.0
-var _immobile := 0.0
 var _cap := 0.0
 var _virage := 0.0
 var _elan := 0.0
@@ -91,8 +103,13 @@ var _fin := false
 @onready var _yeux: Array[LookAtModifier3D] = [$Squelette/OeilG, $Squelette/OeilD]
 @onready var _etoffe: SpringBoneSimulator3D = $Squelette/Etoffe
 
-
 func _ready() -> void:
+	rang = get_parent().is_in_group(&"orant")
+	_cycle = fposmod(phase,1.0)
+	var bibliotheque := ($Gestes as AnimationPlayer).get_animation_library(&"corps")
+	for nom: StringName in ALLURES:
+		var clip := bibliotheque.get_animation(nom)
+		_appuis.append(clip.get_marker_time(&"lever_G") if clip.has_marker(&"lever_G") else 0.60)
 	squelette.scale = Vector3.ONE * echelle
 	if not sobre:
 		# Palette de l'étudiant de Three.js : laine écrue, burnous bleu ardoise et galon d'or vieilli.
@@ -133,11 +150,11 @@ func _ready() -> void:
 			surface.tree_entered.connect(_reinscrire)
 			_regler_detail(surface)
 			_attention.position = _oeil.position
-			_tete.primary_limit_angle = deg_to_rad(30.0)
+			_tete.primary_limit_angle = deg_to_rad(35.0)
 			_tete.primary_damp_threshold = 0.97
 			_tete.target_node = _tete.get_path_to(_attention)
 			for oeil in _yeux:
-				oeil.duration = 0.065
+				oeil.duration = 0.035
 	_place = global_position
 	_cap = global_rotation.y
 	_temps = phase * 3.27
@@ -160,7 +177,7 @@ func _ready() -> void:
 	if sobre:
 		# Sans pose nouvelle, ni appuis, ni regard, ni étoffe : un corps en réserve ne coûte rien
 		squelette.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
-		_pieds.pas_sonde = 4
+		_pieds.pas_sonde = 1
 		_sonde_mur = RayCast3D.new()
 		_sonde_mur.enabled = false
 		_sonde_mur.top_level = true
@@ -176,7 +193,6 @@ func _ready() -> void:
 		arbre.set(P_BOUGE, 0.0)
 		arbre.advance(phase)
 
-
 func _reinscrire() -> void:
 	if is_instance_valid(_distances):
 		_distances.inscrire(self,_drape.maille,_source_proche,get_parent().is_in_group(&"orant"))
@@ -185,7 +201,6 @@ func _reinscrire() -> void:
 static func _couleur_heros(code: String) -> Vector3:
 	var c := Color(code).srgb_to_linear()
 	return Vector3(c.r, c.g, c.b)
-
 
 func _centrer_yeux(surface: MeshInstance3D) -> void:
 	if not surface.mesh.has_meta(&"pivots_yeux"):
@@ -220,7 +235,6 @@ func _centrer_yeux(surface: MeshInstance3D) -> void:
 		_yeux[i].secondary_limit_angle = deg_to_rad(9.0)
 	surface.skin = peau
 
-
 func partager_appuis(habit: MeshInstance3D) -> void:
 	_drape.partager(habit)
 	if _distances:
@@ -234,54 +248,83 @@ func partager_appuis(habit: MeshInstance3D) -> void:
 
 ## vitesse_locale : dans le repère du corps, -Z devant.
 func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
-	if sobre:
-		_attente += delta
-		_tour += 1
-		if _tour % 8 == 0:
-			_mesurer()
-		# Un geste sur place peut être échantillonné moins souvent au loin.
-		var cadence := CADENCES[_niveau] if pose == &"priere" else _intervalle
-		if _niveau <= 1 and pose != &"debout" and pose != &"priere":
-			cadence = maxi(cadence, _cadence_repos)
-		if _niveau >= 2 and pose != &"debout":
-			cadence *= 2
-		if pose != &"priere":
-			if _lointain and pose != &"debout":
-				cadence = 60 if _hors_champ else 20
-			elif _hors_champ:
-				cadence = 15 if pose == &"debout" else 30
-			elif _niveau == 2 and Reglages.qualite <= 1:
-				cadence = 4 if pose == &"debout" else 8
-		if en_lot and pose == &"debout" and _fin:
-			_marche = smoothstep(0.02,0.78,vitesse_locale.length())
-			_attente = minf(_attente,0.10)
-			return
-		if _tour % cadence != 0:
-			return
-		delta = _attente
-		_attente = 0.0
 	var v := Vector2(vitesse_locale.x, vitesse_locale.z).length() / echelle
+	_trajet += v*delta
+	_attente += delta
+	_tour += 1
+	if equilibre._reprise>0 or equilibre._efface>0 or equilibre._epaule!=0:
+		equilibre.animer(delta)
+	if not au_sol and _pieds.active:
+		_pieds.oublier()
+		_pieds.active = false
+		_jambes.active = false
+		_redresser.active = false
+	if sobre and not rang and pose != &"priere":
+		if _tour%6==0 or _dernier<0:
+			_mesurer()
+			_dernier = Engine.get_process_frames()
+		var cadence := _intervalle
+		if _distances and _distances.sature:
+			if not voisin:
+				cadence *= 2
+			elif v<0.01 and distance>4 and pose!=&"debout":
+				cadence = 4 if distance>6 else 3
+		if en_lot or partage or _hors_champ:
+			_drape._part = 0.0
+			_drape.neuf = true
+			_decalage += v*delta/foulee(maxf(v,0.8))
+			_attente = 0
+			_trajet = 0
+			_marche = smoothstep(0.02,0.78,v)
+			return
+		if _tour % cadence != 0 and equilibre._impact<=0 and _pieds.recuperation<0:
+			return
+	elif not sobre and delta>0 and Reglages.qualite==0 and pose==&"debout" and Engine.get_process_frames()==_dernier and au_sol:
+		return
+	_dernier = Engine.get_process_frames()
+	delta = _attente
+	_attente = 0.0
+	var trajet := _trajet
+	_trajet = 0.0
 	var transport := global_position.distance_squared_to(_place) > 1.0
 	var cap := global_rotation.y
 	var tour := 0.0 if transport else angle_difference(_cap, cap) / maxf(delta, 0.001)
 	_cap = cap
 	_virage = lerpf(_virage, clampf(tour * 0.17, -1.0, 1.0), 1.0 - exp(-11.0 * delta))
-	_elan = lerpf(_elan, clampf((v - _vitesse) * 2.8, -1.0, 1.0), 1.0 - exp(-8.0 * delta))
+	if _avant<0.05 and v>=0.05:
+		_depart = 0.09
+	_depart = maxf(0,_depart-delta)
+	var acceleration := (v-_avant)/maxf(0.001,delta)
+	_avant = v
+	_elan = lerpf(_elan,clampf(acceleration/12.0,-0.75,1.0),1.0-exp(-24*delta))
 	_temps += delta * rythme
 	_vitesse = move_toward(_vitesse, v, 14.0 * delta)
 	_en_l_air = 0.0 if au_sol else _en_l_air + delta
 	if pose == &"debout":
-		_changer(&"air" if _en_l_air > 0.09 else &"sol")
+		_changer(&"air" if not au_sol else &"sol")
 		if _etat == &"air":
 			var a: float = arbre.get(P_AIR)
 			arbre.set(P_AIR, lerpf(a, smoothstep(2.5, -3.5, vitesse_locale.y), 1.0 - exp(-9.0 * delta)))
 		var sens := -1.0 if vitesse_locale.z > 0.6 * v * echelle and v > 0.1 else 1.0
+		var cote := clampf(vitesse_locale.x/maxf(0.01,v*echelle),-1,1)
+		_pieds.cote = cote*smoothstep(0.65,0.96,absf(cote))
 		var allure := _vitesse * longueur * (1.0 - 0.24 * absf(_virage))
 		_marche = move_toward(_marche, smoothstep(0.015, 0.78, allure), delta * (6.7 if v > 0.2 else 4.9))
 		arbre.set(P_VITESSE, allure)
-		arbre.set(P_BOUGE, _marche)
+		arbre.set(P_BOUGE, _marche*(1-0.8*absf(_pieds.cote)))
 		# Distance réelle / longueur du cycle mélangé, même au départ et en virage.
-		arbre.set(P_CADENCE, sens * v / (foulee(maxf(0.8, allure)) * maxf(_marche, 0.37)))
+		var distance_cycle := lerpf(foulee(maxf(0.8,allure)),0.4,absf(_pieds.cote))
+		var avance := sens*trajet/distance_cycle+fposmod(_decalage,1.0)
+		_decalage = 0.0
+		_cycle = fposmod(_cycle+avance,1.0)
+		_pieds.cycle = _cycle
+		_pieds.cadence = avance/maxf(delta,0.001)
+		_pieds.anticipation = global_basis*vitesse_locale*Vector3(1,0,1)
+		var k := 0
+		while k<4 and allure>FOULEE[k+1].x:
+			k+=1
+		_pieds.duree_appui = _appuis[k] if k==0 else lerpf(_appuis[k-1],_appuis[k],clampf(inverse_lerp(FOULEE[k].x,FOULEE[k+1].x,allure),0,1))
+		arbre.set(P_CADENCE,_pieds.cadence)
 	elif pose == &"en_selle":
 		var g := smoothstep(3.5, 7.0, v)
 		arbre.set(P_SELLE, g)
@@ -289,26 +332,42 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 	if transport:
 		_pieds.oublier()
 		_drape.neuf = true
+		equilibre.oublier()
 	_place = global_position
-	var debout := pose == &"debout" and _etat == &"sol" and _niveau == 0
-	if sobre and debout:
-		# Les appuis restent actifs, mais la dalle immobile est déjà connue.
-		_immobile = _immobile + delta if _vitesse < 0.02 else 0.0
-		_pieds.pas_sonde = 24 if _immobile > 0.8 else 4
+	var limite := 5.0 if Reglages.qualite==0 else 8.0
+	var sur_pieds := pose==&"debout" or (sobre and (distance<4.5 or v>0.01 or absf(tour)>0.01 or equilibre._impact>0) and pose!=&"assis" and pose!=&"assis_siege" and pose!=&"priere" and not vente_assise)
+	var debout := sur_pieds and au_sol and _niveau == 0 and not rang and (not sobre or distance<limite)
+	if sobre:
+		_fondu = move_toward(_fondu,1.0 if voisin else 0.0,delta*5)
+		_pied = move_toward(_pied,clampf((limite-distance)*2,0,1) if debout else 0.0,delta*5)
+		_jambes.influence = _pied
+		_redresser.influence = _pied
+		_pieds.influence = _pied
+		_souplesse.influence = _fondu
+	if not debout and _pieds.active:
+		_pieds.oublier()
+	_pieds.flexion = 0.044*equilibre.choc
 	_pieds.vitesse = v
 	_pieds.actif_sol = debout
 	_jambes.active = debout
 	_pieds.active = debout
 	_redresser.active = debout
 	if _niveau == 0:
-		_suivre_du_regard(delta)
-		_souplesse.active = _etat != &"priere" and _etat != &"air" and pose != &"en_selle"
+		if _visage and not rang and pose!=&"priere":
+			_suivre_du_regard(delta)
+		_souplesse.active = not rang and _etat != &"priere" and _etat != &"air" and pose != &"en_selle"
 		_souplesse.geste = _etat
+		_souplesse.depart = _depart
+		_souplesse.epaule = equilibre.torsion
+		_souplesse.choc = equilibre.choc
+		_souplesse.direction = Vector2(equilibre.lateral,equilibre.avance)
+		_souplesse.bras = _visage and not get_parent() is PassantFoule
 		_souplesse.vente = vente_assise and pose == &"assis"
 		_souplesse.marche = _marche
 		_souplesse.virage = _virage
 		_souplesse.elan = _elan
 		_souplesse.temps = _temps
+	_drape.bras = _visage and not rang and pose!=&"priere" and pose!=&"en_selle"
 	_drape.vitesse = vitesse_locale / echelle
 	_drape.virage = _virage
 	_drape.sol = au_sol and pose != &"en_selle"
@@ -325,18 +384,39 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 	if pose != &"priere" and pose != &"debout" and pose != &"en_selle":
 		duree *= rythme * (1.0 + 0.075 * sin(_temps * 1.41))
 	arbre.advance(duree)
-	if sobre and _niveau == 0:
+	if _manuel or (sobre and _niveau == 0 and not rang and pose!=&"priere"):
 		squelette.advance(delta)
-	elif _niveau > 0 and _drape.active:
+	elif (_niveau > 0 or rang or pose==&"priere") and _drape.active:
 		_drape.suivre(squelette, delta, false)
 
+func anticiper(direction: Vector3, delta: float) -> void:
+	if direction.length_squared()>0.01:
+		_intention = direction
+		_fin_regard = 0.08
+	else:
+		_fin_regard -= delta
+		if _fin_regard <= 0:
+			_intention = Vector3.ZERO
+
+func reinitialiser() -> void:
+	_pieds.oublier()
+	_drape.neuf = true
+	equilibre.oublier()
+	_intention = Vector3.ZERO
+	_vise = false
+	_virage = 0
+	_elan = 0
+	_avant = 0
+	_trajet = 0
+	_attente = 0
 
 func poser(nom: StringName) -> void:
 	if not ETATS.has(nom):
 		push_warning("Pose inconnue : %s" % nom)
 		return
 	pose = nom
-	_pieds.oublier()
+	if not sobre or nom==&"assis" or nom==&"assis_siege" or nom==&"priere":
+		_pieds.oublier()
 	if nom != &"debout":
 		_marche = 0.0
 		_changer(travail if nom == &"travail" else ETATS[nom])
@@ -367,7 +447,6 @@ func regarder(point: Vector3) -> void:
 	_cible = point
 	_vise = true
 
-
 func ne_plus_regarder() -> void:
 	_vise = false
 
@@ -386,38 +465,18 @@ func _mesurer() -> void:
 		return
 	var vers := global_position - cam.global_position
 	var d := vers.length()
-	_lointain = d > 60.0
-	_intervalle = 1 if d < 3.0 else (2 if d < 7.5 else (3 if d < 15.0 else (4 if d < 30.0 else 6)))
-	var qualite := Reglages.qualite
-	var priere := pose == &"priere"
-	_visage = d < (9.5 if _fin else 6.5) or priere
-	if _fin:
-		_regler_detail(_drape.maille)
-	var limite := PORTEES_OMBRES[qualite]
-	var ombre := priere or d < limite + (1.0 if _ombre else 0.0)
-	_drape.tramer(_drape._effacement, 0.0 if priere else smoothstep(limite - 5.0, limite, d))
-	if ombre != _ombre:
-		_ombre = ombre
-		_drape.maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cadence_repos = 3 if d > 6.5 else (2 if d > 2.5 else 1)
-	_drape.portee_complete = d <= PORTEES_TISSU[qualite]
-	var n := 0
-	while n < 3 and d > NIVEAUX[n]:
-		n += 1
-	if not priere and n == 0 and d > maxf(8.0, PORTEES_APPUIS[qualite]):
-		n = 1
-	# Une marge derrière la caméra laisse encore bouger les ombres proches.
-	_hors_champ = not priere and d > 4.0 and vers.dot(cam.global_basis.z) > 2.0
-	if d > 3.0 and -vers.dot(cam.global_basis.z) < 0.48 * d:
-		n = 3
-	if n <= 1 and d > 3.0 and pose != &"priere":
-		if _tour % 24 == 0:
-			_abrite = _derriere_mur(cam)
-		if _abrite:
-			n = 2
-			_hors_champ = true
-	else:
-		_abrite = false
+	distance = d
+	var basse := Reglages.qualite==0
+	_visage = voisin and d < (4.0 if basse else 6.0)
+	_drape.portee_complete = ressort and d<4.0 and not basse and not (_distances and _distances.sature)
+	_intervalle = 2 if voisin else (3 if d<=15 else 6)
+	var n := 0 if voisin else (1 if d<=15 else 2)
+	_hors_champ = d>4 and vers.dot(cam.global_basis.z)>2.0 and d>(12.0 if basse else 20.0)
+	if voisin and d<10 and _tour%24==0:
+		_abrite = _derriere_mur(cam)
+	if _abrite and d<10:
+		_hors_champ = true
+	_tete.active = _visage
 	var yeux := n == 0 and _visage
 	if _yeux[0].active != yeux:
 		_yeux[0].active = yeux
@@ -429,7 +488,7 @@ func _mesurer() -> void:
 	if not change:
 		return
 	_pieds.oublier()
-	_tete.active = n == 0
+	_tete.active = _visage
 	_etoffe.active = traine and n == 0 and not _drape.active
 
 func _derriere_mur(cam: Camera3D) -> bool:
@@ -441,7 +500,6 @@ func _derriere_mur(cam: Camera3D) -> bool:
 		if not _sonde_mur.is_colliding():
 			return false
 	return true
-
 
 func _changer(etat: StringName) -> void:
 	if etat == _etat:
@@ -460,7 +518,6 @@ func _changer(etat: StringName) -> void:
 		_jambes.active = false
 	arbre.set(P_ETAT, etat)
 
-
 func _suivre_du_regard(delta: float) -> void:
 	var haut := 1.62 * echelle
 	var coup := sin(_lacet) + 0.29 * sin(3.2 * _lacet)
@@ -468,6 +525,11 @@ func _suivre_du_regard(delta: float) -> void:
 	_lacet += delta * 0.37 * rythme
 	var but := repos
 	var voulu := 0.0
+	if _intention != Vector3.ZERO and not _vise:
+		var direction := global_basis.inverse()*_intention
+		var angle := clampf(atan2(-direction.x,-direction.z),-0.61,0.61)
+		but = Vector3.FORWARD.rotated(Vector3.UP,angle)*1.5+Vector3.UP*haut
+		voulu = 1.0
 	if _vise:
 		var l := to_local(_cible)
 		if l.z < 0.35 * absf(l.x) and l.length() > 0.4:
@@ -481,13 +543,12 @@ func _suivre_du_regard(delta: float) -> void:
 		var angle := 0.0065 * (1.0 - 0.52 * _regard)
 		but += Vector3(fixation, 0.42 * tanh(9.0 * sin(_temps * 1.93)), 0.0) * angle * absf(but.z)
 	var rapide := _fin and pose != &"priere"
-	_oeil.position = _oeil.position.lerp(but, 1.0 - exp((-32.0 if rapide else -7.0) * delta))
+	_oeil.position = _oeil.position.lerp(but, 1.0 - exp((-28.571 if rapide else -7.0) * delta))
 	_retard = maxf(0.0, _retard - delta)
 	if _fin and _retard == 0.0:
-		_attention.position = _attention.position.lerp(but, 1.0 - exp(-6.3 * delta)) if rapide else _oeil.position
+		_attention.position = _attention.position.lerp(but, 1.0 - exp(-6.667 * delta)) if rapide else _oeil.position
 	var veille := 0.19 + 0.16 * absf(_virage) if pose == &"debout" else 0.0
 	_tete.influence = lerpf(veille, 1.0, smoothstep(0.0, 1.0, _regard))
-
 
 func _regler_detail(surface: MeshInstance3D) -> void:
 	var biais := 0.72 if Reglages.qualite == 0 else (1.22 if Reglages.qualite >= 2 else 1.0)
@@ -499,7 +560,6 @@ func _regler_detail(surface: MeshInstance3D) -> void:
 func exprimer(humeur: StringName = &"repos", intensite := 1.0) -> void:
 	_humeur = humeur
 	_intensite = clampf(intensite, 0.0, 1.0)
-
 
 func _exprimer(delta: float) -> void:
 	var t := _temps

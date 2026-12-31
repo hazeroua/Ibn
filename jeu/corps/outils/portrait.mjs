@@ -307,17 +307,23 @@ export function sculpter(brut,index,debut,q,t,teinte,os,yeux){
   for(const f of [traits,moyen,lointain]) coudre(limites[2],tour,point,0,Y,2,f);
   bande(haut.at(-1),haut[1],lointain);bande(haut[1],bas[5],lointain);
   // Projection sur le visage de cette personne, après mélange des profils.
-  const visage=peau.concat(traits).filter(f=>f.some(i=>point(i)[1]<1.62e3&&point(i)[2]>18))
-    .map(f=>f.map(point));
+  const visage=peau.concat(traits).filter(f=>f.some(i=>point(i)[1]<1620&&point(i)[2]>18))
+    .map(f=>[...f.map(point),f]);
   function surface(x,y){
-    let z=-80;
-    for(const [[a,b,c],[g,h,l],[m,n,r]] of visage){
+    let z=-80,triangle,poids;
+    for(const [[a,b,c],[g,h,l],[m,n,r],f] of visage){
       const det=(g-a)*(n-b)-(m-a)*(h-b);
       if(abs(det)<1e-5)continue;
       const u=((x-a)*(n-b)-(y-b)*(m-a))/det,w=((y-b)*(g-a)-(x-a)*(h-b))/det;
-      if(u>=0&&w>=0&&u+w<=1)z=max(z,c+u*(l-c)+w*(r-c));
+      const profondeur=c+u*(l-c)+w*(r-c);
+      if(u>=0&&w>=0&&u+w<=1&&profondeur>z){
+        z=profondeur;triangle=f;poids=[1-u-w,u,w];
+      }
     }
-    return z;
+    if(!triangle)return null;
+    const lire=champ=>[0,1,2].map(k=>triangle.reduce((s,i,j)=>s+poids[j]*champ[3*i+k],0));
+    const [a,b,c]=lire(d.no);
+    return {z,couleur:lire(d.couleurs),normale:[a,b,-c]};
   }
   if(long||t.barbe==='bouc'){
     // Nappe de la commissure au dessous du menton, retournée dans le cou.
@@ -338,9 +344,11 @@ export function sculpter(brut,index,debut,q,t,teinte,os,yeux){
         const fin=1536-longueur+(longueur*0.56+15)*a*a-5*volume;
         const y=haut+(fin-haut)*sin(t*2.15);
         const x=u*largeurBarbe*(1-0.04*t-0.32*t*t+0.028*volume*t)*(1-0.29*fondu(0.74,1,t));
+        // Sous le menton, un rayon horizontal rencontrerait le cou.
+        // Prolonger la tangente de la dernière attache mandibulaire.
         const peau=surface(x,haut);
         const avance=[-1.2,1.8,4.7,7.2][min(j,3)];
-        const attache=(peau>0?peau:Z-22-52*a*a)+avance*(1+0.21*volume)-bord*18;
+        const attache=(peau?.z??Z-22-52*a*a)+avance*(1+0.21*volume)-bord*18;
         // Le bord arrière suit l'ellipse de la mandibule et non un cône
         // de rayon constant. Aucun flanc vertical plaqué sur la tempe.
         const pointe=Z+1+3.4*volume-48*a*a;
@@ -349,7 +357,10 @@ export function sculpter(brut,index,debut,q,t,teinte,os,yeux){
         const n=[u*0.97+0.24*sin(3*PI*u+0.16)+0.13*sin(8*PI*u+0.25*j),
           -0.19*t-0.9*fondu(0.5,0.93,t),1-1.32*fondu(0.58,1,t)];
         const col=valeur(poil,(0.78+0.05*meche+0.057*lobes)*(1-0.29*t));
-        const i=poser([x,y,z],n,col,18);
+        // Même teinte et même pente au point où la barbe sort de la joue.
+        const lien=peau&&j<3?(1-fondu(0,6,z-peau.z))*(1-fondu(1,3,j)):0;
+        const i=poser([x,y,z],peau?meler(n,peau.normale,lien):n,
+          peau?meler(col,peau.couleur,lien):col,18);
         jeu(i,0,[0,-(1.7+3.3*fondu(0,3,j))*(1-bord),1]);ligne.push(i);
       }
       if(avant)bande(avant,ligne,barbe);

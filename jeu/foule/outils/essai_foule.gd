@@ -139,6 +139,7 @@ func _champ() -> void:
 	p.etat = PassantFoule.Etat.PAUSE
 	p.attente = 30.0
 	_foule.gens.append(p)
+	_foule._ecoules.resize(_foule.gens.size())
 	await pas(4)
 	var masque := p.corps._drape._effacement
 	voir("tramage dans l'axe", masque > 0.95 and p.corps._ombre, masque)
@@ -147,12 +148,14 @@ func _champ() -> void:
 	var devant := champ.ecart(h.global_position - axe * 0.3)
 	voir("devant le héros, hors du couloir", devant == Vector3.INF, devant)
 	var partiel := false
+	var origine := p.position
 	for i in 80:
+		h.camera.lacet += 0.024
 		await pas(1)
 		masque = p.corps._drape._effacement
 		partiel = partiel or (masque > 0.05 and masque < 0.95)
 	var ecart := champ.ecart(p.global_position).length()
-	voir("sortie sans arrêt et retour progressif", partiel and ecart > 0.8 and masque == 0.0 and p.etat != PassantFoule.Etat.RESERVE, [ecart, partiel, masque, p.etat])
+	voir("fondu pendant le panoramique, poste inchangé", partiel and ecart > 0.8 and masque == 0.0 and p.position==origine, [ecart, partiel, masque, p.etat])
 	_foule.gens.erase(p)
 	p.queue_free()
 
@@ -276,7 +279,7 @@ func _reagir() -> void:
 		lacher()
 		if bloque > 40:
 			_colles += 1
-	voir("courir sur quelqu'un : il s'écarte", touches == 0 and _colles == 0, "%d essais, %d pas dans un corps, %d fois collé" % [essais, touches, _colles])
+	voir("courir sur quelqu’un, corps solides", touches == 0 and _colles == 0, "%d essais, %d pas dans un corps, %d fois collé" % [essais, touches, _colles])
 
 
 func _prier() -> void:

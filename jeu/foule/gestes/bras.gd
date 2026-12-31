@@ -73,6 +73,13 @@ func preparer(style: Style, pose: int, accessoire: StringName) -> void:
 
 func resoudre(point: Vector3, orientation: Quaternion) -> void:
 	# Repousser le segment poignet-bout des doigts, y compris au raccord.
+	# Le burnous descend plus large que le buste. Sur le flanc, garder
+	# aussi le bout des doigts à l'extérieur de l'étoffe en balancement.
+	if point.y < -0.13 and absf(point.z)<0.205 and absf(point.x)>0.18:
+		var marge := smoothstep(0.205,0.07,absf(point.z))*smoothstep(-0.13,-0.24,point.y)
+		var doigts := orientation*Vector3(0,-0.15,0)
+		var bord := 0.334-minf(0,doigts.x*cote)
+		point.x = cote*lerpf(absf(point.x),maxf(absf(point.x),bord),marge)
 	point = degager(point,orientation)
 	var vecteur := point - origine
 	var distance := clampf(vecteur.length(), .085, a+b-.002)
@@ -90,7 +97,7 @@ func resoudre(point: Vector3, orientation: Quaternion) -> void:
 	haut = clavicule.inverse() * q
 	bas = q.inverse() * r
 	poignet = r.inverse() * orientation
-	torsion = Quaternion(Vector3.UP, wrapf(2*atan2(poignet.y,poignet.w),-PI,PI)*.58)
+	torsion = Quaternion(Vector3.UP, wrapf(2*atan2(poignet.y,poignet.w),-PI,PI)*.60)
 
 func appliquer(point: Vector3, angle: Quaternion, poids: float, balancement: float, pres: bool, ouverts: int) -> void:
 	if poids > 0 or balancement != 0:
@@ -137,3 +144,15 @@ static func degager(v: Vector3, rotation: Quaternion) -> Vector3:
 		v.x += .252*correction.x
 		v.z += .2*correction.y
 	return v
+
+## L'origine de l'objet est entre les deux prises. Déduire le poignet
+## du point au milieu des doigts repliés, dans le repère du thorax.
+func saisir(centre: Vector3, pres: bool) -> void:
+	var q := Quaternion(Vector3.DOWN,Vector3(-cote*0.48,-0.42,-0.77).normalized())
+	var cible := centre+Vector3.RIGHT*(0.17*cote)-q*Vector3(0,-0.076,0)
+	if pres or not mobile:
+		resoudre(cible,q)
+		mobile = true
+	poser()
+	if pres:
+		_fermer(0,1.0)

@@ -1,0 +1,240 @@
+extends "res://corps/outils/epreuve.gd"
+## Projection orthographique des quartiers importés et des dernières poses
+## après modification. Le décor et le tampon de profondeur sont fixes par plan.
+var fond: Image
+var relief := PackedFloat32Array()
+var centre: Vector3
+var angle: Basis
+var pas_pixel := 0.0
+var arbres: Array[Node]
+var grille := "--reperes" in OS.get_cmdline_user_args()
+
+func installer(ville: Node, camera: Camera3D, cible: Vector3) -> void:
+	largeur = 640
+	hauteur = 360
+	centre = cible
+	taille = camera.size
+	angle = camera.global_basis
+	objectif = Transform3D(angle,centre).affine_inverse()
+	pas_pixel = hauteur/taille
+	palette = Jour.new()
+	palette.calculer(10.0)
+	jour = (angle.inverse()*Heure.direction_soleil()).normalized()
+	lampe = Basis.looking_at(-jour).transposed()
+	occultation.resize(COTE*COTE)
+	profondeur.resize(largeur*hauteur)
+	profondeur.fill(-INF)
+	image = Image.create_empty(largeur,hauteur,false,Image.FORMAT_RGB8)
+	image.fill(Color("a9c5d2"))
+	# Le pavage de la médina est produit par le nuanceur de sol.
+	# Ici, projeter le plan à son altitude et les volumes au-dessus.
+	var axe := angle.z
+	for y in hauteur:
+		for x in largeur:
+			var p := centre+(angle.x*(x-largeur/2)+angle.y*(hauteur/2-y))/pas_pixel
+			var z := (Monde.SOL_TUNIS-p.y)/axe.y
+			if z>2.65 or z < -19:
+				continue
+			var q := p+axe*z
+			var u := q.x*1.58+0.5*(floori(q.z*2.7)&1)
+			var v := q.z*2.7
+			var bruit := float(hash(Vector2i(x,y))%97)/97
+			var nuance := float(hash(Vector2i(floori(u),floori(v)))%83)/83
+			var teinte := Color("ceb597")*(0.91+0.11*nuance+0.055*bruit)
+			if absf(roundf(u)-u)<0.008 or absf(roundf(v)-v)<0.014:
+				teinte *= 0.83
+			if grille and (absf(roundf(q.x*100)-q.x*100)<0.075 or absf(roundf(q.z*100)-q.z*100)<0.075):
+				teinte *= 0.86
+			image.set_pixel(x,y,teinte)
+			profondeur[x+y*largeur] = z
+	if arbres.is_empty():
+		arbres = ville.find_children("*","MeshInstance3D",true,false)
+	var cadre := AABB(Vector3(-2.6,-1.8,-16),Vector3(5.2,3.6,18.3))
+	for n: MeshInstance3D in arbres:
+		if not n.is_visible_in_tree() or not n.mesh is ArrayMesh or n.visibility_range_begin>0 or n.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var t := objectif*n.global_transform
+		if not (t*n.mesh.get_aabb()).intersects(cadre):
+			continue
+		var m := n.mesh as ArrayMesh
+		for i in m.get_surface_count():
+			if m.surface_get_array_len(i)>180000:
+				continue
+			_decor(m.surface_get_arrays(i),t)
+	fond = image
+	relief = profondeur
+
+func _decor(a: Array, t: Transform3D) -> void:
+	if a[Mesh.ARRAY_COLOR]==null or a[Mesh.ARRAY_INDEX]==null:
+		return
+	var sommets: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var couleurs: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var triangles: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var vue := t*sommets
+	var k := Vector3(pas_pixel,-pas_pixel,1)
+	var milieu := Vector3(largeur/2,hauteur/2,0)
+	for i in range(0,triangles.size(),3):
+		var ia := triangles[i]
+		var p := vue[ia]
+		if p.z>2.1 or p.z < -16 or absf(p.x)>10 or absf(p.y)>8:
+			continue
+		var b := vue[triangles[i+1]]
+		var c := vue[triangles[i+2]]
+		var normal := (c-p).cross(b-p).normalized()
+		if normal.z<0:
+			normal = -normal
+		p = p*k+milieu
+		b = b*k+milieu
+		c = c*k+milieu
+		var x0 := maxi(0,ceili(minf(p.x,minf(b.x,c.x))))
+		var x1 := mini(largeur-1,floori(maxf(p.x,maxf(b.x,c.x))))
+		if x0>x1:
+			continue
+		var y0 := maxi(0,ceili(minf(p.y,minf(b.y,c.y))))
+		var y1 := mini(hauteur-1,floori(maxf(p.y,maxf(b.y,c.y))))
+		if y0>y1:
+			continue
+		var u := b-p
+		var v := c-p
+		var det := u.x*v.y-u.y*v.x
+		if absf(det)<0.0001:
+			continue
+		var teinte := couleurs[ia]
+		teinte = (teinte*teinte*(0.96+1.52*maxf(0,normal.dot(jour))+0.32*normal.y)).linear_to_srgb()
+		teinte = teinte.lerp(Color("dec3a0"),0.09+0.017*maxf(0,-p.z))
+		for y in range(y0,y1+1):
+			for x in range(x0,x1+1):
+				var s := ((x-p.x)*v.y-(y-p.y)*v.x)/det
+				var r := ((y-p.y)*u.x-(x-p.x)*u.y)/det
+				if s<0 or r<0 or r+s>1:
+					continue
+				var z := p.z+s*u.z+r*v.z
+				var j := y*largeur+x
+				var monde := centre+angle*Vector3((x-largeur/2)/pas_pixel,(hauteur/2-y)/pas_pixel,z)
+				if taille>3 and absf(monde.z-centre.z)>0.84 and z>0:
+					continue
+				if monde.y<12.06 and absf(normal.dot(angle.inverse()*Vector3.UP))>0.95:
+					continue
+				if z>profondeur[j] and z<2.1:
+					profondeur[j] = z
+					image.set_pixel(x,y,teinte*(0.952+0.072*float(hash(Vector2i(x,y))%89)/89))
+
+func commencer() -> void:
+	image = fond.duplicate()
+	profondeur = relief.duplicate()
+	occultation.fill(-10)
+
+func dessiner(c: CorpsAnime, pose: Array) -> void:
+	if pose.is_empty():
+		_lier(c.squelette,c._drape.maille.skin,pose)
+	liens = pose[0]
+	tete = pose[1]
+	phase = c.phase
+	clin = c._drape.clignement
+	var s := c.squelette
+	for nom: String in ["piedG","piedD"]:
+		var id := s.find_bone(nom)
+		var p := liens[id]*s.get_bone_global_rest(id).origin
+		_contact(Vector2(p.x,-p.y+0.084*c.echelle))
+	_preparer(c._source_proche,c._drape.mimique)
+	_draper(c)
+	_tracer(true)
+	_ombre_sol(c)
+	_tracer(false)
+	if grille:
+		for nom: String in ["piedG","piedD","tibiaG","tibiaD","bassin","mainD","brasD","tete"]:
+			var id := s.find_bone(nom)
+			var q := liens[id]*s.get_bone_global_rest(id).origin
+			var pixel := Vector2i(Vector2(largeur/2,hauteur/2)+Vector2(q.x,-q.y)*pas_pixel)
+			image.fill_rect(Rect2i(pixel-Vector2i(2,2),Vector2i(5,5)),Color("25353c"))
+			image.fill_rect(Rect2i(pixel-Vector2i.ONE,Vector2i(3,3)),Color("fbcc72"))
+
+func _ombre_sol(c: CorpsAnime) -> void:
+	var origine := objectif*c.global_position
+	var taille_pixel := COTE/(taille*1.6)
+	var rayon := int(pas_pixel*2.15)
+	var x0 := roundi(largeur/2+origine.x*pas_pixel)
+	var y0 := roundi(hauteur/2-origine.y*pas_pixel)
+	for y in range(maxi(0,y0-rayon/2),mini(hauteur,y0+rayon/2)):
+		for x in range(maxi(0,x0-rayon),mini(largeur,x0+rayon)):
+			var k := y*largeur+x
+			var z := profondeur[k]
+			if z==-INF or z!=relief[k]:
+				continue
+			var p := Vector3((x-largeur/2)/pas_pixel,(hauteur/2-y)/pas_pixel,z)
+			var l := lampe*p
+			var a := roundi(COTE*0.5+l.x*taille_pixel)
+			var b := roundi(COTE*0.5-l.y*taille_pixel)
+			if a<1 or a>=COTE-1 or b<1 or b>=COTE-1:
+				continue
+			var indice := a+b*COTE
+			var masque := int(occultation[indice]>l.z)+int(occultation[indice+1]>l.z)+int(occultation[indice+COTE]>l.z)
+			if masque:
+				image.set_pixel(x,y,fond.get_pixel(x,y)*Color(0.878,0.89,0.916).lerp(Color(0.62,0.67,0.72),masque/3.0))
+
+## Même enveloppe entre les appuis que dans three_corps, vue du serveur sans rendu.
+func _draper(c: CorpsAnime) -> void:
+	var s := c.squelette
+	var t := objectif*s.global_transform
+	var repere := t.affine_inverse()
+	var a := c._source_proche.surface_get_arrays(0)
+	var repos: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var d := c._drape
+	var bassin := repere*(liens[d._bassin]*s.get_bone_global_rest(d._bassin).origin)
+	var gauche := repere*(liens[d._genou_g]*s.get_bone_global_rest(d._genou_g).origin)
+	var droite := repere*(liens[d._genou_d]*s.get_bone_global_rest(d._genou_d).origin)
+	var pg := repere*(liens[d._pied_g]*s.get_bone_global_rest(d._pied_g).origin)
+	var pd := repere*(liens[d._pied_d]*s.get_bone_global_rest(d._pied_d).origin)
+	for i in points.size():
+		var y := repos[4*i+1]
+		var piece := roundi(matieres[i].y)
+		if piece!=1 and piece!=4 and piece!=5 and piece!=8 and piece!=10:
+			continue
+		var r := Vector2(repos[4*i],repos[4*i+2])
+		if piece==5 and y>0.36 and y<1.46:
+			var ampleur := smoothstep(0.36,0.86,y)*(1.0-smoothstep(1.07,1.36,y))
+			var angle_pan := signf(r.x)*ampleur*clampf((0.26-r.y)*2.55,0,1.08)
+			var pan := r.rotated(angle_pan)
+			var galbe := smoothstep(1.05,1.18,y)*(1.0-smoothstep(1.34,1.46,y))
+			var epaule := 0.041*signf(pan.x)*smoothstep(0.14,0.25,absf(pan.x))*galbe
+			points[i] += t.basis*Vector3(pan.x-r.x+epaule,0,pan.y-r.y)
+			r = pan
+		if y>=0.955:
+			continue
+		var axe := r.normalized()
+		var bas := clampf((0.49-y)/0.405,0,1)
+		var g := gauche.lerp(pg,bas)
+		var dr := droite.lerp(pd,bas)
+		var vg := Vector2(g.x-bassin.x,g.z-bassin.z)
+		var vd := Vector2(dr.x-bassin.x,dr.z-bassin.z)
+		var cote := smoothstep(-0.092,0.092,(vg-vd).dot(axe))
+		var contact := maxf(vg.dot(axe),vd.dot(axe))+0.091-0.013*bas
+		if piece==5 or piece==8:
+			contact+=0.028
+		elif piece==10:
+			contact+=0.020
+		var j := roundi(axe.angle()*4/PI)&7
+		var retard := lerpf(d._rayons[j]-d.RAYON,d._rayons[j+8]-d.OURLET,bas)*d._part
+		var rayon := maxf(r.length()+retard,contact)
+		if piece==5 or piece==8 or piece==10:
+			rayon = maxf(rayon,lerpf(0.213,0.228,bas)+retard+(0.0 if piece==10 else 0.014))
+		var tangente := axe.orthogonal()
+		var glisse := vd.lerp(vg,cote).dot(tangente)*0.82*smoothstep(0,0.105,contact-r.length()+0.035)
+		var tour := axe*rayon+tangente*glisse
+		var h := y+lerpf(dr.y,g.y,cote)-lerpf(0.49,0.085,bas)+0.07*absf(g.z-dr.z)*bas+0.12*maxf(0,rayon-0.23)
+		var but := t*Vector3(bassin.x+tour.x,maxf(0.014,h),bassin.z+tour.y)
+		points[i] = points[i].lerp(but,clampf((0.955-y)/0.465,0,1))
+
+## Secondes et millièmes depuis le départ du plan, sans police ni fenêtre.
+const CHIFFRES := [0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf]
+func horodater(pas: int) -> void:
+	var ms := roundi(pas*1000.0/60)
+	var encre := Color("fbcc72")
+	image.fill_rect(Rect2i(9,9,42,16),Color("25353c"))
+	image.fill_rect(Rect2i(21,20,2,2),encre)
+	for i in 4:
+		var dessin: int = CHIFFRES[ms%10]
+		ms /= 10
+		for k in 15:
+			if dessin & (1 << (14-k)):
+				image.fill_rect(Rect2i(39-i*8+2*(k%3)-(4 if i==3 else 0),12+2*(k/3),2,2),encre)

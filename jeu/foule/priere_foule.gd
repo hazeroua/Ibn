@@ -32,10 +32,63 @@ var _depuis := 0.0
 var _tours := 0
 var _suivant := 0
 var _decalage := 0
+var _protections: Array[StaticBody3D] = []
+var _reserve := BoxShape3D.new()
+var _lieu := ShapeCast3D.new()
+var _limites: Array[Transform3D] = []
+
+## N'amortir que la composante vers la place occupée. La marche parallèle
+## reste libre. Barq lit le même obstacle avec son balayage de freinage.
+func freiner(p: Vector3, v: Vector3, frein: float) -> Vector3:
+	if temps==Temps.RIEN or p.distance_squared_to(salle)>625 or v.is_zero_approx():
+		return v
+	for i in _protections.size():
+		if not _protections[i].collision_layer:
+			continue
+		var t := _limites[i]
+		var q := t*p
+		if absf(q.x)>2.3 or absf(q.z)>2.9 or absf(q.y)>1.85:
+			continue
+		var bord := Vector3(clampf(q.x,-0.59,0.59),q.y,clampf(q.z,-1.15,1.15))
+		var ecart := q-bord
+		var n := t.basis.transposed()*ecart.normalized()
+		var vers := -v.dot(n)
+		if vers>0:
+			var plafond := sqrt(2*frein*maxf(0,ecart.length()-0.35))
+			v += n*maxf(0,vers-plafond)
+	return v
+
+
+func disponible(p: Vector3, cap: float, sauf: PassantFoule = null) -> bool:
+	_lieu.global_transform = Transform3D(Basis(Vector3.UP,cap),p).translated_local(Vector3(0,0.87,-0.5))
+	if sauf:
+		_lieu.add_exception(sauf)
+	_lieu.force_shapecast_update()
+	if sauf:
+		_lieu.remove_exception(sauf)
+	for i in _lieu.get_collision_count():
+		var corps := _lieu.get_collider(i) as Node
+		if corps and not corps.is_in_group(&"orant") and not (corps is PassantFoule and corps.protege()):
+			return false
+	return true
+
+func proteger(i: int, t: Transform3D) -> void:
+	var garde := _protections[i]
+	garde.global_transform = t.translated_local(Vector3(0,0.8,-0.5))
+	_limites[i] = garde.global_transform.affine_inverse()
+	garde.collision_layer = Monde.COUCHE_PASSANTS
+
 
 
 func preparer(f: Foule) -> void:
 	foule = f
+	_reserve.size = Vector3(1.18,1.52,2.3)
+	_lieu.max_results = 48
+	_lieu.shape = _reserve
+	_lieu.collision_mask = Monde.COUCHE_HEROS | Monde.COUCHE_BETES | Monde.COUCHE_PASSANTS
+	_lieu.target_position = Vector3.ZERO
+	_lieu.enabled = false
+	add_child(_lieu)
 	var l: Array[Node3D] = []
 	for n in get_tree().get_nodes_in_group(&"priere"):
 		l.append(n as Node3D)
@@ -55,6 +108,17 @@ func preparer(f: Foule) -> void:
 		var t := n.global_transform.rotated_local(Vector3.UP, randf_range(-0.03, 0.03))
 		places.append(t.translated(Vector3(randf_range(-0.04, 0.04), 0.0, randf_range(-0.06, 0.06))))
 	salle = places[mini(places.size() - 1, 40)].origin
+	for i in mini(ORANTS+Foule.RESERVE,places.size()):
+		var garde := StaticBody3D.new()
+		garde.collision_layer = 0
+		garde.collision_mask = 0
+		garde.add_to_group(&"orant")
+		var forme := CollisionShape3D.new()
+		forme.shape = _reserve
+		garde.add_child(forme)
+		add_child(garde)
+		_protections.append(garde)
+		_limites.append(Transform3D.IDENTITY)
 	for i in mini(ORANTS, places.size()):
 		_fabriquer(i)
 
@@ -140,6 +204,9 @@ func appeler(l: Array[PassantFoule]) -> void:
 		if premier + gens.size() >= places.size():
 			break
 		p.appele = true
+		p.recueillir()
+		for garde in _protections:
+			p.add_collision_exception_with(garde)
 		p.attente = randf_range(1.0, 14.0)
 		p.set_meta(&"rang", premier + gens.size())
 		gens.append(p)
@@ -158,7 +225,7 @@ func _emplir() -> void:
 		if _poses[_suivant] or ou >= places.size():
 			continue
 		var t := places[ou]
-		if t.origin.distance_to(Monde.heros.global_position) < 3.0 or foule.vu(t.origin):
+		if ou>=_protections.size() or not disponible(t.origin,t.basis.get_euler().y) or t.origin.distance_to(Monde.heros.global_position) < 3.0 or foule.vu(t.origin):
 			continue
 		# Posé au sol de la salle, et seulement là où l'on ne regarde pas.
 		var o := orants[_suivant]
@@ -167,6 +234,7 @@ func _emplir() -> void:
 		o.reset_physics_interpolation()
 		o.visible = true
 		o.collision_layer = Monde.COUCHE_PASSANTS
+		proteger(ou,t)
 		_poses[_suivant] = true
 		foule.apparu.emit(o)
 
@@ -185,10 +253,10 @@ func presents() -> int:
 ## Tous au même instant ; un retardataire attend debout le début de la suite d'après.
 func _prier() -> void:
 	for m in meneurs:
-		m.poser(&"priere")
+		m.prier()
 	for p in gens:
 		if p.etat == PassantFoule.Etat.RANG:
-			p.poser(&"priere")
+			p.corps.prier()
 
 
 func _finir() -> void:
@@ -197,6 +265,8 @@ func _finir() -> void:
 		m.poser(&"assis")
 	for p in gens:
 		p.appele = false
+		if p.etat!=PassantFoule.Etat.RANG:
+			liberer_place(p)
 		if p.etat == PassantFoule.Etat.RANG:
 			p.poser(&"assis")
 			p.attente = randf_range(3.0, 25.0)
@@ -204,6 +274,11 @@ func _finir() -> void:
 
 
 ## Les autres restent assis un moment ; ils ne sont plus là quand on revient.
+func liberer_place(p: PassantFoule) -> void:
+	_protections[int(p.get_meta(&"rang"))].collision_layer = 0
+	for garde in _protections:
+		p.remove_collision_exception_with(garde)
+
 func _vider() -> void:
 	_suivant = (_suivant + 1) % orants.size()
 	var o := orants[_suivant]
@@ -211,6 +286,7 @@ func _vider() -> void:
 		foule.disparu.emit(o)
 		o.visible = false
 		o.collision_layer = 0
+		_protections[_suivant+_decalage].collision_layer = 0
 		_poses[_suivant] = false
 	if not _poses.has(true):
 		temps = Temps.RIEN

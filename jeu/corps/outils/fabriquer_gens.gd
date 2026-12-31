@@ -34,6 +34,7 @@ func _initialize() -> void:
 			(fiche["tenues"] as Array).append({"nom": StringName(t["nom"]), "cape": bool(t["cape"]), "tablier": bool(t["tablier"])})
 		liste.gens.append(fiche)
 	_ranger(liste, "gens.res")
-	_corps("CorpsPassant", os, yeux, "")
+	_ouvrir("gestes")
+	_corps("CorpsPassant", _tete["os"], yeux, "")
 	print("gens : ", noms.size(), " personnes")
 	quit()

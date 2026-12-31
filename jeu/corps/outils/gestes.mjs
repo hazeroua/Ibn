@@ -198,6 +198,9 @@ export function fabriquerGestes(fichier, maintien = 'droit') {
   clip('monter', 0.4, 2, () => sauter(1)); clip('tomber', 0.4, 2, () => sauter(0)); clip('assis', 9, 72, tailleur); clip('assis_siege', 9, 72, siege); clip('en_selle', 1, 24, (u) => monter(0, u)); clip('en_selle_galop', 1, 24, (u) => monter(1, u));
   clip('priere', SUITE.at(-1)[0], 400, (u) => attitude(u * SUITE.at(-1)[0])); clip('marteler', 1.1, 28, u => marteler(u, M)); clip('petrir', 1.7, 28, petrir); clip('balayer', 1.9, 28, balayer);
   filme('parler', 'parler_vrai'); filme('ecouter', 'ecouter_vrai'); filme('attendre', 'attendre_hanche'); filme('vendre', 'parler_vif');
+  for (const [nom,v] of [['marche_lente',.8],['marche',1.4],['marche_vive',1.9],['trot',3.4],['course',5.4]]) {
+    S.find(g=>g.nom===nom).appui = courbe(APPUI,v);
+  }
   return S;
 }
 export { qMul, qYXZ };

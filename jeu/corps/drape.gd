@@ -8,6 +8,8 @@ const RAYON := 0.19
 const OURLET := 0.228
 static var _matiere: ShaderMaterial
 var maille: MeshInstance3D
+var articulations := preload("res://corps/articulations.gd").new()
+var bras := true
 var vitesse := Vector3.ZERO
 var virage := 0.0
 var phase := 0.0
@@ -19,6 +21,8 @@ var vise := false
 var mimique := Vector4.ZERO
 var gain := 1.0
 var _clin_precedent := 0.0
+var distance := 0.0
+var _fondu := 0.0
 var _effacement := 0.0
 var _ombre := 0.0
 var neuf := true
@@ -39,25 +43,29 @@ var _oeil_g: int
 var _oeil_d: int
 var _avant := Vector3.ZERO
 var _temps := 0.0
-var _rang: Array[MeshInstance3D] = []
+var _rang: ShaderMaterial
 
 
 ## Les orants de même carrure partagent leur squelette et ses appuis.
 func partager(habit: MeshInstance3D) -> void:
-	habit.material_override = _matiere
-	_rang.append(habit)
+	if not _rang:
+		_rang = _matiere.duplicate() as ShaderMaterial
+		_rang.set_shader_parameter(&"groupe",true)
+	habit.material_override = _rang
 
 
 func tramer(fondu: float, ombre: float = _ombre) -> void:
 	# Atteindre exactement zéro pour désactiver le tramage en fin de fondu.
-	if fondu != _effacement or ombre != _ombre:
+	if fondu != _effacement or ombre != _ombre or distance!=_fondu:
+		_fondu = distance
 		_effacement = fondu
 		_ombre = ombre
-		maille.set_instance_shader_parameter(&"effacement", Vector4(fondu, ombre, regard.x, regard.y))
+		maille.set_instance_shader_parameter(&"effacement", Vector4(maxf(fondu,distance), ombre, regard.x, regard.y))
 
 
 func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 	maille = surface
+	articulations.preparer(s,maille)
 	phase = decalage
 	if not _matiere:
 		_matiere = ShaderMaterial.new()
@@ -85,6 +93,8 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
+	if bras:
+		articulations.suivre(get_skeleton())
 	suivre(get_skeleton(), delta, portee_complete)
 
 
@@ -99,7 +109,7 @@ func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
 			var g := tete.transposed() * -s.get_bone_global_pose(_oeil_g).basis.z
 			var d := tete.transposed() * -s.get_bone_global_pose(_oeil_d).basis.z
 			regard = Vector2(_coder(g),_coder(d))
-			maille.set_instance_shader_parameter(&"effacement",Vector4(_effacement,_ombre,regard.x,regard.y))
+			maille.set_instance_shader_parameter(&"effacement",Vector4(maxf(_effacement,distance),_ombre,regard.x,regard.y))
 			pli -= (1.0 - pli) * clampf(0.5*(g.y+d.y),-0.156,0.156) * 0.64
 		maille.set_instance_shader_parameter(&"arriere", Vector4(tete.z.x, tete.z.y, tete.z.z, gain))
 		maille.set_instance_shader_parameter(&"paupiere", Vector4(tete.y.x, tete.y.y, tete.y.z, pli))
@@ -121,13 +131,12 @@ func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
 	maille.set_instance_shader_parameter(&"genou_d", Vector4(d.x, d.y, d.z, allure))
 	maille.set_instance_shader_parameter(&"pied_g", Vector4(pg.x, pg.y, pg.z, virage))
 	maille.set_instance_shader_parameter(&"pied_d", Vector4(pd.x, pd.y, pd.z, float(sol)))
-	for i in _rang.size():
-		var m := _rang[i]
-		m.set_instance_shader_parameter(&"taille", Vector4(b.x, b.y, b.z, 0.0))
-		m.set_instance_shader_parameter(&"genou_g", Vector4(g.x, g.y, g.z, float(i)))
-		m.set_instance_shader_parameter(&"genou_d", Vector4(d.x, d.y, d.z, 0.0))
-		m.set_instance_shader_parameter(&"pied_g", Vector4(pg.x, pg.y, pg.z, 0.0))
-		m.set_instance_shader_parameter(&"pied_d", Vector4(pd.x, pd.y, pd.z, 1.0))
+	if _rang:
+		_rang.set_shader_parameter(&"rang_taille",Vector4(b.x,b.y,b.z,0.0))
+		_rang.set_shader_parameter(&"rang_genou_g",Vector4(g.x,g.y,g.z,phase))
+		_rang.set_shader_parameter(&"rang_genou_d",Vector4(d.x,d.y,d.z,0.0))
+		_rang.set_shader_parameter(&"rang_pied_g",Vector4(pg.x,pg.y,pg.z,0.0))
+		_rang.set_shader_parameter(&"rang_pied_d",Vector4(pd.x,pd.y,pd.z,1.0))
 	if not proche:
 		neuf = true
 		return

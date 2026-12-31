@@ -15,7 +15,11 @@ const INDULGENCE := 0.12
 var etat := Etat.A_PIED
 var monture: CharacterBody3D
 var corps: Node3D
+var salle: PriereFoule
 
+var _pivot := false
+var _retard := 0.0
+var _direction := Vector3.ZERO
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _en_l_air := 0.0
 var _saut_demande := 1.0
@@ -54,7 +58,15 @@ func _physics_process(delta: float) -> void:
 		Monde.barq.call(&"venir", self)
 	if corps.has_method(&"animer"):
 		var vraie := get_real_velocity() if etat == Etat.A_PIED else velocity
-		corps.call(&"animer", global_basis.inverse() * vraie, etat == Etat.EN_SELLE or is_on_floor(), delta)
+		if corps is CorpsAnime:
+			var anime := corps as CorpsAnime
+			var manuel := Reglages.qualite==0 and etat==Etat.A_PIED
+			if manuel!=anime._manuel:
+				anime._manuel = manuel
+				anime.squelette.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if manuel else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
+			anime.animer(global_basis.inverse()*vraie,etat==Etat.EN_SELLE or is_on_floor(),delta)
+		else:
+			corps.call(&"animer", global_basis.inverse() * vraie, etat == Etat.EN_SELLE or is_on_floor(), delta)
 	if global_position.y < Monde.hauteur(global_position.x, global_position.z) - 15.0:
 		_remonter()
 
@@ -77,7 +89,25 @@ func _marcher(delta: float) -> void:
 	var d := _direction_monde()
 	var allure := COURSE if Input.is_action_pressed(&"courir") else MARCHE
 	var au_sol := is_on_floor()
-	var plan := Vector3(velocity.x, 0.0, velocity.z).move_toward(d * allure, (16.0 if au_sol else 5.0) * delta)
+	var cap := atan2(-d.x,-d.z)
+	var angle := absf(angle_difference(rotation.y,cap))
+	var horizontal := Vector3(velocity.x,0,velocity.z)
+	if d==Vector3.ZERO or angle<0.36:
+		_pivot = false
+	elif angle>deg_to_rad(120) and au_sol:
+		_pivot = true
+	if d!=Vector3.ZERO and (_direction==Vector3.ZERO or d.dot(_direction)<0.5):
+		_retard = 0.06
+	_direction = d
+	_retard = maxf(0,_retard-delta)
+	if corps is CorpsAnime:
+		(corps as CorpsAnime).anticiper(d,delta)
+	var cible := Vector3.ZERO if _pivot else d*allure
+	if corps is CorpsAnime:
+		cible = (corps as CorpsAnime).equilibre.devier(cible)
+	if salle and au_sol:
+		cible = salle.freiner(global_position,cible,14)
+	var plan := horizontal.move_toward(cible,(16.0 if au_sol else 5.0)*delta)
 	_en_l_air = 0.0 if au_sol else _en_l_air + delta
 	_saut_demande = 0.0 if Input.is_action_just_pressed(&"sauter") else _saut_demande + delta
 	var chute := 0.0 if au_sol else velocity.y - _gravite * delta
@@ -87,7 +117,9 @@ func _marcher(delta: float) -> void:
 		_saut_demande = INDULGENCE
 	velocity = Vector3(plan.x, chute, plan.z)
 	move_and_slide()
-	if d.length_squared() > 0.01:
+	if corps is CorpsAnime:
+		(corps as CorpsAnime).equilibre.contacts(corps,self,plan)
+	if d.length_squared() > 0.01 and _retard<=0 and (not _pivot or plan.length()<0.65):
 		# Au demi-tour le corps freine avant de pivoter, puis amortit les derniers degrés.
 		var but := atan2(-d.x, -d.z)
 		var ecart := absf(angle_difference(rotation.y, but))
@@ -172,6 +204,7 @@ func _basculer(nouvel_etat: Etat) -> void:
 	reset_physics_interpolation()
 	if corps is CorpsAnime:
 		var anime := corps as CorpsAnime
+		anime.reinitialiser()
 		anime.animer(Vector3.ZERO, true, 0.0)
 		anime.arbre.advance(0.31)
 		anime._drape.neuf = true
@@ -204,3 +237,7 @@ func placer(p: Vector3, angle := rotation.y) -> void:
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	camera.rejoindre(angle)
+	_pivot = false
+	_direction = Vector3.ZERO
+	if corps is CorpsAnime:
+		(corps as CorpsAnime).reinitialiser()

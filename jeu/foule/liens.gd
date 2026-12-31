@@ -2,11 +2,13 @@ extends RefCounted
 ## Mémoire courte d'une rencontre. Rien ne survit au retour dans la réserve.
 const SALUT := [&"coeur", &"bonjour", &"oui"]
 const HEURT := [&"refuse", &"proteste", &"surpris"]
+enum Rencontre { SALUER, BAVARDER, RIRE, MARCHANDER, DUO, MONTRER, AIDER }
+var scene := -1
+var precedent := -1
 var dernier := &""
 var reponses := 0
-var apercu := false
-var alarme := false
 var cheval := false
+var croise := false
 var occupation := 0.0
 var delai := 0.0
 var suivi := 0.0
@@ -28,13 +30,13 @@ var oriente := 0.0
 func oublier() -> void:
 	rompre()
 	voisin = null
-	apercu = false
-	alarme = false
 	cheval = false
+	croise = false
 	occupation = 0
 	suivi = 0
 	curiosite = 0
 	delai = 0
+	precedent = -1
 	dernier = &""
 	outil = &""
 	repos = 0
@@ -44,6 +46,8 @@ func oublier() -> void:
 
 func rompre() -> void:
 	if partenaire:
+		partenaire.lien.scene = -1
+		scene = -1
 		partenaire.lien.partenaire = null
 		partenaire.lien.voisin = null
 		partenaire.lien.oriente = 0
@@ -71,22 +75,29 @@ func temps(p: PassantFoule, dt: float) -> void:
 		if p.geste.nom == &"aider" and voisin.geste.nom == &"charger" and voisin.geste._objet.visible:
 			p.geste.but = voisin.geste._objet.global_position
 	if partenaire:
+		if partenaire.corps.equilibre._impact>0:
+			return
 		fin -= dt
-		if fin <= 0 or p.appele or partenaire.appele or p.s_ecarte() or partenaire.s_ecarte() or not partenaire.visible or p.etat == PassantFoule.Etat.MARCHE:
+		if fin <= 0 or p.appele or partenaire.appele or p.s_ecarte() or partenaire.s_ecarte() or not partenaire.visible or (scene!=Rencontre.DUO and p.etat==PassantFoule.Etat.MARCHE):
 			rompre()
+		elif scene==Rencontre.DUO:
+			if p.etat!=PassantFoule.Etat.MARCHE or p.position.distance_squared_to(partenaire.position)>5 or p.global_basis.z.dot(partenaire.global_basis.z)<0.6:
+				rompre()
+			elif prochain<=0:
+				p.voir(partenaire.tete(),0.53)
+				prochain = randf_range(1.7,3.8)
+			else:
+				prochain -= dt
 		elif meneur:
 			_echanger(p, dt)
 
-func reagir(p: PassantFoule, q: Vector3, brusque: bool) -> void:
-	if p.appele or p.etat == PassantFoule.Etat.RANG or (alarme if brusque else apercu):
+func sursauter(p: PassantFoule, q: Vector3) -> void:
+	if p.protege() or cheval:
 		return
-	if brusque:
-		alarme = true
-	apercu = true
 	rompre()
 	regard = 0
 	voisin = null
-	var choix: Array = HEURT if brusque else SALUT
+	var choix: Array = HEURT
 	var i := randi() % choix.size()
 	for k in choix.size():
 		if choix[i] != dernier and choix[i] != p.geste.dernier:
@@ -96,13 +107,13 @@ func reagir(p: PassantFoule, q: Vector3, brusque: bool) -> void:
 	reponses += 1
 	occupation = randf_range(0.94, 1.68)
 	p.voir(q, occupation)
-	p.geste.jouer(dernier, occupation * 0.82, 5 if brusque else 4, q)
+	p.geste.jouer(dernier, occupation * 0.82, 5, q)
 	if not p.assis and (p.etat == PassantFoule.Etat.VENDEUR or p.etat == PassantFoule.Etat.PAUSE):
-		p.poser(&"parler" if brusque else &"ecouter")
+		p.poser(&"parler")
 		delai = occupation
 
 func preter_attention(p: PassantFoule, autre: PassantFoule, parler: bool, geste := &"", attente := 0.0) -> void:
-	if p.appele or p.s_ecarte() or occupation > 0 or p.geste.importance >= 4:
+	if p.protege() or p.corps.equilibre._impact>0 or p.s_ecarte() or occupation > 0 or p.geste.importance >= 4:
 		return
 	voisin = autre
 	regard = 0
@@ -122,16 +133,39 @@ func suivre_du_regard(q: Vector3, retard: float) -> void:
 	regard = retard
 
 ## Une rencontre s'interrompt dès que l'un des deux est appelé ou doit s'écarter.
-func rencontrer(p: PassantFoule, g: PassantFoule) -> void:
+func accorder(p: PassantFoule, v: Vector3) -> Vector3:
+	if scene!=Rencontre.DUO or not partenaire:
+		return v
+	var vers := (partenaire.position-p.position)*Vector3(1,0,1)
+	var cap := -partenaire.global_basis.z
+	var ecart := vers.slide(cap)
+	var allure_commune := minf(p.allure,partenaire.allure)
+	var ajustement := clampf(vers.dot(cap)*0.84,-0.4,0.4)
+	return v.normalized()*(allure_commune+ajustement)+ecart.normalized()*clampf(ecart.length()-0.94,-0.22,0.22)
+
+func rencontrer(p: PassantFoule, g: PassantFoule, choix: int) -> void:
+	scene = choix
+	g.lien.scene = choix
+	precedent = g.numero
+	g.lien.precedent = p.numero
 	partenaire = g
 	g.lien.partenaire = p
 	meneur = true
 	g.lien.meneur = false
-	fin = randf_range(6.7, 10.3)
+	fin = randf_range(5.1,10.8)
+	if scene==Rencontre.SALUER:
+		fin = randf_range(1.2,2.4)
+	elif scene==Rencontre.DUO:
+		fin = randf_range(2.6,7.3)
 	g.lien.fin = fin
 	phase = 0
 	prochain = 0
 	sujet = g.global_position.lerp(p.global_position, 0.42) + Vector3.UP * (0.72 if g.assis else 1.04)
+	if scene==Rencontre.DUO:
+		g.lien.prochain = 0.6
+		return
+	if scene==Rencontre.MONTRER:
+		sujet = PlaceFoule.cible(g)
 	_arreter(p, fin)
 	_arreter(g, fin)
 
@@ -148,16 +182,22 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 	prochain -= dt
 	if prochain > 0:
 		return
-	prochain = randf_range(1.48, 2.03)
+	prochain = randf_range(1.15, 2.28)
 	var g := partenaire
 	var marchand := g.etat == PassantFoule.Etat.VENDEUR
-	var porteur := g.geste._charge == &"panier"
+	var porteur := scene==Rencontre.AIDER
+	if scene==Rencontre.SALUER and phase>0:
+		return
+	if phase==0 and scene==Rencontre.RIRE:
+		phase = 2
+	if phase==0 and scene==Rencontre.MONTRER:
+		phase = 1
 	match phase:
 		0:
-			preter_attention(p, g, true, &"coeur")
+			preter_attention(p, g, true, SALUT[randi()%SALUT.size()])
 			g.lien.preter_attention(g, p, false, &"oui", 0.34)
 		1:
-			g.lien.preter_attention(g, p, true, &"offre" if marchand else &"montre")
+			g.lien.preter_attention(g, p, true, &"offre" if marchand else (&"montre" if scene==Rencontre.MONTRER else &"compte"))
 			preter_attention(p, g, false)
 			g.geste.but = sujet
 			g.lien.suivre_du_regard(sujet, 0.46)
@@ -169,8 +209,8 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 				suivre_du_regard(sujet, 0.44)
 				g.lien.suivre_du_regard(sujet, 0.42)
 			else:
-				preter_attention(p, g, true, &"refuse" if marchand else &"rire")
-				g.lien.preter_attention(g, p, false, &"proteste" if marchand else &"rire", 0.56)
+				preter_attention(p, g, true, &"refuse" if marchand else (&"rire" if scene==Rencontre.RIRE else &"oui"))
+				g.lien.preter_attention(g, p, false, &"proteste" if marchand else (&"rire" if scene==Rencontre.RIRE else &"offre"), 0.56)
 		3:
 			g.lien.preter_attention(g, p, true, &"offre" if marchand else &"coeur")
 			preter_attention(p, g, false, &"oui", 0.39)

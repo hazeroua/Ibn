@@ -22,6 +22,8 @@ var tete: Basis
 var phase := 0.0
 var clin := 0.0
 var irisations := PackedVector3Array()
+var repere_peau := PackedVector3Array()
+var sous_paupiere := PackedFloat32Array()
 
 var marteau: Transform3D
 var palette: Jour
@@ -155,6 +157,8 @@ func _preparer(m: ArrayMesh, jeu: Vector4, outil := false) -> void:
 		matieres = PackedVector2Array()
 		matieres.resize(pos.size())
 	irisations.resize(pos.size())
+	repere_peau.resize(pos.size())
+	sous_paupiere.resize(pos.size())
 	points.resize(pos.size())
 	patron.resize(pos.size())
 	couches.resize(pos.size())
@@ -188,6 +192,7 @@ func _preparer(m: ArrayMesh, jeu: Vector4, outil := false) -> void:
 			if genre == 16 and phase > 0.0:
 				base *= Vector3.ONE*(1.0+0.19*(fposmod(phase*7.23,1.0)-0.5))+Vector3(0.042,-0.021,-0.077)*(fposmod(phase*19.71,1.0)-0.5)
 			if genre == 16 and matieres[i].y > 0.05:
+				repere_peau[i] = Vector3(repos[k],repos[k+1],repos[k+2])
 				patron[i] = Vector2(0.5+atan2(-repos[k],-repos[k+2])/3.4,(repos[k+1]-1.452)/0.3)
 				couches[i] = roundi(10.0*matieres[i].y)-1
 			elif genre == 5:
@@ -201,7 +206,7 @@ func _preparer(m: ArrayMesh, jeu: Vector4, outil := false) -> void:
 				irisations[i] = base
 				var coin := smoothstep(7.0,12.8,absf(tissu[i].x))
 				base = Vector3(0.22,0.20,0.17).lerp(Vector3(0.12,0.055,0.033),coin) * repos[k+2] * (1.0-0.5*coin)
-				base *= 0.57+0.43*smoothstep(0.0,2.1,repos[k+1]*(1.0-pli))
+				sous_paupiere[i] = repos[k+1]*(1.0-pli)
 			elif genre == 21:
 				base *= smoothstep(0.39,0.64,jeu.x)
 			if genre == 18:
@@ -268,8 +273,8 @@ func _tracer(carte: bool) -> void:
 		var oeil := genre == 19
 		var couche := couches[ia]
 		var age := (matieres[ia].x-16.0)*2.5
-		var eclat := 0.21 * smoothstep(0.76,1.41,pas*0.00094) if oeil else (0.016 if peau else 0.008)
-		var puissance := 760.0 if oeil else (17.0 if peau else 5.0)
+		var eclat := 0.19*(1.0-smoothstep(0.0007,0.0011,1.0/pas)) if oeil else (0.016 if peau else 0.008)
+		var puissance := 17.0 if peau else 5.0
 		for y in range(y0,y1+1):
 			var debut_u := ((x0-a.x)*v.y-(y-a.y)*v.x)/d
 			var debut_v := ((y-a.y)*u.x-(x0-a.x)*u.y)/d
@@ -297,18 +302,20 @@ func _tracer(carte: bool) -> void:
 					var iris := irisations[ia]*(0.065+0.935*smoothstep(2.0,2.7,rayon))*(1.0-0.77*smoothstep(4.6,5.8,rayon))
 					iris *= 0.68+0.38*smoothstep(-1.0,3.8,-uv.y)
 					albedo = iris.lerp(albedo,smoothstep(5.55,6.29,rayon))
-					cornee = eclat*(1.0-smoothstep(0.18,0.77,uv.distance_to(reflet)))
+					var bord_haut := sous_paupiere[ia]*r+sous_paupiere[ib]*s+sous_paupiere[ic]*t
+					albedo *= 0.57+0.43*smoothstep(0.0,2.1,bord_haut)
+					cornee = eclat*smoothstep(0.1,1.6,bord_haut)*(1.0-smoothstep(0.18,0.77,uv.distance_to(reflet)))
 				elif peau and couche >= 0 and couche < 3 and taille < 1:
 					var uv := patron[ia]*r + patron[ib]*s + patron[ic]*t
 					if uv.x > 0.09 and uv.x < 0.91 and uv.y > 0.25 and uv.y < 0.94:
 						var pli := sillons[0].get_pixel(4+(couche%2)*256+int(uv.x*248),4+(couche>>1)*256+int(uv.y*248))
 						albedo *= 1.0 - minf(0.12,0.29*age*pli.b)
 						n = (n+Vector3(pli.r-0.502,pli.g-0.502,0).limit_length(0.07)*age).normalized()
-						var aplat := absf(tan((uv.x-0.5)*3.4))*0.095
-						var abscisse := (aplat-0.0105)/0.043
-						var h := uv.y*0.30+1.452-1.658-0.0047*sin(PI*abscisse)+0.0028*abscisse+0.00038*sin(12.0*abscisse)
-						var sourcil := smoothstep(-0.02,0.19,abscisse)*(1.0-smoothstep(0.72,1.07,abscisse))*(1.0-smoothstep(0.0004,0.0058-0.0025*abscisse,absf(h)))
-						if abscisse > -0.02 and abscisse < 1.07:
+						var repere := repere_peau[ia]*r+repere_peau[ib]*s+repere_peau[ic]*t
+						var abscisse := (absf(repere.x)-0.0105)/0.043
+						if repere.z < -0.034 and repere.y > 1.64 and repere.y < 1.68 and abscisse > -0.02 and abscisse < 1.07:
+							var h := repere.y-1.658-0.0047*sin(PI*abscisse)+0.0028*abscisse+0.00038*sin(12.0*abscisse)
+							var sourcil := smoothstep(-0.02,0.19,abscisse)*(1.0-smoothstep(0.72,1.07,abscisse))*(1.0-smoothstep(0.0004,0.0058-0.0025*abscisse,absf(h)))
 							albedo *= 1.0-sourcil*(0.88-0.27*age)
 				elif genre == 5 and couche >= 0 and couche < 8 and taille < 1:
 					var uv := patron[ia]*r + patron[ib]*s + patron[ic]*t

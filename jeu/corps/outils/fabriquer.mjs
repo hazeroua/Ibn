@@ -37,7 +37,7 @@ function ranger(maintien) {
   const f4 = (l) => Float32Array.from(l.flat());
   for (const g of fabriquerGestes(ici('../../../ressources/gestes.bin'), maintien)) {
     const voies = []; for (let i = 0; i < OS.length; i++) { if (/^(racine|oeil|cape)/.test(OS[i][0])) continue; const q = g.poses.map((p) => qJeu(p.L[i])); for (let k = 1; k < q.length; k++) if (q[k].reduce((s, x, j) => s + x * q[k - 1][j], 0) < 0) q[k] = q[k].map((x) => -x); const fixe = q.every((a) => a.every((x, j) => Math.abs(x - q[0][j]) < 2e-4)); voies.push([i, K.ranger(f4(fixe ? [q[0]] : q))]); }
-    K.tete.clips[g.nom] = { duree: g.duree, boucle: g.boucle, n: g.n, voies, bassin: K.ranger(f4(g.poses.map((p) => versJeu(p.bassin)))) };
+    K.tete.clips[g.nom] = { appui: g.appui, duree: g.duree, boucle: g.boucle, n: g.n, voies, bassin: K.ranger(f4(g.poses.map((p) => versJeu(p.bassin)))) };
 }
   console.log('gestes', maintien, Object.keys(K.tete.clips).length, K.ecrire(ici(`sortie/gestes${maintien === 'droit' ? '' : '_' + maintien}.bin`)).toFixed(0), 'Ko');
 }

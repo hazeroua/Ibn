@@ -66,6 +66,11 @@ func _gestes() -> AnimationLibrary:
 		var a := Animation.new()
 		var n := int(c["n"])
 		a.length = c["duree"]
+		if c.has("appui"):
+			a.add_marker(&"talon_G",0.0)
+			a.add_marker(&"talon_D",0.5)
+			a.add_marker(&"lever_G",float(c["appui"]))
+			a.add_marker(&"lever_D",fposmod(0.5+float(c["appui"]),1.0))
 		a.loop_mode = Animation.LOOP_LINEAR if c["boucle"] else Animation.LOOP_NONE
 		var pas := a.length / (n - 1)
 		for voie: Array in c["voies"]:

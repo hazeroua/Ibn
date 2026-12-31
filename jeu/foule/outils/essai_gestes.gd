@@ -53,6 +53,7 @@ func jouer() -> void:
 	p.attente = 10
 	p.poser(&"attendre")
 	f.gens.append(p)
+	f._ecoules.resize(f.gens.size())
 	await pas(18)
 	voir("main tendue vers Barq à l'arrêt", p.geste.nom == &"caresse" and p.geste.applique == p.geste.serie, p.geste.nom)
 	p.ranger()

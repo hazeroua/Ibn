@@ -20,6 +20,8 @@ var refusee := false
 var _parleur := 0
 var _tic := 0.0
 var _tours := 0
+const Rencontre := preload("res://foule/liens.gd").Rencontre
+const SCENES := [Rencontre.SALUER,Rencontre.MONTRER,Rencontre.RIRE,Rencontre.MARCHANDER,Rencontre.SALUER,Rencontre.BAVARDER,Rencontre.AIDER]
 var _theme := -1
 var _invite: PassantFoule
 var _depart := 0
@@ -93,13 +95,13 @@ func quitter(p: PassantFoule) -> void:
 
 ## Le côté ouvert accueille un marcheur, sans changer la destination des autres.
 func accueillir(p: PassantFoule) -> bool:
-	if vendeur or spectateur or _invite or gens.size() < 2 or gens.size() >= 4 or p.appele:
+	if vendeur or spectateur or _invite or gens.size() < 2 or gens.size() >= 3 or p.appele:
 		return false
 	var d := p.global_position - centre
 	if d.length_squared() < 0.68 or d.length_squared() > 2.44 or d.dot(p.global_basis.z) < 0.45:
 		return false
 	for g in gens:
-		if g.appele or g.global_position.distance_squared_to(p.global_position) < 0.8:
+		if g.protege() or g.corps.equilibre._impact>0 or g.global_position.distance_squared_to(p.global_position) < 0.8:
 			return false
 	_invite = p
 	p.etat = PassantFoule.Etat.FLANEUR
@@ -114,6 +116,19 @@ func accueillir(p: PassantFoule) -> bool:
 	_depart = _tours + randi_range(2, 4)
 	_tic = 0
 	return true
+
+## Même contrôle pour les groupes et les couples de passage. Aucune
+## réservation permanente, seuls les gens encore présents comptent.
+static func occupe(f: Foule, scene: int, ici: Vector3, sauf: PlaceFoule=null) -> bool:
+	for p in f.gens:
+		if not p.visible or p.position.distance_squared_to(ici)>=100:
+			continue
+		if p.lien.scene==scene:
+			return true
+		var groupe := p.place
+		if groupe and groupe!=sauf and groupe._theme>=0 and groupe._tic>0 and groupe.gens.size()>=2 and SCENES[groupe._theme]==scene:
+			return true
+	return false
 
 func converser(delta: float) -> void:
 	_tic -= delta
@@ -138,7 +153,7 @@ func converser(delta: float) -> void:
 		if g.profil == &"ancien" and _theme != 5 and randf() < 0.46:
 			_parleur = i
 	var parle := gens[_parleur]
-	if parle.appele or parle.s_ecarte() or parle.lien.occupation > 0:
+	if parle.protege() or parle.corps.equilibre._impact>0 or parle.s_ecarte() or parle.lien.occupation > 0:
 		_tic = 0.42
 		return
 	var autre := gens[(_parleur + 1) % n]
@@ -157,6 +172,11 @@ func converser(delta: float) -> void:
 	else:
 		var choix := randi_range(1, 3)
 		_theme = (choix % 3 + 1) if choix == _theme else choix
+	var f := parle.get_parent() as Foule
+	if f and occupe(f,SCENES[_theme],parle.position,self):
+		_theme = -1
+		_tic = randf_range(0.55,1.3)
+		return
 	var voix := &""
 	var reponse := &""
 	match _theme:
@@ -165,7 +185,7 @@ func converser(delta: float) -> void:
 			reponse = &"oui"
 		1:
 			voix = &"montre"
-			_montre = _point_du_marche(parle)
+			_montre = cible(parle)
 		2:
 			voix = &"rire"
 			reponse = &"rire"
@@ -181,7 +201,7 @@ func converser(delta: float) -> void:
 			voix = &"charger"
 			reponse = &"aider"
 	for g in gens:
-		if g.appele or g.s_ecarte() or g.lien.occupation > 0 or g.lien.partenaire:
+		if g.protege() or g.corps.equilibre._impact>0 or g.s_ecarte() or g.lien.occupation > 0 or g.lien.partenaire:
 			continue
 		var dirige := g == parle
 		var ponctuation := voix if dirige else (reponse if g == autre or _theme == 2 else &"")
@@ -200,14 +220,11 @@ func converser(delta: float) -> void:
 		autre.sans_but = true
 		_tours = 1
 
-func _point_du_marche(p: PassantFoule) -> Vector3:
-	var h := Monde.heros.global_position
+static func cible(p: PassantFoule) -> Vector3:
 	var q := p.tete() - p.global_basis.z * 3.8
 	var score := 121.0
-	if h.distance_squared_to(centre) < 49 and p.to_local(h).z < 0:
-		return h + Vector3.UP * 1.46
 	for pl in (p.get_parent() as Foule).places:
-		var d := pl.centre.distance_squared_to(centre)
+		var d := pl.centre.distance_squared_to(p.global_position)
 		if pl.vendeur and d < score and p.to_local(pl.centre).z < 0:
 			score = d
 			q = pl.centre + Vector3.UP * 1.12

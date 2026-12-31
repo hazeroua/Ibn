@@ -38,7 +38,7 @@ func installer(p: PassantFoule) -> void:
 	libre.reperer(s,-1)
 	_pas = s.find_bone("piedD" if style.cote > 0 else "piedG")
 	s.add_child(self)
-	s.move_child(self, _corps._souplesse.get_index()+1)
+	s.move_child(self, _corps._drape.get_index())
 	# Au loin Corps ne passe pas par les modificateurs du squelette.
 	_corps.arbre.mixer_applied.connect(_loin)
 	Objets.preparer()
@@ -84,7 +84,7 @@ func _occupe(action: StringName, seconde: float) -> bool:
 	return false
 
 func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.INF, delai := 0.0) -> bool:
-	if _p.appele or _p.etat == PassantFoule.Etat.RANG or geste == &"" or geste == dernier:
+	if _p.protege() or geste == &"" or geste == dernier:
 		return false
 	if importance >= priorite or (_repos > 0 and priorite < 4):
 		return false
@@ -102,7 +102,7 @@ func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.I
 	return true
 
 func avancer(delta: float) -> void:
-	if _p.etat == PassantFoule.Etat.RANG or _corps.pose == &"priere":
+	if _p.protege():
 		if active:
 			effacer()
 			active = false
@@ -143,13 +143,19 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_animer(true)
 
 func _animer(pres: bool) -> void:
-	if _corps.pose == &"priere" or _p.etat == PassantFoule.Etat.RANG:
+	if _p.protege():
 		return
 	applique = serie
 	var s := _corps.squelette
 	var t := clampf(temps/duree,0,1) if importance else 0.0
 	_poids = smoothstep(0,.32,t) * (1.0-smoothstep(.57,1,t))
 	var thorax := s.get_bone_global_pose(_torse)
+	if _charge==&"panier":
+		var centre := Vector3(0,-0.132+0.124*sin(PI*t)*_poids,-0.34+0.02*clampf(-_corps._elan/0.75,0,1))
+		_objet.transform = thorax.translated_local(centre)
+		fixe.saisir(centre,pres)
+		libre.saisir(centre,pres)
+		return
 	var sens := -_sens
 	var action := Vector3.ZERO
 	var doigts := Vector3(0,0,-1)
@@ -235,6 +241,9 @@ func _animer(pres: bool) -> void:
 		action = Vector3(.131,-.189,presse)
 		doigts = Vector3(0,-.86,-.45)
 		poids = 1.0
+	var choc := _corps.equilibre.choc
+	if choc>0 and _charge==&"":
+		prise = prise.lerp(Vector3(_sens*0.38,-0.10,-0.22),minf(choc,1))
 	fixe.appliquer(prise,fixe.paume,1.0 if prise != fixe.repos else 0.0,-pas*.26 if style.fixe <= Style.SOUPLE and _charge == &"" else 0.0,pres,-1)
 	if portage:
 		action = Vector3(.137,-.094,-.328)
@@ -246,6 +255,12 @@ func _animer(pres: bool) -> void:
 	action.x *= sens
 	doigts.x *= sens
 	var angle := Quaternion(Vector3.DOWN,doigts.normalized())*Quaternion(Vector3.UP,sens*tour) if poids else libre.paume
+	var retrait := _corps.equilibre._epaule
+	if absf(retrait)>0.01 and not portage and nom!=&"aider":
+		var part := absf(retrait)
+		action = libre.repos.lerp(action,poids).lerp(Vector3(sens*(0.244+0.125*choc),-0.218+0.18*choc,-0.17-0.09*choc),part)
+		angle = libre.paume.slerp(angle,poids).slerp(libre.paume,part)
+		poids = 1.0
 	libre.appliquer(action,angle,poids,pas*.42 if style.libre <= Style.SOUPLE else pas*.094,pres,ouverts)
 	if _objet.visible:
 		_placer(s.get_bone_global_pose(fixe.main))

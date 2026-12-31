@@ -1,5 +1,6 @@
 extends RefCounted
 ## Les rencontres dépendent uniquement de ce qui est à portée au moment de passer.
+const Rencontre := preload("res://foule/liens.gd").Rencontre
 const Etat := PassantFoule.Etat
 const BASSIN := Vector3(30, 12, -14)
 const CHALEUR := 11.0
@@ -49,25 +50,6 @@ func appel(p: PassantFoule, salle: Vector3) -> void:
 	if not p.assis and (p.etat == Etat.FLANEUR or p.etat == Etat.VENDEUR):
 		p.poser(&"ecouter")
 
-## Les seuils de sortie sont plus larges que ceux d'entrée. Un seul salut par passage.
-func passage(p: PassantFoule, h: Vector3, v: Vector3, d: float) -> void:
-	var l := p.lien
-	if d > 25.0:
-		l.apercu = false
-		l.alarme = false
-		return
-	if p.appele or p.etat == Etat.RANG or p.geste.importance == 6:
-		return
-	var yeux := h + Vector3.UP * 1.59
-	var rapide := v.length_squared() > 9.0
-	var brusque := d < 0.53 or (rapide and d < 8.41 and (p.global_position-h).dot(v) > -0.5)
-	if (brusque and not l.alarme) or (not l.apercu and d < 12.96):
-		if absf(p.global_position.y-h.y) < 1.5 and libre(p.tete(), yeux):
-			l.reagir(p, yeux, brusque)
-	if l.apercu and l.occupation > 0 and not l.cheval:
-		p.corps.regarder(yeux)
-		p.geste.but = yeux
-
 func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> void:
 	var l := p.lien
 	var q := b.to_local(p.global_position)
@@ -82,7 +64,7 @@ func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> v
 	var cou := b.global_position + b.global_basis * Vector3(signf(q.x)*0.23,1.33,-0.73)
 	if allure > 25 and d < 30 and absf(q.x) < 2.4:
 		if not l.cheval:
-			l.reagir(p, cou, true)
+			l.sursauter(p, cou)
 			l.cheval = true
 		p.corps.regarder(cou)
 		l.suivi = 0
@@ -135,7 +117,7 @@ func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> v
 ## Un examen réparti sur plusieurs pas, sans interroger le décor pour les gens lointains.
 func observer(f: Foule, p: PassantFoule) -> void:
 	var l := p.lien
-	if p.appele or p.rentre or p.s_ecarte() or l.suivi > 0 or l.partenaire or l.occupation > 0 or not p.distrait():
+	if p.protege() or p.corps.equilibre._impact>0 or p.rentre or p.s_ecarte() or l.suivi > 0 or l.partenaire or l.occupation > 0 or not p.distrait():
 		return
 	if p.etat == Etat.VENDEUR:
 		_travailler(p)
@@ -146,20 +128,30 @@ func observer(f: Foule, p: PassantFoule) -> void:
 		return
 	var ici := p.global_position
 	var pres := 34.0
+	var meilleur := 34.0
 	var voisin: PassantFoule
 	for g in f.gens:
 		if g == p or g.etat == Etat.RESERVE or g.etat == Etat.RANG or g.appele:
 			continue
 		var d := g.global_position - ici
-		if d.length_squared() < pres and d.dot(p.global_basis.z) < -0.12:
-			voisin = g
-			pres = d.length_squared()
+		if d.length_squared()<34 and d.dot(p.global_basis.z)<0.24:
+			var note := d.length_squared()*randf_range(0.62,1.52)
+			if g.numero==l.precedent:
+				note *= 2.5
+			if note<meilleur:
+				meilleur = note
+				voisin = g
+				pres = d.length_squared()
 	if voisin and not libre(p.tete(), voisin.tete()):
 		voisin = null
-	if voisin and voisin.etat == Etat.FLANEUR and p.etat == Etat.MARCHE and l.curiosite <= 0 and not p.contourne and not p.sans_but and p.numero < Foule.RESERVE:
+	if voisin and voisin.etat == Etat.FLANEUR and p.etat == Etat.MARCHE and l.curiosite <= 0 and not p.s_ecarte() and not p.sans_but and p.numero < Foule.RESERVE:
 		if voisin.place.accueillir(p):
 			return
-	if voisin and _rencontre(p, voisin, pres):
+	if voisin and voisin.geste._charge!=&"" and voisin.etat==Etat.MARCHE and l.delai<=0 and randf()<0.38:
+		p.voir(voisin.tete()-Vector3.UP*0.44,randf_range(0.55,1.15))
+		l.delai = 4
+		return
+	if voisin and _rencontre(f,p, voisin, pres):
 		return
 	if l.delai > 0:
 		return
@@ -187,7 +179,10 @@ func observer(f: Foule, p: PassantFoule) -> void:
 	elif soleil.y > 0.04 and -p.global_basis.z.dot(soleil) > 0.32 and randf() < 0.36 and libre(p.tete(), p.tete()+soleil*18):
 		p.geste.jouer(&"soleil", randf_range(1.5, 2.8), 1)
 		l.delai += 3.4
-	if voisin:
+	if not voisin and p.etat==Etat.PAUSE and randf()<0.43:
+		p.poser(&"attendre")
+		p.geste.jouer(&"front",randf_range(1.3,2.1),1)
+	elif voisin:
 		p.voir(voisin.tete(), 0.74)
 		l.voisin = voisin
 	elif p.etat == Etat.FLANEUR:
@@ -197,7 +192,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 	else:
 		p.voir(ici - p.global_basis.z * 3 + p.global_basis.x * randf_range(-1.7, 1.7) + Vector3.UP * 1.35, 1.36)
 
-func _rencontre(p: PassantFoule, g: PassantFoule, d: float) -> bool:
+func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
 	if p.sans_but or g.sans_but or g.lien.partenaire or g.s_ecarte() or g.lien.occupation > 0 or g.rentre or g.lien.suivi > 0:
 		return false
 	var etal := g.etat == Etat.VENDEUR
@@ -205,15 +200,29 @@ func _rencontre(p: PassantFoule, g: PassantFoule, d: float) -> bool:
 		return false
 	if p.etat == Etat.FLANEUR and not etal:
 		return false
-	if d < 0.86 or d > (8.4 if etal else 2.75) or p.contourne or g.contourne:
+	if d < 0.86 or d > (8.4 if etal else 2.75) or p.s_ecarte() or g.s_ecarte():
 		return false
-	if p.lien.curiosite > 0 or g.lien.curiosite > 0 or g.to_local(p.global_position).z > -0.18:
+	if p.lien.curiosite>0 or g.lien.curiosite>0 or g.protege() or g.corps.equilibre._impact>0:
 		return false
-	if not etal and randf() > 0.56:
+	var duo := p.etat==Etat.MARCHE and g.etat==Etat.MARCHE and p.global_basis.z.dot(g.global_basis.z)>0.84 and absf(p.to_local(g.position).x)>0.68
+	if not duo and g.to_local(p.global_position).z>-0.18:
+		return false
+	if not etal and randf()>0.56:
+		return false
+	var scene := randi_range(Rencontre.SALUER,Rencontre.RIRE)
+	if duo:
+		scene = Rencontre.DUO
+	elif etal:
+		scene = Rencontre.MARCHANDER
+	elif g.geste._charge==&"panier":
+		scene = Rencontre.AIDER
+	elif randf()<0.27:
+		scene = Rencontre.MONTRER
+	if PlaceFoule.occupe(f,scene,p.position):
 		return false
 	p.lien.curiosite = randf_range(16, 29)
 	g.lien.curiosite = randf_range(16, 29)
-	p.lien.rencontrer(p, g)
+	p.lien.rencontrer(p,g,scene)
 	return true
 
 func _travailler(p: PassantFoule) -> void:

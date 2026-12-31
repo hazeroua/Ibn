@@ -26,7 +26,7 @@ func _process(_delta: float) -> void:
 		if p.etat == PassantFoule.Etat.RESERVE:
 			continue
 		var fondu := 0.0
-		if p.etat != PassantFoule.Etat.RANG and p.global_position.distance_squared_to(h) < 64.0:
+		if not p.protege() and p.global_position.distance_squared_to(h) < 64.0:
 			var q := p.get_global_transform_interpolated().origin
 			var e := ecart(q)
 			if e != Vector3.INF:

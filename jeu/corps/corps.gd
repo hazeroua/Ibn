@@ -114,6 +114,7 @@ static func passant(graine: int, options: Dictionary = {}) -> Node3D:
 	c.phase = r.randf() * 4.0
 	var ans := int(g["ans"])
 	var lourd: bool = g["maintien"] == "ventre" or g["maintien"] == "large"
+	c.equilibre.masse = clampf(pow(c.echelle,3)*(1.22 if lourd else 1.0),0.45,1.55)
 	var variation := sin(c.phase * 9.41)
 	c.rythme = (0.84 if ans >= 55 else (1.13 if ans < 18 else (0.94 if lourd else 1.0))) + 0.065 * variation
 	c.longueur = (0.83 if ans >= 55 else (0.93 if lourd or ans < 18 else 1.0)) + 0.037 * variation

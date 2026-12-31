@@ -29,6 +29,20 @@ instance uniform vec4 effacement = vec4(0.0);
 instance uniform vec4 paupiere = vec4(0.0);
 instance uniform vec4 arriere = vec4(0.0, 0.0, 1.0, 1.0);
 
+
+// Un seul jeu de paramètres par meneur et par rang.
+uniform bool groupe = false;
+uniform vec4 rang_taille;
+#define TAILLE_POSE (groupe ? rang_taille : taille)
+uniform vec4 rang_genou_g;
+#define GENOU_G_POSE (groupe ? rang_genou_g : genou_g)
+uniform vec4 rang_genou_d;
+#define GENOU_D_POSE (groupe ? rang_genou_d : genou_d)
+uniform vec4 rang_pied_g;
+#define PIED_G_POSE (groupe ? rang_pied_g : pied_g)
+uniform vec4 rang_pied_d;
+#define PIED_D_POSE (groupe ? rang_pied_d : pied_d)
+
 varying vec3 patron;
 varying flat float proximite;
 varying flat float premier_plan;
@@ -57,28 +71,33 @@ vec3 draper(vec3 p, vec3 r, float piece, vec2 vent, float temps) {
 	vec2 travers = vec2(-axe.y, axe.x);
 	float angle = atan(axe.y, axe.x);
 	float direction = (angle + PI * 2.0) * (4.0 / PI);
-	vec3 g = mix(genou_g.xyz, pied_g.xyz, bas);
-	vec3 d = mix(genou_d.xyz, pied_d.xyz, bas);
-	vec2 gauche = g.xz - taille.xz;
-	vec2 droite = d.xz - taille.xz;
+	vec3 g = mix(GENOU_G_POSE.xyz, PIED_G_POSE.xyz, bas);
+	vec3 d = mix(GENOU_D_POSE.xyz, PIED_D_POSE.xyz, bas);
+	vec2 gauche = g.xz - TAILLE_POSE.xz;
+	vec2 droite = d.xz - TAILLE_POSE.xz;
 	float a = dot(gauche, axe);
 	float b = dot(droite, axe);
 	float cote = smoothstep(-0.092, 0.092, a - b);
 	float contact = max(a, b) + mix(0.091, 0.078, bas) + 0.028 * cape + 0.02 * float(piece == 10.0);
 	float ecart = abs(g.z - d.z);
-	float train = (0.008 + 0.012 * bas + 0.006 * cape) * genou_d.w;
-	float libre = dot(vec2(pied_g.w * 0.029, train), axe);
+	float train = (0.008 + 0.012 * bas + 0.006 * cape) * GENOU_D_POSE.w;
+	float libre = dot(vec2(PIED_G_POSE.w * 0.029, train), axe);
 	// La carte graphique calcule seule la traîne lointaine à partir des appuis réels.
 	float retard = libre + (0.018 + 0.026 * bas) * sin(temps * 1.9 - bas + angle) * min(ecart, 0.75);
-	if (taille.w > 0.0) {
+	if (TAILLE_POSE.w > 0.0) {
 		float milieu = couronne(milieu_a, milieu_b, direction);
 		float bord = couronne(ourlet_a, ourlet_b, direction);
-		retard = mix(retard, mix(milieu, bord, bas), taille.w);
+		retard = mix(retard, mix(milieu, bord, bas), TAILLE_POSE.w);
 	}
 	float pli = sin(9.0 * angle + 3.4 * y + (g.z - d.z) * 2.1 + 0.45 * sin(temps + 2.0 * angle));
 	float flottant = 0.42 + 0.58 * bas + 0.26 * cape;
 	float voulu = length(r.xz) + retard + flottant * (dot(vent, axe) + pli * (0.004 + 0.011 * ecart));
+	// Conserver la surépaisseur de la couche extérieure même lorsque
+	// les deux étoffes sont tendues sur le même genou.
 	float rayon_final = max(voulu, contact);
+	if (piece == 10.0 || cape > 0.0) {
+		rayon_final = max(rayon_final, mix(0.213, 0.228, bas) + retard + 0.014 * cape);
+	}
 	float tendu = smoothstep(0.0, 0.105, contact - length(r.xz) + 0.035);
 	// La tangente accompagne le genou sans tirer l'autre pan en sens inverse.
 	float glisse = dot(mix(droite, gauche, cote), travers) * tendu * 0.82;
@@ -89,15 +108,15 @@ vec3 draper(vec3 p, vec3 r, float piece, vec2 vent, float temps) {
 		float bord = smoothstep(-0.88, 0.25, -axe.y);
 		float lance = max(0.0, mix(d.z - g.z, g.z - d.z, step(0.0, r.x)));
 		tour.x += axe.x * bord * (0.047 * ecart + 0.052 * lance);
-		tour.y += max(0.0, axe.y) * (0.012 * genou_d.w + 0.008 * sin(temps * 2.4 - 3.2 * y));
+		tour.y += max(0.0, axe.y) * (0.012 * GENOU_D_POSE.w + 0.008 * sin(temps * 2.4 - 3.2 * y));
 	}
 	float hauteur = mix(d.y, g.y, cote);
-	float releve = max(0.0, 0.4 - (taille.y - mix(genou_d.y, genou_g.y, cote))) * 0.19;
+	float releve = max(0.0, 0.4 - (TAILLE_POSE.y - mix(GENOU_D_POSE.y, GENOU_G_POSE.y, cote))) * 0.19;
 	float niveau = y + (hauteur - mix(0.49, 0.085, bas)) + releve * (1.0 - bas);
 	niveau += (0.015 * pli + 0.07 * ecart) * bas + 0.12 * max(0.0, rayon_final - 0.23);
 	// Le fond de la robe se tasse en position assise.
-	niveau = max(mix(-0.95, 0.014, pied_d.w), niveau);
-	return mix(p, vec3(taille.x + tour.x, niveau, taille.z + tour.y), chute);
+	niveau = max(mix(-0.95, 0.014, PIED_D_POSE.w), niveau);
+	return mix(p, vec3(TAILLE_POSE.x + tour.x, niveau, TAILLE_POSE.z + tour.y), chute);
 }
 
 void vertex() {
@@ -118,9 +137,9 @@ void vertex() {
 	bool peau = genre == 16.0 && piece == 0.0;
 	// La phase de marche initiale identifie le passant même à l'arrêt.
 	// Le héros (phase nulle) garde son bleu et sa carnation de référence.
-	if (COLOR.a < 0.9 && genou_g.w > 0.0) {
-		float nuance = fract(genou_g.w * 19.71) - 0.5;
-		float valeur = fract(genou_g.w * 7.23) - 0.5;
+	if (COLOR.a < 0.9 && GENOU_G_POSE.w > 0.0) {
+		float nuance = fract(GENOU_G_POSE.w * 19.71) - 0.5;
+		float valeur = fract(GENOU_G_POSE.w * 7.23) - 0.5;
 		if (genre == 16.0) {
 			COLOR.rgb *= 1.0+0.19*valeur+nuance*vec3(0.042,-0.021,-0.077);
 		} else if (genre == 5.0) {
@@ -163,17 +182,28 @@ void vertex() {
 	} else if (genre == 21.0) {
 		COLOR.rgb *= smoothstep(0.39,0.64,mimique.x);
 	}
+	// Rejeter les bords du burnous derrière les avant-bras. Tourner
+	// autour du tronc préserve la longueur du pan et libère les deux poignets.
+	if (piece == 5.0 && y > 0.36 && y < 1.46) {
+		float ampleur = smoothstep(0.36, 0.86, y) * (1.0-smoothstep(1.07, 1.36, y));
+		float a = sign(patron.x) * ampleur * clamp((0.26-patron.z)*2.55,0.0,1.08);
+		vec2 pan = mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))) * patron.xz;
+		VERTEX.xz += pan - patron.xz;
+		patron.xz = pan;
+		float galbe = smoothstep(1.05, 1.18, y) * (1.0-smoothstep(1.34, 1.46, y));
+		VERTEX.x += 0.041 * sign(patron.x) * smoothstep(0.14, 0.25, abs(patron.x)) * galbe;
+	}
 	if (piece == 5.0 && COLOR.b > 1.15 * COLOR.r) {
 		COLOR.rgb = max(COLOR.rgb, vec3(0.018, 0.029, 0.040)) * arriere.w;
 	}
 	if (piece > 0.0 && piece != 9.0) {
-		float temps = am_vent.z + genou_g.w * 5.31;
+		float temps = am_vent.z + GENOU_G_POSE.w * 5.31;
 		vec2 souffle = (vec3(am_vent.x, 0.0, am_vent.y) * mat3(MODEL_MATRIX)).xz;
 		float brise = sin(temps * 3.2 + y * 5.0) + 0.45 * sin(temps * 5.3 - y * 8.0);
 		vec2 vent = souffle * (0.004 + 0.019 * am_vent.w) * (0.6 + brise);
-		float pres = taille.w;
-		float pas = genou_g.z - genou_d.z;
-		tension = pas * sign(patron.x) + 0.42 * pied_g.w;
+		float pres = TAILLE_POSE.w;
+		float pas = GENOU_G_POSE.z - GENOU_D_POSE.z;
+		tension = pas * sign(patron.x) + 0.42 * PIED_G_POSE.w;
 		if (y < 0.955 && (piece == 1.0 || piece == 5.0 || piece == 8.0 || piece == 4.0 || piece == 10.0)) {
 			VERTEX = draper(VERTEX, patron, piece, vent, temps);
 		} else if (piece == 2.0) {
@@ -187,8 +217,8 @@ void vertex() {
 			float pan = float(piece == 7.0);
 			float poids = abs(libre);
 			vec2 tirage = mix(nuque.xy, nuque.zw, pan);
-			vec2 vol = vent * (0.45 + 1.3 * pan) + vec2(0.013 * brise, 0.009 * genou_d.w) * (0.5 + pan);
-			vol += mix(vec2(0.03 * pied_g.w, 0.0), tirage, pres);
+			vec2 vol = vent * (0.45 + 1.3 * pan) + vec2(0.013 * brise, 0.009 * GENOU_D_POSE.w) * (0.5 + pan);
+			vol += mix(vec2(0.03 * PIED_G_POSE.w, 0.0), tirage, pres);
 			VERTEX.xz += vec2(vol.x, max(-0.006, vol.y)) * poids;
 			VERTEX.y += (pres * mix(retombee.z, retombee.w, pan) + 0.9 * dot(vol, vol)) * poids;
 		} else {

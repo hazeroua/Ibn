@@ -31,6 +31,15 @@ for (const s of [1, -1]) {
   OS.push(['cuisse' + c, 'bassin', m(J.hanche)], ['tibia' + c, 'cuisse' + c, m(J.genou)], ['pied' + c, 'tibia' + c, m(J.cheville)], ['orteils' + c, 'pied' + c, m(J.orteils)]);
 }
 CAPE.forEach((x, k) => { for (let i = 0; i < 3; i++) OS.push([`cape${k}${i}`, i ? `cape${k}${i - 1}` : 'torse', [x, 1.34 - 0.3 * i, -0.15 - 0.015 * i]]); });
+// En queue pour conserver les indices du visage, des doigts et de la cape.
+for (const s of [1,-1]) {
+  const c=s>0?'G':'D', miroir=p=>[s*p[0],p[1],p[2]];
+  OS.push(['deltoide'+c,'epaule'+c,miroir(J.epaule)],['coude'+c,'bras'+c,miroir(J.coude)]);
+}
+const demi = q => {
+  const v = q.map(x=>q[3]<0?-x:x); v[3]+=1;
+  const n = Math.hypot(...v); return v.map(x=>x/n);
+};
 export const RANG = Object.fromEntries(OS.map((o, i) => [o[0], i]));
 export const PARENT = OS.map((o) => (o[1] === null ? -1 : RANG[o[1]]));
 
@@ -81,6 +90,8 @@ export function resoudre(P, mains = null) {
     L[RANG['epaule' + c]] = qE; L[RANG['bras' + c]] = qMul(qInv(qE), qb); L[RANG['avantBras' + c]] = qAxe(X, -m.pli);
     L[RANG['main' + c]] = qYXZ(P[k + 6], P[k + 7], P[k + 8]); L[RANG['radius' + c]] = qAxe(Y, 0.6 * P[k + 7]);
     if (mains) { const qA = qMul(qMul(qMul(qMul(qB, L[RANG.ventre]), L[RANG.torse]), qb), L[RANG['avantBras' + c]]), qM = qMul(qInv(qA), mains[c]); L[RANG['main' + c]] = qM; L[RANG['radius' + c]] = qAxe(Y, 0.6 * torsion(qM, Y)); }
+    L[RANG['deltoide'+c]]=demi(L[RANG['bras'+c]]);
+    L[RANG['coude'+c]]=demi(L[RANG['avantBras'+c]]);
     fermer(L, c, s, P[k + 9]);
   }
   for (const [s, c, k] of [[1, 'G', I.JAMBEG], [-1, 'D', I.JAMBED]]) {
@@ -106,5 +117,5 @@ export function deployer({ L, bassin }, repos = OS.map((o) => o[2])) {
 /** Décalage vers l'extérieur de l'épaule, du coude et du poignet pour le corps H (voir chair.mjs). */
 export const ecartDe = (H) => H.bras.map((x) => x - J.epaule[0]);
 export function reposDe(H) {
-  const [e, c, m] = ecartDe(H); return OS.map(([n, , p]) => { const s = n.endsWith('G') ? 1 : -1, d = /^bras/.test(n) ? e : /^avantBras/.test(n) ? c : /^radius/.test(n) ? (c + m) / 2 : /^(main|pouce|index|majeur|annulaire|auriculaire)/.test(n) ? m : 0; return [p[0] + s * d, p[1], p[2]]; });
+  const [e, c, m] = ecartDe(H); return OS.map(([n, , p]) => { const s = n.endsWith('G') ? 1 : -1, d = /^(bras|deltoide)/.test(n) ? e : /^(avantBras|coude)/.test(n) ? c : /^radius/.test(n) ? (c + m) / 2 : /^(main|pouce|index|majeur|annulaire|auriculaire)/.test(n) ? m : 0; return [p[0] + s * d, p[1], p[2]]; });
 }

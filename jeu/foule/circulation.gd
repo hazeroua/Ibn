@@ -60,12 +60,11 @@ func but_pour(f: Foule, p: PassantFoule) -> Vector3:
 	var ici := Vector2(p.global_position.x, p.global_position.z)
 	if _sur_place() and Rect2(45, -9, 13, 18).has_point(ici) and p.bloque == 0:
 		var voie := Vector3(34, Monde.SOL_TUNIS, clampf(p.global_position.z, -3.0, -1.0))
-		if f._visibilite.ecart(voie).length_squared() > 3.24:
-			return voie
+		return voie
 	# Les porteurs reviennent chercher leur charge côté porte.
 	if p.profil == &"porteur" and _sur_place() and p.global_position.x < 40.0 and p.bloque == 0:
 		var porte := passages[p.numero % 3]
-		if f._visibilite.ecart(porte).length_squared() > 3.24 and not f._sosie_pres(p, porte, f._aucun, Foule.SOSIES):
+		if not f._sosie_pres(p, porte, f._aucun, Foule.SOSIES):
 			return porte
 	var bon := Vector3.INF
 	var voies := passages if p.profil == &"porteur" and _sur_place() else f._proches
@@ -74,7 +73,7 @@ func but_pour(f: Foule, p: PassantFoule) -> Vector3:
 			break
 		var b := voies[f._hasard.randi() % voies.size()]
 		var d := b.distance_to(p.global_position)
-		if d > 14.0 and f._visibilite.ecart(b).length_squared() > 3.24 and f.rues.disponible(f, b, 1):
+		if d > 14.0 and f.rues.disponible(f, b, 1):
 			bon = b
 			if d < 60.0 and not f._sosie_pres(p, b, f._aucun, Foule.SOSIES_EN_MARCHE):
 				break

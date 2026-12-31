@@ -45,7 +45,7 @@ static func preparer() -> void:
 					var h := -.15 - .062*k
 					_tour(s,Vector3.ZERO,h,h+.012,.154-.015*k,.156-.015*k,BOIS)
 				for signe: float in [-1,1]:
-					_barre(s,Vector3.ZERO,Vector3(.144*signe,-.14,0),.011,CUIVRE)
+					_barre(s,Vector3(.17*signe,0,0),Vector3(.144*signe,-.14,0),.011,CUIVRE)
 			&"livre":
 				_barre(s,Vector3(0,-.015,0),Vector3(0,.15,0),.073,LIN,.34)
 				for signe: float in [-1,1]:

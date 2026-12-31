@@ -73,7 +73,7 @@ func jouer() -> void:
 			print("Minute ", (i+1)/1800.0, " distance ", roundi(distance), " m, traversées ", contacts, " blocages ", bloques)
 	lacher()
 	voir("durée et distance en mètres", tours == HZ*300 and distance > 240, [tours/float(HZ), distance])
-	voir("réactions au héros ou au galop, répétitions immédiates", reponses > 1 and identiques == 0, [reponses, identiques])
+	voir("réactions au galop, répétitions immédiates", identiques == 0, [reponses, identiques])
 	voir("gestes commencés, répétitions immédiates hors métiers", gestes > 20 and repetitions == 0, [gestes, repetitions])
 	voir("écarts et rencontres spontanées", ecarts > 0 and couples > 0, [ecarts, couples])
 	voir("traversées, distance minimale entre axes en mètres", contacts == 0, [contacts, minimum])
@@ -86,6 +86,7 @@ func _courir() -> void:
 	f.add_child(p)
 	p.preparer(f.gens.size(), {"profil": &"marchand"})
 	f.gens.append(p)
+	f._ecoules.resize(f.gens.size())
 	var debut := Vector3(38,12,-1.7)
 	h.placer(debut - Vector3.RIGHT * 3.55, -PI/2)
 	p.paraitre(debut, PI/2)
@@ -101,15 +102,15 @@ func _courir() -> void:
 	for i in 78:
 		viser(debut + Vector3.RIGHT * 6)
 		await get_tree().physics_frame
-		if p.geste.active and p.geste.applique == p.geste.serie and p.geste._poids > 0.1 and not sabote:
+		if p.corps.equilibre._impact>0 and not sabote:
 			premier = minf(premier, (i+1)/60.0)
-		ecart = maxf(ecart, absf(p.global_position.z - debut.z))
+		ecart = maxf(ecart, a_plat(p.global_position,debut))
 		if ecart > 0.04:
 			delai = minf(delai, (i+1)/60.0)
 		proche = minf(proche, a_plat(h.global_position, p.global_position))
 	lacher()
-	voir("réaction, premier pas de côté en s", premier < 0.5 and delai < 0.5, [premier, delai])
-	voir("écart latéral, passage au plus près en m", ecart > 0.58 and proche > 0.53 and h.global_position.x > debut.x, [ecart, proche, h.global_position])
+	voir("choc puis reprise en s", premier<1 and delai>premier and delai<premier+0.4, [premier, delai])
+	voir("pas de rattrapage, contact solide en m", ecart>0.15 and proche>=0.58 and proche<0.61, [ecart, proche, h.global_position])
 	p.ranger()
 	f.gens.pop_back()
 	p.queue_free()

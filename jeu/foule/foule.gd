@@ -13,7 +13,6 @@ const VENDEURS := 14
 const FLANEURS := 24
 ## On peuple jusque-là, on retire au-delà (m).
 const RAYON := 60.0
-## Deux personnes de même visage ne se tiennent jamais plus près.
 const SOSIES := 14.0
 ## Un marchand reste, un passant avance : même visage, ils finiraient par se croiser.
 const SOSIES_EN_MARCHE := 45.0
@@ -28,10 +27,14 @@ const METIERS: Array[StringName] = [&"cuivres", &"pain", &"epices", &"tissus", &
 const RYTHME: Array[Vector2] = [Vector2(0, 0.1), Vector2(4.8, 0.1), Vector2(6.5, 0.5), Vector2(8.5, 1.0), Vector2(18.0, 1.0), Vector2(20.0, 0.55), Vector2(22.0, 0.15), Vector2(24, 0.1)]
 
 var gens: Array[PassantFoule] = []
+var _ecoules := PackedFloat32Array()
+var total_us := 0
 var places: Array[PlaceFoule] = []
 var priere: PriereFoule
 var _quartiers := preload("res://foule/quartiers.gd").new()
+var _passages := preload("res://foule/croisements.gd").new()
 var _garde := 0
+var _passes := 0
 ## Temps du dernier pas, en microsecondes.
 var cout_us := 0
 ## Le pire de chaque travail d'intendance (0 à 5), puis des corps eux-mêmes (6).
@@ -56,19 +59,18 @@ var _buts: Array[Vector3] = []
 var _proches: Array[Vector3] = []
 var _dedans: Array[PlaceFoule] = []
 var _hasard := RandomNumberGenerator.new()
-var attention := preload("res://foule/attention.gd").new()
+@onready var attention := preload("res://foule/attention.gd").new()
 var _tour := 0
 var _curseurs: Array[int] = [0, 0]
 var _pret := false
 var _partants: Array[PassantFoule] = []
-var _sol := RayCast3D.new()
-var _volume := ShapeCast3D.new()
+@onready var _sol := RayCast3D.new()
+@onready var _volume := ShapeCast3D.new()
 var _coiffes: Dictionary[StringName, int] = {}
 var _voisins: Dictionary[StringName, int] = {}
 var _croisements: Dictionary[StringName, int] = {}
 var _choix := 0
 @onready var _visibilite := preload("res://foule/visibilite_foule.gd").new()
-var _obstacle_heros: NavigationObstacle3D
 var _obstacle_barq: NavigationObstacle3D
 
 func _ready() -> void:
@@ -76,6 +78,9 @@ func _ready() -> void:
 	# Témoin pour les essais : le même jeu, sans personne.
 	if "--sans-foule" in OS.get_cmdline_user_args():
 		set_physics_process(false)
+		_sol.free()
+		_volume.free()
+		attention.sonde.free()
 		return
 	_hasard.seed = 1347
 	Corps.precharger()
@@ -111,12 +116,12 @@ func _ready() -> void:
 		p.preparer(i, options)
 		gens.append(p)
 	_quartiers.preparer(self)
+	_ecoules.resize(gens.size())
 	attention.preparer(self)
 	priere = PriereFoule.new()
 	priere.name = "Priere"
 	add_child(priere)
 	priere.preparer(self)
-	_obstacle_heros = _obstacle(0.5)
 	_obstacle_barq = _obstacle(1.2)
 	_sol.enabled = false
 	_sol.target_position = Vector3.DOWN * 3.7
@@ -142,10 +147,10 @@ func _obstacle(rayon: float) -> NavigationObstacle3D:
 	add_child(o)
 	return o
 
-
-## Encore derrière le menu : la ville se remplit d'un coup.
 func _ouvrir() -> void:
 	_pret = true
+	if Monde.heros is Heros:
+		(Monde.heros as Heros).salle = priere
 	_trier()
 	for pl in places:
 		if pl.distance > RAYON:
@@ -171,16 +176,27 @@ func _physics_process(delta: float) -> void:
 		return
 	var debut := Time.get_ticks_usec()
 	_tour += 1
-	_surveiller_le_joueur(delta)
-	for p in gens:
+	_suivre_barq(delta)
+	_passages.prevoir(self,_tour)
+	for i in gens.size():
+		var p := gens[i]
 		if p.etat == PassantFoule.Etat.RESERVE:
+			_ecoules[i] = 0
 			continue
+		# Regrouper les horloges des postes fixes à la cadence de leur pose.
+		# Toute impulsion, alerte ou convocation reprend les 60 pas par seconde.
+		if p.au_loin() and (_tour+i)%6:
+			_ecoules[i] += delta
+			continue
+		if _ecoules[i]>0 and not p._proche:
+			p.corps._tour += 5-p.corps._tour%6
 		if p.appele and p.etat != PassantFoule.Etat.VERS_RANG and p.etat != PassantFoule.Etat.RANG:
 			p.attente -= delta
 			if p.attente <= 0.0:
 				var t := priere.rang_de(p)
 				p.aller_au_rang(t.origin, t.basis.get_euler().y)
-		p.vivre(delta)
+		p.vivre(delta+_ecoules[i])
+		_ecoules[i] = 0
 	for pl in _quartiers.foyers:
 		if not pl.gens.is_empty() and pl.centre.distance_squared_to(Monde.heros.global_position) < 1600.0:
 			pl.converser(delta)
@@ -206,7 +222,9 @@ func _physics_process(delta: float) -> void:
 			_suivre_la_priere()
 	pires[_tour % 6] = maxi(pires[_tour % 6], Time.get_ticks_usec() - milieu)
 	cout_us = Time.get_ticks_usec() - debut
-
+	total_us += cout_us
+	if gens[0].corps._distances:
+		gens[0].corps._distances.compter(cout_us)
 
 # ——— Qui est où ———
 
@@ -225,7 +243,6 @@ func _quota(etats: Array[PassantFoule.Etat]) -> int:
 		return roundi(FLANEURS * k)
 	# Les meneurs de la prière comptent parmi les corps animés.
 	return maxi(2, roundi((RESERVE - VENDEURS - FLANEURS) * k) - (priere.meneurs.size() if priere.temps != PriereFoule.Temps.RIEN else 0))
-
 
 const VENDRE: Array[PassantFoule.Etat] = [PassantFoule.Etat.VENDEUR]
 const FLANER: Array[PassantFoule.Etat] = [PassantFoule.Etat.FLANEUR]
@@ -252,7 +269,6 @@ func _trier() -> void:
 	for b in _buts:
 		if b.distance_to(h) < RAYON + 15.0:
 			_proches.append(b)
-
 
 ## Pose au plus une place ou un passant, jamais sous les yeux du joueur.
 func _peupler(libre: bool) -> void:
@@ -315,7 +331,6 @@ func _occuper(pl: PlaceFoule) -> bool:
 		_dedans.append(pl)
 	return true
 
-
 ## Quelqu'un de la réserve pour cet endroit : du métier, et sans son sosie à côté. À défaut, éviter le sosie passe avant.
 func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &"", marche := false) -> PassantFoule:
 	var bon: PassantFoule = null
@@ -366,7 +381,6 @@ func _au_sol(p: Vector3) -> Vector3:
 	_sol.force_raycast_update()
 	return _sol.get_collision_point() if _sol.is_colliding() else Vector3.INF
 
-
 ## Assez de place pour un corps, entre les murs et les objets.
 func _tient(p: Vector3) -> bool:
 	_volume.global_position = p + Vector3.UP * 1.05
@@ -386,7 +400,6 @@ func _degage(p: Vector3, rayon: float) -> bool:
 		if g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_to(p) < rayon:
 			return false
 	return true
-
 
 ## Un à la fois : trop loin, ou de trop à cette heure, et hors de vue.
 func _retirer() -> void:
@@ -423,13 +436,11 @@ func _place_proche_libre(vendeur: bool) -> bool:
 			return true
 	return false
 
-
 func vu(p: Vector3) -> bool:
 	return _visibilite.vu(get_viewport().get_camera_3d(), p)
 
 func protege(p: Vector3) -> bool:
 	return _visibilite.protege(get_viewport().get_camera_3d(), p)
-
 
 # ——— Où aller, quoi regarder ———
 
@@ -439,7 +450,7 @@ func _donner_un_but() -> void:
 		if p.etat == PassantFoule.Etat.FLANEUR and p.place and not p.place.spectateur and p.place.gens.size() < 2 and not p.assis and not p.appele:
 			# Son compagnon est parti : il s'en va aussi, plutôt que de rester seul face au vide.
 			p.sans_but = true
-		if p.appele or p.lien.suivi > 0 or p.lien.partenaire or not p.sans_but:
+		if p.appele or p.corps.equilibre._impact>0 or p.lien.suivi > 0 or p.lien.partenaire or not p.sans_but:
 			continue
 		p.sans_but = false
 		var but := _circulation.but_pour(self, p)
@@ -448,7 +459,6 @@ func _donner_un_but() -> void:
 		else:
 			p.sans_but = true
 		return
-
 
 ## Un passant qui marche droit vers quelqu'un de même visage prend une autre rue avant de le croiser.
 func _eviter_un_sosie() -> void:
@@ -480,7 +490,7 @@ func _fuir(p: PassantFoule, vers: Vector3) -> void:
 	var bon := Vector3.INF
 	for b in _proches:
 		var d := b - p.global_position
-		if d.length() > 12.0 and d.dot(vers) < 0.0 and _visibilite.ecart(b).length_squared() > 3.24 and (bon == Vector3.INF or _hasard.randf() < 0.3):
+		if d.length() > 12.0 and d.dot(vers) < 0.0 and (bon == Vector3.INF or _hasard.randf() < 0.3):
 			bon = b
 	if bon != Vector3.INF:
 		p.marcher_vers(bon)
@@ -493,20 +503,12 @@ func _attirer_les_regards() -> void:
 	var tranche := (_tour / 6) % 4
 	for i in range(tranche, gens.size(), 4):
 		var p := gens[i]
-		if p.etat != PassantFoule.Etat.RESERVE and p.etat != PassantFoule.Etat.RANG and p.global_position.distance_squared_to(h) < 576:
+		if p.etat != PassantFoule.Etat.RESERVE and not p.protege() and p.global_position.distance_squared_to(h) < 576:
 			attention.observer(self, p)
 
-
-## Où vont le héros et Barq, à chaque pas : c'est ce qui fait s'écarter les gens à temps.
-func _surveiller_le_joueur(delta: float) -> void:
-	var h := Monde.heros
-	var en_selle: bool = h.get(&"monture") != null
-	var pousse := Entrees.direction().length() > 0.3
-	var hp := h.global_position
-	_visibilite.cadrer(get_viewport().get_camera_3d(), hp)
-	var hv := Vector3(h.velocity.x, 0.0, h.velocity.z)
-	_obstacle_heros.global_position = hp
-	_obstacle_heros.velocity = hv
+## Seul le cheval occupe la navigation. À pied, seul le contact compte.
+func _suivre_barq(delta: float) -> void:
+	var hp := Monde.heros.global_position
 	var b := Monde.barq
 	var bp := Vector3.INF
 	var bv := Vector3.ZERO
@@ -515,33 +517,40 @@ func _surveiller_le_joueur(delta: float) -> void:
 		bv = Vector3(b.velocity.x, 0.0, b.velocity.z)
 		_obstacle_barq.global_position = bp
 		_obstacle_barq.velocity = bv
+	var galop := bv.length_squared()>25
+	var lent := b!=null and not galop
+	if _obstacle_barq.avoidance_enabled!=lent:
+		_obstacle_barq.avoidance_enabled = lent
 	for p in gens:
 		if p.etat == PassantFoule.Etat.RESERVE:
 			continue
 		var q := p.global_position
-		var distance_heros := q.distance_squared_to(hp)
-		if distance_heros <= 81.0 or p.contourne or p._poste_masque:
-			p.eviter_champ(_visibilite)
-		if not en_selle and (distance_heros < 13.0 or p.lien.apercu):
-			attention.passage(p, hp, hv, distance_heros)
-		if not en_selle and distance_heros < 30.0:
-			# Arrêté contre quelqu'un, il ne va plus nulle part : son intention suffit.
-			var v := hv if hv.length() > 0.8 or not pousse or q.distance_squared_to(hp) > 1.2 else -h.global_basis.z * 1.5
-			p.menacer(hp, v, 1.02, 1.1, 1.85 if v.length() < 3.0 else 2.6)
-		if b and (q.distance_squared_to(bp) < 64 or p.lien.suivi > 0 or p.lien.cheval):
+		if (_tour+p.numero)%6==0:
+			var distance_heros := q.distance_squared_to(hp)
+			p.proximite(distance_heros)
+			if distance_heros>16:
+				p.lien.croise = false
+			elif distance_heros<4 and not p.lien.croise and not p.protege() and Monde.heros.velocity.length_squared()>0.5:
+				p.lien.croise = true
+				_passes += 1
+				if _passes%8==0 and p.distrait() and not p.lien.voisin and not p.lien.partenaire and p.to_local(hp).z<0:
+					p.voir(hp+Vector3.UP*1.58,0.34)
+		if not b or (q.distance_squared_to(bp)> (225 if galop else 64) and p.lien.suivi<=0 and not p.lien.cheval) or p.protege():
+			continue
+		if q.distance_squared_to(bp)<64 or p.lien.suivi>0 or p.lien.cheval:
 			attention.barq(p, b, bv, delta)
-		if b and q.distance_squared_to(bp) < 500.0:
-			var v := bv if bv.length() > 1.0 or not (en_selle and pousse) or q.distance_squared_to(bp) > 7.0 else -b.global_basis.z * 2.0
-			p.menacer(bp, v, 1.45, 1.7, 3.4 if v.length() > 5.0 else 2.0)
+		if galop and q.distance_squared_to(bp) < 225:
+			p.contourner(bp,bv,1.35,0.65+0.035*(p.numero%5),2.85+0.14*(p.numero%5))
+		elif lent and bv.length_squared()>0.4 and p.etat!=PassantFoule.Etat.MARCHE and q.distance_squared_to(bp)<12:
+			p.contourner(bp,bv,0.94,1.2,1.38)
 
 ## Un bruit : on tourne la tête, chacun un peu plus tard que son voisin.
 func _sur_remous(ou: Vector3, force: float, _cause: StringName) -> void:
 	for p in gens:
-		if p.etat == PassantFoule.Etat.RESERVE or p.etat == PassantFoule.Etat.RANG or not p.distrait():
+		if p.etat == PassantFoule.Etat.RESERVE or p.protege() or not p.distrait():
 			continue
 		if p.global_position.distance_to(ou) < 18.0 * force and _hasard.randf() < 0.35:
 			p.voir(ou + Vector3.UP * 1.6, _hasard.randf_range(0.6, 1.6))
-
 
 # ——— La prière ———
 
@@ -566,12 +575,11 @@ func _suivre_la_priere() -> void:
 			continue
 		# Coincé en route, ou encore loin quand personne ne regarde : il est déjà arrivé.
 		var fini := priere._depuis > 45.0 or p.bloque >= 2
-		if fini and p.global_position.distance_to(Monde.heros.global_position) > 12.0 and not vu(p.global_position) and not vu(p.poste):
+		if fini and priere.disponible(p.poste,p.cap,p) and p.global_position.distance_to(Monde.heros.global_position) > 12.0 and not vu(p.global_position) and not vu(p.poste):
 			p.global_position = _au_sol(p.poste)
 			p.reset_physics_interpolation()
 			p.se_mettre_en_rang()
 			p.reset_physics_interpolation()
-
 
 ## Fin de la prière : chacun repart à son heure.
 func liberer(l: Array[PassantFoule]) -> void:
