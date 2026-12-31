@@ -18,6 +18,7 @@ var duree := 0.3
 ## Quel sabot porte, d'après la phase de l'allure : la hauteur seule tromperait, un pied qui se pose rase déjà le sol.
 var porte: Array[bool] = [true, true, true, true]
 ## Hauteur du sol sous chaque sabot, mesurée pendant la physique.
+var normales := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 var sols := PackedFloat32Array([0, 0, 0, 0])
 ## Où sont les pinces une fois tout corrigé, dans le monde : c'est ce que l'on voit, donc ce que l'on mesure.
 var pinces := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
@@ -26,6 +27,8 @@ var poses: Array[bool] = [false, false, false, false]
 var _ancres := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 ## Pied relevé avant la fin de son appui parce qu'il ne pouvait plus tenir : il refait un petit pas.
 var _releve: Array[bool] = [false, false, false, false]
+var _petit_pas := PackedFloat32Array([0, 0, 0, 0])
+var _depart := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 var _ecarts := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 ## Pour chaque membre : os du haut, os du milieu, boulet, sabot.
 var _os := PackedInt32Array()
@@ -42,6 +45,8 @@ func preparer(s: Skeleton3D) -> void:
 func oublier() -> void:
 	for i in 4:
 		poses[i] = false
+		_releve[i] = false
+		_petit_pas[i] = 0.0
 		_ecarts[i] = Vector3.ZERO
 
 
@@ -62,31 +67,60 @@ func _process_modification_with_delta(delta: float) -> void:
 ## Met à jour l'écart voulu entre le mouvement écrit et la place du pied dans le monde.
 func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 	var w := ici * pince
+	var precedente := pinces[i]
 	var ecart := _ecarts[i]
 	var relief := clampf(sols[i] - (ici * Vector3(pince.x, 0.0, pince.z)).y, -0.22, 0.22) if au_sol else 0.0
 	if not porte[i]:
 		_releve[i] = false
+		_petit_pas[i] = 0.0
 	elif poses[i] and Vector2(_ancres[i].x - w.x, _ancres[i].z - w.z).length() > RETENUE:
 		_releve[i] = true
+		_depart[i] = precedente
 	if _releve[i]:
-		relief += 0.07
+		# Même si la phase s'arrête pendant un demi-tour, achever le petit pas.
+		_petit_pas[i] = minf(_petit_pas[i] + delta / 0.19, 1.0)
+		if _petit_pas[i] >= 1.0:
+			_releve[i] = false
+			_petit_pas[i] = 0.0
+			ecart = Vector3.ZERO
 	if au_sol and porte[i] and not _releve[i]:
 		if not poses[i]:
 			# Il se pose là où il est, écart restant compris : aucun à-coup.
 			_ancres[i] = w + ecart
 			poses[i] = true
+			pinces[i] = _ancres[i]
 			pose.emit(i)
 		var l := Vector2(_ancres[i].x - w.x, _ancres[i].z - w.z)
 		ecart.x = l.x
 		ecart.z = l.y
+		# La sonde a lu la dernière position dessinée. Projeter le nouvel appui sur
+		# ce plan évite un pas de retard sur une pente et compense le roulis.
+		var n := normales[i]
+		var trajet := _ancres[i] - precedente
+		if n.y > 0.6:
+			relief = clampf(sols[i] - (n.x * trajet.x + n.z * trajet.z) / n.y - w.y, -0.22, 0.22)
 	else:
 		poses[i] = false
 		var reste := exp(-14.0 * delta)
 		var avance := ici.basis * Vector3(pince.z, 0.0, -pince.x) * (lacet * duree * 0.5) if au_sol else Vector3.ZERO
 		avance = avance.limit_length(RETENUE * 0.9)
-		ecart.x = lerpf(avance.x, ecart.x, reste)
-		ecart.z = lerpf(avance.z, ecart.z, reste)
-	ecart.y = lerpf(ecart.y, relief, 1.0 - exp(-18.0 * delta))
+		if _releve[i]:
+			var pas := _petit_pas[i]
+			var vers := _depart[i].lerp(w + avance * 0.5, smoothstep(0.0, 1.0, pas))
+			ecart.x = vers.x - w.x
+			ecart.z = vers.z - w.z
+			relief += 0.095 * sin(PI * pas)
+		else:
+			ecart.x = lerpf(avance.x, ecart.x, reste)
+			ecart.z = lerpf(avance.z, ecart.z, reste)
+			# Au départ, l'allure est encore fondue avec le repos. Dégager la pince
+			# avant de la ramener sous le corps, même pour une très petite foulée.
+			if au_sol:
+				relief = maxf(relief, clampf(sols[i] + 0.055 - w.y, 0.0, 0.12))
+	if poses[i] and absf(relief - ecart.y) < 0.12:
+		ecart.y = relief
+	else:
+		ecart.y = lerpf(ecart.y, relief, 1.0 - exp(-22.0 * delta))
 	_ecarts[i] = ecart
 
 
@@ -100,6 +134,7 @@ func _plier(s: Skeleton3D, k: int, ecart: Vector3) -> void:
 	var a := u.length()
 	var b := v.length()
 	var vers := bout.origin + ecart - haut.origin
+	var manque := vers.length() - (a + b) * 0.9998
 	var d := clampf(vers.length(), absf(a - b) + 0.01, (a + b) * 0.9998)
 	vers = vers.normalized()
 	var cote := u - vers * u.dot(vers)
@@ -114,6 +149,9 @@ func _plier(s: Skeleton3D, k: int, ecart: Vector3) -> void:
 	var parent := s.get_bone_global_pose(s.get_bone_parent(_os[k])).basis
 	s.set_bone_pose_rotation(_os[k], _locale(parent, b1))
 	s.set_bone_pose_rotation(_os[k + 1], _locale(b1, b2))
+	# En extension complète, le jeu de l'épaule ou de la hanche absorbe les derniers millimètres.
+	if manque > 0.0:
+		s.set_bone_pose_position(_os[k], s.get_bone_pose_position(_os[k]) + parent.inverse() * vers * minf(manque, 0.035))
 	s.set_bone_pose_rotation(_os[k + 2], _locale(b2, bout.basis))
 
 

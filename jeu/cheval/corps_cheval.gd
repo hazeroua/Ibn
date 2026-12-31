@@ -19,13 +19,19 @@ var os: Skeleton3D
 
 var _phase := 0.0
 var _phase_avant := 0.0
-var _phase_vue := 0.0
 var _v_avant := 0.0
 var _en_l_air := 0.0
 var _temps := 0.0
 var _clin := 3.0
 var _arbre: AnimationTree
 var _regard: LookAtModifier3D
+var _cible: Node3D
+var _vent := 0.0
+var _loin := false
+var _meches := PackedInt32Array()
+var _tronc: int
+var _cou: int
+var _queue: int
 var _crins: SpringBoneSimulator3D
 var _paupieres := 0
 var _oreilles := PackedInt32Array()
@@ -40,6 +46,11 @@ func _ready() -> void:
 	_animer()
 	_corriger()
 	_assouplir_crins()
+	for i in OssatureCheval.CRINS:
+		_meches.append(os.find_bone("crinA%d" % (i + 1)))
+	_tronc = os.find_bone("tronc")
+	_cou = os.find_bone("cou1")
+	_queue = os.find_bone("queue1")
 	_paupieres = os.find_bone("paupieres")
 	_haut_paupieres = os.get_bone_rest(_paupieres).origin
 	_oreilles = PackedInt32Array([os.find_bone("oreilleG"), os.find_bone("oreilleD")])
@@ -59,6 +70,9 @@ func _habiller() -> void:
 		i.name = String(m[0]).capitalize()
 		i.mesh = load(DOSSIER + m[0] + ".res")
 		i.skin = peau
+		if m[0] == "crins":
+			i.visibility_range_end = 48.0
+			i.visibility_range_end_margin = 3.0
 		i.material_override = m[1]
 		# Une seule ombre, tirée d'une maille simple et fermée : ni crins ni lanières.
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if m[0] == "ombre" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -86,7 +100,7 @@ func _animer() -> void:
 		ebroue.set_filter_path(NodePath("Os:" + o), true)
 	var a := AnimationNodeBlendTree.new()
 	a.add_node(&"allures", allures)
-	a.add_node(&"cadence", AnimationNodeTimeScale.new())
+	a.add_node(&"cadence", AnimationNodeTimeSeek.new())
 	a.add_node(&"arret", _clip("arret"))
 	a.add_node(&"broute", _clip("broute"))
 	a.add_node(&"repos", AnimationNodeBlend2.new())
@@ -187,6 +201,9 @@ func oublier() -> void:
 
 
 func regarder(n: Node3D) -> void:
+	if n == _cible:
+		return
+	_cible = n
 	var chemin := _regard.get_path_to(n) if n else NodePath()
 	if _regard.target_node != chemin:
 		_regard.target_node = chemin
@@ -196,16 +213,28 @@ func ebrouer() -> void:
 	_arbre.set(&"parameters/ebroue/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
+## Repère des étriers et du pommeau, exprimé dans les coordonnées de la maille au repos.
+func dos() -> Transform3D:
+	var c := _balancement()
+	var b := Basis.from_euler(Vector3(c.y, 0.0, c.z))
+	return Transform3D(b, OS_CORPS + Vector3.UP * c.x - b * OS_CORPS)
+
+
 ## Origine du cavalier dans le repère de cette image : l'assise suit exactement l'os du corps.
 func assise() -> Transform3D:
-	var c := AlluresCheval.corps(vitesse, phase()) * (1.0 - _en_l_air)
-	c.x -= 0.01 * (1.0 - AlluresCheval.allant(vitesse))
-	if _en_l_air > 0.0:
-		c.y += AlluresCheval.tangage_saut(clampf(saut, 0.0, 1.0) if saut >= 0.0 else 1.0) * _en_l_air
+	var c := _balancement()
 	var p := OS_CORPS + Vector3(0.0, c.x, 0.0) + Basis.from_euler(Vector3(c.y, 0.0, c.z)) * (SIEGE - OS_CORPS)
 	# Le cavalier absorbe les deux tiers du tangage dans ses hanches.
 	var b := Basis(Vector3.RIGHT, c.y * 0.35)
 	return Transform3D(b, p - b.y * SOUS_SIEGE)
+
+
+func _balancement() -> Vector3:
+	var c := AlluresCheval.corps(vitesse, phase()) * (1.0 - _en_l_air)
+	c.x -= 0.01 * (1.0 - AlluresCheval.allant(vitesse))
+	if _en_l_air > 0.0:
+		c.y += AlluresCheval.tangage_saut(clampf(saut, 0.0, 1.0) if saut >= 0.0 else 1.0) * _en_l_air
+	return c
 
 
 ## L'assise telle qu'elle est dessinée, pour mesurer l'écart avec le cavalier.
@@ -216,24 +245,53 @@ func siege_vu() -> Vector3:
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	var distance := global_position.distance_squared_to(Monde.camera.global_position) if is_instance_valid(Monde.camera) else 0.0
+	_loin = distance > (900.0 if _loin else 1225.0)
+	var souple := not _loin and Reglages.qualite > 0
+	if _crins.active != souple:
+		_crins.active = souple
+		if souple:
+			_crins.reset()
 	var f := Engine.get_physics_interpolation_fraction()
 	var vue := lerpf(_phase_avant, _phase, f)
 	var v := lerpf(_v_avant, vitesse, f)
 	appuis.au_sol = au_sol
 	var appui := AlluresCheval.lire(v, AlluresCheval.APPUI)
-	appuis.duree = appui / AlluresCheval.cadence(v)
+	# À pleine vitesse, la pince effleure le terrain avant la mise en charge.
+	# Tenir aussi ces 13 ms de contact évite qu'elle chasse en avant dans un virage.
+	var abord := 0.029 * smoothstep(5.2, 10.5, v)
+	appuis.duree = (appui + abord) / AlluresCheval.cadence(v)
 	for i in 4:
-		appuis.porte[i] = v < 0.05 or fposmod(vue - AlluresCheval.instant(v, i), 1.0) < appui
-	_arbre.set(&"parameters/cadence/scale", maxf(vue - _phase_vue, 0.0) / delta)
-	_phase_vue = maxf(vue, _phase_vue)
+		appuis.porte[i] = v < 0.05 or fposmod(vue - AlluresCheval.instant(v, i) + abord, 1.0) < appui + abord
+	# Le mélange peut désactiver la branche de marche au repos. Au redémarrage,
+	# relire exactement la phase des appuis, sans accumuler de décalage entre les clips.
+	_arbre.set(&"parameters/cadence/seek_request", fposmod(vue, 1.0))
 	_arbre.set(&"parameters/allures/blend_position", clampf(v, AlluresCheval.LIGNES[0][0], 12.0))
 	_arbre.set(&"parameters/allant/blend_amount", AlluresCheval.allant(v))
 	var b: float = _arbre.get(&"parameters/repos/blend_amount")
 	_arbre.set(&"parameters/repos/blend_amount", move_toward(b, 1.0 if broute else 0.0, delta * 0.8))
 	_arbre.set(&"parameters/air/blend_amount", _en_l_air)
 	_arbre.set(&"parameters/instant/seek_request", clampf(saut, 0.0, 0.999) if saut >= 0.0 else 0.999)
-	_vivre(delta, v)
 	_arbre.advance(delta)
+	_vivre(delta, v)
+	# Le vent relatif garde une composante constante même à vitesse stabilisée.
+	var a := TAU * vue
+	_vent = lerpf(_vent, smoothstep(1.0, 11.0, v), 1.0 - exp(-5.0 * delta))
+	var battement := sin(a - 0.8) * _vent
+	var souffle := sin(_temps * 2.45 + 0.3 * sin(_temps * 0.62))
+	os.set_bone_pose_scale(_tronc, Vector3(1.0 + 0.009 * souffle, 1.0, 1.0))
+	_ajouter(_cou, Vector3(-0.042 * battement + 0.009 * souffle, appuis.lacet * 0.07, 0.0))
+	_ajouter(_queue, Vector3(-0.18 * _vent - 0.07 * battement, 0.0, -0.14 * appuis.lacet + 0.08 * sin(a) * _vent))
+	if souple:
+		_crins.external_force = global_basis * Vector3(-0.23 * appuis.lacet, 0.12 * battement, 0.85 * _vent)
+	elif not _loin:
+		# Sans ressorts, une onde se propage de la nuque au garrot.
+		for i in OssatureCheval.CRINS:
+			os.set_bone_pose_rotation(_meches[i], Quaternion(Vector3.RIGHT, -_vent * (0.52 + 0.13 * sin(a + i * 0.68))))
+
+
+func _ajouter(i: int, rotation_locale: Vector3) -> void:
+	os.set_bone_pose_rotation(i, os.get_bone_pose_rotation(i) * Quaternion.from_euler(rotation_locale))
 
 
 ## Clin d'œil, oreilles qui écoutent ; couchées vers l'arrière au galop.

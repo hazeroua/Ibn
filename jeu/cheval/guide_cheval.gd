@@ -4,20 +4,26 @@ extends RefCounted
 ## remplie en plusieurs pas de physique pour ne jamais faire d'à-coup.
 
 const COUCHE := 2
-const PAR_PAS := 260
+const PAR_PAS := 120
+var _vide := PackedVector3Array()
 
 var _grille := AStarGrid2D.new()
-var _requete := PhysicsShapeQueryParameters3D.new()
+var _requete: ShapeCast3D
 var _forme := SphereShape3D.new()
 var _de := Vector3.ZERO
 var _vers := Vector3.ZERO
 var _rang := -1
 
 
-func _init() -> void:
+func preparer(parent: Node3D) -> void:
+	_requete = ShapeCast3D.new()
+	_requete.enabled = false
+	_requete.target_position = Vector3.ZERO
+	_requete.max_results = 1
 	_forme.radius = 0.72
 	_requete.shape = _forme
 	_requete.collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
+	parent.add_child(_requete)
 	_grille.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 
 
@@ -45,6 +51,7 @@ func chercher(de: Vector3, vers: Vector3) -> void:
 	@warning_ignore("integer_division")
 	_grille.region = Rect2i(roundi(milieu.x) - cote / 2, roundi(milieu.z) - cote / 2, cote, cote)
 	_grille.update()
+	_grille.fill_solid_region(_grille.region, false)
 
 
 func cherche() -> bool:
@@ -56,20 +63,21 @@ func abandonner() -> void:
 
 
 ## À chaque pas de physique tant que `cherche()` : rend le chemin quand la grille est pleine.
-func continuer(espace: PhysicsDirectSpaceState3D) -> PackedVector3Array:
+func continuer() -> PackedVector3Array:
 	var r := _grille.region
 	var fin := mini(_rang + PAR_PAS, r.get_area())
 	while _rang < fin:
 		@warning_ignore("integer_division")
 		var c := r.position + Vector2i(_rang % r.size.x, _rang / r.size.x)
-		_requete.transform = Transform3D(Basis.IDENTITY, _au_sol(c) + Vector3.UP * 1.05)
-		if not espace.intersect_shape(_requete, 1).is_empty():
+		_requete.position = _au_sol(c) + Vector3.UP * 1.05
+		_requete.force_shapecast_update()
+		if _requete.is_colliding():
 			_grille.set_point_solid(c)
 		_rang += 1
-	var chemin := PackedVector3Array()
 	if _rang < r.get_area():
-		return chemin
+		return _vide
 	_rang = -1
+	var chemin := PackedVector3Array()
 	for c in _grille.get_id_path(_libre(_de), _libre(_vers), true):
 		chemin.append(_au_sol(c))
 	return chemin

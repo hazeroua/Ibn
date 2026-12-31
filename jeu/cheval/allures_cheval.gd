@@ -47,7 +47,11 @@ static func cadence(v: float) -> float:
 
 
 static func instant_poser(ligne: PackedFloat32Array, membre: int) -> float:
-	return [ligne[POSER_AG], ligne[POSER_AD], 0.0, ligne[POSER_PD]][membre]
+	match membre:
+		0: return ligne[POSER_AG]
+		1: return ligne[POSER_AD]
+		2: return 0.0
+		_: return ligne[POSER_PD]
 
 
 ## Balancement du corps : hauteur, tangage (positif : l'avant monte), roulis.

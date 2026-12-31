@@ -14,7 +14,24 @@ const SAUT := 6.2
 const FREIN := 9.0
 const NEZ := 1.25
 const DECOR := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
-const MONTEE := 0.55
+const MONTEE := 1.05
+const Cavalier := preload("res://cheval/cavalier.gd")
+const COTES: Array[float] = [1.0, -1.0]
+const DISTANCES: Array[float] = [1.2, 2.2]
+const RAYONS: Array[float] = [16.0, 22.0, 12.0]
+const HAUTEURS: Array[float] = [0.3, 1.2, 2.0]
+var _geste: Cavalier
+@onready var _terrain := preload("res://cheval/terrain.gd").new()
+@onready var _projections := preload("res://cheval/projections.gd").new()
+var _impulsion := SAUT
+var _poussee := 0.0
+var _appel := 0.0
+var _repos_sol := 0.0
+var _assiette := Vector2.ZERO
+var _retenu := false
+var _duree_montee := MONTEE
+var _derniere_distance := INF
+var _sans_progres := 0.0
 
 var cavalier: Heros
 var _ordre := Vector3.ZERO
@@ -48,9 +65,6 @@ var _remous := 0.0
 var _penche := Vector2.ZERO
 var _sol: StringName = &"terre"
 var _guide := GuideCheval.new()
-var _balai := PhysicsShapeQueryParameters3D.new()
-var _boule := SphereShape3D.new()
-var _place := PhysicsShapeQueryParameters3D.new()
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 ## Origine du cavalier, tournée vers l'avant : le dessus du siège est 0,716 m plus haut.
@@ -64,11 +78,10 @@ var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _ready() -> void:
 	add_to_group(&"monture")
 	Monde.barq = self
-	_boule.radius = 0.38
-	_balai.shape = _boule
-	_balai.collision_mask = DECOR
-	_place.shape = _tronc.shape
-	_place.collision_mask = DECOR
+	add_child(_terrain)
+	add_child(_projections)
+	_terrain.preparer(_tronc.shape)
+	_guide.preparer(_terrain)
 	corps.appuis.pose.connect(_poser)
 	selle.transform = corps.assise()
 
@@ -80,11 +93,25 @@ func recevoir(h: Heros) -> void:
 	_ordre = Vector3.ZERO
 	corps.broute = false
 	corps.regarder(null)
-	_depuis = h.global_transform
+	_depuis = global_transform.affine_inverse() * h.global_transform
+	_duree_montee = MONTEE + maxf(0.0, _depuis.origin.length() - 1.3) * 0.38
+	if not is_instance_valid(_geste) and h.corps is CorpsAnime:
+		_geste = Cavalier.new()
+		_geste.preparer(h, self, (h.corps as CorpsAnime).squelette)
+	if is_instance_valid(_geste):
+		_geste.monter(_depuis)
+	_saute = false
+	_court = false
 	_monte = 0.0
 
 
+func progression() -> float:
+	return _monte
+
+
 func liberer() -> void:
+	if is_instance_valid(_geste):
+		_geste.descendre()
 	cavalier = null
 	_ordre = Vector3.ZERO
 	_coiffe.disabled = true
@@ -101,6 +128,10 @@ func conduire(d: Vector3, courir: bool, sauter: bool) -> void:
 
 func venir(vers: Node3D) -> void:
 	_appelant = vers
+	_appel = 1.2
+	corps.broute = false
+	_derniere_distance = INF
+	_sans_progres = 0.0
 	_bloque = 0.0
 	_recherche = 0.0
 	_essais = 0
@@ -114,23 +145,31 @@ func _physics_process(delta: float) -> void:
 		_repondre(delta)
 	elif _monte < 1.0:
 		_ordre = Vector3.ZERO
+		_saute = false
 	# Pour avancer, il voit aussi les gens ; pour choisir sa route de loin, seulement le décor.
-	_balai.collision_mask = DECOR | Monde.COUCHE_PASSANTS
+	_terrain.balai.collision_mask = DECOR | Monde.COUCHE_PASSANTS
 	_contourner(delta)
 	var voulu := _vitesse_voulue(delta)
 	_tourner(delta)
 	var avant := -global_basis.z
 	if is_on_floor():
+		_retenu = _terrain.au_pas(global_position, avant, _allure, delta)
+		if _retenu:
+			voulu = minf(voulu, PAS)
+			_saute = false
+			_elan = 0.0
 		voulu = _prudence(avant, voulu) if _recul <= 0.0 else -0.7
-		var pousse := FREIN if voulu < _allure else (6.5 if _court else 3.4)
-		_allure = move_toward(_allure, voulu, pousse * delta)
-	_balai.collision_mask = DECOR
+		# La poussée monte en deux dixièmes. Le frein conserve toute sa course de sécurité.
+		_poussee = move_toward(_poussee, (6.5 if _court else 3.4) if voulu > _allure else 0.0, 32.0 * delta)
+		var frein := FREIN if _barre or _retenu or _recul > 0.0 else lerpf(3.9, FREIN, smoothstep(0.0, TROT, _allure))
+		_allure = move_toward(_allure, voulu, (frein if voulu < _allure else _poussee) * delta)
+	_terrain.balai.collision_mask = DECOR
 	_sauter(delta)
 	var chute := velocity.y - _gravite * delta
 	if is_on_floor() and _saut < 0.0:
 		chute = 0.0
 	elif _saut == 0.0:
-		chute = SAUT
+		chute = _impulsion
 	velocity = Vector3(avant.x * _allure, chute, avant.z * _allure)
 	move_and_slide()
 	# Contre un mur, les jambes ne courent pas dans le vide.
@@ -180,14 +219,15 @@ func _contourner(delta: float) -> void:
 
 ## Écart de route, en radians, vers la direction dégagée la plus proche ; 0 s'il n'y en a pas.
 func _ouverture(essais: int, longueur: float) -> float:
+	# Tant que l'axe est ouvert, choisir un côté au hasard ferait zigzaguer en freinant.
+	if _libre_vers(global_position, _ordre.normalized()) >= longueur:
+		return 0.0
 	var meilleur := 0.0
 	var note := 0.0
 	for i in essais:
 		var a := deg_to_rad(12.0 * floorf(i / 2.0 + 1.0)) * (1.0 if i % 2 else -1.0)
 		var axe := _ordre.normalized().rotated(Vector3.UP, a)
-		var l := minf(_voir(global_position + Vector3.UP * 0.48, axe, 5.0, 0.36), _voir(global_position + Vector3.UP * 1.05, axe, 5.0, 0.38))
-		if not _coiffe.disabled:
-			l = minf(l, _voir(global_position + Vector3.UP * 2.2, axe, 5.0, 0.3))
+		var l := _libre_vers(global_position, axe)
 		if l >= longueur and l - absf(a) * 2.0 > note:
 			note = l - absf(a) * 2.0
 			meilleur = a
@@ -203,7 +243,7 @@ func _coin() -> float:
 		var a := deg_to_rad(12.0 * floorf(i / 2.0 + 1.0)) * (1.0 if i % 2 else -1.0)
 		var axe := route.rotated(Vector3.UP, a)
 		var l := _libre_vers(global_position, axe)
-		for d: float in [1.2, 2.2]:
+		for d in DISTANCES:
 			if l >= d + 0.4 and _libre_vers(global_position + axe * d, route) >= assez:
 				return a
 	return 0.0
@@ -254,7 +294,7 @@ func _tourner(delta: float) -> void:
 		global_basis = tourne.orthonormalized()
 		return
 	# Tête ou croupe toucherait : il se décale du mur en tournant, sinon il attend.
-	for cote: float in [1.0, -1.0]:
+	for cote in COTES:
 		var p := global_position + global_basis.x * cote * 0.035
 		if _tient(p, tourne):
 			global_position = p
@@ -265,8 +305,7 @@ func _tourner(delta: float) -> void:
 
 
 func _tient(p: Vector3, b: Basis) -> bool:
-	_place.transform = Transform3D(b, p) * _tronc.transform
-	return get_world_3d().direct_space_state.intersect_shape(_place, 1).is_empty()
+	return _terrain.tient(Transform3D(b, p) * _tronc.transform)
 
 
 ## Regarde devant : ralentit pour s'arrêter avant un mur, saute un muret s'il est lancé.
@@ -282,10 +321,14 @@ func _prudence(avant: Vector3, voulu: float) -> float:
 	var bas := _voir(global_position + Vector3.UP * 0.42, axe, portee, 0.2)
 	if bas < portee:
 		var h := _hauteur_obstacle(global_position + axe * (bas + 0.45))
-		if h > 0.2 and h < 1.05 and _allure > 5.5 and _voir(global_position + Vector3.UP * (h + 1.25), axe, bas + 5.0, 0.38) >= bas + 5.0:
-			if bas < _allure * 0.32 + 0.3:
-				_saute = true
-			return voulu
+		if h > 0.2 and h < 1.05 and _allure > 5.5 and voulu > 3.0 and not _retenu:
+			var impulsion := sqrt(2.0 * _gravite * (h + 0.36)) + 0.1
+			var duree := 2.0 * impulsion / _gravite
+			if _terrain.franchissable(global_position, axe, bas, _allure, h, duree):
+				if bas < _allure * duree * 0.42 + 0.15:
+					_impulsion = impulsion
+					_saute = true
+				return voulu
 		if h > 0.2:
 			libre = bas
 	libre = minf(libre, _voir(global_position + Vector3.UP * 1.05, axe, portee, 0.38))
@@ -294,30 +337,18 @@ func _prudence(avant: Vector3, voulu: float) -> float:
 	if libre >= portee:
 		return voulu
 	_barre = true
+	if libre < NEZ + 0.65 * _allure:
+		_saute = false
 	return minf(voulu, sqrt(2.0 * FREIN * 0.75 * maxf(libre - NEZ, 0.0)))
 
 
 ## Longueur libre pour une boule poussée depuis p. Une pente que l'on peut monter n'est pas un mur.
 func _voir(p: Vector3, axe: Vector3, portee: float, rayon: float) -> float:
-	_boule.radius = rayon
-	_balai.transform = Transform3D(Basis.IDENTITY, p)
-	_balai.motion = axe * portee
-	var espace := get_world_3d().direct_space_state
-	var r := espace.cast_motion(_balai)
-	if r.is_empty() or r[1] >= 1.0:
-		return portee
-	_balai.transform.origin = p + axe * portee * r[1]
-	_balai.motion = Vector3.ZERO
-	_balai.margin = 0.05
-	var touche := espace.get_rest_info(_balai)
-	_balai.margin = 0.0
-	if touche and (touche["normal"] as Vector3).y > 0.62:
-		return portee
-	return portee * r[0]
+	return _terrain.voir(p, axe, portee, rayon)
 
 
 func _hauteur_obstacle(p: Vector3) -> float:
-	return Monde.sol_sous(p, 2.6, 1.0) - global_position.y
+	return _terrain.hauteur(p, 2.6, 1.0) - p.y
 
 
 func _sauter(delta: float) -> void:
@@ -325,9 +356,10 @@ func _sauter(delta: float) -> void:
 		_saut += delta / _duree_saut
 		if _saut > 0.25 and is_on_floor() or _saut > 3.0:
 			_saut = -1.0
+			_impulsion = SAUT
 	elif _saute and is_on_floor() and _allure > 2.5:
 		_saut = 0.0
-		_duree_saut = 2.0 * SAUT / _gravite
+		_duree_saut = 2.0 * _impulsion / _gravite
 	_saute = false
 
 
@@ -342,6 +374,12 @@ func _poser_a(p: Vector3, angle: float) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, angle), p)
 	velocity = Vector3.ZERO
 	_allure = 0.0
+	_poussee = 0.0
+	_repos_sol = 0.0
+	_detour = 0.0
+	_recul = 0.0
+	_barre = false
+	_impulsion = SAUT
 	_lacet = 0.0
 	_saut = -1.0
 	corps.oublier()
@@ -353,60 +391,62 @@ func _montrer(delta: float) -> void:
 	corps.au_sol = is_on_floor() and _saut < 0.0
 	corps.saut = clampf(_saut, 0.0, 1.0) if _saut >= 0.0 else -1.0
 	corps.appuis.lacet = _lacet
-	corps.avancer(absf(_allure), delta)
+	var vitesse := absf(_allure)
+	if corps.au_sol:
+		vitesse = minf(vitesse + 0.35, get_real_velocity().length())
+	corps.avancer(vitesse, delta)
 	var devant := global_position - global_basis.z * 0.5
 	var derriere := global_position + global_basis.z * 0.55
 	var voulu := Vector2(0.0, clampf(atan(_allure * _lacet / 9.8) * 0.55, -0.24, 0.24))
-	var y := 0.0
-	if is_on_floor():
-		var a := Monde.sol_sous(devant, 0.8, 1.2)
-		var b := Monde.sol_sous(derriere, 0.8, 1.2)
+	_repos_sol -= delta
+	if not is_on_floor():
+		_assiette = Vector2.ZERO
+		_repos_sol = 0.0
+	elif _repos_sol <= 0.0 or vitesse > 0.01 or absf(_lacet) > 0.01:
+		_repos_sol = 0.18 if _tranquille > 1.5 else 0.0
+		var a := _terrain.hauteur(devant, 0.8, 1.2)
+		var b := _terrain.hauteur(derriere, 0.8, 1.2)
+		_assiette = Vector2.ZERO
 		if absf(a - b) < 1.1:
-			voulu.x = atan2(a - b, 1.05)
-			y = clampf((a + b) * 0.5 - global_position.y, -0.12, 0.12)
-		for i in 4:
-			corps.appuis.sols[i] = Monde.sol_sous(corps.appuis.pinces[i], 0.6, 0.9)
+			_assiette.x = atan2(a - b, 1.05)
+			_assiette.y = clampf((a + b) * 0.5 - global_position.y, -0.12, 0.12)
+		_terrain.sonder(corps.appuis)
+	voulu.x = _assiette.x
 	_penche = _penche.lerp(voulu, 1.0 - exp(-9.0 * delta))
 	corps.rotation = Vector3(_penche.x, 0.0, _penche.y)
-	corps.position.y = lerpf(corps.position.y, y, 1.0 - exp(-9.0 * delta))
+	corps.position.y = lerpf(corps.position.y, _assiette.y, 1.0 - exp(-9.0 * delta))
 	var siege := corps.transform * corps.assise()
 	if _monte < 1.0:
-		_monte = minf(_monte + delta / MONTEE, 1.0)
-		var t := smoothstep(0.0, 1.0, _monte)
-		var de := global_transform.affine_inverse() * _depuis
-		var o := de.origin.lerp(siege.origin, smoothstep(0.35, 1.0, _monte))
-		# D'abord l'élan vers le haut, puis la jambe passe et il s'assoit.
-		o.y = lerpf(de.origin.y, siege.origin.y, smoothstep(0.0, 0.75, _monte)) + 0.16 * sin(PI * t)
-		siege = Transform3D(Basis(de.basis.get_rotation_quaternion().slerp(siege.basis.get_rotation_quaternion(), t)), o)
+		_monte = minf(_monte + delta / _duree_montee, 1.0)
+		siege = Cavalier.trajet(_depuis, siege, _monte)
 	elif cavalier and _coiffe.disabled:
-		_boule.radius = 0.3
-		_balai.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 2.2)
-		_balai.motion = Vector3.ZERO
-		_coiffe.disabled = not get_world_3d().direct_space_state.intersect_shape(_balai, 1).is_empty()
+		_coiffe.disabled = not _terrain.libre(global_position + Vector3.UP * 2.2)
 	selle.transform = siege
-	_poussiere.emitting = _allure > 3.0 and is_on_floor() and _sol != &"pierre"
-	_poussiere.amount_ratio = clampf(_allure / GALOP, 0.2, 1.0)
+	_poussiere.emitting = _allure > 2.4 and corps.au_sol and _sol == &"terre"
+	_poussiere.amount_ratio = clampf(_allure / GALOP, 0.2, 1.0) * (0.45 if Reglages.qualite < 2 else 1.0)
 
 
 func _poser(membre: int) -> void:
-	_sol = _nommer_sol()
+	var p := corps.appuis.pinces[membre]
+	p.y = corps.appuis.sols[membre]
+	_sol = _terrain.sols[membre]
+	if p.y <= 0.025 and p.y > -0.85:
+		_sol = &"eau"
+		p.y = 0.015
+	elif _sol == &"":
+		_sol = &"pierre" if absf(global_position.x) < 170.0 and absf(global_position.z) < 150.0 else &"terre"
 	if _allure > 0.3:
 		foulee.emit(membre, _sol)
-
-
-## Le décor peut nommer son sol par la méta `sol` ; sinon, dallage dans les murs de Tunis et terre dehors.
-func _nommer_sol() -> StringName:
-	var c := get_last_slide_collision()
-	if c and c.get_collider() and c.get_collider().has_meta(&"sol"):
-		return c.get_collider().get_meta(&"sol")
-	return &"pierre" if absf(global_position.x) < 170.0 and absf(global_position.z) < 150.0 else &"terre"
+		if _sol == &"eau" or _sol == &"terre":
+			_projections.jeter(p, global_basis, _allure, membre % 2 == 0, _sol == &"eau")
 
 
 func _vivre(delta: float) -> void:
+	_appel = maxf(0.0, _appel - delta)
 	_remous -= delta
 	if _allure > 6.0 and _remous <= 0.0:
 		_remous = 0.4
-		if _gens_proches():
+		if _terrain.gens_proches():
 			Monde.remous.emit(global_position, clampf(_allure / CHARGE, 0.5, 1.0), &"galop")
 	_souffle -= delta
 	if _souffle <= 0.0 and _allure < 0.2:
@@ -414,20 +454,15 @@ func _vivre(delta: float) -> void:
 		corps.ebrouer()
 		ebroue.emit()
 	_tranquille = 0.0 if _allure > 0.1 or cavalier or _appelant else _tranquille + delta
-	corps.broute = _tranquille > 7.0 and fmod(_tranquille, 46.0) > 7.0 and _sol != &"pierre"
-	if _tranquille > 0.0 and is_instance_valid(Monde.heros) and not corps.broute:
+	var pause := fmod(_tranquille, 31.0)
+	corps.broute = pause > 7.0 and pause < 24.0 and _sol == &"terre"
+	if _appel > 0.0 and is_instance_valid(_appelant):
+		corps.regarder(_appelant)
+	elif _tranquille > 0.0 and is_instance_valid(Monde.heros) and not corps.broute:
 		var d := global_position.distance_to(Monde.heros.global_position)
-		corps.regarder(Monde.heros if d > 1.5 and d < 9.0 else null)
+		corps.regarder(Monde.heros if d > 0.75 and d < 9.0 else null)
 	else:
 		corps.regarder(null)
-
-
-func _gens_proches() -> bool:
-	for n: Node in get_tree().get_nodes_in_group(&"passant"):
-		var p := n as Node3D
-		if p and p.global_position.distance_squared_to(global_position) < 196.0:
-			return true
-	return false
 
 
 ## Appelé : droit au but si la voie est libre, sinon par un chemin qui contourne.
@@ -439,14 +474,14 @@ func _repondre(delta: float) -> void:
 		return
 	var but := _appelant.global_position
 	var distance := GuideCheval.plat(but, global_position)
-	if distance < 2.8 and absf(but.y - global_position.y) < 2.5:
+	if distance < 2.65 and absf(but.y - global_position.y) < 2.5 and _voie_libre(but):
 		_appelant = null
 		return
-	if distance > 90.0 and _reapparaitre():
+	if distance > 90.0 and _recherche <= 0.0 and _reapparaitre():
 		return
 	_recherche -= delta
 	if _guide.cherche():
-		var c := _guide.continuer(get_world_3d().direct_space_state)
+		var c := _guide.continuer()
 		if not _guide.cherche():
 			_suivre(c)
 			if c.size() < 2:
@@ -461,7 +496,14 @@ func _repondre(delta: float) -> void:
 		_ordre = v.normalized() * (0.4 if distance < 6.0 else 1.0)
 		_court = distance > 16.0 and v.length() > 5.0
 	_bloque = _bloque + delta if _allure < 0.4 else maxf(_bloque - delta, 0.0)
-	if _bloque > 2.0:
+	if distance + 0.65 < _derniere_distance:
+		_derniere_distance = distance
+		_sans_progres = 0.0
+	else:
+		_sans_progres += delta
+	if _bloque > 2.0 or _sans_progres > 8.0:
+		_sans_progres = 0.0
+		_derniere_distance = distance
 		_bloque = 0.0
 		_essais += 1
 		_chemin = PackedVector3Array()
@@ -502,17 +544,17 @@ func _viser(but: Vector3) -> Vector3:
 
 ## Trop loin ou coincé : il arrive d'un endroit libre, au sol, que la caméra ne voit pas.
 func _reapparaitre() -> bool:
-	if _visible(global_position):
+	if not is_instance_valid(Monde.camera) or _visible(global_position):
 		return false
 	var h := _appelant.global_position
 	var arriere := atan2(Monde.camera.global_basis.z.x, Monde.camera.global_basis.z.z)
-	for r: float in [16.0, 22.0, 12.0]:
+	for r in RAYONS:
 		for i in 60:
 			# De derrière la caméra vers les côtés, une fois à gauche, une fois à droite.
 			@warning_ignore("integer_division")
 			var a := arriere + (i + 1) / 2 * (TAU / 60.0) * (1.0 if i % 2 else -1.0)
 			var p := h + Vector3(sin(a), 0.0, cos(a)) * r
-			p.y = Monde.sol_sous(Vector3(p.x, h.y, p.z), 2.0, 6.0) + 0.05
+			p.y = _terrain.hauteur(Vector3(p.x, h.y, p.z), 2.0, 6.0) + 0.05
 			if absf(p.y - h.y) > 1.5 and absf(p.y - Monde.hauteur(p.x, p.z)) > 0.4:
 				continue
 			var angle := atan2(p.x - h.x, p.z - h.z)
@@ -527,19 +569,16 @@ func _reapparaitre() -> bool:
 
 ## Aucune route simple de ce point jusqu'à l'appelant : ce serait une cour ou une maison.
 func _enferme(p: Vector3, h: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, h + Vector3.UP * 1.2, Monde.COUCHE_DECOR)
-	q.hit_from_inside = true
-	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+	if not _terrain.masque(p + Vector3.UP * 1.2, h + Vector3.UP * 1.2):
 		return false
 	return GuideCheval.par_navigation(get_world_3d(), p, h).is_empty()
 
 
 func _visible(p: Vector3) -> bool:
 	var c := Monde.camera
-	for y: float in [0.3, 1.2, 2.0]:
+	for y in HAUTEURS:
 		var q := p + Vector3.UP * y
 		if c.is_position_in_frustum(q) and c.global_position.distance_to(q) < 220.0:
-			var r := PhysicsRayQueryParameters3D.create(c.global_position, q, Monde.COUCHE_DECOR)
-			if get_world_3d().direct_space_state.intersect_ray(r).is_empty():
+			if not _terrain.masque(c.global_position, q):
 				return true
 	return false

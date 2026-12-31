@@ -1,5 +1,5 @@
 extends EssaiBase
-## Mesure Barq en vrai jeu : `node outils/godot.mjs lancer res://cheval/outils/essai_barq.tscn 60`.
+## Mesure Barq en vrai jeu : `node outils/godot.mjs lancer res://cheval/outils/essai_barq.tscn 90`.
 ## Glissement des sabots à chaque allure, écart du cavalier à la selle, muret, mur, chemin derrière un mur.
 
 const Y := 420.0
@@ -15,6 +15,14 @@ var _glisse := 0.0
 var _enfonce := 0.0
 var _appuis := 0
 var _selle := 0.0
+var _fer := 0.0
+var _rene := 0.0
+var _passage := 0.0
+var _transfert := false
+var _libre := 0.0
+var _appui := INF
+var _pied := PackedInt32Array()
+var _main := PackedInt32Array()
 
 
 func jouer() -> void:
@@ -23,10 +31,53 @@ func jouer() -> void:
 	bloc(Vector3(0, Y - 0.5, 0), Vector3(900, 1, 900))
 	_b.corps.appuis.modification_processed.connect(_mesurer)
 	_b.foulee.connect(func(_s: int, _sol: StringName) -> void: _poses += 1)
+	await _gestes()
 	await _allures()
 	await _pente()
 	await _muret_et_mur()
+	await _precautions()
 	await _derriere_un_mur()
+
+
+## Contrôle la botte, la semelle et les paumes sur les os corrigés, des deux côtés.
+func _gestes() -> void:
+	var s := (_h.corps as CorpsAnime).squelette
+	_pied = PackedInt32Array([s.find_bone("piedG"), s.find_bone("piedD")])
+	_main = PackedInt32Array([s.find_bone("mainG"), s.find_bone("mainD")])
+	for cote: float in [-1.0, 1.0]:
+		await _placer(Vector3(cote * 1.3, Y, 230), Vector3(0, Y, 230))
+		for monter in [true, false]:
+			_passage = 0.0
+			_appui = INF
+			_libre = -cote if monter else 1.0
+			_transfert = true
+			await appuyer(&"monter")
+			if not _b._geste.modification_processed.is_connected(_contacts):
+				_b._geste.modification_processed.connect(_contacts)
+			await secondes(1.13 if monter else 0.55)
+			_transfert = false
+			voir("jambe libre au-dessus de la croupe" if monter else "retour au sol", _passage > 1.53 and _appui < 0.06,
+				"hauteur %.2f m, appui à %.1f cm" % [_passage, _appui * 100.0])
+
+
+func _contacts() -> void:
+	if not _mesure and not _transfert:
+		return
+	var s := (_h.corps as CorpsAnime).squelette
+	var t := _b.corps.get_global_transform_interpolated().affine_inverse() * s.get_global_transform_interpolated()
+	var dos := _b.corps.dos()
+	for i in 2:
+		var cote := -1.0 if i == 0 else 1.0
+		var semelle := t * (s.get_bone_global_pose(_pied[i]) * Vector3(0, -0.085, -0.095))
+		var paume := t * (s.get_bone_global_pose(_main[i]) * Vector3(0, -0.085, 0))
+		var ecart := semelle.distance_to(dos * Vector3(cote * 0.32, 0.815, -0.09))
+		if _mesure:
+			_fer = maxf(_fer, ecart)
+			_rene = maxf(_rene, paume.distance_to(dos * Vector3(cote * 0.03, 1.655, -0.19)))
+		elif cote == _libre and absf(semelle.x) < 0.2:
+			_passage = maxf(_passage, semelle.y)
+		elif cote != _libre and semelle.y > 0.5:
+			_appui = minf(_appui, ecart)
 
 
 ## À chaque image dessinée, après toutes les corrections du squelette.
@@ -72,6 +123,8 @@ func _relever(nom: String, s: float, limite := 0.05) -> void:
 	_enfonce = 0.0
 	_appuis = 0
 	_selle = 0.0
+	_fer = 0.0
+	_rene = 0.0
 	_pose.fill(false)
 	var de := _b.global_position
 	_mesure = true
@@ -80,6 +133,7 @@ func _relever(nom: String, s: float, limite := 0.05) -> void:
 	var v := a_plat(de, _b.global_position) / s
 	voir("%s, %.1f m/s, %d appuis : glissement" % [nom, v, _appuis], _glisse < limite and _appuis > 3, "%.1f cm (hauteur %.1f cm)" % [_glisse * 100.0, _enfonce * 100.0])
 	voir("%s : cavalier et selle" % nom, _selle < 0.05, "écart %.1f cm" % (_selle * 100.0))
+	voir(nom + " : étriers et rênes", _fer < 0.035 and _rene < 0.06, "écarts max %.1f et %.1f cm" % [_fer * 100.0, _rene * 100.0])
 	var os := _b.corps.os
 	var base := os.global_transform.affine_inverse() * Vector3.ZERO
 	var q := os.get_bone_global_pose(os.find_bone("queue5")).origin
@@ -93,6 +147,11 @@ func _allures() -> void:
 	for allure: Array in [["pas", 1.7, 0.0], ["trot", 4.0, 0.0], ["galop", 9.0, 0.0], ["charge", 12.0, 0.0]]:
 		await _tenir_allure(allure[1])
 		await _relever(allure[0], 1.6)
+		if allure[0] == "pas":
+			var cadre := _b.to_local(_h.camera.global_position)
+			voir("caméra basse et décalée", cadre.y < 2.4 and cadre.x > 0.35 and cadre.z > 3.8 and cadre.z < 5.0, cadre)
+		elif allure[0] == "charge":
+			voir("champ ouvert au galop", _h.camera.fov > 68.0, _h.camera.fov)
 	# Les passages d'une allure à l'autre, arrêt compris, puis un virage au trot.
 	_mesure = false
 	viser(_b.global_position + Vector3(0, 0, 100))
@@ -156,6 +215,26 @@ func _muret_et_mur() -> void:
 	var reste := _b.global_position.z + 89.5
 	voir("il s'arrête devant le mur sans s'y coller", reste > 1.0 and reste < 3.0 and pire < 7.0, "à %.2f m, arrivé à %.1f m/s au plus" % [reste, pire])
 	lacher()
+
+
+func _precautions() -> void:
+	# Un passant de côté, hors de la trajectoire de collision, suffit à faire ralentir Barq.
+	var voisin := bloc(Vector3(-148.5, Y + 0.9, -32), Vector3(0.55, 1.8, 0.55))
+	voisin.collision_layer = Monde.COUCHE_PASSANTS
+	await _placer(Vector3(-148.7, Y, 0), Vector3(-150, Y, 0))
+	await appuyer(&"monter")
+	await secondes(1.2)
+	viser(_b.global_position + Vector3.FORWARD * 100.0)
+	Input.action_press(&"avancer")
+	Input.action_press(&"courir")
+	var pres := INF
+	for i in 420:
+		await get_tree().physics_frame
+		if absf(_b.global_position.z + 32.0) < 0.55:
+			pres = minf(pres, _b.velocity.length())
+	voir("au pas près des passants", pres <= 1.8 and _b.global_position.z < -33.0, pres)
+	lacher()
+	voisin.queue_free()
 
 
 ## Un mur en U entre lui et nous : il doit en faire le tour.
