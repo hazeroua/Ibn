@@ -32,6 +32,7 @@ func jouer() -> void:
 		print("Lumière ", l._clarte.en(cas[4]), " exposition ", l.pose, " visée ", l._visee, " densité ", l._densite, " volume ", l._air.volumetric_fog_enabled)
 		var budget := _compter(c)
 		print("Budget ", budget)
+		_repartir(c, ville, budget)
 		print("Sol ", rayon(cas[1] + Vector3.UP, cas[1] - Vector3.UP).get("position"))
 		voir("sens du regard", (-c.global_basis.z).dot(Vector3.FORWARD.rotated(Vector3.UP, cas[2])) > 0.99, cas[0])
 		if cas[0] == "place":
@@ -61,6 +62,54 @@ func jouer() -> void:
 		for image in (load("res://ville/" + nom + ".res") as Planches).images:
 			octets += image.get_data_size()
 	print("Planches ville et lumière ", octets, " octets")
+
+
+## poids.gd emploie la grille avant déplacement par le nuanceur et compte
+## les doublures d'ombre. Corriger ces deux cas pour la passe couleur.
+func _repartir(c: Camera3D, ville: Node, budget: Dictionary) -> void:
+	var postes := {}
+	var total := Vector2i(budget.total[0], budget.total[1])
+	var plans := c.get_frustum()
+	var oeil := c.global_position
+	var pixel := 2.0 * tan(deg_to_rad(c.fov * 0.5)) / (1080.0 * float(Reglages.niveau().echelle))
+	for g: GeometryInstance3D in ville.find_children("*", "GeometryInstance3D", true, false):
+		var m: Mesh
+		var nombre := 1
+		var boite := g.global_transform * g.get_aabb()
+		if g is MultiMeshInstance3D:
+			boite = _boite(g)
+			m = g.multimesh.mesh
+			nombre = g.multimesh.visible_instance_count if g.multimesh.visible_instance_count >= 0 else g.multimesh.instance_count
+		elif g is MeshInstance3D:
+			m = g.mesh
+		if not m or not g.is_visible_in_tree():
+			continue
+		var d := oeil.distance_to(boite.get_center())
+		var dans := _dans(plans, boite) and (d <= 15.0 or not _cachee(oeil, boite))
+		if (g.visibility_range_end > 0.0 and d > g.visibility_range_end + g.visibility_range_end_margin) or d < g.visibility_range_begin - g.visibility_range_begin_margin:
+			continue
+		var rue := g.name.begins_with("Rues")
+		if not dans and not rue:
+			continue
+		var pres := maxf(oeil.distance_to(oeil.clamp(boite.position, boite.end)), 0.1)
+		var cout := Vector2i(0, m.get_surface_count())
+		for s: Array in _maille(m):
+			var triangles: int = s[0]
+			for l: Array in s[1]:
+				if l[0] * g.global_basis.get_scale().x < pres * pixel / g.lod_bias:
+					triangles = mini(triangles, l[1])
+			cout.x += nombre * triangles
+		if rue and not dans:
+			total += cout
+		var poste := String(g.get_parent().name)
+		if poste.begins_with("Comptoir"):
+			poste = "Marché"
+		if poste == "Quartiers":
+			poste = g.name.get_slice("_", 0)
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			total -= cout
+		postes[poste] = postes.get(poste, Vector2i.ZERO) + cout
+	print("Couleur ", total, " détail ville ", postes)
 
 
 func _xyz(p: Vector3) -> Array:

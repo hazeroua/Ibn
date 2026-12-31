@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 #include "res://ambiance/ambiance.gdshaderinc"
-#include "res://terre/commun.gdshaderinc"
-#include "res://terre/paysage.gdshaderinc"
+uniform sampler2D carte_bruit : filter_linear_mipmap, repeat_enable;
+#include "res://terre/air.gdshaderinc"
 
 uniform float distance_arbres = 740.0;
 varying flat float distance_pied;

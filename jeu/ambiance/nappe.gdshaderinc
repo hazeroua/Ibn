@@ -4,7 +4,10 @@ instance uniform float niveau = 0.0;
 varying float raccord_nappe;
 
 vec4 lire_fin(vec2 p) {
-	return textureLod(nappe, ((p - COIN) * 8.0 + 0.5) / (LARGE * 8.0 + 1.0), 0.0);
+	vec4 d = textureLod(nappe, ((p - COIN) * 8.0 + 0.5) / (LARGE * 8.0 + 1.0), 0.0);
+	d.r = d.r * 0.4 - 0.2;
+	d.b = (d.b * 255.0 - 128.0) / 2048.0;
+	return d;
 }
 
 float hauteur_rue(vec2 p) {
@@ -23,19 +26,19 @@ vec2 centre_rue(vec2 cible, float pas) {
 vec3 sommet_rue(vec3 point, vec2 cible, float n, out float raccord) {
 	raccord = 0.0;
 	if (n > 3.5) {
-		point.y = rayon(point.xz - centre_rue(cible, 1.0)) < 83.0 ? -3.0 : 0.03;
+		point.y = rayon(point.xz - centre_rue(cible, 1.0)) < 38.0 ? -3.0 : 0.03;
 		return point;
 	}
 	float pas = 0.125 * exp2(n);
 	vec2 p = point.xz * pas + centre_rue(cible, pas);
 	float h = hauteur_rue(p);
-	raccord = smoothstep(0.76, 0.94, rayon(point.xz) / 96.0);
+	raccord = smoothstep(0.76, 0.94, rayon(point.xz) / 48.0);
 	if (raccord > 0.0) {
 		vec2 b = floor(p / (pas * 2.0)) * (pas * 2.0);
 		float suivant = n > 2.5 ? 0.03 : 0.5 * (hauteur_rue(b) + hauteur_rue(p * 2.0 - b));
 		h = mix(h, suivant, raccord);
 	}
-	if (n > 0.5 && rayon(p - centre_rue(cible, pas * 0.5)) < (48.0 - 2.1) * pas) h -= 1.2;
+	if (n > 0.5 && rayon(p - centre_rue(cible, pas * 0.5)) < (24.0 - 2.1) * pas) h -= 1.2;
 	return vec3(p.x, h - 0.0025 * n, p.y);
 }
 
@@ -67,7 +70,7 @@ global uniform vec4 ciel_reglage;
 vec3 miroir_rue(vec3 p, vec3 r, float mur_proche) {
 	float l = max(length(r.xz), 1e-3), t = 0.0, d = mur_proche;
 	vec2 s = r.xz / l;
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < (finesse >= 2 ? 12 : 6); i++) {
 		if (d < 0.1) break;
 		t += max(d * 0.9, 0.12);
 		d = textureLod(carte, (p.xz + s * t - COIN) / LARGE, 0.0).r * PORTEE - 0.5;

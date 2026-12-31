@@ -109,6 +109,7 @@ static func eventails() -> ArrayMesh:
 		for i: int in [0, 1, 2, 1, 3, 2]:
 			var uv := Vector2(i % 2, i / 2)
 			s.set_uv(uv)
+			s.set_color(Color.WHITE)
 			s.set_normal(axe.cross(Vector3.UP))
 			s.add_vertex(axe * (uv.x - 0.5) * 0.66 + Vector3.UP * uv.y)
 	s.index()

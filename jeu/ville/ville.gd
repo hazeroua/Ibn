@@ -18,7 +18,13 @@ func _ready() -> void:
 	for nom in MORCEAUX:
 		var scene := load(Ambiance.FABRIQUE + nom + ".scn") as PackedScene
 		if scene:
-			add_child(scene.instantiate())
+			var morceau := scene.instantiate()
+			if nom == "reperes":
+				# Le marché fournit les deux régions complètes, tables de fruits comprises.
+				for region in morceau.find_children("*", "NavigationRegion3D", true, false):
+					region.free()
+			add_child(morceau)
+	add_child((load("res://ville/marche.scn") as PackedScene).instantiate())
 	var etals := preload("res://ville/etals.scn").instantiate()
 	add_child(etals)
 	for table in etals.get_children():
@@ -26,6 +32,9 @@ func _ready() -> void:
 			table.add_to_group(&"petit_etal")
 	Ambiance.habiller(self)
 	_preparer_series()
+	var debris := preload("res://ville/debris.gd").new()
+	debris.repartir($Decors)
+	$Decors.add_child(debris)
 	var ressources := load("res://ville/reliefs.res") as Planches
 	preload("res://ville/grimpantes.gd").planter(self, ressources)
 	_poser_rues(ressources.images[0])
@@ -53,6 +62,8 @@ func _ready() -> void:
 
 func _regler() -> void:
 	var f: float = Reglages.niveau()["distance"]
+	for genre in [&"menu", &"rue"]:
+		Ambiance.matiere(genre).set_shader_parameter(&"finesse", Reglages.qualite)
 	for k in _lointains.size():
 		_lointains[k].visibility_range_begin = _portees[k].x * f
 		_lointains[k].visibility_range_end = _portees[k].y * f
@@ -102,7 +113,7 @@ func _couronne(plaque: PlaneMesh) -> ArrayMesh:
 	var reste := PackedInt32Array()
 	var largeur := plaque.subdivide_width + 1
 	@warning_ignore("integer_division")
-	var bord := largeur / 2 - 43
+	var bord := largeur / 4 + 5
 	for z in largeur:
 		var debut := z * largeur * 6
 		var fin := debut + largeur * 6
@@ -127,9 +138,9 @@ func _poser_rues(nappe: Image) -> void:
 	menus.set_shader_parameter(&"sol_tunis", Monde.SOL_TUNIS)
 	# Les quatre grilles de sol_nappe.js suivent la caméra dans le nuanceur.
 	var plaque := PlaneMesh.new()
-	plaque.size = Vector2(192, 192)
-	plaque.subdivide_width = 191
-	plaque.subdivide_depth = 191
+	plaque.size = Vector2(96, 96)
+	plaque.subdivide_width = 95
+	plaque.subdivide_depth = 95
 	plaque.material = mat
 	var couronne := _couronne(plaque)
 	for niveau in 5:
@@ -164,7 +175,7 @@ func _poser_rues(nappe: Image) -> void:
 	carre.fill(Color(NAN, 0, 0))
 	carre.blit_rect(fond, Rect2i(Vector2i.ZERO, fond.get_size()), Vector2i(0, (cote - fond.get_height()) >> 1))
 	var forme := HeightMapShape3D.new()
-	forme.update_map_data_from_image(carre, 0.0, 1.0 / PAS)
+	forme.update_map_data_from_image(carre, -0.2 / PAS, 0.2 / PAS)
 	var c := CollisionShape3D.new()
 	c.shape = forme
 	c.scale = Vector3.ONE * PAS

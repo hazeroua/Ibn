@@ -33,6 +33,9 @@ var _attente := 0.0
 var _derive := Vector2.ZERO
 var _temps := 0.0
 var _attente_oeil := 0.0
+var _dernier_cadre := Transform3D.IDENTITY
+var _dernier_angle := 0.0
+var _derniere_heure := -1.0
 var _rue: ShaderMaterial
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
@@ -120,20 +123,24 @@ func _preparer_air() -> void:
 
 func _regler() -> void:
 	var portee: float = Reglages.niveau()["portee"]
+	# La carte proche garde les vingt premiers mètres. Limiter la seconde
+	# aux façades encore lisibles, sans modifier la projection selon la vue.
+	if Reglages.qualite < 3:
+		portee = minf(portee, 60.0 + 12.0 * Reglages.qualite)
 	var belle := Reglages.qualite >= 2
 	var fine := Reglages.qualite >= 3
 	_astre.directional_shadow_max_distance = portee
-	_astre.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if belle else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_astre.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if fine else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# La première carte couvre toujours les vingt premiers mètres : c'est là qu'on regarde les gens.
 	_astre.directional_shadow_split_1 = 20.0 / portee
 	_astre.directional_shadow_split_2 = minf(44.0 / portee, 0.5)
 	_astre.directional_shadow_split_3 = 0.65
 	_astre.directional_shadow_blend_splits = belle
 	_air.ssao_enabled = Reglages.qualite >= 1
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if belle else RenderingServer.ENV_SSAO_QUALITY_LOW, not fine, 0.5, 2, 50.0, 90.0)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if fine else (RenderingServer.ENV_SSAO_QUALITY_MEDIUM if belle else RenderingServer.ENV_SSAO_QUALITY_LOW), not fine, 0.5, 2, 50.0, 90.0)
 	_air.ssil_enabled = belle
-	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, not fine, 0.5, 2, 35.0, 55.0)
-	RenderingServer.environment_set_volumetric_fog_volume_size(192 if fine else 128, 128 if belle else 64)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH if fine else RenderingServer.ENV_SSIL_QUALITY_MEDIUM, not fine, 0.5, 2, 28.0, 48.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size(192 if fine else (112 if belle else 96), 128 if fine else (96 if belle else 64))
 	_air.glow_enabled = Reglages.qualite >= 1
 	_air.adjustment_saturation = SATURATION[Reglages.couleurs]
 
@@ -169,6 +176,17 @@ func _physics_process(delta: float) -> void:
 	_attente_oeil -= delta
 	if _attente_oeil <= 0.0:
 		_attente_oeil = 0.25
+		# La mesure ne voit que le décor fixe. Inutile de relancer 192
+		# rayons pour le même cadre avant que le soleil ait avancé de 0,15°.
+		var camera := get_viewport().get_camera_3d()
+		if not camera:
+			return
+		var angle := camera.fov * get_viewport().get_visible_rect().size.aspect()
+		if camera.global_transform.is_equal_approx(_dernier_cadre) and angle == _dernier_angle and absf(Heure.heure - _derniere_heure) < 0.01:
+			return
+		_dernier_cadre = camera.global_transform
+		_dernier_angle = angle
+		_derniere_heure = Heure.heure
 		_visee = _mesurer()
 
 

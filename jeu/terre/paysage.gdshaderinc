@@ -65,10 +65,4 @@ vec3 montagne(vec3 p, vec3 n, vec3 dx, vec3 dy, float loin, float creux,
 	return mix(calcaire, vert, maquis) * (1.0 - 0.28 * max(creux, 0.0) - 0.14 * min(creux, 0.0));
 }
 
-// Brume bleutée de plein jour seulement. Même raccord sur les deux maillages.
-vec4 air_du_pays(vec4 voile, float d) {
-	float frais = smoothstep(400.0, 2200.0, d) * smoothstep(0.12, 0.6, am_soleil.y);
-	voile.rgb = mix(voile.rgb, mix(am_horizon, am_ciel, 0.69) * vec3(0.76, 0.88, 1.0), 0.78 * frais);
-	voile.a = 1.0 - (1.0 - voile.a) * (1.0 - 0.24 * frais);
-	return voile;
-}
+#include "res://terre/air.gdshaderinc"

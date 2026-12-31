@@ -3,6 +3,7 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 // Jarres, portes, paniers… : une forme, mille objets. CUSTOM0 : couleur propre et matière ; UV : part de chaque teinte.
 // COLOR et INSTANCE_CUSTOM : les deux teintes de l'objet et leur matière.
 #include "res://ambiance/surface.gdshaderinc"
+#include "res://ambiance/matieres.gdshaderinc"
 
 varying vec3 v_teinte;
 varying vec3 v_p;

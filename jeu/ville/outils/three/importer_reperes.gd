@@ -2,6 +2,8 @@ extends SceneTree
 ## Les chemins et les places de la ville Three.js, après importer_three.gd :
 ## node outils/godot.mjs script res://ville/outils/three/importer_reperes.gd
 ##
+## Le marché seul, navigation incluse, écrit uniquement dans ville/ :
+## node outils/godot.mjs script res://ville/outils/three/importer_reperes.gd -- --marche
 ## Les chemins se calculent sur les solides de Three.js. Une place (banc, fontaine, tapis de prière) qui tombe dans un mur est
 ## ramenée au bord, ou retirée si le bord est trop loin. Les vendeurs gardent la place exacte
 ## que Three.js donne à chacun.
@@ -29,6 +31,20 @@ func _init() -> void:
 	_dit = JSON.parse_string(FileAccess.get_file_as_string(dossier + "tunis.json"))
 	_bin = FileAccess.open(dossier + "tunis.bin", FileAccess.READ)
 	var racine := Node3D.new()
+	if "--marche" in OS.get_cmdline_user_args():
+		racine.name = "Marche"
+		preload("res://ville/outils/marche.gd").new().monter(racine, _dit.solides)
+		_naviguer(racine, false)
+		for n in racine.find_children("*", "", true, false):
+			n.owner = racine
+		var marche := PackedScene.new()
+		var erreur := marche.pack(racine)
+		if erreur == OK:
+			erreur = ResourceSaver.save(marche, "res://ville/marche.scn", ResourceSaver.FLAG_COMPRESS)
+		print("Marché ", error_string(erreur))
+		racine.free()
+		quit(erreur)
+		return
 	racine.name = "Reperes"
 	_naviguer(racine)
 	# Les chemins ne répondent qu'après un tour du moteur.
@@ -93,7 +109,7 @@ func _boite(f: PackedVector3Array, t: Transform3D, taille: Vector3) -> void:
 			f.append_array([t * (n - u - v), t * (n + u + v), t * (n + u - v), t * (n - u - v), t * (n - u + v), t * (n + u + v)])
 
 
-func _naviguer(racine: Node3D) -> void:
+func _naviguer(racine: Node3D, preparer_places := true) -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(_faces(), Transform3D.IDENTITY)
 	# Les gens (couche 1), puis les bêtes (couche 2), qui veulent plus de place et ne prennent pas les ruelles.
@@ -119,6 +135,9 @@ func _naviguer(racine: Node3D) -> void:
 		r.navigation_layers = q[1]
 		r.navigation_mesh = n
 		racine.add_child(r)
+		print("chemins %s : %d polygones" % [q[0], n.get_polygon_count()])
+		if not preparer_places:
+			continue
 		var carte := NavigationServer3D.map_create()
 		NavigationServer3D.map_set_cell_size(carte, 0.25)
 		NavigationServer3D.map_set_cell_height(carte, 0.25)
@@ -129,7 +148,6 @@ func _naviguer(racine: Node3D) -> void:
 		NavigationServer3D.region_set_navigation_mesh(region, n)
 		NavigationServer3D.map_set_active(carte, true)
 		_cartes.append(carte)
-		print("chemins %s : %d polygones" % [q[0], n.get_polygon_count()])
 
 
 ## Ne garde que ce qui tient à la place d'un seul morceau : ni toits, ni bancs, ni intérieurs fermés. Les trajets se

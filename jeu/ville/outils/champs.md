@@ -1,5 +1,7 @@
 # Tunis à moins de 25 m de la caméra
 
+Ce relevé historique décrit les objets repris de Three.js. Le [contrôle du marché](marche.md) couvre aussi les nouvelles échoppes, les passages et les coûts actuels.
+
 Relancer avec `node jeu/ville/outils/three/champ.mjs --rapport`. L’option `--positions` affiche également les axes des instances.
 
 ## Place du marché

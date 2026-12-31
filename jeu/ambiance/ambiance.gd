@@ -3,11 +3,11 @@ class_name Ambiance
 ## `Ambiance.matiere(&"bati")` : le nom est celui de la surface fabriquée par ville/outils/three.
 
 const FABRIQUE := "res://fabrique/"
-const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue", &"mosquee", &"mosquee_uv", &"mosquee_piece", &"menu"]
+const GENRES: Array[StringName] = [&"bati", &"serie", &"marche", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue", &"mosquee", &"mosquee_uv", &"mosquee_piece", &"menu"]
 
 static var _matieres: Dictionary[StringName, ShaderMaterial] = {}
 static var _textures: Dictionary[String, Texture2DArray] = {}
-const RUES: Array[StringName] = [&"bati", &"serie", &"serie_loin", &"toile", &"decor", &"plante", &"trace", &"rue", &"menu"]
+const RUES: Array[StringName] = [&"bati", &"serie", &"serie_loin", &"marche", &"toile", &"decor", &"plante", &"trace", &"rue", &"menu"]
 static var _poussiere := 0.0
 static var _simples := false
 

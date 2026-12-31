@@ -86,20 +86,19 @@ func _poser_flore(cartes: Dictionary) -> void:
 	_matieres.append_array(_semis.matieres)
 	var proche := 6.0
 	var touffe := TapisTerre.touffe(13, 2, 0.0065, 0.097, 83, 1.02)
-	var pailles := TapisTerre.pailles()
-	var chaumes := TapisTerre.chaumes()
+	# Une seule paire de planches pour toutes les variantes du même nuanceur.
+	cartes = cartes.duplicate()
+	cartes[&"pailles"] = TapisTerre.pailles()
+	cartes[&"chaumes"] = TapisTerre.chaumes()
 	# Environ 100 tiges en volume et 130 pailles sur éventails par m²
 	# avant éclaircies. Seuls les éventails se prolongent au loin.
 	var tiges := TapisTerre.touffe(7, 1, 0.0048, 0.105, 17, 0.23)
 	_chaume.append(_etendre(cartes, tiges, 3, 4.0, 8.0, 14.0))
 	var rangs := _etendre(cartes, TapisTerre.eventails(), 5, 9.0, 24.0, 3.1)
-	rangs.set_shader_parameter(&"chaumes", chaumes)
 	rangs.set_shader_parameter(&"taille", 0.75)
 	_chaume.append(rangs)
 	_herbe = _etendre(cartes, touffe, 4, 3.0, proche, 4.0)
 	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 46.0, 0.78)
-	large.set_shader_parameter(&"pailles", pailles)
-	large.set_shader_parameter(&"chaumes", chaumes)
 	large.set_shader_parameter(&"debut", proche)
 	large.set_shader_parameter(&"taille", 1.02)
 	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 7.0, 14.0, 1.0)

@@ -1,6 +1,5 @@
 // Ce que partagent les murs, les objets, les toiles et les rues : la lumière directe de Three.js, puis l'air autour.
 #include "res://ambiance/ambiance.gdshaderinc"
-#include "res://ambiance/matieres.gdshaderinc"
 
 varying vec2 position_nuage;
 varying flat float v_reflet;

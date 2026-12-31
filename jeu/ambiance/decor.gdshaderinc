@@ -1,6 +1,7 @@
 // Objets scannés et objets fabriqués, d'après src/monde/decors/matiere.js.
 // CUSTOM0 : couche du scan (0 : matière du jeu, dans l'alpha de COLOR), poussière, suie, neige. UV : celles du scan, ou des mètres.
 #include "res://ambiance/surface.gdshaderinc"
+#include "res://ambiance/matieres.gdshaderinc"
 
 uniform sampler2DArray obj_couleurs : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray obj_reliefs : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -24,10 +25,8 @@ void fragment() {
 	vec3 delta, teinte;
 	float ombre = 1.0, metal = b.z, r;
 	vec3 q = vec3(UV, v_obj.x - 1.0);
-	vec4 scan = texture(obj_couleurs, q), creux = texture(obj_reliefs, q);
-	vec2 metres = UV * a.y;
-	mat_lire_uv(metres, VERTEX, a, c, -VERTEX.z, couleur, relief, delta, ombre);
 	if (v_obj.x > 0.5) {
+		vec4 scan = texture(obj_couleurs, q), creux = texture(obj_reliefs, q);
 #ifdef DECOUPE
 		if (creux.a < 0.38) {
 			discard;
@@ -44,21 +43,25 @@ void fragment() {
 		teinte = v_teinte * scan.rgb;
 		r = clamp(creux.z, 0.08, 1.0);
 	} else {
+		mat_lire_uv(UV * a.y, VERTEX, a, c, -VERTEX.z, couleur, relief, delta, ombre);
 		teinte = mat_teindre(v_teinte, couleur, a, ombre);
 		r = mat_rugosite(relief, b, ombre);
 	}
-	// Poussière et neige se posent sur ce qui regarde le ciel ; la suie noircit par taches.
-	float t = texture(mat_reliefs, vec3(v_p.xz * 0.9 + v_p.y * 0.7, 13.0)).a;
-	float t2 = texture(mat_reliefs, vec3(v_p.xy * 2.3 + v_p.z, 11.0)).a;
-	float haut = smoothstep(-0.25, 0.85, v_p.w);
-	float p = clamp(v_obj.y * (0.25 + 0.75 * haut) * (0.35 + 1.3 * t2), 0.0, 0.92);
-	float s = clamp(v_obj.z * (0.3 + 1.5 * t), 0.0, 0.94);
-	teinte = mix(teinte, vec3(0.255, 0.205, 0.15) * (0.75 + 0.5 * t2), p);
-	teinte = mix(teinte, vec3(0.018, 0.0155, 0.013), s);
-	float sale = max(p, s);
-	r = mix(r, 0.94, sale * 0.9);
+	if (v_obj.y + v_obj.z > 0.0) {
+		// Poussière et neige se posent sur ce qui regarde le ciel ; la suie noircit par taches.
+		float t = texture(mat_reliefs, vec3(v_p.xz * 0.9 + v_p.y * 0.7, 13.0)).a;
+		float t2 = texture(mat_reliefs, vec3(v_p.xy * 2.3 + v_p.z, 11.0)).a;
+		float haut = smoothstep(-0.25, 0.85, v_p.w);
+		float p = clamp(v_obj.y * (0.25 + 0.75 * haut) * (0.35 + 1.3 * t2), 0.0, 0.92);
+		float s = clamp(v_obj.z * (0.3 + 1.5 * t), 0.0, 0.94);
+		teinte = mix(teinte, vec3(0.255, 0.205, 0.15) * (0.75 + 0.5 * t2), p);
+		teinte = mix(teinte, vec3(0.018, 0.0155, 0.013), s);
+		float sale = max(p, s);
+		r = mix(r, 0.94, sale * 0.9);
+		metal *= 1.0 - sale;
+	}
 	ALBEDO = teinte;
-	METALLIC = metal * (1.0 - sale);
+	METALLIC = metal;
 	ROUGHNESS = r;
 	SPECULAR = 0.5 * sqrt(c.y);
 	NORMAL = normalize(NORMAL + delta * a.z);

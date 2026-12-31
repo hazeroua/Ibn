@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 // Les murs et ce qui y tient. COLOR : couleur rangée en racine ; alpha : matière, plus 128 pour un mur qui vieillit.
 #include "res://ambiance/surface.gdshaderinc"
+#include "res://ambiance/matieres.gdshaderinc"
 #include "res://ambiance/rempart.gdshaderinc"
 
 varying vec3 v_teinte;

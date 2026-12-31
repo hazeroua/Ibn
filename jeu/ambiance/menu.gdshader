@@ -3,13 +3,14 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled, world_vertex_coor
 // Même sol sous les deux faces des brins, jusque dans les joints.
 #define DEBRIS
 uniform float sol_tunis;
+uniform float fin_debris = 15.0;
 varying vec3 teinte_menu;
 varying float dessus;
 #include "res://ambiance/pavage.gdshaderinc"
 
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;
-	float taille = 1.0 - smoothstep(17.0, 22.0, distance(centre.xz, CAMERA_POSITION_WORLD.xz));
+	float taille = 1.0 - smoothstep(fin_debris * 0.72, fin_debris, distance(centre.xz, CAMERA_POSITION_WORLD.xz));
 	vec3 ecart = (VERTEX - centre) * taille;
 	// Remplacer le plan tangent de l'ancien semis par la nappe actuelle.
 	// Retrouver la hauteur propre au brin avant de l'enfoncer de quelques mm.

@@ -3,10 +3,12 @@
 // la distance au mur, la part et la sorte de pavage, l'usure.
 #define SOL_VILLE
 #include "res://ambiance/surface.gdshaderinc"
+#include "res://ambiance/matieres.gdshaderinc"
 
 // Hauteur, tirage de la pierre, grain, éclats ; couche 0 : pavés (6 m), couche 1 : dalles (8 m)
 uniform sampler2DArray pierres : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D carte : filter_linear, repeat_disable;
+uniform int finesse = 2;
 uniform vec3 astre = vec3(0.4, 0.8, 0.4);
 
 const vec2 COIN = vec2(-176.0, -156.0);
@@ -112,7 +114,7 @@ void fragment() {
 	o.gy = vec2(dy.x * o.sens.x + dy.y * o.sens.y, dy.y * o.sens.x - dy.x * o.sens.y);
 	o.niveau = 0.25 * log2(max(dot(dx, dx) * dot(dy, dy), 1e-24)) + 11.0;
 	vec4 fin = niveau < 3.5 ? lire_fin(p) : vec4(0.0, 0.0, -1.0, 0.0);
-	if (niveau < 1.5 && fin.b > -0.045) fin = lire_rive(p);
+	if (niveau < 2.5 && fin.b > -0.045 && finesse > 0) fin = lire_rive(p);
 	float bloc = smoothstep(0.35, 0.65, fin.a + (moyen - 0.5) * 0.5 + (petit - 0.5) * 0.35);
 	o.dalle = max(step(0.5, k.b + (petit - 0.5) * 0.2), step(0.5, bloc));
 	// Niveau de la terre entre les pierres : haute au pied des murs et dans les trous, balayée là où l'on marche
@@ -124,11 +126,13 @@ void fragment() {
 	o.terre = min(o.terre, 1.0);
 
 	// Le regard entre dans les joints, puis chaque pierre se fait de l'ombre
-	float pres = 1.0 - smoothstep(7.0, 12.0, loin), z = 1.0, ombre = 1.0;
+	float portee = finesse >= 3 ? 12.0 : (finesse == 2 ? 10.0 : 7.0);
+	float pres = finesse == 0 ? 0.0 : 1.0 - smoothstep(portee * 0.61, portee, loin), z = 1.0, ombre = 1.0;
 	vec2 q = p;
 	if (pres > 0.01 && seule < 0.99) {
 		// Davantage de prises à incidence rasante, où les joints défilent vite.
-		int pas = int(mix(9.0, 22.0, (1.0 - clamp(vue.y, 0.0, 1.0)) * pres));
+		vec2 bornes = finesse >= 3 ? vec2(9.0, 22.0) : (finesse == 2 ? vec2(7.0, 15.0) : vec2(4.0, 9.0));
+		int pas = int(mix(bornes.x, bornes.y, (1.0 - clamp(vue.y, 0.0, 1.0)) * pres));
 		vec2 dv = -vue.xz / max(vue.y, 0.16) * EPAIS * pres;
 		float d = 1.0 / float(pas), t = 0.0, h = creux(p, o), h0 = h, t0 = 0.0;
 		for (int i = 0; i < pas; i++) {
@@ -164,9 +168,10 @@ void fragment() {
 		if (z < 0.985 && source.y > 0.02) {
 			vec2 dl = source.xz / max(source.y, 0.2) * EPAIS;
 			float s = 0.0;
-			for (int i = 1; i <= 5; i++) {
-				float u = float(i) * 0.2 * (1.0 - z);
-				s = max(s, (creux(q + dl * u, o) - z - u) * (1.15 - 0.1 * float(i)));
+			int prises = finesse >= 3 ? 5 : (finesse == 2 ? 3 : 2);
+			for (int i = 1; i <= prises; i++) {
+				float u = float(i) / float(prises) * (1.0 - z);
+				s = max(s, (creux(q + dl * u, o) - z - u) * (1.15 - 0.5 * float(i) / float(prises)));
 			}
 			ombre = mix(1.0, 1.0 - smoothstep(0.02, 0.17, s), pres);
 		}

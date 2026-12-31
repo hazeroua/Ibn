@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_disabled;
 #include "res://ambiance/ambiance.gdshaderinc"
-#include "res://terre/commun.gdshaderinc"
+uniform sampler2D carte_bruit : filter_linear_mipmap, repeat_enable;
 #include "res://terre/paysage.gdshaderinc"
 
 varying vec3 monde;
