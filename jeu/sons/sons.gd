@@ -1,140 +1,224 @@
 class_name Sons
 extends Node3D
-## De vrais enregistrements, chacun avec une cause qu'on peut voir : pas, sabots, fontaine, marteau du dinandier,
-## foule selon les gens proches, oiseaux le jour, grillons la nuit, vent. L'appel à la prière part du minaret.
-## Rien n'est calculé, aucune musique. Sources et licences : ressources/LICENCES.md.
+## Les prises et leurs causes sont décrites dans ECOUTE.md.
 
 const PRISES := "res://sons/prises/"
-## Fichiers par son ponctuel : <nom>_1.ogg à <nom>_n.ogg.
-const NOMBRES: Dictionary[StringName, int] = {
-	&"pas_pierre": 8, &"pas_terre": 8, &"pas_sable": 6, &"reception": 2, &"sabot_pierre": 8, &"sabot_terre": 6,
-	&"galop_pierre": 6, &"galop_terre": 6, &"hennir": 3, &"ebrouer": 1, &"marteau": 8,
-}
-const SEMIS := "res://terre/donnees/semis.res"
-const CASE := 40.0
 const APPEL := "appel_marrakech.mp3"
-## Coups de marteau d'une série, et temps entre deux coups (s).
-const CADENCE := 1.15
-const OUIE_MARTEAU := 45.0
-const OUIE_FONTAINE := 26.0
-## Pendant l'appel, la ville baisse la voix.
-const RETENUE := -10.0
+const CASE := 40.0
+const PAS_ECOUTE := 0.25
+const SOUK := Rect2(22.8, 24.0, 14.4, 64.0)
+const GESTES := &"Gestes"
+const AMBIANCE := &"Ambiance"
+const NOMBRES: Dictionary[StringName, int] = {
+	&"pas_pierre": 8, &"pas_terre": 8, &"pas_sable": 6, &"reception": 2,
+	&"sabot_pierre": 8, &"sabot_terre": 6, &"galop_pierre": 6, &"galop_terre": 6,
+	&"ebrouer": 1, &"hennir": 3, &"souffle": 1, &"tissu": 1, &"pluie": 1,
+	&"marteau": 8, &"mouton": 3, &"foule_proche": 1, &"fontaine": 1,
+	&"vent": 1, &"oiseaux": 1, &"grillons": 1, &"rivage": 1,
+}
+const AXES: Array[Vector3] = [Vector3.RIGHT, Vector3.FORWARD]
+const DIRECTIONS: Array[Vector2] = [
+	Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1),
+	Vector2(0.707, 0.707), Vector2(-0.707, 0.707), Vector2(0.707, -0.707), Vector2(-0.707, -0.707),
+]
 
-var _tirages: Dictionary[StringName, AudioStreamRandomizer] = {}
-var _voulus: Dictionary[AudioStreamPlayer3D, float] = {}
-var _pas: AudioStreamPlayer3D
-var _chute: AudioStreamPlayer3D
-var _sabots: AudioStreamPlayer3D
-var _voix_barq: AudioStreamPlayer3D
-var _marteau: AudioStreamPlayer3D
-var _fontaine: AudioStreamPlayer3D
-var _foule: AudioStreamPlayer3D
-var _rumeur: AudioStreamPlayer3D
-var _oiseaux: AudioStreamPlayer3D
-var _grillons: AudioStreamPlayer3D
-var _vent: AudioStreamPlayer
-var _vent_voulu := 0.0
+class Voix extends AudioStreamPlayer3D:
+	var duree := 0.0
+	var debut := 0.0
+	var attente := 0.0
+	var gain := 0.0
+	var voulu := 0.0
+	var cause := Vector3.INF
+	var extrait := 0.0
+	var pause_min := 0.0
+	var pause_max := 0.0
+	var prise: StringName
+
+var _prises: Dictionary[StringName, Array] = {}
+var _precedents: Dictionary[StringName, int] = {}
+var _derniere_corne: AudioStream
+var _voix: Array[Voix] = []
+var _ambiances: Array[Voix] = []
+var _sabots: Array[Voix] = []
+var _pas: Voix
+var _chute: Voix
+var _souffle: Voix
+var _harnais: Voix
+var _voix_barq: Voix
+var _marteau: Voix
+var _mouton: Voix
+var _foule: Voix
+var _fontaine: Voix
+var _vent: Voix
+var _oiseaux: Voix
+var _grillons: Voix
+var _rivage: Voix
 var appel: AudioStreamPlayer3D
 
+var _terre: Node3D
+var _lumiere: Node3D
+var _mer: Node3D
+var _relief: DonneesRelief
+var _minaret: Node3D
+var _barq: CharacterBody3D
+var _dinandier: Node3D
+var _outil: Node3D
+var _fontaines: Array[Node] = []
+var _troupeaux: Array[Node] = []
+var _pres: Array[Node] = []
+var _arbres: Dictionary[Vector2i, PackedVector3Array] = {}
+var _buissons: Dictionary[Vector2i, PackedVector3Array] = {}
+var _rayon := PhysicsRayQueryParameters3D.new()
+
 var _chemin := 0.0
-var _chemin_barq := 0.0
 var _ou := Vector3.INF
-var _ou_barq := Vector3.INF
 var _en_l_air := 0.0
 var _tic := 0.0
 var _coup := 0.0
-var _coups := 0
-var _dinandier: Node3D
+var _souffle_apres := 0.0
+var _harnais_apres := 0.0
+var _hennir_apres := -1.0
+var _appel_apres := -1.0
 var _appel_en_attente := false
-var _foulee_dite := false
-var _fontaines: Array[Node3D] = []
-var _dinandiers: Array[Node3D] = []
-## Là où chantent oiseaux et grillons : les arbres et les buissons, rangés par cases de CASE mètres.
-var _arbres: Dictionary[Vector2i, PackedVector3Array] = {}
-var _buissons: Dictionary[Vector2i, PackedVector3Array] = {}
+var _index_sabot := 0
+var _eau_aigu := false
+var _menu_db := 0.0
+var _appel_db := 0.0
+var _couvert := 0.0
+var _couvert_voulu := 0.0
+var _vent_fourni := Vector4.ZERO
+var _vent_externe := false
+
 
 
 func _ready() -> void:
-	for nom: StringName in [&"Gestes", &"Ambiance", &"Appel"]:
-		if AudioServer.get_bus_index(nom) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, nom)
+	# La carte et le livre mettent l'arbre en pause. Le mix doit pouvoir descendre.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_canal(GESTES)
+	_canal(AMBIANCE)
+	_canal(&"Appel")
 	for nom in NOMBRES:
-		_tirages[nom] = _tirage(nom)
-	_pas = _source(&"Gestes", 0.3, 5.0, 30.0)
-	_chute = _source(&"Gestes", 0.4, 5.0, 30.0)
-	_sabots = _source(&"Gestes", 0.44, 7.0, 70.0, 3)
-	_voix_barq = _source(&"Gestes", 0.5, 22.0, 180.0)
-	_marteau = _source(&"Ambiance", 0.34, 10.0, 70.0)
-	_marteau.stream = _tirages[&"marteau"]
-	_fontaine = _boucle("fontaine_1.ogg", 5.0, OUIE_FONTAINE + 4.0)
-	_pas.name = "Pas"
-	_foule = _boucle("foule_proche_1.ogg", 8.0, 60.0)
-	_rumeur = _boucle("foule_loin_1.ogg", 30.0, 140.0)
-	_oiseaux = _boucle("oiseaux_1.ogg", 18.0, 120.0)
-	_grillons = _boucle("grillons_1.ogg", 12.0, 90.0)
-	_foule.name = "Foule"
-	_rumeur.name = "Rumeur"
-	_oiseaux.name = "Oiseaux"
-	_grillons.name = "Grillons"
-	_fontaine.name = "Fontaine"
-	_vent = AudioStreamPlayer.new()
-	_vent.name = "Vent"
-	_vent.stream = _en_boucle("vent_1.ogg")
-	_vent.bus = &"Ambiance"
-	_vent.volume_linear = 0.0
-	add_child(_vent)
+		var prises: Array[AudioStream] = []
+		for i in NOMBRES[nom]:
+			var son := load("%s%s_%d.ogg" % [PRISES, nom, i + 1]) as AudioStreamOggVorbis
+			son.loop = false
+			prises.append(son)
+		_prises[nom] = prises
+	_pas = _source(&"Pas", GESTES, 0.22, 30.0)
+	_chute = _source(&"Reception", GESTES, 0.28, 30.0)
+	for i in 3:
+		_sabots.append(_source(StringName("Sabot%d" % i), GESTES, 0.28, 34.0))
+	_souffle = _source(&"Souffle", GESTES, 0.15, 16.0)
+	_harnais = _source(&"Harnais", GESTES, 0.07, 8.0)
+	_voix_barq = _source(&"Barq", GESTES, 0.23, 55.0)
+	_marteau = _source(&"Marteau", AMBIANCE, 0.14, 11.0)
+	_mouton = _source(&"Mouton", AMBIANCE, 0.18, 30.0)
+	_fontaine = _nappe(&"fontaine", 0.22, 23.0, 16.0, 0.3, 0.9)
+	_foule = _nappe(&"foule_proche", 0.23, 38.0, 13.0, 0.6, 1.8)
+	_rivage = _nappe(&"rivage", 0.18, 22.0, 14.0, 0.7, 2.4)
+	_vent = _nappe(&"vent", 0.17, 18.0, 11.0, 1.0, 4.0)
+	_oiseaux = _nappe(&"oiseaux", 0.14, 32.0, 5.5, 6.0, 16.0)
+	_grillons = _nappe(&"grillons", 0.12, 21.0, 8.0, 4.0, 11.0)
+	_rayon.collision_mask = Monde.COUCHE_DECOR
 	_preparer_appel()
-	for n in get_tree().get_nodes_in_group(&"fontaine"):
-		_fontaines.append(n as Node3D)
-	for n in get_tree().get_nodes_in_group(&"etal"):
-		if str(n.get_meta(&"metier", "")).begins_with("cuivre"):
-			_dinandiers.append(n as Node3D)
-	_ranger_les_arbres()
-	Heure.priere.connect(_sur_priere)
+	_reperer()
+	Monde.pret.connect(_reperer)
 	Monde.remous.connect(_sur_remous)
-	if Monde.barq and Monde.barq.has_signal(&"foulee"):
-		_foulee_dite = true
-		Monde.barq.connect(&"foulee", _sur_foulee)
-	if Monde.barq and Monde.barq.has_signal(&"ebroue"):
-		Monde.barq.connect(&"ebroue", _sur_ebroue)
-
-
-func _physics_process(delta: float) -> void:
-	if Monde.heros == null:
+	Heure.priere.connect(_sur_priere)
+func _reperer() -> void:
+	_terre = get_node_or_null(^"../Terre") as Node3D
+	_lumiere = get_node_or_null(^"../Lumiere") as Node3D
+	_mer = _terre.get_node_or_null(^"Mer") as Node3D if _terre else null
+	_relief = _terre.get(&"relief") as DonneesRelief if _terre else null
+	_fontaines = get_tree().get_nodes_in_group(&"fontaine")
+	_pres = get_tree().get_nodes_in_group(&"herbe_sonore")
+	_troupeaux = get_tree().get_nodes_in_group(&"troupeau")
+	if _terre:
+		for chemin: NodePath in [^"Estive/Lac", ^"Estive/Oasis"]:
+			var n := _terre.get_node_or_null(chemin)
+			if n and not _troupeaux.has(n):
+				_troupeaux.append(n)
+	_minaret = get_tree().get_first_node_in_group(&"minaret") as Node3D
+	_ranger_les_plantes()
+	_relier_barq()
+func _relier_barq() -> void:
+	if _barq == Monde.barq:
 		return
-	_marcher(delta)
-	if not _foulee_dite and Monde.barq:
-		_trotter()
-	_marteler(delta)
-	_tic -= delta
-	if _tic <= 0.0:
-		_tic = 0.5
-		_ecouter()
-	for s: AudioStreamPlayer3D in _voulus:
-		_fondre(s, _voulus[s], delta)
-	_vent.volume_linear = move_toward(_vent.volume_linear, _vent_voulu, delta * 0.2)
-	if not _vent.playing:
-		_vent.play(randf() * 20.0)
+	if is_instance_valid(_barq):
+		if _barq.has_signal(&"foulee"):
+			_barq.disconnect(&"foulee", _sur_foulee)
+		if _barq.has_signal(&"ebroue"):
+			_barq.disconnect(&"ebroue", _sur_ebroue)
+	_barq = Monde.barq
+	if is_instance_valid(_barq):
+		if _barq.has_signal(&"foulee"):
+			_barq.connect(&"foulee", _sur_foulee)
+		if _barq.has_signal(&"ebroue"):
+			_barq.connect(&"ebroue", _sur_ebroue)
 
-
-## Un pas à chaque longueur de pas : elle s'allonge avec l'allure, comme le corps.
-func _marcher(delta: float) -> void:
+## Le ciel peut transmettre le même vecteur qu'au nuanceur, sans lire le serveur de rendu.
+func regler_vent(vent: Vector4) -> void:
+	_vent_fourni = vent
+	_vent_externe = true
+func _physics_process(delta: float) -> void:
+	var pause := get_tree().paused
+	_couvert = move_toward(_couvert, _couvert_voulu, delta * 2.0)
+	_mixer(delta, pause)
 	var h := Monde.heros
+	if is_instance_valid(h) and not pause:
+		_marcher(h, delta)
+		_tic -= delta
+		if _tic <= 0.0:
+			_tic = PAS_ECOUTE
+			_relier_barq()
+			_ecouter(h.global_position)
+		_marteler(h.global_position, delta)
+		_hennir(h.global_position, delta)
+		_souffle_apres -= delta
+		_harnais_apres -= delta
+	if _appel_apres >= 0.0 and not pause:
+		_appel_apres -= delta
+		if _appel_apres <= 0.0:
+			_appel_apres = -1.0
+			_sur_priere(&"")
+	# Six décors se partagent quatre voix, dans l'ordre de proximité utile.
+	var places := 3 - int(_marteau.duree > 0.0) - int(_mouton.duree > 0.0)
+	for s in _ambiances:
+		if s.duree > 0.0:
+			places -= 1
+	for s in _voix:
+		_actualiser(s, delta, pause)
+	if pause or not is_instance_valid(h):
+		return
+	for s in _ambiances:
+		if places > 0 and s.attente <= 0.0 and s.duree <= 0.0 and s.voulu > 0.001:
+			var longueur := s.stream.get_length()
+			var debut := randf_range(0.0, maxf(0.0, longueur - s.extrait))
+			s.volume_linear = 0.0
+			_lancer(s, s.cause, minf(s.extrait, longueur), debut)
+			places -= 1
+func _mixer(delta: float, pause: bool) -> void:
+	_menu_db = move_toward(_menu_db, -16.0 if pause else 0.0, delta * 36.0)
+	_appel_db = move_toward(_appel_db, -12.0 if appel.playing else 0.0, delta * (18.0 if appel.playing else 4.0))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(GESTES), _menu_db)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(AMBIANCE), _menu_db + _appel_db)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Appel"), _menu_db)
+func _marcher(h: CharacterBody3D, delta: float) -> void:
 	var p := h.global_position
-	var au_sol := h.is_on_floor()
-	if _ou == Vector3.INF or p.distance_to(_ou) > 3.0:
+	if _ou == Vector3.INF or p.distance_squared_to(_ou) > 9.0:
 		_ou = p
+		_chemin = 0.0
+		_en_l_air = 0.0
 	var d := Vector2(p.x - _ou.x, p.z - _ou.z).length()
 	_ou = p
 	if h.get(&"monture") != null:
 		_en_l_air = 0.0
 		return
-	if not au_sol:
+	if not h.is_on_floor():
 		_en_l_air += delta
 		return
 	if _en_l_air > 0.35:
-		_jouer(_chute, &"reception", p, clampf(_en_l_air * 1.4, 0.5, 1.0))
+		_jouer(_chute, &"reception", p, clampf(_en_l_air, 0.5, 1.0))
 		_chemin = 0.0
 	_en_l_air = 0.0
 	var allure := d / delta
@@ -144,194 +228,254 @@ func _marcher(delta: float) -> void:
 	_chemin += d
 	if _chemin >= lerpf(0.72, 1.18, clampf((allure - 1.9) / 3.5, 0.0, 1.0)):
 		_chemin = 0.0
-		_jouer(_pas, StringName("pas_" + _sol(p, h)), p, clampf(0.6 + allure * 0.09, 0.6, 1.0))
+		var sol := _pas_du_heros(h, p)
+		_jouer(_pas, sol, p, clampf(0.55 + allure * 0.08, 0.55, 1.0))
+func _pas_du_heros(h: CharacterBody3D, p: Vector3) -> StringName:
+	for i in h.get_slide_collision_count():
+		var contact := h.get_slide_collision(i)
+		var objet := contact.get_collider()
+		if objet and contact.get_normal().y > 0.6 and objet.has_meta(&"sol"):
+			match StringName(objet.get_meta(&"sol")):
+				&"pierre", &"dalle", &"pave", &"bois": return &"pas_pierre"
+				&"terre", &"herbe": return &"pas_terre"
+				&"sable": return &"pas_sable"
+	return &"pas_pierre" if _en_ville(p) else (&"pas_sable" if p.y < 2.0 else &"pas_terre")
 
-
-## Pour une monture qui ne dit pas quand son sabot touche terre : un coup par longueur de foulée.
-func _trotter() -> void:
-	var b := Monde.barq
-	var p := b.global_position
-	if _ou_barq == Vector3.INF or p.distance_to(_ou_barq) > 4.0:
-		_ou_barq = p
-	var d := Vector2(p.x - _ou_barq.x, p.z - _ou_barq.z).length()
-	_ou_barq = p
-	if not b.is_on_floor():
+func _sur_foulee(sabot: int, sol: StringName) -> void:
+	if not _valide(_barq) or not is_instance_valid(Monde.heros) or get_tree().paused:
 		return
-	_chemin_barq += d
-	var allure := Vector2(b.velocity.x, b.velocity.z).length()
-	if _chemin_barq >= (0.45 if allure < 2.5 else 1.1 if allure < 6.0 else 1.6):
-		_chemin_barq = 0.0
-		_sur_foulee(0, StringName(_sol(p, b)))
-
-
-## Signal de Barq : un sabot touche ce sol.
-func _sur_foulee(_sabot: int, sol: StringName) -> void:
-	var b := Monde.barq
-	var v := Vector2(b.velocity.x, b.velocity.z).length()
-	var dur := sol in [&"pierre", &"pave", &"dalle", &"bois"]
-	_jouer(_sabots, StringName(("galop_" if v > 7.0 else "sabot_") + ("pierre" if dur else "terre")), b.global_position, clampf(0.55 + v * 0.05, 0.55, 1.0))
-
-
+	var p := _barq.global_position
+	var selle := p + Vector3.UP * 1.4
+	if _barq is Barq:
+		var b := _barq as Barq
+		p = b.corps.appuis.pinces[sabot]
+		p.y = b.corps.appuis.sols[sabot]
+		selle = b.selle.global_position
+	var auditeur := Monde.heros.global_position
+	if p.distance_squared_to(auditeur) >= 34.0 * 34.0:
+		return
+	var vitesse := Vector2(_barq.velocity.x, _barq.velocity.z).length()
+	var rapide := vitesse >= 7.0
+	var prise := &"sabot_terre"
+	var poids := clampf(0.48 + vitesse * 0.043, 0.48, 0.95)
+	if sol == &"pierre" or sol == &"dalle" or sol == &"pave" or sol == &"bois":
+		prise = &"galop_pierre" if rapide else &"sabot_pierre"
+	elif sol == &"herbe" or (sol == &"terre" and _herbe(p) > 0.55):
+		prise = &"galop_terre"
+		poids *= 0.78
+	var voix := _sabots[_index_sabot]
+	_index_sabot = (_index_sabot + 1) % _sabots.size()
+	if sol == &"eau":
+		# Une fraction de la prise de gouttes dans une flaque, calée sur l'appui.
+		_jouer(voix, &"pluie", p, poids * 0.80, true, randf_range(12.0, 20.0) if _eau_aigu else randf_range(0.2, 10.0), 0.15)
+		_eau_aigu = not _eau_aigu
+	else:
+		_jouer(voix, prise, p, poids * (1.0 if sabot >= 2 else 0.88), true)
+	if rapide and _souffle_apres <= 0.0 and p.distance_squared_to(auditeur) < 16.0 * 16.0:
+		_jouer(_souffle, &"souffle", p - _barq.global_basis.z * 1.1 + Vector3.UP * 1.45, poids)
+		_souffle_apres = randf_range(2.4, 3.7)
+	if sabot == 0 and vitesse > 2.4 and _harnais_apres <= 0.0 and selle.distance_squared_to(auditeur) < 64.0:
+		_jouer(_harnais, &"tissu", selle, poids)
+		_harnais_apres = randf_range(1.0, 1.9)
 func _sur_ebroue() -> void:
-	if not _voix_barq.playing:
-		_jouer(_voix_barq, &"ebrouer", Monde.barq.global_position + Vector3.UP * 1.6, 0.6)
-
-
+	if _valide(_barq) and _voix_barq.duree <= 0.0 and is_instance_valid(Monde.heros):
+		_voix_de_barq(&"ebrouer", Monde.heros.global_position, 0.65)
 func _sur_remous(_p: Vector3, _force: float, cause: StringName) -> void:
-	# On siffle, Barq répond de là où il est.
-	if cause == &"siffler" and Monde.barq and not _voix_barq.playing:
-		await get_tree().create_timer(0.7, false).timeout
-		_jouer(_voix_barq, &"hennir", Monde.barq.global_position + Vector3.UP * 1.8, 1.0)
-
-
-## Pierre dans les murs, sable près de l'eau, terre ailleurs. Un sol peut le dire lui-même par sa méta `sol`.
-func _sol(p: Vector3, corps: CharacterBody3D) -> String:
-	for i in corps.get_slide_collision_count():
-		var c := corps.get_slide_collision(i).get_collider()
-		if c and c.has_meta(&"sol"):
-			var s := str(c.get_meta(&"sol"))
-			return s if s in ["pierre", "terre", "sable"] else "terre"
-	if absf(p.x) < 172.0 and absf(p.z) < 152.0:
-		return "pierre"
-	return "sable" if p.y < 2.0 else "terre"
-
-
-## Le marteau sonne si un homme se tient à un étal de cuivre, le jour, par séries avec un temps de repos.
-func _marteler(delta: float) -> void:
-	if _dinandier == null or appel.playing:
+	if cause == &"siffler" and _valide(_barq) and _voix_barq.duree <= 0.0 and _hennir_apres < 0.0:
+		_hennir_apres = 0.7
+func _hennir(p: Vector3, delta: float) -> void:
+	if _hennir_apres < 0.0:
+		return
+	_hennir_apres -= delta
+	if _hennir_apres <= 0.0:
+		_hennir_apres = -1.0
+		if _valide(_barq) and _voix_barq.duree <= 0.0:
+			_voix_de_barq(&"hennir", p, 1.0)
+func _voix_de_barq(prise: StringName, p: Vector3, force: float) -> void:
+	var tete := _barq.global_position + Vector3.UP * 1.6
+	if tete.distance_squared_to(p) < 55.0 * 55.0:
+		_jouer(_voix_barq, prise, tete, force)
+func _ecouter(p: Vector3) -> void:
+	var ville := _en_ville(p)
+	_couvert_voulu = _abri(p) if ville else 0.0
+	var nuit := Heure.est_nuit()
+	var effectif := 0.0
+	var proche := 38.0 * 38.0
+	var origine := Vector3.INF
+	_dinandier = null
+	_outil = null
+	var distance_metier := 11.0 * 11.0
+	if ville:
+		for n in get_tree().get_nodes_in_group(&"passant"):
+			var g := n as Node3D
+			if not _valide(g):
+				continue
+			var d := g.global_position.distance_squared_to(p)
+			if d < 38.0 * 38.0:
+				effectif += 1.0 - sqrt(d) / 38.0
+				if d < proche:
+					proche = d
+					origine = g.global_position + Vector3.UP * 1.45
+			if not nuit and d < distance_metier and n is PassantFoule:
+				var passant := n as PassantFoule
+				if passant.corps and passant.corps._etat == &"marteler" and _valide(passant.corps._marteau):
+					_dinandier = passant
+					_outil = passant.corps._marteau
+					distance_metier = d
+		if not nuit and not _outil:
+			_outil = _plus_proche(get_tree().get_nodes_in_group(&"marteau_sonore"), p, 11.0)
+			_dinandier = _outil
+	_cible(_foule, origine, clampf((effectif - 2.5) / 10.0, 0.0, 1.0) * (0.25 if nuit else 1.0))
+	var f := _plus_proche(_fontaines, p, 23.0)
+	_cible(_fontaine, f.global_position + Vector3.UP if f else Vector3.INF)
+	var arbres := Vector3.INF if nuit else _plante(_arbres, p, 30.0)
+	var buissons := _plante(_buissons, p, 20.0) if nuit else Vector3.INF
+	_cible(_oiseaux, arbres + Vector3.UP * 2.5, 1.0 if not ville else 0.65)
+	_cible(_grillons, buissons + Vector3.UP * 0.35, 1.0 if not ville else 0.45)
+	var herbe := Vector3.INF
+	var densite := 0.0
+	if not ville:
+		var pre := _plus_proche(_pres, p, 16.0)
+		densite = 1.0 if pre else _herbe(p)
+		if densite > 0.12:
+			herbe = pre.global_position if pre else Vector3(p.x, Monde.hauteur(p.x, p.z) + 0.5, p.z)
+	var vent := _vent_en_cours()
+	var onde := (herbe.x * vent.x + herbe.z * vent.y) * 0.055 - vent.z * 1.15 if herbe.is_finite() else 0.0
+	var rafale := clampf(0.45 + 0.45 * sin(onde) + 0.25 * sin(onde * 2.7 + p.x * 0.1), 0.0, 1.0)
+	_cible(_vent, herbe, densite * clampf(vent.w, 0.0, 1.0) * (0.25 + 0.75 * rafale))
+	_cible(_rivage, _rive(p) if not ville else Vector3.INF)
+	var troupeau := _plus_proche(_troupeaux, p, 29.0)
+	_mouton.attente = maxf(0.0, _mouton.attente - PAS_ECOUTE)
+	if troupeau and _mouton.attente <= 0.0 and _place_ambiance():
+		_jouer(_mouton, &"mouton", troupeau.global_position + Vector3.UP * 0.7, 0.55 if nuit else 0.85)
+		_mouton.attente = randf_range(8.0, 20.0)
+	elif not troupeau:
+		_arreter(_mouton)
+func _marteler(p: Vector3, delta: float) -> void:
+	if not _valide(_dinandier) or not _valide(_outil) or Heure.est_nuit() or appel.playing:
+		_arreter(_marteau)
+		_coup = 0.0
+		return
+	if _outil.global_position.distance_squared_to(p) >= 121.0:
+		_arreter(_marteau)
 		return
 	_coup -= delta
-	if _coup > 0.0:
-		return
-	_coups -= 1
-	_coup = CADENCE
-	if _coups <= 0:
-		_coups = randi_range(6, 13)
-		_coup = randf_range(5.0, 12.0)
-		return
-	_marteau.global_position = _dinandier.global_position + _dinandier.global_basis * Vector3(0.3, 0.8, -0.7)
-	_marteau.volume_linear = randf_range(0.24, 0.34)
-	_marteau.play()
-
-
-## Deux fois par seconde : qui est là, et combien.
-func _ecouter() -> void:
-	var p := Monde.heros.global_position
-	var proches := 0
-	var autour := 0
-	var centre := Vector3.ZERO
-	var voisin := INF
-	var gens := get_tree().get_nodes_in_group(&"passant")
-	for n in gens:
-		var g := n as Node3D
-		if g == null or not g.is_visible_in_tree():
-			continue
-		var d := g.global_position.distance_to(p)
-		if d < 18.0:
-			proches += 1
-			centre += g.global_position
-		elif d < 70.0:
-			autour += 1
-			if d < voisin:
-				voisin = d
-				_rumeur.global_position = g.global_position + Vector3.UP * 1.6
-	var calme := 0.0 if appel.playing else 1.0
-	if proches > 0:
-		_foule.global_position = _foule.global_position.lerp(centre / proches + Vector3.UP * 1.5, 1.0 if not _foule.playing else 0.3)
-	_voulus[_foule] = clampf((proches - 3) / 14.0, 0.0, 1.0) * 0.5 * calme
-	_voulus[_rumeur] = clampf((autour - 5) / 40.0, 0.0, 1.0) * 0.28 * calme
-	var f := _plus_proche(_fontaines, p, OUIE_FONTAINE)
-	if f:
-		_fontaine.global_position = f.global_position + Vector3.UP
-	_voulus[_fontaine] = 0.5 if f else 0.0
-	_dinandier = null
-	if not Heure.est_nuit():
-		var e := _plus_proche(_dinandiers, p, OUIE_MARTEAU)
-		if e and _tenu(e, gens):
-			_dinandier = e
-	_entendre_dehors(p)
-
-
-## Oiseaux du lever au coucher, plus fort à l'aube ; grillons la nuit, surtout hors des murs ; vent avec la hauteur et le galop.
-func _entendre_dehors(p: Vector3) -> void:
-	var en_ville := absf(p.x) < 172.0 and absf(p.z) < 152.0
-	var h := Heure.heure
-	var jour := smoothstep(Heure.LEVER - 0.8, Heure.LEVER + 0.3, h) * (1.0 - smoothstep(Heure.COUCHER - 0.6, Heure.COUCHER + 0.2, h))
-	var aube := 1.0 - smoothstep(1.0, 4.0, absf(h - Heure.LEVER - 0.5))
-	_voulus[_oiseaux] = 0.0 if not _percher(_oiseaux, _arbres, p, 3.0) else jour * (0.16 + 0.2 * aube) * (0.7 if en_ville else 1.0)
-	_voulus[_grillons] = 0.0 if not _percher(_grillons, _buissons, p, 0.4) else smoothstep(0.3, 1.0, 1.0 - jour) * (0.08 if en_ville else 0.3)
-	var v := Monde.heros.velocity
-	if Monde.barq and Monde.heros.get(&"monture") != null:
-		v = Monde.barq.velocity
-	_vent_voulu = (0.05 if en_ville else 0.15) + clampf((p.y - 20.0) / 120.0, 0.0, 0.2) + clampf(v.length() / 11.0, 0.0, 1.0) * 0.12
-
-
-func _ranger_les_arbres() -> void:
+	if _coup <= 0.0 and _place_ambiance():
+		_jouer(_marteau, &"marteau", _outil.global_position, randf_range(0.72, 1.0))
+		_coup = randf_range(0.8, 2.4)
+func _place_ambiance() -> bool:
+	var n := int(_marteau.duree > 0.0) + int(_mouton.duree > 0.0)
+	for s in _ambiances:
+		n += int(s.duree > 0.0)
+	return n < 3
+func _en_ville(p: Vector3) -> bool:
+	return absf(p.x) < 174.6 and absf(p.z) < 154.6
+func _abri(p: Vector3) -> float:
+	var bord := minf(minf(p.x - SOUK.position.x, SOUK.end.x - p.x), minf(p.z - SOUK.position.y, SOUK.end.y - p.z))
+	var toit := smoothstep(-1.5, 2.0, bord) * smoothstep(0.0, 1.0, 18.4 - p.y)
+	if toit > 0.0:
+		return toit * 0.72
+	# Deux murs proches de part et d'autre caractérisent une ruelle.
+	var haut := p + Vector3.UP * 1.5
+	var espace := get_world_3d().direct_space_state
+	for axe in AXES:
+		_rayon.from = haut
+		_rayon.to = haut + axe * 2.55
+		if not espace.intersect_ray(_rayon).is_empty():
+			_rayon.to = haut - axe * 2.55
+			if not espace.intersect_ray(_rayon).is_empty():
+				return 1.0
+	return 0.0
+func _herbe(p: Vector3) -> float:
+	if not _relief or _en_ville(p) or p.y < 0.10 or absf(p.y - _relief.hauteur(p.x, p.z)) > 1.2:
+		return 0.0
+	var x := clampi(roundi((p.x + DonneesRelief.DEMI) / (DonneesRelief.PAS * 2.0)), 0, 1024)
+	var z := clampi(roundi((p.z + DonneesRelief.DEMI) / (DonneesRelief.PAS * 2.0)), 0, 1024)
+	var m := _relief.milieux.get_pixel(x, z)
+	var s := _relief.sols.get_pixel(x * 2, z * 2)
+	return smoothstep(0.25, 0.76, m.b) * (1.0 - m.r) * (1.0 - m.g) * (1.0 - s.a) * smoothstep(0.24, 0.43, s.r)
+func _vent_en_cours() -> Vector4:
+	if _vent_externe:
+		return _vent_fourni
+	if not is_instance_valid(_lumiere):
+		return Vector4.ZERO
+	# Même horloge et même souffle que Lumiere, sans synchroniser le fil de rendu.
+	var t := float(_lumiere.get(&"_temps"))
+	var souffle := 1.0 + 0.16 * (sin(t * 0.43) * sin(t * 0.17 + 2.0) + 0.4 * sin(t * 1.3))
+	return Vector4(0.8, 0.6, t, souffle * 0.9)
+func _rive(p: Vector3) -> Vector3:
+	var repere := get_tree().get_first_node_in_group(&"rive_sonore") as Node3D
+	if _valide(repere) and repere.global_position.distance_squared_to(p) < 22.0 * 22.0:
+		return repere.global_position
+	var lac: Vector3 = Monde.LIEUX[&"lac"]
+	if not _valide(_mer) or not _relief or p.y > 8.0 or Vector2(p.x - lac.x, p.z - lac.y).length_squared() > 435.0 * 435.0:
+		return Vector3.INF
+	var meilleur := Vector3.INF
+	var distance := 22.0 * 22.0
+	for direction in DIRECTIONS:
+		for rayon in range(3, 22, 3):
+			var q := Vector3(p.x + direction.x * rayon, 0.05, p.z + direction.y * rayon)
+			var d := q.distance_squared_to(p)
+			if d >= distance:
+				break
+			if _relief.hauteur(q.x, q.z) < -0.08:
+				meilleur = q
+				distance = d
+				break
+	return meilleur
+func _ranger_les_plantes() -> void:
+	_arbres.clear()
+	_buissons.clear()
 	for n in get_tree().get_nodes_in_group(&"coin"):
-		if n.has_meta(&"arbre"):
+		if n.has_meta(&"arbre") and _valide(n as Node3D):
 			_ranger(_arbres, (n as Node3D).global_position)
-			_ranger(_buissons, (n as Node3D).global_position)
-	var semis := load(SEMIS) as DonneesSemis if ResourceLoader.exists(SEMIS) else null
-	if semis == null:
+	if not _terre:
 		return
-	for nom in semis.places:
+	var semis := _terre.get_node_or_null(^"Semis") as SemisTerre
+	if not semis or not semis.semis:
+		return
+	for nom in semis.semis.places:
 		var arbre := not SemisTerre.FAMILLES.has(nom)
-		if not arbre and SemisTerre.FAMILLES[nom] != SemisTerre.BUISSON:
+		var famille: Array = SemisTerre.FAMILLES.get(nom, SemisTerre.ARBRE)
+		if not arbre and famille != SemisTerre.PALMIER and famille != SemisTerre.BUISSON and famille != SemisTerre.ROSEAU:
 			continue
-		var t := semis.places[nom]
+		var t := semis.semis.places[nom]
 		for i in range(0, t.size() - 11, 12):
 			var q := Vector3(t[i + 3], t[i + 7], t[i + 11])
-			_ranger(_buissons, q)
-			if arbre:
-				_ranger(_arbres, q)
-
-
+			_ranger(_buissons if famille == SemisTerre.BUISSON or famille == SemisTerre.ROSEAU else _arbres, q)
 func _ranger(cases: Dictionary[Vector2i, PackedVector3Array], q: Vector3) -> void:
 	var c := Vector2i(floori(q.x / CASE), floori(q.z / CASE))
 	if not cases.has(c):
 		cases[c] = PackedVector3Array()
 	cases[c].append(q)
-
-
-## Pose un chant dans la plante la plus proche, à moins de 40 m ; il n'en change que si l'autre est bien plus près.
-func _percher(s: AudioStreamPlayer3D, cases: Dictionary[Vector2i, PackedVector3Array], p: Vector3, haut: float) -> bool:
+func _plante(cases: Dictionary[Vector2i, PackedVector3Array], p: Vector3, portee: float) -> Vector3:
 	var bon := Vector3.INF
-	var mini := CASE
+	var mini := portee * portee
 	var c := Vector2i(floori(p.x / CASE), floori(p.z / CASE))
 	for x in range(-1, 2):
 		for z in range(-1, 2):
-			for q in cases.get(c + Vector2i(x, z), PackedVector3Array()) as PackedVector3Array:
-				var d := q.distance_to(p)
+			var k := c + Vector2i(x, z)
+			if not cases.has(k):
+				continue
+			for q in cases[k]:
+				var d := q.distance_squared_to(p)
 				if d < mini:
 					mini = d
 					bon = q
-	if bon == Vector3.INF:
-		return false
-	if not s.playing or s.global_position.distance_to(p) > mini * 1.5 + 6.0:
-		s.global_position = bon + Vector3.UP * haut
-	return true
-
-
-func _plus_proche(l: Array[Node3D], p: Vector3, portee: float) -> Node3D:
-	var bon: Node3D = null
-	for n in l:
-		if not is_instance_valid(n):
-			continue
-		var d := n.global_position.distance_to(p)
-		if d < portee:
-			portee = d
-			bon = n
 	return bon
-
-
-func _tenu(etal: Node3D, gens: Array[Node]) -> bool:
-	for n in gens:
-		if n is Node3D and (n as Node3D).global_position.distance_to(etal.global_position) < 1.5:
-			return true
-	return false
-
-
-## L'enregistrement tel quel : ni filtre, ni vitesse, ni boucle, ni coupure. Il part du haut du minaret de la Zitouna.
+func _valide(n: Node3D) -> bool:
+	return is_instance_valid(n) and n.is_visible_in_tree()
+func _plus_proche(liste: Array[Node], p: Vector3, portee: float) -> Node3D:
+	var proche: Node3D = null
+	var mini := portee * portee
+	for n in liste:
+		var source := n as Node3D
+		if _valide(source):
+			var d := source.global_position.distance_squared_to(p)
+			if d < mini:
+				mini = d
+				proche = source
+	return proche
 func _preparer_appel() -> void:
 	appel = AudioStreamPlayer3D.new()
 	appel.name = "Appel"
@@ -343,83 +487,110 @@ func _preparer_appel() -> void:
 	appel.attenuation_filter_cutoff_hz = 20500.0
 	appel.finished.connect(_sur_fin_appel)
 	add_child(appel)
-	appel.set_meta(&"minaret", false)
-	for n in get_tree().get_nodes_in_group(&"minaret"):
-		appel.global_position = (n as Node3D).global_position
-		appel.set_meta(&"minaret", true)
-
-
 func _sur_priere(_nom: StringName) -> void:
-	if not appel.get_meta(&"minaret"):
+	if not _valide(_minaret):
 		return
-	# Deux prières sont parfois proches dans une journée courte : le premier appel va au bout, l'autre attend.
 	if appel.playing:
 		_appel_en_attente = true
 		return
+	_appel_apres = -1.0
 	_appel_en_attente = false
-	create_tween().tween_method(_baisser, 0.0, RETENUE, 3.0)
+	appel.global_position = _minaret.global_position
 	appel.play()
-
-
 func _sur_fin_appel() -> void:
-	create_tween().tween_method(_baisser, RETENUE, 0.0, 6.0)
 	if _appel_en_attente:
-		await get_tree().create_timer(8.0, false).timeout
-		_sur_priere(&"")
-
-
-func _baisser(db: float) -> void:
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Ambiance"), db)
-
-
-func _jouer(s: AudioStreamPlayer3D, nom: StringName, p: Vector3, force: float) -> void:
-	if s.stream != _tirages[nom]:
-		s.stream = _tirages[nom]
-	s.global_position = p
-	s.volume_linear = float(s.get_meta(&"gain")) * force
-	s.play()
-
-
-func _fondre(s: AudioStreamPlayer3D, voulu: float, delta: float) -> void:
-	if voulu > 0.0 and not s.playing:
-		s.volume_linear = 0.0
-		# Chaque boucle entre au hasard : la ville ne recommence jamais au même point.
-		s.play(randf() * maxf(s.stream.get_length() - 1.0, 0.0))
-	if s.playing:
-		s.volume_linear = move_toward(s.volume_linear, voulu, delta * 0.25)
-		if voulu <= 0.0 and s.volume_linear <= 0.001:
-			s.stop()
-
-
-func _tirage(nom: StringName) -> AudioStreamRandomizer:
-	var t := AudioStreamRandomizer.new()
-	t.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
-	t.random_pitch = 1.05
-	for i in NOMBRES[nom]:
-		t.add_stream(-1, load("%s%s_%d.ogg" % [PRISES, nom, i + 1]) as AudioStream)
-	return t
-
-
-func _source(bus: StringName, gain: float, taille: float, portee: float, voix := 1) -> AudioStreamPlayer3D:
-	var s := AudioStreamPlayer3D.new()
+		_appel_apres = 8.0
+func _source(nom: StringName, bus: StringName, gain: float, portee: float) -> Voix:
+	var s := Voix.new()
+	s.name = nom
 	s.bus = bus
-	s.volume_linear = gain
-	s.set_meta(&"gain", gain)
-	s.unit_size = taille
+	s.gain = gain
+	s.unit_size = portee * 0.4
 	s.max_distance = portee
-	s.max_polyphony = voix
+	s.max_db = 0.0
+	s.attenuation_filter_cutoff_hz = 19000.0
 	add_child(s)
+	_voix.append(s)
 	return s
-
-
-func _boucle(fichier: String, taille: float, portee: float) -> AudioStreamPlayer3D:
-	var s := _source(&"Ambiance", 0.0, taille, portee)
-	s.stream = _en_boucle(fichier)
-	_voulus[s] = 0.0
+func _nappe(nom: StringName, gain: float, portee: float, extrait: float, mini: float, maxi: float) -> Voix:
+	var s := _source(nom, AMBIANCE, gain, portee)
+	s.stream = _prises[nom][0]
+	s.extrait = extrait
+	s.pause_min = mini
+	s.pause_max = maxi
+	_ambiances.append(s)
 	return s
+func _cible(s: Voix, p: Vector3, force := 1.0) -> void:
+	s.cause = p
+	s.voulu = s.gain * clampf(force, 0.0, 1.0) if p.is_finite() else 0.0
+	if not p.is_finite():
+		_arreter(s)
+	elif s.duree > 0.0:
+		s.global_position = p if s.global_position.distance_squared_to(p) > 25.0 else s.global_position.lerp(p, 0.30)
+func _actualiser(s: Voix, delta: float, pause: bool) -> void:
+	if s.extrait > 0.0 and not pause:
+		s.attente -= delta
+	if s.duree <= 0.0:
+		return
+	s.duree -= delta
+	if s.duree <= 0.0:
+		_arreter(s)
+		if s.extrait > 0.0:
+			s.attente = randf_range(s.pause_min, s.pause_max)
+		return
+	if s == _souffle or s == _harnais or s == _voix_barq:
+		if not _valide(_barq):
+			_arreter(s)
+			return
+		var point := _barq.global_position + Vector3.UP * 1.6
+		if s == _souffle:
+			point -= _barq.global_basis.z * 1.1
+		elif s == _harnais and _barq is Barq:
+			point = (_barq as Barq).selle.global_position
+		s.cause = point
+		s.global_position = point
+	if s.extrait > 0.0:
+		var interieur := lerpf(1.0, 0.56 if s == _foule else 0.72, _couvert)
+		var cible := s.voulu * interieur * smoothstep(0.0, 0.85, s.duree)
+		s.volume_linear = move_toward(s.volume_linear, cible, s.gain * delta * 1.65)
+	elif s.prise == &"pluie":
+		s.volume_linear = minf(s.volume_linear, s.gain * smoothstep(0.0, 0.06, s.duree))
+	s.attenuation_filter_cutoff_hz = lerpf(19000.0, 2200.0, _couvert)
+func _jouer(s: Voix, nom: StringName, p: Vector3, force: float, sabot := false, debut := 0.0, limite := INF) -> void:
+	var prises: Array = _prises[nom]
+	var ancien := _precedents.get(nom, -1) as int
+	var exclu := ancien if not sabot or (ancien >= 0 and _derniere_corne == prises[ancien]) else -1
+	var index := randi_range(0, prises.size() - 1 - int(exclu >= 0 and prises.size() > 1))
+	if prises.size() > 1 and exclu >= 0 and index >= exclu:
+		index += 1
+	_precedents[nom] = index
+	var son := prises[index] as AudioStream
+	if sabot:
+		_derniere_corne = son
+	s.stop()
+	s.stream = son
+	s.prise = nom
+	s.pitch_scale = randf_range(0.94, 1.06)
+	s.volume_linear = s.gain * force
+	_lancer(s, p, minf(limite, (son.get_length() - debut) / s.pitch_scale), debut)
+func _lancer(s: Voix, p: Vector3, duree: float, debut: float) -> void:
+	s.cause = p
+	s.duree = maxf(0.02, duree)
+	s.debut = debut
+	s.global_position = p
+	s.attenuation_filter_cutoff_hz = lerpf(19000.0, 2200.0, _couvert)
+	s.reset_physics_interpolation()
+	s.play(debut)
+func _arreter(s: Voix) -> void:
+	if s.duree != 0.0 or s.playing:
+		s.stop()
+	s.duree = 0.0
+	s.volume_linear = 0.0
+func _canal(nom: StringName) -> int:
+	var i := AudioServer.get_bus_index(nom)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, nom)
+	return i
 
-
-func _en_boucle(fichier: String) -> AudioStream:
-	var o := load(PRISES + fichier) as AudioStreamOggVorbis
-	o.loop = true
-	return o

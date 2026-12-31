@@ -2,7 +2,7 @@ extends SceneTree
 ## Copie, octet pour octet, les enregistrements dont le jeu se sert, de `ressources/sons/` vers `jeu/sons/prises/`.
 ## `node outils/godot.mjs script res://sons/outils/copier_prises.gd`, puis `importer`.
 
-const DEBUTS: Array[String] = ["pas_pierre", "pas_terre", "pas_sable", "reception", "sabot_", "galop_", "hennir", "ebrouer", "marteau", "foule_", "vent", "oiseaux", "grillons", "fontaine"]
+const DEBUTS: Array[String] = ["pas_pierre", "pas_terre", "pas_sable", "reception", "sabot_", "galop_", "hennir", "ebrouer", "marteau", "foule_proche", "vent", "oiseaux", "grillons", "fontaine", "souffle", "tissu", "pluie", "rivage", "mouton"]
 
 
 func _initialize() -> void:
