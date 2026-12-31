@@ -15,7 +15,7 @@ void vertex() {
 		float q = fract(sin(dot(floor(w.xz / 4.0 + 0.5), vec2(12.9898, 78.233))) * 43758.5);
 		part = h > 12.0 ? smoothstep(0.0, 0.02, h - 17.5 - q * 1.3) : 1.0 - smoothstep(0.0, 0.02, h - 4.8 - q * 1.1);
 	}
-	v_teinte = COLOR.rgb * COLOR.rgb * 3.0 * part;
+	v_teinte = COLOR.rgb * COLOR.rgb * 3.0 * part * (0.02 + 1.6 * am_feux);
 }
 
 void fragment() {

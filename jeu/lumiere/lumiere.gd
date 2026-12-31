@@ -19,7 +19,13 @@ const SOUS_NUAGE := 0.55
 const BLANC := 16.0
 const COUVERTURE := 0.42
 ## Part du soleil et du ciel que renvoie en moyenne ce qu'on voit.
-const MURS := 0.38
+const MURS := 0.16
+## Où l'on regarde dans l'image (x, y de -1 à 1) et le poids de chaque endroit, plus fort au milieu.
+const REGARDS: Array[Vector3] = [
+	Vector3(-0.8, 0.6, 0.5), Vector3(-0.4, 0.6, 0.7), Vector3(0.0, 0.6, 0.8), Vector3(0.4, 0.6, 0.7), Vector3(0.8, 0.6, 0.5),
+	Vector3(-0.8, 0.05, 0.7), Vector3(-0.4, 0.05, 1.0), Vector3(0.0, 0.1, 1.2), Vector3(0.4, 0.05, 1.0), Vector3(0.8, 0.05, 0.7),
+	Vector3(-0.8, -0.6, 0.5), Vector3(-0.4, -0.6, 0.7), Vector3(0.0, -0.6, 0.8), Vector3(0.4, -0.6, 0.7), Vector3(0.8, -0.6, 0.5),
+]
 const SATURATION: Array[float] = [1.0, 1.1, 1.2]
 ## Endroits qui ont leur propre image : x0, x1, z0, z1, plafond au-dessus du sol.
 const LIEUX: Dictionary[String, Array] = {
@@ -279,29 +285,44 @@ func _ouvrir_l_oeil() -> void:
 	_ouvrir()
 
 
-## Three.js mesurait la lumière moyenne de l'image. Ici on la devine : trois endroits devant le regard, la part de ciel
-## qu'ils voient, le soleil qui les touche ou non. Même but, mêmes bornes.
+## Three.js mesurait la lumière de l'image, moyenne des logarithmes : les ombres y pèsent autant que le soleil. Ici on la
+## devine par quinze rayons à travers l'image. Même but, mêmes bornes.
 func _mesurer() -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return 1.0
+	var base := camera.global_basis
 	var ici := camera.global_position
-	var avant := -camera.global_basis.z
-	avant.y *= 0.2
-	var recu := 0.0
-	var ouvert := 0.0
+	var haut := tan(deg_to_rad(camera.fov) * 0.5)
 	var espace := get_world_3d().direct_space_state
-	for d: float in [2.5, 7.0, 14.0]:
-		var p := ici + avant * d
-		var c := _clarte.en(p)
-		ouvert += c.x / 3.0
-		var e := jour.ciel.get_luminance() * jour.hemi * 0.8 * c.x + jour.astre.get_luminance() * jour.force * (1.0 - jour.nuit) * 0.48 * c.y + 0.1 * jour.nuit
-		_rayon.from = p
-		_rayon.to = p + direction * 60.0
-		if jour.force > 0.05 and espace.intersect_ray(_rayon).is_empty():
-			e += jour.astre.get_luminance() * jour.force * (1.0 + 0.8 * jour.nuit) * 0.55
-		recu += e / 3.0
 	var ciel := jour.horizon.lerp(jour.milieu, 0.5).get_luminance()
-	var vu := lerpf(recu * MURS / PI, ciel, 0.4 * ouvert)
+	var somme := 0.0
+	var poids := 0.0
+	for r in REGARDS:
+		var vers := (base * Vector3(r.x * haut * 1.6, r.y * haut, -1.0)).normalized()
+		_rayon.from = ici
+		_rayon.to = ici + vers * 90.0
+		var t := espace.intersect_ray(_rayon)
+		var vu := ciel
+		if t:
+			vu = _recu(espace, t["position"], t["normal"]) * MURS / PI
+		elif vers.y < -0.02:
+			vu = _recu(espace, ici + vers * 60.0, Vector3.UP) * MURS / PI
+		somme += log(maxf(vu, 0.0005)) * r.z
+		poids += r.z
 	var o := _image.oeil
-	return clampf(pow(o["cible"] / maxf(vu, 0.0001), o["regard"]), o["regardMin"], o["regardMax"])
+	return clampf(pow(o["cible"] / exp(somme / poids), o["regard"]), o["regardMin"], o["regardMax"])
+
+
+## Lumière reçue par un mur ou un sol : ciel visible, soleil renvoyé, soleil direct.
+func _recu(espace: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3) -> float:
+	var c := _clarte.en(p + n)
+	var e := jour.ciel.lerp(jour.sol, 0.5 - 0.5 * n.y).get_luminance() * jour.hemi * c.x
+	e += jour.astre.get_luminance() * jour.force * (1.0 - jour.nuit) * 0.5 * c.y + 0.1 * jour.nuit
+	var face := n.dot(direction)
+	if jour.force > 0.05 and face > 0.0:
+		_rayon.from = p + n * 0.1
+		_rayon.to = p + direction * 60.0
+		if espace.intersect_ray(_rayon).is_empty():
+			e += jour.astre.get_luminance() * jour.force * (1.0 + 0.8 * jour.nuit) * face
+	return e
