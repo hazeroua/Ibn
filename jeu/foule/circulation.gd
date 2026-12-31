@@ -30,6 +30,11 @@ func ajouter(f: Foule, libre: bool) -> void:
 
 
 func _poser(f: Foule, b: Vector3, libre: bool) -> void:
+	var rue := f.rues.ici(b)
+	if rue:
+		if not f.rues.disponible(f, b, 1):
+			return
+		b = rue.rive(b, 1.0 if rue.ecart(b) >= 0 else -1.0)
 	var p := f._libre(false, b, f._aucun, &"", true)
 	if p and b.distance_to(Monde.heros.global_position) > 6.0 and f._degage(b, 1.0) and f._tient(b) and (libre or not f.protege(b)):
 		b = f._au_sol(b)
@@ -48,6 +53,9 @@ func _sur_place() -> bool:
 
 
 func but_pour(f: Foule, p: PassantFoule) -> Vector3:
+	var ombre := f.attention.fraicheur(f, p)
+	if ombre.is_finite():
+		return ombre
 	# Traverser les deux rangées par la voie centrale avant de gagner les rues.
 	var ici := Vector2(p.global_position.x, p.global_position.z)
 	if _sur_place() and Rect2(45, -9, 13, 18).has_point(ici) and p.bloque == 0:
@@ -66,7 +74,7 @@ func but_pour(f: Foule, p: PassantFoule) -> Vector3:
 			break
 		var b := voies[f._hasard.randi() % voies.size()]
 		var d := b.distance_to(p.global_position)
-		if d > 14.0 and f._visibilite.ecart(b).length_squared() > 3.24:
+		if d > 14.0 and f._visibilite.ecart(b).length_squared() > 3.24 and f.rues.disponible(f, b, 1):
 			bon = b
 			if d < 60.0 and not f._sosie_pres(p, b, f._aucun, Foule.SOSIES_EN_MARCHE):
 				break

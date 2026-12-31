@@ -51,16 +51,22 @@ const ORDRE := [true, false]
 var _choisis: Array[PassantFoule] = []
 var _aucun: Array[PassantFoule] = []
 var _circulation := preload("res://foule/circulation.gd").new()
+var rues := preload("res://foule/rues.gd").new()
 var _buts: Array[Vector3] = []
 var _proches: Array[Vector3] = []
 var _dedans: Array[PlaceFoule] = []
 var _hasard := RandomNumberGenerator.new()
+var attention := preload("res://foule/attention.gd").new()
 var _tour := 0
 var _curseurs: Array[int] = [0, 0]
 var _pret := false
 var _partants: Array[PassantFoule] = []
-var _sol := PhysicsRayQueryParameters3D.new()
-var _volume := PhysicsShapeQueryParameters3D.new()
+var _sol := RayCast3D.new()
+var _volume := ShapeCast3D.new()
+var _coiffes: Dictionary[StringName, int] = {}
+var _voisins: Dictionary[StringName, int] = {}
+var _croisements: Dictionary[StringName, int] = {}
+var _choix := 0
 @onready var _visibilite := preload("res://foule/visibilite_foule.gd").new()
 var _obstacle_heros: NavigationObstacle3D
 var _obstacle_barq: NavigationObstacle3D
@@ -84,7 +90,9 @@ func _ready() -> void:
 		var q := (n as Node3D).global_position
 		if q.distance_squared_to(Vector3(30, 12, -14)) < 16.0 or q.distance_squared_to(Vector3(38, 12, 12)) < 16.0:
 			continue
-		places.append(PlaceFoule.groupe(n as Node3D, _hasard))
+		var groupe := PlaceFoule.groupe(n as Node3D, _hasard)
+		rues.aligner(groupe)
+		places.append(groupe)
 		_buts.append((n as Node3D).global_position - (n as Node3D).global_basis.z * 1.8)
 	PlaceFoule.peupler_place(places, _circulation.passages)
 	_buts.append_array(_circulation.passages)
@@ -103,12 +111,20 @@ func _ready() -> void:
 		p.preparer(i, options)
 		gens.append(p)
 	_quartiers.preparer(self)
+	attention.preparer(self)
 	priere = PriereFoule.new()
 	priere.name = "Priere"
 	add_child(priere)
 	priere.preparer(self)
 	_obstacle_heros = _obstacle(0.5)
 	_obstacle_barq = _obstacle(1.2)
+	_sol.enabled = false
+	_sol.target_position = Vector3.DOWN * 3.7
+	add_child(_sol)
+	_volume.enabled = false
+	_volume.max_results = 1
+	_volume.target_position = Vector3.ZERO
+	add_child(_volume)
 	_sol.collision_mask = Monde.COUCHE_DECOR
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.24
@@ -155,7 +171,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var debut := Time.get_ticks_usec()
 	_tour += 1
-	_surveiller_le_joueur()
+	_surveiller_le_joueur(delta)
 	for p in gens:
 		if p.etat == PassantFoule.Etat.RESERVE:
 			continue
@@ -268,6 +284,8 @@ func _place_vue(pl: PlaceFoule) -> bool:
 	return false
 
 func _occuper(pl: PlaceFoule) -> bool:
+	if not pl.vendeur and not rues.disponible(self, pl.centre, pl.postes.size(), pl):
+		return false
 	var l := _choisis
 	l.clear()
 	for i in pl.postes.size():
@@ -277,10 +295,16 @@ func _occuper(pl: PlaceFoule) -> bool:
 		l.append(p)
 	for i in pl.postes.size():
 		var q := _au_sol(pl.postes[i])
-		if q == Vector3.INF or (not pl.vendeur and (not _degage(q, 0.5) or not _tient(q))):
+		if pl.vendeur and not _libre_vendeur(q):
+			return false
+		if q == Vector3.INF or (not pl.vendeur and (not _degage(q, 0.61) or not _tient(q))):
 			# Un mur ou un objet : on n'installe pas quelqu'un dedans.
 			pl.refusee = pl.vendeur or not _tient(pl.postes[i] if q == Vector3.INF else q)
 			return false
+		for j in i:
+			if q.distance_squared_to(pl.postes[j]) < 0.355:
+				pl.refusee = true
+				return false
 		pl.postes[i] = q
 	for i in l.size():
 		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
@@ -297,6 +321,18 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 	var bon: PassantFoule = null
 	var note := -1
 	var depart := _hasard.randi() % RESERVE
+	_choix += 1
+	for g in gens:
+		var reserve := g.etat == PassantFoule.Etat.RESERVE
+		if reserve and not pris.has(g):
+			continue
+		var d := 0.0 if reserve else g.global_position.distance_squared_to(ou)
+		if d < 16.0:
+			_coiffes[g.coiffe] = _choix
+		if d < SOSIES * SOSIES:
+			_voisins[g.profil] = _choix
+		elif d < SOSIES_EN_MARCHE * SOSIES_EN_MARCHE and (g.metier != &"") != vendeur:
+			_croisements[g.profil] = _choix
 	for i in RESERVE:
 		var p := gens[(depart + i) % RESERVE]
 		if not marche and p.profil == &"porteur":
@@ -304,12 +340,13 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
 			continue
 		# Jamais deux mêmes visages côte à côte : mieux vaut une place vide un moment.
-		if _sosie_pres(p, ou, pris, SOSIES):
+		if _voisins.get(p.profil, 0) == _choix:
 			continue
-		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _sosie_pres(p, ou, pris, SOSIES_EN_MARCHE) else 2)
+		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _croisements.get(p.profil, 0) == _choix else 2)
 		if marche and p.profil == &"porteur":
 			return p
-		if n == 3 and not marche:
+		n = n * 2 + int(_coiffes.get(p.coiffe, 0) != _choix)
+		if n == 7 and not marche:
 			return p
 		if n > note:
 			note = n
@@ -325,16 +362,22 @@ func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule], rayon:
 	return false
 
 func _au_sol(p: Vector3) -> Vector3:
-	_sol.from = p + Vector3.UP * 1.2
-	_sol.to = p + Vector3.DOWN * 2.5
-	var r := get_world_3d().direct_space_state.intersect_ray(_sol)
-	return r["position"] if r else Vector3.INF
+	_sol.global_position = p + Vector3.UP * 1.2
+	_sol.force_raycast_update()
+	return _sol.get_collision_point() if _sol.is_colliding() else Vector3.INF
 
 
 ## Assez de place pour un corps, entre les murs et les objets.
 func _tient(p: Vector3) -> bool:
-	_volume.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.05)
-	return get_world_3d().direct_space_state.intersect_shape(_volume, 1).is_empty()
+	_volume.global_position = p + Vector3.UP * 1.05
+	_volume.force_shapecast_update()
+	return not _volume.is_colliding()
+
+func _libre_vendeur(q: Vector3) -> bool:
+	for p in gens:
+		if p.etat != PassantFoule.Etat.RESERVE and p.global_position.distance_squared_to(q) < 0.36:
+			return false
+	return true
 
 func _degage(p: Vector3, rayon: float) -> bool:
 	if Monde.heros.global_position.distance_to(p) < 3.0 or (Monde.barq and Monde.barq.global_position.distance_to(p) < 3.0):
@@ -396,12 +439,14 @@ func _donner_un_but() -> void:
 		if p.etat == PassantFoule.Etat.FLANEUR and p.place and not p.place.spectateur and p.place.gens.size() < 2 and not p.assis and not p.appele:
 			# Son compagnon est parti : il s'en va aussi, plutôt que de rester seul face au vide.
 			p.sans_but = true
-		if not p.sans_but:
+		if p.appele or p.lien.suivi > 0 or p.lien.partenaire or not p.sans_but:
 			continue
 		p.sans_but = false
 		var but := _circulation.but_pour(self, p)
 		if but != Vector3.INF:
 			p.marcher_vers(but)
+		else:
+			p.sans_but = true
 		return
 
 
@@ -443,38 +488,17 @@ func _fuir(p: PassantFoule, vers: Vector3) -> void:
 ## Les yeux se posent sur quelqu'un ou quelque chose : le joueur s'il passe près, un voisin, un étal.
 func _attirer_les_regards() -> void:
 	var h := Monde.heros.global_position
+	attention.soleil = Heure.direction_soleil()
 	@warning_ignore("integer_division")
 	var tranche := (_tour / 6) % 4
 	for i in range(tranche, gens.size(), 4):
 		var p := gens[i]
-		if p.etat == PassantFoule.Etat.RESERVE or p.etat == PassantFoule.Etat.RANG or not p.distrait():
-			continue
-		var d := p.global_position.distance_to(h)
-		if d > 20.0:
-			continue
-		if d < 3.6 and p.lasse <= 0.0:
-			p.voir(h + Vector3.UP * 1.6, _hasard.randf_range(1.2, 2.8))
-			p.lasse = _hasard.randf_range(5.0, 12.0)
-			continue
-		if p.etat == PassantFoule.Etat.FLANEUR and (p.place.spectateur or p.place.gens.size() > 1):
-			continue
-		var voisin: PassantFoule = null
-		var proche := 5.5
-		for g in gens:
-			if g == p or g.etat == PassantFoule.Etat.RESERVE:
-				continue
-			var l := p.to_local(g.global_position)
-			if l.z < -0.3 and l.length() < proche:
-				proche = l.length()
-				voisin = g
-		if voisin:
-			p.voir(voisin.tete(), 0.0)
-		else:
-			p.corps.ne_plus_regarder()
+		if p.etat != PassantFoule.Etat.RESERVE and p.etat != PassantFoule.Etat.RANG and p.global_position.distance_squared_to(h) < 576:
+			attention.observer(self, p)
 
 
 ## Où vont le héros et Barq, à chaque pas : c'est ce qui fait s'écarter les gens à temps.
-func _surveiller_le_joueur() -> void:
+func _surveiller_le_joueur(delta: float) -> void:
 	var h := Monde.heros
 	var en_selle: bool = h.get(&"monture") != null
 	var pousse := Entrees.direction().length() > 0.3
@@ -498,10 +522,14 @@ func _surveiller_le_joueur() -> void:
 		var distance_heros := q.distance_squared_to(hp)
 		if distance_heros <= 81.0 or p.contourne or p._poste_masque:
 			p.eviter_champ(_visibilite)
+		if not en_selle and (distance_heros < 13.0 or p.lien.apercu):
+			attention.passage(p, hp, hv, distance_heros)
 		if not en_selle and distance_heros < 30.0:
 			# Arrêté contre quelqu'un, il ne va plus nulle part : son intention suffit.
 			var v := hv if hv.length() > 0.8 or not pousse or q.distance_squared_to(hp) > 1.2 else -h.global_basis.z * 1.5
-			p.menacer(hp, v, 0.78, 0.8, 1.7 if v.length() < 3.0 else 2.6)
+			p.menacer(hp, v, 1.02, 1.1, 1.85 if v.length() < 3.0 else 2.6)
+		if b and (q.distance_squared_to(bp) < 64 or p.lien.suivi > 0 or p.lien.cheval):
+			attention.barq(p, b, bv, delta)
 		if b and q.distance_squared_to(bp) < 500.0:
 			var v := bv if bv.length() > 1.0 or not (en_selle and pousse) or q.distance_squared_to(bp) > 7.0 else -b.global_basis.z * 2.0
 			p.menacer(bp, v, 1.45, 1.7, 3.4 if v.length() > 5.0 else 2.0)
@@ -518,10 +546,11 @@ func _sur_remous(ou: Vector3, force: float, _cause: StringName) -> void:
 # ——— La prière ———
 
 func _sur_priere(_nom: StringName) -> void:
-	if not _pret or priere.salle == Vector3.INF:
+	if not _pret or priere.salle == Vector3.INF or priere.temps != PriereFoule.Temps.RIEN:
 		return
 	var l: Array[PassantFoule] = []
 	for p in gens:
+		attention.appel(p, priere.salle)
 		if not p.homme or p.assis or not (FLANER.has(p.etat) or MARCHER.has(p.etat)):
 			continue
 		if p.global_position.distance_to(priere.salle) < CHEMIN_PRIERE and _hasard.randf() < PART_PRIERE:

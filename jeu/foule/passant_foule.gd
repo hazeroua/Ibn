@@ -6,11 +6,25 @@ extends CharacterBody3D
 enum Etat { RESERVE, VENDEUR, FLANEUR, MARCHE, PAUSE, VERS_RANG, RANG }
 
 const GRAVITE := 14.0
-const DECOR := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES
+const DECOR := Monde.COUCHE_PASSANTS | Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES
 const LOIN_SOUS_TERRE := Vector3(0.0, -300.0, 0.0)
 ## Sans avancer pendant ce temps, il change d'idée (s).
 const PATIENCE := 2.5
 const Champ := preload("res://foule/visibilite_foule.gd")
+const Rues := preload("res://foule/rues.gd")
+var _rues: Rues
+var geste := preload("res://foule/gestes/nuances.gd").new()
+var lien := preload("res://foule/liens.gd").new()
+var enfant := false
+var _dernier_ecart := 0.0
+var _cote_fixe := Vector3.ZERO
+var _cap_marche := 0.0
+var _ancrage := Vector3.ZERO
+var _coince := 0.0
+var _tentatives := 0
+var _issue := Vector3.ZERO
+var _degagement := 0.0
+var coiffe: StringName
 const MARGE := 0.88
 var contourne := false
 var _normal := Vector3.ZERO
@@ -67,7 +81,13 @@ func preparer(n: int, options: Dictionary) -> void:
 	# Les voisins d'un même groupe échantillonnent leur pose sur des pas différents.
 	corps._tour = n
 	profil = corps.get_meta(&"personne")
+	enfant = profil == &"garcon" or profil == &"fillette"
+	var maille := corps.get_node(^"Squelette/Chair") as MeshInstance3D
+	coiffe = maille.mesh.get_meta(&"coiffe", &"")
+	if get_parent() is Foule:
+		_rues = (get_parent() as Foule).rues
 	homme = not bool(corps.get_meta(&"femme")) and corps.echelle > 0.86
+	geste.installer(self)
 	allure = randf_range(1.0, 1.6) if corps.echelle > 0.86 else randf_range(1.2, 1.7)
 	allure *= clampf(corps.rythme, 0.83, 1.1)
 	_fuite_cote = 1.0 if n % 2 else -1.0
@@ -76,7 +96,8 @@ func preparer(n: int, options: Dictionary) -> void:
 	floor_max_angle = deg_to_rad(50.0)
 	_forme = CollisionShape3D.new()
 	var c := CapsuleShape3D.new()
-	c.radius = 0.27
+	c.radius = Rues.RAYON + 0.02 # Marge pour la tolérance de contact du moteur physique.
+	safe_margin = 0.006
 	c.height = maxf(1.68 * corps.echelle, 0.8)
 	_forme.shape = c
 	_forme.position.y = c.height * 0.5 + 0.02
@@ -87,7 +108,7 @@ func preparer(n: int, options: Dictionary) -> void:
 	agent.neighbor_distance = 4.0
 	agent.max_neighbors = 6
 	agent.time_horizon_agents = 1.6
-	agent.max_speed = 2.0
+	agent.max_speed = 2.65
 	agent.path_desired_distance = 0.9
 	agent.target_desired_distance = 0.9
 	agent.path_max_distance = 4.0
@@ -103,6 +124,8 @@ func _sur_vitesse_sure(v: Vector3) -> void:
 
 ## Retour dans la réserve : ni vu, ni entendu, ni touché.
 func ranger() -> void:
+	geste.effacer()
+	lien.oublier()
 	tramer(0.0)
 	contourne = false
 	_detour = Vector3.ZERO
@@ -137,6 +160,14 @@ func paraitre(p: Vector3, angle: float) -> void:
 	bloque = 0
 	appele = false
 	_sure = Vector3.ZERO
+	_cap_marche = angle
+	_ancrage = p
+	_tentatives = 0
+	_coince = 0
+	_degagement = 0
+	_regarde = 0
+	_dernier_ecart = 0
+	_cote_fixe = Vector3.ZERO
 	_fuite_reste = 0.0
 	_retard = -1.0
 	_dechu = false
@@ -156,9 +187,12 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
 	agent.avoidance_enabled = not pl.vendeur
 	agent.avoidance_priority = 1.0
 	if pl.vendeur:
+		geste.equiper(pl.metier)
 		corps.travail = Corps.GESTES.get(pl.metier, &"vendre")
 		corps.vente_assise = assis
-		poser(&"assis" if assis else &"travail")
+		if corps.travail == &"marteler" and not assis:
+			poser(&"travail")
+		poser(&"assis" if assis else &"ecouter")
 	else:
 		_reprendre_pose()
 
@@ -171,9 +205,19 @@ func _reprendre_pose() -> void:
 
 
 func marcher_vers(p: Vector3) -> void:
+	lien.rompre()
+	lien.voisin = null
+	lien.oriente = 0
+	if geste.importance < 4:
+		geste.effacer()
 	if place:
 		place.quitter(self)
 		place = null
+	if etat != Etat.MARCHE:
+		_ancrage = global_position
+		_tentatives = 0
+		_coince = 0
+		_degagement = 0
 	etat = Etat.MARCHE
 	assis = false
 	sans_but = false
@@ -191,6 +235,9 @@ func _partir(p: Vector3) -> void:
 	agent.avoidance_enabled = true
 	agent.avoidance_priority = 0.4 + 0.01 * (numero % Foule.RESERVE)
 	agent.target_position = p
+	_cap_marche = rotation.y
+	lien.allure = randf_range(0.88, 1.16)
+	lien.repos = randf_range(2.5, 6.0)
 	_repere = global_position
 	_depuis = 0.0
 	poser(&"debout")
@@ -217,6 +264,9 @@ func poser(nom: StringName) -> void:
 	if nom != _pose or corps.pose != nom:
 		_pose = nom
 		corps.poser(nom)
+		if corps._marteau and geste._charge == &"marteler":
+			corps._marteau.visible = true
+			(corps._marteau.get_child(0) as MeshInstance3D).visibility_range_end = 0
 
 
 func tete() -> Vector3:
@@ -224,6 +274,8 @@ func tete() -> Vector3:
 
 
 func vivre(delta: float) -> void:
+	_dernier_ecart -= delta
+	lien.temps(self, delta)
 	_regarde -= delta
 	lasse -= delta
 	if contourne and _distance < MARGE and not appele and etat != Etat.VERS_RANG:
@@ -253,8 +305,12 @@ func vivre(delta: float) -> void:
 			if not _s_ecarter(delta):
 				_tenir_place(delta)
 		Etat.PAUSE:
-			attente -= delta
-			sans_but = attente <= 0.0
+			if not appele:
+				attente -= delta
+				sans_but = attente <= 0.0
+			if lien.oriente > 0 and lien.partenaire:
+				var vers := lien.partenaire.global_position - global_position
+				rotation.y = rotate_toward(rotation.y, atan2(-vers.x, -vers.z), delta * 1.92)
 			if not _s_ecarter(delta):
 				_immobile(delta)
 		Etat.MARCHE, Etat.VERS_RANG:
@@ -265,6 +321,8 @@ func vivre(delta: float) -> void:
 
 
 func _immobile(delta: float) -> void:
+	if agent.avoidance_enabled and velocity.length_squared() > 0.0001:
+		agent.velocity = Vector3.ZERO
 	velocity = Vector3.ZERO
 	corps.animer(Vector3.ZERO, true, delta)
 
@@ -274,19 +332,27 @@ func _tenir_place(delta: float) -> void:
 	var d := poste - global_position
 	d.y = 0.0
 	if _dechu:
+		if _place_prise() and distrait() and place and place.gens.size() >= 2:
+			var voisin := place.gens[0] if place.gens[0] != self else place.gens[1]
+			voir(voisin.tete(), 0.62)
 		if d.length() > 0.08 and _depuis < 4.0:
 			_depuis += delta
 			if _place_prise():
 				_depuis = 0.0
 			elif lasse <= 0.0:
-				_bouger(d.normalized() * minf(1.1, d.length() * 4.0), delta, d.length() > 0.4)
+				poser(&"debout")
+				_bouger(d.normalized() * minf(1.1, d.length() * 4.0), delta, d.length() > 1.3)
 				return
 		else:
 			_dechu = false
 			assis = siege and d.length() < 0.15
 			_reprendre_pose()
-	if absf(angle_difference(rotation.y, cap)) > 0.001:
-		rotation.y = lerp_angle(rotation.y, cap, 1.0 - exp(-5.0 * delta))
+	var face := cap
+	if lien.voisin and not assis:
+		var vers := lien.voisin.global_position - global_position
+		face += clampf(angle_difference(cap, atan2(-vers.x, -vers.z)), -0.31, 0.31)
+	if absf(angle_difference(rotation.y, face)) > 0.001:
+		rotation.y = rotate_toward(rotation.y, face, delta * 1.65)
 	_immobile(delta)
 
 
@@ -322,7 +388,36 @@ func eviter_champ(champ: Champ) -> void:
 		assis = false
 
 
+func _se_degager(delta: float) -> bool:
+	var avance := global_position - _ancrage
+	avance.y = 0
+	if avance.length_squared() > 0.0484:
+		_ancrage = global_position
+		_tentatives = 0
+		_coince = 0.0
+	else:
+		_coince += delta
+	if _coince > 1.12:
+		_coince = 0
+		_tentatives += 1
+		# Signaler une impasse durable à la relève habituelle hors champ.
+		if _tentatives >= 3:
+			bloque = _tentatives
+		_issue = lien.issue(self, _cap_marche, _issue)
+		if _issue != Vector3.ZERO:
+			_degagement = 1.06
+		sans_but = true
+	if _degagement <= 0:
+		return false
+	_degagement -= delta
+	agent.velocity = _issue * 1.23
+	_bouger(_issue * 1.23, delta, true)
+	_cap_marche = rotation.y
+	return true
+
 func _suivre_chemin(delta: float) -> void:
+	if etat == Etat.MARCHE and not appele and _se_degager(delta):
+		return
 	_depuis += delta
 	if _depuis > PATIENCE:
 		var peu := Vector2(global_position.x - _repere.x, global_position.z - _repere.z).length() < 0.6
@@ -363,15 +458,28 @@ func _suivre_chemin(delta: float) -> void:
 			tangente = -tangente
 		_detour = tangente
 		direction = direction.lerp(tangente, 1.0 - smoothstep(MARGE, 1.4, _distance)).normalized()
-	agent.velocity = direction * allure
+	if lien.repos <= 0 and not appele:
+		lien.repos = randf_range(2.4, 6.8)
+		lien.allure = randf_range(0.74, 1.32)
+	var vitesse := 2.28 if lien.suivi > 0 else allure * lien.allure
+	var voulu := atan2(-direction.x, -direction.z)
+	# Anticiper le virage avec une foulée courte suivant l'arc du changement de cap.
+	var angle := absf(angle_difference(_cap_marche, voulu))
+	_cap_marche = rotate_toward(_cap_marche, voulu, 4.3 * delta)
+	if angle > 0.16 and not contourne:
+		direction = Vector3.FORWARD.rotated(Vector3.UP, _cap_marche)
+		vitesse *= lerpf(1.0, 0.47, smoothstep(0.3, 1.9, angle))
+	agent.velocity = direction * vitesse
 	_bouger(_sure, delta, true)
 
 
 func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
+	if _rues and not appele and etat != Etat.VERS_RANG and _degagement <= 0:
+		v = _rues.longer(global_position, v, _fuite_cote)
 	var plan := Vector3(velocity.x, 0.0, velocity.z).move_toward(v, 7.0 * delta)
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
 	move_and_slide()
-	if tourner and plan.length_squared() > 0.04:
+	if tourner and get_position_delta().length_squared() > delta * delta * 0.015 and plan.length_squared() > 0.04:
 		var but := atan2(-plan.x, -plan.z)
 		rotation.y = rotate_toward(rotation.y, but, minf(6.5 * delta, absf(angle_difference(rotation.y, but)) * (1.0 - exp(-7.5 * delta))))
 	var vraie := get_real_velocity()
@@ -396,7 +504,7 @@ func menacer(p: Vector3, v: Vector3, large: float, horizon: float, vif: float) -
 		var tour := Engine.get_physics_frames()
 		_presse = _presse + 1 if tour - _presse_tour < 4 else 0
 		_presse_tour = tour
-		if _presse < 20:
+		if _presse < 20 and r.length() > large:
 			return
 		assis = false
 		_presse = 0
@@ -413,9 +521,13 @@ func menacer(p: Vector3, v: Vector3, large: float, horizon: float, vif: float) -
 	var travers := Vector3(-v.z, 0.0, v.x).normalized()
 	var sens := signf(travers.dot(cote)) if ecart > 0.12 else _fuite_cote
 	var dir := travers * sens
+	if _dernier_ecart > 0 and _cote_fixe.dot(dir) < -0.4:
+		if ecart > 0.45 or t > 0.32:
+			return
+		dir = _cote_fixe
 	# Un mur de ce côté : on passe de l'autre, ou bien on recule en biais.
 	# On ne sonde que les murs et les objets : celui qui nous pousse n'est pas un mur.
-	collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
+	collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_PASSANTS
 	if test_move(global_transform.translated(Vector3.UP * 0.1), dir * 0.6):
 		if not test_move(global_transform.translated(Vector3.UP * 0.1), -dir * (large + ecart)):
 			dir = -dir
@@ -423,17 +535,20 @@ func menacer(p: Vector3, v: Vector3, large: float, horizon: float, vif: float) -
 		else:
 			dir = (dir + v.normalized()).normalized()
 	collision_mask = DECOR
+	_cote_fixe = dir
+	_dernier_ecart = 1.18
 	_fuite = dir * vif
 	_fuite_reste = clampf((large - ecart + 0.15) / vif, 0.2, 1.4)
 	# Chacun son retard, mais plus personne n'attend quand c'est tout près.
-	_retard = minf(randf_range(0.06, 0.4), maxf(t - 0.35, 0.0))
+	_retard = minf(randf_range(0.055, 0.21), maxf(t - _fuite_reste - 0.12, 0.0))
 	voir(p + Vector3.UP * 1.6, randf_range(1.6, 3.0))
 
 
 func _s_ecarter(delta: float) -> bool:
 	if _retard >= 0.0:
 		_retard -= delta
-		return false
+		if _retard >= 0:
+			return false
 	if _fuite_reste <= 0.0:
 		return false
 	_fuite_reste -= delta
@@ -441,8 +556,10 @@ func _s_ecarter(delta: float) -> bool:
 	# Départ franc : on saute de côté, on ne glisse pas.
 	velocity.x = lerpf(velocity.x, _fuite.x, 1.0 - exp(-16.0 * delta))
 	velocity.z = lerpf(velocity.z, _fuite.z, 1.0 - exp(-16.0 * delta))
-	_bouger(_fuite, delta, _fuite.length_squared() > 6.0)
+	_bouger(_fuite, delta, true)
 	if _fuite_reste <= 0.0:
+		_sure = Vector3.ZERO
+		_cap_marche = rotation.y
 		_dechu = etat == Etat.FLANEUR
 		_depuis = 0.0
 		lasse = maxf(lasse, randf_range(0.8, 1.8))

@@ -28,12 +28,16 @@ func jouer() -> void:
 	_foule.apparu.connect(_juger)
 	_foule.disparu.connect(_juger)
 	get_tree().physics_frame.connect(_mesurer)
-	if "--champ" in OS.get_cmdline_user_args():
+	if "--ruelle" in OS.get_cmdline_user_args():
+		await _ruelle()
+	elif "--champ" in OS.get_cmdline_user_args():
 		await _champ()
 	elif "--ouest" in OS.get_cmdline_user_args() or "--panorama" in OS.get_cmdline_user_args():
 		await _panorama()
 	elif "--souk" in OS.get_cmdline_user_args():
 		await _souk()
+	elif "--priere" in OS.get_cmdline_user_args():
+		await _prier()
 	elif "--est" in OS.get_cmdline_user_args():
 		await _marche_est()
 	elif "--place" in OS.get_cmdline_user_args():
@@ -69,6 +73,51 @@ func _juger(qui: Node3D) -> void:
 func _mesurer() -> void:
 	if _foule.cout_us > 0:
 		_couts.append(_foule.cout_us)
+
+
+## --ruelle : mesurer entre les bords des capsules, puis traverser à pied.
+func _ruelle() -> void:
+	Heure.regler(9.33)
+	var h := Monde.heros as Heros
+	h.placer(Vector3(120, 12, 0), -PI / 2)
+	await secondes(3.0)
+	var a := Vector3(104, 12, 2)
+	var b := Vector3(128, 12, -5)
+	var axe := a.direction_to(b)
+	var travers := Vector3(-axe.z, 0, axe.x)
+	var passage := INF
+	var maximum := 0
+	var contacts := 0
+	var nombre := 0
+	h.placer(a.lerp(b, 0.34), -PI / 2)
+	Input.action_press(&"avancer")
+	for i in 480:
+		viser(b)
+		await pas(1)
+		for j in h.get_slide_collision_count():
+			if h.get_slide_collision(j).get_collider() is PassantFoule:
+				contacts += 1
+		if i % 6 == 0:
+			var positions: Array[float] = []
+			for p in _la():
+				var d := p.global_position - a
+				var lateral := absf(d.dot(travers))
+				if d.x > 8 and d.x < 23 and lateral < 3.0:
+					positions.append(d.dot(axe))
+					passage = minf(passage, 2.0 * (lateral - 0.27))
+			nombre = maxi(nombre, positions.size())
+			positions.sort()
+			var debut := 0
+			for j in positions.size():
+				while positions[j] - positions[debut] > 3.0:
+					debut += 1
+				maximum = maxi(maximum, j - debut + 1)
+		if h.global_position.x > 126.0:
+			break
+	lacher()
+	voir("ruelle habitée, personnes sur 3 m", nombre >= 4 and maximum <= 3, [nombre, maximum])
+	voir("passage libre entre les passants", passage >= 1.5, passage)
+	voir("traversée sans contact", h.global_position.x > 126.0 and contacts == 0, [h.global_position, contacts])
 
 
 func _la() -> Array[PassantFoule]:

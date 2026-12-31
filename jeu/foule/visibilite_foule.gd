@@ -1,7 +1,9 @@
 extends Node
 
 const HAUTEURS: Array[float] = [1.75, 1.0, 0.2]
-var _regard := PhysicsRayQueryParameters3D.new()
+const SILHOUETTE := [0.08, 0.15, 0.55, 0.9, 1.3, 1.65, 2.1]
+const LARGEURS := [0.0, -0.28, 0.28, -0.65, 0.65]
+var _regard := RayCast3D.new()
 var _origine := Vector3.ZERO
 var _axe := Vector3.ZERO
 var _longueur := 0.0
@@ -9,6 +11,8 @@ var _hauteur := 0.0
 
 func _init() -> void:
 	_regard.collision_mask = Monde.COUCHE_DECOR
+	_regard.enabled = false
+	add_child(_regard)
 	process_priority = 101 # Après la caméra à l'épaule, même à faible cadence.
 
 
@@ -68,10 +72,14 @@ func travers() -> Vector3:
 func dans_le_champ(cam: Camera3D, p: Vector3) -> bool:
 	if not cam:
 		return false
-	for plan in cam.get_frustum():
-		if plan.distance_to(p + Vector3.UP) > 1.65:
-			return false
-	return true
+	# Test de sphère dans la pyramide de la caméra à l'épaule, sans tableau de plans.
+	var q := cam.to_local(p + Vector3.UP)
+	var vue := cam.get_viewport().get_visible_rect().size
+	var pente := tan(deg_to_rad(cam.fov) * 0.5)
+	var rapport := vue.x / maxf(1, vue.y)
+	var x := pente * rapport if cam.keep_aspect == Camera3D.KEEP_HEIGHT else pente
+	var y := pente if cam.keep_aspect == Camera3D.KEEP_HEIGHT else pente / maxf(rapport,0.01)
+	return q.z < 1.65 and absf(q.x) + q.z*x <= 1.65*sqrt(1+x*x) and absf(q.y) + q.z*y <= 1.65*sqrt(1+y*y)
 
 ## Tester aussi les bords du manteau, les pieds et la coiffe. Seuls les murs
 ## fixes peuvent cacher quelqu'un, jamais le dos d'un autre passant.
@@ -80,13 +88,13 @@ func protege(cam: Camera3D, p: Vector3) -> bool:
 		return false
 	if cam.global_position.distance_squared_to(p) < 16.0:
 		return true
-	var espace := cam.get_world_3d().direct_space_state
 	var cote := cam.global_basis.x
-	_regard.from = cam.global_position
-	for h: float in [0.08, 0.15, 0.55, 0.9, 1.3, 1.65, 2.1]:
-		for x: float in [0.0, -0.28, 0.28, -0.65, 0.65]:
-			_regard.to = p + Vector3.UP * h + cote * x
-			if espace.intersect_ray(_regard).is_empty():
+	_regard.global_position = cam.global_position
+	for h: float in SILHOUETTE:
+		for x: float in LARGEURS:
+			_regard.target_position = p + Vector3.UP * h + cote * x - _regard.global_position
+			_regard.force_raycast_update()
+			if not _regard.is_colliding():
 				return true
 	return false
 
@@ -100,12 +108,12 @@ func vu(cam: Camera3D, p: Vector3) -> bool:
 		return true
 	if not dans_le_champ(cam, p):
 		return false
-	var espace := cam.get_world_3d().direct_space_state
 	var cote := Vector3(-d.z, 0.0, d.x).normalized() * 0.4
-	_regard.from = o
+	_regard.global_position = o
 	for haut in HAUTEURS:
 		for i in range(-1, 2):
-			_regard.to = p + Vector3.UP * haut + cote * i
-			if espace.intersect_ray(_regard).is_empty():
+			_regard.target_position = p + Vector3.UP * haut + cote * i - _regard.global_position
+			_regard.force_raycast_update()
+			if not _regard.is_colliding():
 				return true
 	return false

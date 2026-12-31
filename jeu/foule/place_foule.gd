@@ -19,6 +19,11 @@ var refusee := false
 
 var _parleur := 0
 var _tic := 0.0
+var _tours := 0
+var _theme := -1
+var _invite: PassantFoule
+var _depart := 0
+var _montre := Vector3.ZERO
 
 
 static func etal(n: Node3D) -> PlaceFoule:
@@ -56,8 +61,8 @@ static func groupe(n: Node3D, r: RandomNumberGenerator) -> PlaceFoule:
 	var combien := 2 if r.randf() < 0.6 else 3
 	var depart := r.randf() * TAU
 	for i in combien:
-		var angle := depart + TAU * i / combien + r.randf_range(-0.38, 0.38)
-		var q := p.centre + Vector3(sin(angle), 0.0, cos(angle)) * r.randf_range(0.5, 0.72)
+		var angle := depart + (2.78 if combien == 2 else 1.94) * i + r.randf_range(-0.17, 0.17)
+		var q := p.centre + Vector3(sin(angle), 0.0, cos(angle)) * r.randf_range(0.65, 0.86)
 		p._ajouter(q, _vers(q, p.centre) + r.randf_range(-0.22, 0.22), false)
 	return p
 
@@ -74,24 +79,139 @@ func _ajouter(p: Vector3, angle: float, est_assis: bool) -> void:
 
 func quitter(p: PassantFoule) -> void:
 	gens.erase(p)
+	for autre in gens:
+		if autre.lien.voisin == p:
+			autre.lien.voisin = null
+			_tic = 0
+	if _invite == p:
+		_invite = null
+	if gens.is_empty():
+		_tours = 0
+		_tic = 0
+		_theme = -1
 
 
-## La conversation passe de l'un à l'autre ; celui qui parle regarde quelqu'un, les autres le regardent.
+## Le côté ouvert accueille un marcheur, sans changer la destination des autres.
+func accueillir(p: PassantFoule) -> bool:
+	if vendeur or spectateur or _invite or gens.size() < 2 or gens.size() >= 4 or p.appele:
+		return false
+	var d := p.global_position - centre
+	if d.length_squared() < 0.68 or d.length_squared() > 2.44 or d.dot(p.global_basis.z) < 0.45:
+		return false
+	for g in gens:
+		if g.appele or g.global_position.distance_squared_to(p.global_position) < 0.8:
+			return false
+	_invite = p
+	p.etat = PassantFoule.Etat.FLANEUR
+	p.poste = p.global_position
+	p.cap = _vers(p.poste, centre)
+	p.place = self
+	p.agent.velocity = Vector3.ZERO
+	p.agent.avoidance_priority = 1.0
+	p.lien.curiosite = 19.0
+	p.sans_but = false
+	gens.append(p)
+	_depart = _tours + randi_range(2, 4)
+	_tic = 0
+	return true
+
 func converser(delta: float) -> void:
 	_tic -= delta
 	if spectateur or gens.size() < 2 or _tic > 0.0:
 		return
-	_tic = randf_range(2.5, 7.0)
-	_parleur = (_parleur + randi_range(1, gens.size() - 1)) % gens.size()
+	_tours += 1
+	_tic = randf_range(1.86, 4.12)
+	if _invite and _tours >= _depart and not _invite.appele:
+		_invite.sans_but = true
+		return
+	var premier := _tours == 1 or (_invite and _invite.lien.curiosite > 18.5)
+	var n := gens.size()
+	_parleur = (_parleur + randi_range(1, n - 1)) % n
+	var enfant: PassantFoule
+	var porteur: PassantFoule
+	for i in n:
+		var g := gens[i]
+		if g.enfant:
+			enfant = g
+		if g.geste._charge == &"panier":
+			porteur = g
+		if g.profil == &"ancien" and _theme != 5 and randf() < 0.46:
+			_parleur = i
 	var parle := gens[_parleur]
+	if parle.appele or parle.s_ecarte() or parle.lien.occupation > 0:
+		_tic = 0.42
+		return
+	var autre := gens[(_parleur + 1) % n]
+	if premier:
+		_theme = 0
+	elif parle.profil == &"ancien":
+		_theme = 5
+		_tic += 1.15
+	elif porteur and _theme != 6 and randf() < 0.31:
+		_theme = 6
+		parle = porteur
+		autre = gens[(gens.find(parle)+1) % n]
+	elif enfant and parle != enfant and _theme != 4 and randf() < 0.31:
+		_theme = 4
+		autre = enfant
+	else:
+		var choix := randi_range(1, 3)
+		_theme = (choix % 3 + 1) if choix == _theme else choix
+	var voix := &""
+	var reponse := &""
+	match _theme:
+		0:
+			voix = &"coeur"
+			reponse = &"oui"
+		1:
+			voix = &"montre"
+			_montre = _point_du_marche(parle)
+		2:
+			voix = &"rire"
+			reponse = &"rire"
+		3:
+			voix = &"offre"
+			reponse = &"refuse" if randf() < 0.4 else &"oui"
+		4:
+			voix = &"appel"
+			reponse = &"bonjour"
+		5:
+			voix = &"offre"
+		6:
+			voix = &"charger"
+			reponse = &"aider"
 	for g in gens:
-		if g.s_ecarte():
+		if g.appele or g.s_ecarte() or g.lien.occupation > 0 or g.lien.partenaire:
 			continue
-		if not g.assis:
-			g.poser(&"parler" if g == parle else &"ecouter")
-		if g.distrait():
-			var autre := gens[(_parleur + 1) % gens.size()] if g == parle else parle
-			g.voir(autre.tete(), 0.0)
+		var dirige := g == parle
+		var ponctuation := voix if dirige else (reponse if g == autre or _theme == 2 else &"")
+		var retard := 0.0 if dirige else randf_range(0.28, 0.72)
+		if _theme == 5 and not dirige and g.geste.importance < 4:
+			g.geste.effacer()
+		g.lien.preter_attention(g, autre if dirige else parle, dirige, ponctuation, retard)
+		if _theme == 1:
+			if dirige:
+				g.geste.but = _montre
+			g.lien.suivre_du_regard(_montre, 0.39 if dirige else retard + 0.56)
+		elif _theme == 6:
+			g.lien.suivre_du_regard(parle.tete() - Vector3.UP * 0.51, 0.47)
+	# Quand la discussion s'épuise, un des badauds reprend la rue.
+	if _tours >= 6 and not _invite and not autre.siege and autre.numero < Foule.RESERVE and not autre.appele and not autre.s_ecarte() and randf() < 0.24:
+		autre.sans_but = true
+		_tours = 1
+
+func _point_du_marche(p: PassantFoule) -> Vector3:
+	var h := Monde.heros.global_position
+	var q := p.tete() - p.global_basis.z * 3.8
+	var score := 121.0
+	if h.distance_squared_to(centre) < 49 and p.to_local(h).z < 0:
+		return h + Vector3.UP * 1.46
+	for pl in (p.get_parent() as Foule).places:
+		var d := pl.centre.distance_squared_to(centre)
+		if pl.vendeur and d < score and p.to_local(pl.centre).z < 0:
+			score = d
+			q = pl.centre + Vector3.UP * 1.12
+	return q
 
 
 ## Haltes de personnages/ville/habitants.js. Dans Godot, l'avant est -Z.

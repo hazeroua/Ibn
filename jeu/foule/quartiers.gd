@@ -5,9 +5,9 @@ const RENDEZ_VOUS := [
 	Vector4(56.5,-1.7,0.3,2), Vector4(62.8,-2.6,1.1,2), Vector4(64,0.55,1.5,2), Vector4(57.4,2.2,0.5,2),
 	Vector4(20.3,-8.1,1.8,2), Vector4(26.4,-9.6,0.6,2), Vector4(26.0,-2.4,1.0,2), Vector4(23.3,-0.7,1.2,2),
 	Vector4(28,59,0.1,2), Vector4(31.5,56.4,2.1,2), Vector4(31.55,61.65,2.3,2), Vector4(28.8,63.4,1.6,2),
-	Vector4(116,0.5,1.1,2), Vector4(123.4,-1.9,0.4,2), Vector4(121.9,-1.6,0.1,2), Vector4(118.7,-2.55,1.8,2),
-	Vector4(58.15,-2.5,0.7,2), Vector4(30.7,69.5,0.4,2), Vector4(112.6,-2.4,0.9,2), Vector4(127.3,-3.2,2.5,2),
-	Vector4(117.82,-0.57,-0.46,3), Vector4(120.15,-4.05,1.6,2),
+	Vector4(116,0,1.1,2), Vector4(123.6,-2.4,0.4,2), Vector4(131,-3.0,0.1,2), Vector4(119.6,-4.05,1.8,2),
+	Vector4(58.15,-2.5,0.7,2), Vector4(30.7,69.5,0.4,2), Vector4(112.4,-1.8,0.9,2), Vector4(127.3,-6,2.5,2),
+	Vector4(108,2.1,-0.46,2), Vector4(135,-4.7,1.6,2),
 ]
 const PROFILS := [&"mere", &"apprenti", &"ancien", &"fillette", &"paysan", &"tisseuse", &"garcon", &"lettre", &"porteuse", &"marchand", &"forgeron", &"boulanger"]
 var foyers: Array[PlaceFoule] = []
@@ -25,6 +25,11 @@ func preparer(f: Foule) -> void:
 		var pl := PlaceFoule.new()
 		pl.centre = Vector3(rdv.x, Monde.SOL_TUNIS, rdv.y)
 		var groupe: Array[PassantFoule] = []
+		var coiffes := {}
+		for j in foyers.size():
+			if foyers[j].centre.distance_squared_to(pl.centre) < 16.0:
+				for voisin: PassantFoule in voisins[j]:
+					coiffes[voisin.coiffe] = true
 		for k in int(rdv.w):
 			var angle := rdv.z + k * TAU / rdv.w
 			var q := pl.centre + Vector3(sin(angle),0,cos(angle)) * 0.62
@@ -35,19 +40,27 @@ func preparer(f: Foule) -> void:
 			var profil: StringName = &"porteur" if k == 1 and i in [3, 9, 14] else PROFILS[(i * 5 + k * 7) % PROFILS.size()]
 			var options := {"profil": profil}
 			var prefixe := "three_%s_" % profil
+			var choix := ""
+			var modele: ArrayMesh
 			for j in fichiers.size():
 				var nom := fichiers[(numero * 31 + j) % fichiers.size()]
 				if nom.begins_with(prefixe) and nom.ends_with(".res") and not utilisees.has(Corps.DOSSIER + nom):
-					var parties := nom.trim_prefix(prefixe).get_basename().split("_")
-					options["tenue"] = StringName(parties[0])
-					options["variante"] = parties[1].to_int()
-					utilisees[Corps.DOSSIER + nom] = true
-					break
+					modele = load(Corps.DOSSIER + nom) as ArrayMesh
+					choix = nom
+					if not coiffes.has(modele.get_meta(&"coiffe", &"")):
+						break
+			if not choix.is_empty():
+				var parties := choix.trim_prefix(prefixe).get_basename().split("_")
+				options["tenue"] = StringName(parties[0])
+				options["variante"] = parties[1].to_int()
+				utilisees[Corps.DOSSIER + choix] = true
 			var p := PassantFoule.new()
 			f.add_child(p)
 			p.preparer(numero, options)
+			coiffes[p.coiffe] = true
 			groupe.append(p)
 			f.gens.append(p)
+		f.rues.aligner(pl)
 		foyers.append(pl)
 		voisins.append(groupe)
 
@@ -67,6 +80,8 @@ func actualiser(f: Foule, ouverture: bool) -> void:
 	if pl.gens.size() < groupe.size() and dehors:
 		if not ouverture and f._place_vue(pl):
 			return
+		if not f.rues.disponible(f, pl.centre, groupe.size(), pl):
+			return
 		for k in pl.postes.size():
 			if (groupe[k] as PassantFoule).etat != PassantFoule.Etat.RESERVE:
 				continue
@@ -74,7 +89,7 @@ func actualiser(f: Foule, ouverture: bool) -> void:
 			if q == Vector3.INF or not f._tient(q) or absf(q.y - Monde.SOL_TUNIS) > 0.4:
 				pl.refusee = true
 				return
-			if not f._degage(q, 0.55):
+			if not f._degage(q, 0.61):
 				return
 			pl.postes[k] = q
 		for k in groupe.size():
