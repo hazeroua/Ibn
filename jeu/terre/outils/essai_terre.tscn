@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://terre/outils/essai_terre.gd" id="1"]
+
+[node name="EssaiTerre" type="Node3D"]
+script = ExtResource("1")

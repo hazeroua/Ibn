@@ -1,0 +1,150 @@
+shader_type spatial;
+render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schlick_ggx;
+// Herbe, cultures, cailloux et fleurs autour du joueur. Les lots ne contiennent que des places : hauteur, taille,
+// présence et couleur se lisent ici dans les cartes. Au bord du tapis, tout rentre doucement dans le sol.
+
+#include "res://terre/commun.gdshaderinc"
+
+uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
+// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées.
+uniform int sorte = 0;
+uniform float rayon = 30.0;
+// Le tapis large commence où finit le tapis serré.
+uniform float debut = 0.0;
+uniform float taille = 1.0;
+uniform float ecart = 0.7;
+// Les pieds du héros ou les sabots de sa monture : position et rayon.
+uniform vec4 pas = vec4(0.0, -999.0, 0.0, 0.8);
+
+varying vec3 v_teinte;
+varying flat float v_planche;
+varying vec3 v_normale;
+
+float alea(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+void vertex() {
+	vec3 origine = MODEL_MATRIX[3].xyz;
+	vec2 graine = floor(origine.xz * 8.0 + 0.5);
+	float h1 = alea(graine);
+	float h2 = alea(graine + 17.3);
+	float h3 = alea(graine + 51.9);
+	vec2 xz = origine.xz + (vec2(h1, h2) - 0.5) * ecart;
+	float loin = distance(xz, oeil.xz);
+	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
+	vec4 milieu = textureLod(carte_milieux, uv_carte(xz), 0.0);
+	vec4 bruit = textureLod(carte_bruit, xz / 9.7, 0.0);
+	float piste = sols.r * 17.0 - 4.0;
+	float bord = sols.g * 17.0 - 4.0;
+	float present = 0.0;
+	float haut = 1.0;
+	vec3 teinte = vec3(1.0);
+	vec2 q = max(abs(xz) - vec2(170.0, 150.0), vec2(0.0));
+	bool dehors = q.x + q.y > 2.0 && max(abs(xz.x), abs(xz.y)) < DEMI;
+
+	if (sorte == 0) {
+		float plaque = smoothstep(0.40, 0.68, milieu.b + (bruit.r - 0.5) * 0.75);
+		present = plaque * smoothstep(0.2, 1.4, piste + (h3 - 0.5) * 0.6) * (1.0 - sols.a);
+		haut = mix(0.16, 0.42, h3 * milieu.b) * (0.75 + 0.6 * bruit.g);
+		teinte = teinte_herbe(xz, milieu.b);
+		if (bord > 1.5) {
+			vec2 travers;
+			int c = culture(xz, travers);
+			float pas_rang = c == BLE ? 0.75 : (c == JARDIN ? 1.0 : 1.25);
+			if (c == BLE || c == FEVES || c == JARDIN) {
+				// En rang : la touffe glisse jusqu'au sillon le plus proche.
+				float r = dot(xz, travers) + (bruit.g - 0.5) * 0.25;
+				xz += travers * (round(r / pas_rang + 0.25) - 0.25 - r / pas_rang) * pas_rang * (c == BLE ? 0.75 : 1.0);
+				present = c == BLE ? 1.0 : 0.85;
+				haut = c == BLE ? mix(0.5, 0.72, h3) : mix(0.22, 0.42, h3);
+				teinte = HERBE_VIVE * (c == BLE ? vec3(1.15, 1.12, 0.9) : vec3(0.75, 0.9, 0.95)) * (0.85 + 0.4 * h1);
+			} else if (c == LABOUR) {
+				present *= 0.06;
+			} else if (c == OLIVIERS) {
+				present *= 0.45;
+			} else if (c == JACHERE) {
+				haut *= 1.35;
+			}
+		} else if (bord > -1.0) {
+			present = max(present, 0.85);
+			haut *= 1.4;
+		}
+		// Quelques coquelicots et chrysanthèmes sauvages : c'est le printemps.
+		haut *= 1.0 + 0.3 * step(0.93, h2);
+	} else if (sorte == 1) {
+		present = clamp(0.28 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
+		present *= mix(1.0, 0.25, smoothstep(-0.2, -1.0, piste));
+		haut = mix(0.35, 1.5, h3 * h3 * h3);
+		teinte = vec3(0.85 + 0.4 * h1);
+	} else {
+		present = smoothstep(0.45, 0.8, milieu.b + (bruit.b - 0.5) * 0.7) * smoothstep(0.1, 1.0, piste) * (1.0 - smoothstep(1.0, 2.0, bord) * 0.75);
+		haut = mix(0.8, 1.7, h3);
+		teinte = vec3(0.9 + 0.3 * h1);
+	}
+	float y = hauteur_sol(xz);
+	present *= step(0.12, y);
+	float grandir = smoothstep(rayon, rayon * 0.78, loin) * smoothstep(debut * 0.72, debut + 0.001, loin);
+	grandir *= dehors ? smoothstep(h2 - 0.04, h2 + 0.04, present * 1.04) : 0.0;
+
+	float a = h1 * 6.2831853;
+	mat2 tour = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	vec3 v = VERTEX;
+	vec3 n = NORMAL;
+	v.xz = tour * v.xz;
+	n.xz = tour * n.xz;
+	vec3 p;
+	if (sorte == 0) {
+		float t = UV.y;
+		p = vec3(v.x * (0.6 + 0.5 * haut) * taille, v.y * haut, v.z * (0.6 + 0.5 * haut) * taille) * grandir;
+		float onde = dot(xz, vec2(0.8, 0.6)) * 0.12 - TIME * 1.3;
+		float souffle = (0.45 + 0.45 * sin(onde) + 0.2 * sin(TIME * (3.6 + h2 * 2.0) + h3 * 40.0)) * 0.24 * haut * t * t;
+		p.xz += vec2(0.8, 0.6) * souffle * grandir;
+		// L'herbe se couche autour des pieds.
+		vec2 loin_pas = xz - pas.xz;
+		float dp = length(loin_pas);
+		float couche = (1.0 - smoothstep(pas.w * 0.3, pas.w, dp)) * step(abs(y - pas.y), 1.2) * t;
+		p.xz += loin_pas / max(dp, 0.05) * couche * haut * 0.7;
+		p.y *= 1.0 - 0.65 * couche;
+		n = normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5));
+		// Du sol à la pointe : le pied reste sombre, la pointe prend le soleil.
+		v_teinte = teinte * mix(0.45, 1.35, t) * (0.85 + 0.3 * h2);
+		if (h2 > 0.93 && COLOR.r > 0.8 && t > 0.8 && bord < 1.5) {
+			v_teinte = h3 > 0.4 ? vec3(0.62, 0.045, 0.02) : vec3(0.75, 0.50, 0.03);
+		}
+		v_planche = -1.0;
+	} else {
+		p = v * haut * taille * grandir;
+		float code = floor(COLOR.r * 255.0 + 0.5);
+		v_planche = code - floor(code / 16.0) * 16.0;
+		v_teinte = teinte;
+		// Genre 2 : image grise, teintée comme l'herbe d'ici.
+		if (code >= 32.0) {
+			v_teinte = teinte_herbe(xz, milieu.b) / 0.30 * (0.9 + 0.4 * h1);
+		}
+	}
+	VERTEX = (VIEW_MATRIX * vec4(xz.x + p.x, y + p.y - 0.01, xz.y + p.z, 1.0)).xyz;
+	v_normale = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = v_normale;
+	if (grandir <= 0.001) {
+		VERTEX = vec3(0.0);
+	}
+}
+
+void fragment() {
+	vec3 couleur = v_teinte;
+	if (v_planche >= 0.0) {
+		vec4 c = texture(couleurs, vec3(UV, v_planche));
+		if (sorte == 2 && c.a < 0.45) {
+			discard;
+		}
+		couleur *= c.rgb;
+	}
+	ALBEDO = couleur;
+	ROUGHNESS = 0.8;
+	SPECULAR = 0.2;
+	BACKLIGHT = sorte == 1 ? vec3(0.0) : couleur * vec3(0.55, 0.6, 0.25);
+	NORMAL = normalize(v_normale);
+}
