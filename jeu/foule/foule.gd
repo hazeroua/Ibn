@@ -13,6 +13,8 @@ const VENDEURS := 14
 const FLANEURS := 13
 ## On peuple jusque-là, on retire au-delà (m).
 const RAYON := 60.0
+## Deux personnes de même visage ne se tiennent jamais plus près.
+const SOSIES := 14.0
 const OUBLI := 74.0
 ## Au-delà, une silhouette peut paraître même en vue.
 const TRES_LOIN := 110.0
@@ -204,8 +206,8 @@ func _peupler(libre: bool) -> void:
 			if regardees >= 3 and not libre:
 				return
 	if _compter(MARCHER) < _quota(MARCHER) and not _proches.is_empty():
-		var p := _libre(false)
 		var b := _proches[_hasard.randi() % _proches.size()]
+		var p := _libre(false, b)
 		if p and b.distance_to(Monde.heros.global_position) > 6.0 and _degage(b, 1.0) and (libre or not vu(b)):
 			b = _au_sol(b)
 			if b == Vector3.INF:
@@ -228,7 +230,7 @@ func _place_vue(pl: PlaceFoule) -> bool:
 func _occuper(pl: PlaceFoule) -> bool:
 	var l: Array[PassantFoule] = []
 	for i in pl.postes.size():
-		var p := _libre(pl.vendeur, l, pl.metier)
+		var p := _libre(pl.vendeur, pl.postes[i], l, pl.metier)
 		if p == null:
 			return false
 		l.append(p)
@@ -241,6 +243,7 @@ func _occuper(pl: PlaceFoule) -> bool:
 		pl.postes[i] = q
 	for i in l.size():
 		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
+		l[i].corps.decaler()
 		pl.gens.append(l[i])
 		apparu.emit(l[i])
 	if not pl.vendeur and not _dedans.has(pl):
@@ -248,17 +251,30 @@ func _occuper(pl: PlaceFoule) -> bool:
 	return true
 
 
-func _libre(vendeur: bool, pris: Array[PassantFoule] = [], metier := &"") -> PassantFoule:
+## Quelqu'un de la réserve pour cet endroit : du métier, et sans son sosie à côté. À défaut, éviter le sosie passe avant.
+func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule] = [], metier := &"") -> PassantFoule:
 	var bon: PassantFoule = null
+	var note := -1
 	var depart := _hasard.randi() % gens.size()
 	for i in gens.size():
 		var p := gens[(depart + i) % gens.size()]
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
 			continue
-		if not vendeur or p.metier == metier:
+		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _sosie_pres(p, ou, pris) else 2)
+		if n == 3:
 			return p
-		bon = p
+		if n > note:
+			note = n
+			bon = p
 	return bon
+
+
+func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule]) -> bool:
+	var qui: StringName = p.corps.get_meta(&"personne")
+	for g in gens:
+		if g != p and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_to(ou) < SOSIES)) and g.corps.get_meta(&"personne") == qui:
+			return true
+	return false
 
 
 func _au_sol(p: Vector3) -> Vector3:
@@ -361,7 +377,7 @@ func _but_pour(p: PassantFoule) -> Vector3:
 		var d := b.distance_to(p.global_position)
 		if d > 14.0:
 			bon = b
-			if d < 60.0:
+			if d < 60.0 and not _sosie_pres(p, b, []):
 				break
 	return bon
 
