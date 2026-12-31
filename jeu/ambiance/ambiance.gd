@@ -3,7 +3,7 @@ class_name Ambiance
 ## `Ambiance.matiere(&"bati")` : le nom est celui de la surface fabriquée par ville/outils/three.
 
 const FABRIQUE := "res://fabrique/"
-const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue", &"mosquee", &"mosquee_uv", &"mosquee_piece"]
+const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue", &"mosquee", &"mosquee_uv", &"mosquee_piece", &"menu"]
 
 static var _matieres: Dictionary[StringName, ShaderMaterial] = {}
 static var _textures: Dictionary[String, Texture2DArray] = {}
@@ -29,7 +29,7 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 		return _matieres[genre]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://ambiance/%s.gdshader" % genre) as Shader
-	if genre != &"lueur":
+	if genre != &"lueur" and genre != &"menu":
 		m.set_shader_parameter(&"mat_couleurs", couches("matieres_couleurs"))
 		m.set_shader_parameter(&"mat_reliefs", couches("matieres_reliefs"))
 	if genre == &"decor" or genre == &"plante":

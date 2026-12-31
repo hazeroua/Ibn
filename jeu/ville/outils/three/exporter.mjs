@@ -119,6 +119,38 @@ for (const [cle, l] of tas) {
 }
 console.log('débord', sortie.formes.length, 'formes', sortie.poses.length, 'lots');
 
+// Ce qui jonche les rues (paille, gravier, crottin, noyaux…) : le semeur de Three.js, promené sur toute la ville
+{
+  const { creerMenus } = await import('../../../../src/monde/sol_menus.js'), menus = creerMenus({ hauteur: () => plan.SOL });
+  const vus = new Set(), genres = new Map(), BOUT = 16, ou = new THREE.Vector3();
+  const oeilDroit = { position: ou, fov: 60, aspect: 1.6, getWorldDirection: (v) => v.set(0, -1, 0) };
+  for (let x = -168; x <= 192; x += 48) for (let z = -144; z <= 176; z += 48) {
+    ou.set(x, 20, z); menus.oublier(); menus.preparer(x, z); menus.maj(oeilDroit);
+    const neuves = new Set();
+    for (const o of menus.groupe.children) {
+      const nom = o.name.slice(6), M = o.instanceMatrix.array, K = o.instanceColor.array;
+      for (let i = 0; i < o.count; i++) {
+        const px = M[16 * i + 12], pz = M[16 * i + 14], c = Math.floor(px / 4) + ',' + Math.floor(pz / 4);
+        if (vus.has(c) || Math.abs(px) > 174 || Math.abs(pz) > 154) continue; neuves.add(c);
+        if (!genres.has(nom)) genres.set(nom, { g: o.geometry, cases: new Map() }); const C = genres.get(nom).cases, cle = Math.floor(px / BOUT) + ',' + Math.floor(pz / BOUT);
+        if (!C.has(cle)) C.set(cle, []); C.get(cle).push([M.slice(16 * i, 16 * i + 16), K.slice(3 * i, 3 * i + 3)]);
+      }
+    }
+    for (const c of neuves) vus.add(c);
+  }
+  let combien = 0;
+  for (const [nom, { g, cases }] of genres) {
+    const A = g.attributes, f = souder([[0, g.index ? g.index.count : A.position.count, g.index?.array]], (i) => [A.position.getX(i), A.position.getY(i), A.position.getZ(i), A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), oct(A.color.getX(i) / 3), oct(A.color.getY(i) / 3), oct(A.color.getZ(i) / 3), 1]);
+    if (!f) continue; const k = sortie.formes.push({ nom, genre: 'menu', f }) - 1;
+    for (const [cle, l] of cases) {
+      const [a, b] = cle.split(',').map((v) => (Number(v) + 0.5) * BOUT), t = new Float32Array(l.length * 16);
+      l.forEach(([m, c], i) => { enLignes(t, 16 * i, m, a, b); t.set([Math.sqrt(c[0]), Math.sqrt(c[1]), Math.sqrt(c[2]), 1], 16 * i + 12); });
+      sortie.poses.push({ f: k, pres: 1, menu: 1, court: 1, x: a, z: b, n: l.length, places: ranger(t) }); combien += l.length;
+    }
+  }
+  console.log('menus', combien, 'en', genres.size, 'sortes');
+}
+
 // Ce que manient les petites scènes de la ville (écrivain, forgeron, barbier…) : posé par la vie de Three.js, pas par la ville
 const { SCENES_VILLE } = await import('../../../../src/personnages/ville/scenes_ville.js'), { fabriquerDecor } = await import('../../../../src/personnages/ville/accessoires_scenes.js');
 let de_scenes = 0;

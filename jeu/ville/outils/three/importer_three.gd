@@ -168,6 +168,8 @@ func _decors() -> Node3D:
 	for d: Dictionary in _dit["poses"]:
 		k += 1
 		var portee := Vector2(0.0, 34.0) if d["pres"] else Vector2(34.0, 50.0 if d["menu"] else 74.0)
+		if d.has("court"):
+			portee = Vector2(0.0, 26.0)
 		_semer(racine, formes[int(d["f"])], d, "p%d" % k, false, portee, not d["menu"])
 	return racine
 
