@@ -3,6 +3,7 @@ extends "res://ecrans/plume.gd"
 ## sans recomposer les chiffres ni le reste de la page.
 const AXE := 1664.0
 const PAS := [500,200,100,50,25]
+var surplus := Vector2.ZERO
 var pad := false
 var ville := false
 var duree := ""
@@ -61,15 +62,18 @@ func _sous_titre() -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect_region(planche,Rect2(1480,0,440,1080),Rect2(1152,0,520,941))
-	draw_texture_rect_region(planche,Rect2(0,0,46,1080),Rect2(866,0,55,941))
-	for y in [0,1038]:
-		draw_texture_rect_region(planche,Rect2(46,y,1434,42),Rect2(960,0 if y==0 else 905,580,36))
-	var cadre := Rect2(44,40,1438,1000)
+	var haut := -surplus.y*0.5
+	var gauche := -surplus.x
+	var hauteur := 1080+surplus.y
+	draw_texture_rect_region(planche,Rect2(1480,haut,440,hauteur),Rect2(1152,0,520,941))
+	draw_texture_rect_region(planche,Rect2(gauche,haut,46,hauteur),Rect2(866,0,55,941))
+	for y in [haut,1038-haut]:
+		draw_texture_rect_region(planche,Rect2(46+gauche,y,1434-gauche,42),Rect2(960,0 if y==haut else 905,580,36))
+	var cadre := Rect2(44+gauche,40+haut,1438-gauche,hauteur-80)
 	for i in 3:
 		draw_rect(cadre.grow(i*4),[LAPIS,OR,ROUGE][i],false,3)
-	for x in [44,1482]:
-		for y in [40,1040]:
+	for x in [44+gauche,1482]:
+		for y in [40+haut,1040-haut]:
 			motif(SCEAU,x,y,64,64)
 	ecrire("Tunis",AXE,108,90,ENCRE,gras,315,false)
 	filet(AXE-116,237,232)
@@ -92,9 +96,15 @@ func _draw() -> void:
 	else:
 		ecrire(duree,AXE,605,38,ROUGE,gras,314)
 		ecrire("au galop, en ligne droite",AXE,649,32,ENCRE,italique,326)
-	ecrire("A   Poser    X   Effacer" if pad else "Clic    ·    Droit pour effacer",AXE,696,24,LAPIS,kufi,339)
-	filet(AXE-123,743,246)
-	ecrire("Stick G   Déplacer" if pad else "Glisser pour déplacer",AXE,788,29,ENCRE,kufi,330)
-	ecrire("Stick D   Zoom" if pad else "Molette   Zoom",AXE,839,29,ENCRE,kufi,330)
-	ecrire("Y   Pays / ville" if pad else "Tab   Pays / ville",AXE,891,29,LAPIS,chiffres,332)
-	ecrire("B   Retour" if pad else "Échap   Retour",AXE,974,34,ROUGE,chiffres,306)
+	_commande("A" if pad else "Clic", "Poser",696)
+	_commande("X" if pad else "Clic droit", "Effacer",740)
+	filet(AXE-123,765,246)
+	_commande("Stick G" if pad else "Glisser", "Déplacer",800)
+	_commande("Stick D" if pad else "Molette", "Zoom",845)
+	_commande("Y" if pad else "Tab", "Pays / ville",891)
+	ecrire("B    Retour" if pad else "Échap    Retour",AXE,974,34,ROUGE,chiffres,306)
+
+
+func _commande(touche: String, geste: String, y: float) -> void:
+	ecrire(touche,AXE-86,y,26,LAPIS,chiffres,143)
+	ecrire(geste,AXE+77,y,27,ENCRE,kufi,157)

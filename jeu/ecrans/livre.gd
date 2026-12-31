@@ -161,7 +161,7 @@ func carte() -> void:
 	veille.fermer()
 	_colonne.hide()
 	_fond.hide()
-	# Les trois planches compressées n'occupent de mémoire que le temps de la lecture.
+	# Les deux planches compressées n'occupent de mémoire que le temps de la lecture.
 	atlas = (load("res://ecrans/carte.gd") as GDScript).new() as Node2D
 	add_child(atlas)
 	atlas.call(&"ouvrir",veille,_page.manette,_page.facteur)

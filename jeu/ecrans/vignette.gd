@@ -3,19 +3,19 @@ extends "res://ecrans/plume.gd"
 ## pendant que les berges et les murs suivent strictement le terrain.
 const Quartiers := preload("res://ecrans/quartiers.gd")
 const Veille := preload("res://ecrans/veille.gd")
-const IMAGES := preload("res://ecrans/miniatures.png")
+const CASE := 192
 const CLES: Array[StringName] = [&"tunis",&"carthage",&"village",&"oliveraie",&"puits",&"montagne",
 	&"campement_armee",&"marabout",&"nomades",&"oasis",&"zitouna",&"place",&"souk",&"bains",
 	&"kasbah",&"bab_el_bhar",&"bab_souika",&"bab_jedid",&"lac",&"sebkha"]
-# Largeur à l'ouverture, puis décalage calligraphique par rapport au point géographique.
+# Diamètre, déport du nom, hauteur du dessin au-dessus du point visé.
 const COTES := [
-	Vector3(128,-104,-23), Vector3(115,-4,52), Vector3(90,118,-9),
-	Vector3(78,-129,-16), Vector3(68,115,19), Vector3(208,0,81),
-	Vector3(102,-149,6), Vector3(80,124,3), Vector3(98,151,1),
-	Vector3(129,110,18), Vector3(120,-32,48), Vector3(67,106,-40),
-	Vector3(83,98,1), Vector3(84,111,0), Vector3(133,0,61),
-	Vector3(85,125,-6), Vector3(79,125,-3), Vector3(79,-116,5),
-	Vector3(440,0,-66), Vector3(600,-14,-89)
+	Vector4(149,-158,-16,34), Vector4(110,-38,65,11), Vector4(96,133,-16,18),
+	Vector4(88,-160,1,0), Vector4(62,170,9,0), Vector4(168,0,74,16),
+	Vector4(109,-46,80,0), Vector4(79,170,-7,4), Vector4(96,201,-14,0),
+	Vector4(126,-9,89,0), Vector4(157,-28,98,8), Vector4(56,133,-35,-23),
+	Vector4(91,149,0,0), Vector4(90,145,0,0), Vector4(158,0,70,19),
+	Vector4(86,152,-45,4), Vector4(84,145,-43,0), Vector4(84,-132,43,0),
+	Vector4(409,35,0,0), Vector4(561,0,0,0)
 ]
 var lieu: StringName
 var point: Vector2
@@ -24,15 +24,19 @@ var urbain: bool
 var _legende := ""
 var _image: Sprite2D
 var _crayon: Sprite2D
-var _decalage: Vector3
+var _decalage: Vector4
+var _demi: Vector2
+var _taille: int
+var _police: Font
 var _laver := false
 
 
-func installer(i: int, connu: bool, nouveau: bool, corps: float) -> void:
+func installer(i: int, connu: bool, nouveau: bool, corps: float, images: Texture2D, lavis: ShaderMaterial) -> void:
 	indice = i
 	lieu = CLES[i]
 	urbain = Quartiers.NOMS.has(lieu)
 	_decalage = COTES[i]
+	z_index = 1
 	if urbain:
 		point = Quartiers.centre(lieu)
 		_legende = Quartiers.NOMS[lieu]
@@ -44,68 +48,85 @@ func installer(i: int, connu: bool, nouveau: bool, corps: float) -> void:
 			# Centre du bâtiment dans fabriquer_lieux, à l'intérieur du rayon de visite.
 			point = Vector2(374,459)
 	facteur = minf(corps,1.1)
-	_image = _gravure(i)
-	_crayon = _gravure(i+20)
-	_image.visible = connu
-	_crayon.visible = not connu or nouveau
-	_crayon.modulate.a = 0.32
-	_laver = nouveau
-	if nouveau:
-		_image.modulate.a = 0
-		queue_redraw()
-	elif connu:
-		_image.modulate.a = 1
+	_taille = roundi((50 if i==0 else (36 if urbain or i>=18 else 38))*facteur)
+	_police = italique if i>=18 else gras
+	_demi = Vector2(_police.get_string_size(_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,_taille).x/2,_taille*0.55)
+	_image = _gravure(images,i if connu else i+20)
+	_laver = connu and nouveau
+	if _laver:
+		_crayon = _gravure(images,i+20)
+		_image.material = lavis
+	elif not connu:
+		_crayon = _image
+		_image = null
 
 
-func _gravure(i: int) -> Sprite2D:
+func _gravure(images: Texture2D,i: int) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = IMAGES
+	s.texture = images
 	s.region_enabled = true
-	s.region_rect = Rect2(i%5*256,i/5*256,256,256)
-	s.show_behind_parent = true
+	s.region_rect = Rect2(i%5*CASE,i/5*CASE,CASE,CASE)
+	# Grouper les gravures sur le même plan, avant les glyphes.
+	s.z_index = -1
 	add_child(s)
 	return s
 
 
-func situer(origine: Vector2, zoom: float, detail: float, depot: float) -> void:
+func situer(origine: Vector2, zoom: float, detail: float, depot: float, cadre: Rect2) -> void:
 	var opacite := detail if urbain else (1.0-detail if indice==0 else 1.0)
-	visible = opacite>0.001
+	var ancre := origine+point*zoom
+	var k := clampf(zoom/(2.55 if urbain else 0.249),0.55,1.28)
+	var taille := _decalage.x*(zoom if indice>=18 else k)
+	visible = opacite>0.001 and cadre.grow(taille*0.65+260).has_point(ancre)
 	if not visible:
 		return
-	position = origine+point*zoom
-	var k := clampf(zoom/(2.52 if urbain else 0.25),0.55,1.28)
-	var taille := _decalage.x*(zoom if indice>=18 else k)
 	var decalage := Vector2(_decalage.y,_decalage.z)*k
-	var ancre := Vector2.ZERO
-	if indice==0:
-		ancre.y -= 37*k
-	elif indice==11:
-		ancre += Vector2(10,11)*k
-	elif indice>=18:
-		decalage.y = -taille*0.43-20
-	_image.scale = Vector2.ONE*taille/256
-	_crayon.scale = _image.scale
-	_image.position = ancre-decalage
-	_crayon.position = _image.position
-	position += decalage
+	if indice>=18:
+		decalage.y = -taille*0.4-37
+	elif indice==10:
+		decalage.y = maxf(decalage.y,26.5*zoom+30)
+	elif indice==14:
+		decalage.y = minf(decalage.y,42*zoom-_demi.y-9)
+	position = ancre+decalage
+	var dessin := Vector2(0,-_decalage.w*k)-decalage
+	var rapport := Vector2.ONE*taille/CASE
 	modulate.a = opacite
-	var lisible := smoothstep(1.48,2.25,zoom) if urbain else 1.0
-	self_modulate.a = lisible
+	if _crayon:
+		_crayon.position = dessin
+		_crayon.scale = rapport
+		_crayon.modulate.a = 1.0-depot if _laver else 1.0
+	if not _image:
+		return
+	_image.position = dessin
+	_image.scale = rapport
+	# Ne jamais couper un mot, même au déplacement ou en format étroit.
+	var marge := cadre.size*0.5-(position-cadre.get_center()).abs()-_demi
+	var lisible := smoothstep(2.32,2.51,zoom) if urbain else 1.0
+	if indice==0:
+		lisible *= 1.0-smoothstep(0.55,0.75,zoom)
+	self_modulate.a = lisible*smoothstep(7,20,minf(marge.x,marge.y))
 	if _laver:
-		_crayon.modulate.a = 0.32*(1.0-depot)
 		_image.modulate.a = depot
-		self_modulate.a = depot*lisible
+		self_modulate.a *= depot
 		if depot>=1:
+			_image.material = null
 			_crayon.hide()
+			_crayon = null
 			_laver = false
 
 
+func occupe(r: Rect2) -> bool:
+	if not visible:
+		return false
+	var image := _image if _image else _crayon
+	var demi := image.scale*CASE*0.49
+	var centre := position+image.position
+	return r.intersects(Rect2(centre-demi,2*demi)) or (_image!=null and r.intersects(Rect2(position-_demi,2*_demi)))
+
+
 func _draw() -> void:
-	if not _image.visible:
+	if not _image:
 		return
-	var taille := roundi((47 if indice==0 else (36 if urbain or indice>=18 else 38))*facteur)
-	var police := italique if indice>=18 else gras
-	var l := police.get_string_size(_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,taille).x
-	var origine := Vector2(-roundf(l/2),base_encre(police,taille))
-	draw_string_outline(police,origine,_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,taille,8,Color("f9e6bded"))
-	draw_string(police,origine,_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,taille,ROUGE if indice==0 else ENCRE)
+	var origine := Vector2(-roundf(_demi.x),base_encre(_police,_taille))
+	draw_string_outline(_police,origine,_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,_taille,8,Color("ffeac4f7"))
+	draw_string(_police,origine,_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,_taille,ROUGE if indice==0 else ENCRE)

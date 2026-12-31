@@ -84,9 +84,16 @@ func _cartes(menu: Menu) -> void:
 	carte.call(&"poser",Vector2(-120,-1080))
 	await _attendre(1.0)
 	await _photo("carte-pays")
+	var tirage: Node2D
+	if _sans_image and OS.has_environment("EPREUVES_CARTE"):
+		tirage = preload("res://ecrans/outils/epreuve.gd").new()
+		tirage.call(&"prendre",carte,"carte-pays")
 	carte.call(&"basculer")
 	await _attendre(1.15)
 	await _photo("carte-ville")
+	if tirage:
+		tirage.call(&"prendre",carte,"carte-ville")
+		tirage.free()
 	if _sans_image:
 		# Vérifier l'ancrage sous la souris et les noms au plus fort grossissement.
 		var point := Vector2(837,440)

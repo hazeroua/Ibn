@@ -1,37 +1,124 @@
 extends SceneTree
+## node jeu/ecrans/outils/toitures.mjs
 ## node outils/godot.mjs script res://ecrans/outils/fabriquer_carte.gd
-## Trois planches à l'échelle. Seule la fabrication interroge le relief et Geo.
-
+## Les originaux restent hors import. Deux textures compressées en jeu.
 const Geo := preload("res://terre/outils/geo.gd")
 const Plan := preload("res://ville/outils/plan_tunis.gd")
-const MondeJeu := preload("res://commun/monde.gd")
 const Peintre := preload("res://ecrans/outils/miniatures.gd")
+const SOURCE := "res://ecrans/outils/.planches/"
+const LARGEUR := 2240
+const HAUT := 1552
+const BAS := 1792
+const CASE := 192
 var p := Peintre.new()
 var geo := Geo.new()
 var hasard := RandomNumberGenerator.new()
-var relief: DonneesRelief
 
 
 func _initialize() -> void:
 	hasard.seed = 1347
-	relief = load("res://terre/donnees/relief.res")
+	var toits: Array = JSON.parse_string(FileAccess.get_file_as_string(SOURCE+"toits.json"))
+	if toits.is_empty():
+		push_error("Lancer d’abord toitures.mjs")
+		quit(1)
+		return
 	_atlas()
-	_ville()
-	_pays()
+	var carte := Image.create_empty(LARGEUR,HAUT+BAS,false,Image.FORMAT_RGB8)
+	var pays := _lire("terre")
+	# Calage du cap à l'est de Carthage, de la plage nord et du golfe.
+	var cap := pays.duplicate() as Image
+	var w := pays.get_width()
+	var h := pays.get_height()
+	for y in h:
+		var t := float(y)/h
+		var dx := 0.045*smoothstep(0.23,0.44,t)*(1-smoothstep(0.52,0.68,t))
+		var dy := 0.033*smoothstep(0,0.2,t)*(1-smoothstep(0.22,0.39,t))
+		for x in w:
+			var u := float(x)/w
+			var a := dx*smoothstep(0.38,0.68,u)*(1-smoothstep(0.72,1,u))
+			cap.set_pixel(x,y,pays.get_pixel(roundi(x-a*w),roundi(y-dy*h)))
+	_pistes(false)
+	_tirer(carte,cap,0,HAUT,"-3328 -2304 6656 4608")
+	_ville(carte,toits)
+	print("Territoires ",carte.get_size()," ",error_string(carte.save_png("res://ecrans/pays.png")))
 	quit()
 
 
-func _tirer(nom: String, l: int, h: int, cadre: String) -> void:
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%s">' % [l,h,cadre]
+func _lire(nom: String) -> Image:
+	var image := Image.load_from_file(SOURCE+nom+".png")
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+func _tirer(carte: Image,fond: Image,y: int,h: int,cadre: String) -> void:
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%s" preserveAspectRatio="none">' % [LARGEUR,h,cadre]
 	svg += '<g stroke-linecap="round" stroke-linejoin="round">'+"".join(p.traits)+"</g></svg>"
 	p.traits.clear()
 	var image := Image.new()
 	if image.load_svg_from_string(svg) != OK:
-		push_error(nom)
+		push_error(cadre)
 		return
-	if nom == "pays":
-		image.convert(Image.FORMAT_RGB8)
-	print(nom, " ", image.get_size(), " ", error_string(image.save_png("res://ecrans/"+nom+".png")))
+	fond.resize(LARGEUR,h,Image.INTERPOLATE_LANCZOS)
+	# Le papier affleure aussi sous les lavis des toits et des routes.
+	for j in h:
+		for i in LARGEUR:
+			var c := image.get_pixel(i,j)
+			if c.a>0:
+				c.a *= hasard.randf_range(0.78,1.0)
+				image.set_pixel(i,j,c)
+	fond.blend_rect(image,Rect2i(0,0,LARGEUR,h),Vector2i.ZERO)
+	fond.convert(Image.FORMAT_RGB8)
+	carte.blit_rect(fond,Rect2i(0,0,LARGEUR,h),Vector2i(0,y))
+
+
+func _atlas() -> void:
+	var original := _lire("lieux")
+	var atlas := Image.create_empty(CASE*5,CASE*8,false,Image.FORMAT_RGBA8)
+	var lignes := [0,301,564,866,original.get_height()]
+	for i in 20:
+		var col := i%5
+		var rang := i/5
+		var x := [0,282,559,836,1120,original.get_width()]
+		if rang==0:
+			x = [0,286,564,838,1129,original.get_width()]
+		var img := original.get_region(Rect2i(x[col],lignes[rang],x[col+1]-x[col],lignes[rang+1]-lignes[rang]))
+		# Détourage sur le blanc froid, en conservant la chaux des façades.
+		for j in img.get_height():
+			for u in img.get_width():
+				var c := img.get_pixel(u,j)
+				c.a = 1-smoothstep(0.845,0.965,minf(c.r,minf(c.g,c.b)))
+				img.set_pixel(u,j,c)
+		img = img.get_region(img.get_used_rect())
+		var k := (CASE-12.0)/maxi(img.get_width(),img.get_height())
+		if i==5:
+			# Dégager les contreforts du Djebel et laisser mourir le lavis au pied.
+			for j in img.get_height():
+				for u in img.get_width():
+					var bord := minf(u,img.get_width()-1-u)
+					var v := float(j)/img.get_height()
+					var relief := (1-v)*0.32*img.get_width()+5*sin(j*0.21)+3*cos(j*0.58)
+					var c := img.get_pixel(u,j)
+					c.a *= smoothstep(relief-4,relief+2,bord)
+					c.a *= smoothstep(0,0.11,1-v+0.02*sin(u*0.17))
+					img.set_pixel(u,j,c)
+		img.fix_alpha_edges()
+		img.resize(roundi(img.get_width()*k),roundi(img.get_height()*k),Image.INTERPOLATE_LANCZOS)
+		var coin := Vector2i(col,rang)*CASE+(Vector2i.ONE*CASE-img.get_size())/2
+		atlas.blit_rect(img,Rect2i(Vector2i.ZERO,img.get_size()),coin)
+		# Un trait à la frontière des aplats, rien au centre des surfaces.
+		var encre := Color("552e1e")
+		for j in range(1,img.get_height()-1):
+			for u in range(1,img.get_width()-1):
+				var c := img.get_pixel(u,j)
+				var bord := 0.0
+				var sombre := 1.0
+				for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+					var voisin := img.get_pixel(u+d.x,j+d.y)
+					bord = maxf(bord,absf(c.a-voisin.a))
+					sombre = minf(sombre,voisin.get_luminance())
+				encre.a = minf(1.0,1.65*maxf(bord,smoothstep(0.09,0.48,c.get_luminance()-sombre)*c.a))
+				atlas.set_pixelv(coin+Vector2i(u,j+CASE*4),encre)
+	print("Vignettes ",atlas.get_size()," ",error_string(atlas.save_png("res://ecrans/miniatures.png")))
 
 
 func _chemin(ligne: PackedVector2Array) -> String:
@@ -41,142 +128,22 @@ func _chemin(ligne: PackedVector2Array) -> String:
 	return s
 
 
-func _atlas() -> void:
-	for i in 40:
-		p.esquisse = i>=20
-		p.poser(100+i%5*200,100+i/5*200)
-		if i%20<18:
-			p.peindre(i%20)
-		else:
-			_eau(i%20==18)
-		p.fin()
-	p.esquisse = false
-	_tirer("miniatures",1280,2048,"0 0 1000 1600")
-
-
-func _eau(lac: bool) -> void:
-	var lieu := MondeJeu.LIEUX[&"lac" if lac else &"sebkha"]
-	var rayon := 220.0 if lac else 300.0
-	var courbe := PackedVector2Array()
-	for i in 160:
-		var u := Vector2.from_angle(TAU*i/160.0)
-		var a := 0.0
-		var b := rayon
-		for j in 14:
-			var r := (a+b)/2
-			var q := Vector2(lieu.x,lieu.y)+u*r
-			if (geo.rive_lac(q.x,q.y) if lac else geo.sebkha(q.x,q.y)-1.0)>0:
-				b = r
-			else:
-				a = r
-		courbe.append(u*a*100/rayon)
-	var d := _chemin(courbe)+"Z"
-	p.forme(d,"none",8.0)
-	p.forme(d,"none",6.0,p.SAFRAN)
-	p.forme(d,"#185674" if lac else "#e7d5a1",2.4)
-	if not p.esquisse:
-		for y in range(-90,91,9):
-			for x in range(-90,91,18):
-				if Geometry2D.is_point_in_polygon(Vector2(x,y),courbe) and Geometry2D.is_point_in_polygon(Vector2(x+18,y),courbe):
-					p.forme("M%d %dq5 -6 9 0t9 0" % [x,y],"none",1.3,"#9cc9c1" if lac else "#8da992")
-
-
-func _pays() -> void:
-	# La Méditerranée. Fermer le polygone terrestre sur l'isobathe zéro.
-	p.boite(-3330,-2310,6660,4620,"#144963",0)
-	for j in range(-2304,860,39):
-		var x := -3330 if j<-1190 else 1260
-		var d := "M%d %d" % [x,j]
-		for i in range(x,3400,78):
-			d += "q20 -19 39 0t39 0"
-		p.forme(d,"none",3.9,"#81b5ad")
-		p.poser(0,10)
-		p.forme(d,"none",2.0,"#d1bf83")
-		p.fin()
-	var rive := PackedVector2Array()
-	# Rayons depuis Tunis pour conserver la courbe au cap nord-est.
-	for i in range(-3330,3331,7):
-		rive.append(_bord(Vector2(i,-2310)))
-	for j in range(-2310,0,7):
-		rive.append(_bord(Vector2(3330,j)))
-	# Là où la côte repart vers l'est, un rayon la couperait deux fois.
-	for z in range(0,840,3):
-		var x := 3330.0+geo.rivage(3330,z)
-		if x>3370:
-			break
-		rive.append(Vector2(x,z))
-	rive.append(Vector2(3380,2360))
-	rive.append(Vector2(-3380,2360))
-	rive.append(Vector2(-3380,-1020))
-	# À l'ouest, le rivage se poursuit jusqu'au bord du feuillet.
-	var debut := PackedVector2Array()
-	for j in range(-1000,-2310,-7):
-		debut.append(_bord(Vector2(-3330,j)))
-	debut.append_array(rive)
-	var d := _chemin(debut)+"Z"
-	p.forme(d,"#f7e4ba",34,"#87b8ac")
-	p.forme(d,"#f7e4ba",20,p.ENCRE)
-	p.forme(d,"#f7e4ba",15,p.SAFRAN)
-	p.forme(d,"#f7e4ba",6,p.TERRE)
-	p.nef(2160,-788,3.55)
-	p.nef(-1360,-1670,2.1)
-	p.nef(-1730,-1590,1.14)
-	_terres()
+func _pistes(ville: bool) -> void:
 	for nom: StringName in geo.pistes:
-		var chemin := _chemin(geo.pistes[nom])
-		var l: float = geo.TRACES[nom][0]*2
-		p.forme(chemin,"none",l+9,p.CHAUX)
-		p.forme(chemin,"none",l+3,p.LAQUE)
-		p.forme(chemin,"none",l*0.45,"#e8783e")
-	_aqueduc(Geo.AQUEDUC_DEBUT,Geo.AQUEDUC_FIN,1)
-	_aqueduc(Vector2(249,66),Vector2(349,66),0.54)
-	_tirer("pays",3328,2304,"-3328 -2304 6656 4608")
-
-
-func _bord(v: Vector2) -> Vector2:
-	# Bisection sur la partie convexe du littoral.
-	var a := 0.0
-	var b := 1.0
-	for i in 16:
-		var m := (a+b)*0.5
-		var q := v*m
-		if geo.rivage(q.x,q.y)<0:
-			b = m
-		else:
-			a = m
-	return v*a
-
-
-func _terres() -> void:
-	for i in 1250:
-		var x := hasard.randf_range(-3220,3200)
-		var z := hasard.randf_range(-1400,2250)
-		if geo.rivage(x,z)<75 or geo.sebkha(x,z)<1.17 or geo.rive_lac(x,z)<45 or Geo.distance_mur(x,z)<20:
+		if not ville and nom==&"ronde":
 			continue
-		p.poser(x,z,hasard.randf_range(0.6,1.35))
-		if geo.dunes(x,z)>0.42:
-			p.forme("M-58 2Q-8 -25 44 0L-10 -5Z","#f0c882",2,"#b17f4b")
-		elif i%3==0:
-			p.forme("M-11 0l-5 -9 14 8 4 -14 5 13 9 -5M-26 3l8 -1M15 3h7","none",2.3,"#a68b56")
+		var chemin := _chemin(geo.pistes[nom])
+		var largeur: float = geo.TRACES[nom][0]*2
+		if ville:
+			p.forme(chemin,"none",largeur+1.15,"#a6693b")
+			p.forme(chemin,"none",largeur,"#fff1c1")
+			p.forme(chemin,"none",0.82,"#b7512f")
 		else:
-			p.forme("M-8 1l9 -3 8 2","none",2,"#bb9456")
-		p.fin()
-	for z in range(-1220,2280,113):
-		for x in range(-3300,1430,149):
-			var u := x+hasard.randi_range(-46,46)
-			var v := z+hasard.randi_range(-40,40)
-			var h := relief.hauteur(u,v) if maxi(absi(u),absi(v))<2000 else geo.horizon(u,v)
-			if h>65 and geo.djebel(u,v)<0.48 and (u>-2100 or geo.bruit(2,u,v,520)>0.21):
-				var c: String = ["#88a076","#d8854d","#f0bb58","#a7af7b"][hasard.randi()%4]
-				p.pic(u,v,clampf(h/102,0.87,2.46),c)
-	for j in range(-12,10):
-		for i in range(-12,12):
-			var q := Geo.centre_parcelle(i,j)
-			if geo.culture(i,j)==Geo.Culture.BLE and Geo.distance_aqueduc(q.x,q.y)>42:
-				p.poser(q.x,q.y,1,geo.rang(i,j)*180.0/32)
-				for k in 5:
-					p.forme("M-20 %dh42" % [k*8-16],"none",4,"#e9c375")
-				p.fin()
+			p.forme(chemin,"none",largeur+11,"#ffeecc")
+			p.forme(chemin,"none",largeur+5,"#952b18")
+			p.forme(chemin,"none",2.4,"#f9b555")
+	_aqueduc(Geo.AQUEDUC_DEBUT,Geo.AQUEDUC_FIN,0.27 if ville else 1.0)
+	_aqueduc(Vector2(249,66),Vector2(349,66),0.27 if ville else 0.54)
 
 
 func _aqueduc(a: Vector2,b: Vector2,k: float) -> void:
@@ -190,76 +157,100 @@ func _aqueduc(a: Vector2,b: Vector2,k: float) -> void:
 	p.fin()
 
 
-func _ville() -> void:
+func _toit(t: Array) -> void:
+	var l := float(t[2])*0.5
+	var h := float(t[3])*0.5
+	if minf(l,h)<0.95:
+		return
+	var ton: String = ["#fcf1da","#fbe9bf","#f5d399","#eeb583","#f7dfb3","#f3dfc5",
+		"#dc865b","#fff2d6","#f5c279","#edf2dc","#f7cfad"][hasard.randi()%11]
+	p.poser(t[0],t[1],1,rad_to_deg(t[4]))
+	var v := Vector2(0.38,0.81).rotated(-t[4])*minf(1.7,t[5]*0.21)
+	p.boite(-l+v.x,-h+v.y,l*2,h*2,"#9f512f",0.27)
+	var d := "M%.2f %.2fL%.2f %.2fL%.2f %.2fL%.2f %.2fZ" % [-l,-h,l+hasard.randf_range(-0.3,0.3),-h,l,h,-l,h+hasard.randf_range(-0.26,0.26)]
+	p.forme(d,ton,0.4,"#864425")
+	p.boite(-l+0.45,-h+0.45,l*2-0.9,h*2-0.9,"none",0.26)
+	var r := mini(int(l),int(h))
+	if r>=3 and hasard.randf()<0.45:
+		var a := r*0.49
+		p.boite(-a,-a,a*2,a*2,"#8a412a",0.27)
+		p.boite(-a+0.72,-a+0.58,a*2-0.72,a*2-0.58,"#f2b768",0)
+		if hasard.randf()<0.46:
+			p.arbre(0.18,1.3,0.062)
+	elif r>=2 and hasard.randf()<0.23:
+		p.ovale(0.35,0.52,r*0.69,r*0.7,"#984631",0)
+		p.ovale(0,0,r*0.68,r*0.68,"#fff4cf" if hasard.randf()<0.64 else "#198480",0.29)
+		p.ovale(-0.34,-0.43,r*0.31,r*0.25,"#fff6dd",0)
+	elif r>=2:
+		p.boite(-l+0.6,h-1.88,1.44,1.31,"#bb7844",0.2)
+		if hasard.randf()<0.32:
+			p.boite(-l+0.72,-h+0.7,l*0.8,1.3,"#b3472b",0.18)
+	p.fin()
+
+
+func _ville(carte: Image,toits: Array) -> void:
+	_pistes(true)
 	var mur := Plan.REMPART
-	# Repasser les abords à la plume fine. À cette échelle la largeur
-	# de chaque piste redevient celle du sol, jusqu'au seuil de la porte.
-	p.boite(-320,-256,640,512,"#f7e4ba",0)
-	for j in range(-5,5):
-		for i in range(-6,6):
-			var q := Geo.centre_parcelle(i,j)
-			if geo.cultivable(q.x,q.y)<0.35:
-				continue
-			p.poser(q.x,q.y,1,geo.rang(i,j)*180.0/32)
-			if geo.culture(i,j)==Geo.Culture.BLE:
-				for k in 9:
-					p.forme("M-20 %dh42" % [k*4-16],"none",2.0,"#eac879")
-			elif geo.plantation(i,j) in [Geo.Culture.VERGER,Geo.Culture.OLIVIERS,Geo.Culture.JARDIN]:
-				for k in 6:
-					p.arbre(k%3*13-13,k/3*15-4,0.22)
-			p.fin()
-	for m in Geo.MAISONS:
-		p.maison(m.x,m.y,0.41,p.CHAUX)
-	for nom: StringName in geo.pistes:
-		var chemin := _chemin(geo.pistes[nom])
-		var largeur: float = geo.TRACES[nom][0]*2
-		p.forme(chemin,"none",largeur+1.2,"#b77344")
-		p.forme(chemin,"none",largeur,"#fff2c4")
-		p.forme(chemin,"none",0.9,"#bc5033")
-	_aqueduc(Geo.AQUEDUC_DEBUT,Geo.AQUEDUC_FIN,10.0/38)
-	_aqueduc(Vector2(249,66),Vector2(349,66),10.0/38)
-	p.boite(-mur.x,-mur.y,mur.x*2,mur.y*2,"#d7a564",0)
-	# Patios et terrasses en lavis, sous la couche des rues.
-	for j in range(-140,140,11):
-		for i in range(-161,160,12):
-			var c: String = ["#eac88d","#f2d89e","#e8ba7a","#edd19b","#f4dda9"][hasard.randi()%5]
-			p.poser(i+hasard.randf_range(-1,1),j,1,hasard.randf_range(-4,4))
-			p.boite(-5,-5,11.8,10.8,c,0)
-			p.forme("M-4 5H6V-4","none",0.48,"#ac7143")
-			p.forme("M-4 4V-4H5","none",0.45,p.CHAUX)
-			if hasard.randf()<0.45:
-				p.boite(-1,-1,4,4,"#cd935c",0)
-				p.boite(0,0,3,3,"#f8e3b2",0)
-			if hasard.randf()<0.13:
-				p.arbre(-1,2,0.122)
-			p.fin()
+	p.boite(-mur.x,-mur.y,mur.x*2,mur.y*2,"#bd7845",0)
+	for t: Array in toits:
+		_toit(t)
+	# L'enluminure a été peinte d'après le tirage des emprises ci-dessus.
+	# La recaler sur les angles du chemin de ronde, puis repasser le plan
+	# par-dessus pour garder chaque ruelle ouverte à sa largeur réelle.
+	const CADRE := "-300 -240 600 480"
+	_tirer(carte,_lire("jardins"),HAUT,BAS,CADRE)
+	var ville := carte.get_region(Rect2i(0,HAUT,LARGEUR,BAS))
+	ville.convert(Image.FORMAT_RGBA8)
+	var lavis := _lire("lavis").get_region(Rect2i(232,876,561,491))
+	lavis.resize(1220,1070,Image.INTERPOLATE_LANCZOS)
+	for j in lavis.get_height():
+		for i in lavis.get_width():
+			var c := lavis.get_pixel(i,j)
+			c.a = 0.94
+			lavis.set_pixel(i,j,c)
+	ville.blend_rect(lavis,Rect2i(Vector2i.ZERO,lavis.get_size()),Vector2i(510,361))
 	for r: Rect2 in [Plan.KASBAH,Plan.ZITOUNA,Plan.PLACE,Plan.SOUK]:
-		p.boite(r.position.x,r.position.y,r.size.x,r.size.y,"#f6dfaa",0.58)
-		p.boite(r.position.x+2,r.position.y+2,r.size.x-4,r.size.y-4,"#f8eac2",0.24)
+		p.boite(r.position.x,r.position.y,r.size.x,r.size.y,"#e5b274",0.66)
+		p.boite(r.position.x+1,r.position.y+1,r.size.x-2,r.size.y-2,"#fff0c8",0.32)
 	for fond in [true,false]:
 		for rue in Plan.RUES:
 			var l: float = rue[0]
-			var c := "#9f5035" if rue[1] else "#ab7442"
-			p.forme(_chemin(Plan.points(rue)),"none",l+1.24 if fond else l,c if fond else "#fff3c9")
-	for x in [Plan.SOUK.position.x,Plan.SOUK.end.x-4.7]:
-		for j in 16:
-			p.boite(x,Plan.SOUK.position.y+4*j,4.7,4,"#c07c54" if j%2 else "#edd599",0.2)
+			var c := "#89452b" if rue[1] else "#a36338"
+			p.forme(_chemin(Plan.points(rue)),"none",l+1.03 if fond else l,c if fond else "#fff4d1")
+	# Toiture continue du marché et ses lanterneaux.
+	var s := Plan.SOUK
+	p.poser(s.get_center().x,s.position.y)
+	p.boite(-7,0,14,s.size.y,"#a66730",0.48)
+	for i in 8:
+		p.poser(0,i*8)
+		p.forme("M-6.6 8V0L0 -1V7Z","#47938a",0.26)
+		p.forme("M0 7V-1L6.6 0V8Z","#165452",0.26)
+		for j in 3:
+			p.poser(0,1+j*2)
+			p.forme("M-6 1L0 0L6 1","none",0.27,p.SAFRAN)
+			p.fin()
+		p.ovale(0,3.8,2.4,2.8,p.OR,0.43)
+		p.ovale(0,3.5,1.65,2.1,p.SAFRAN,0.27)
+		p.ovale(-0.4,3.1,0.65,0.91,p.CHAUX,0)
+		p.fin()
+	p.fin()
 	for a in [0,90,180,270]:
 		p.poser(0,0,1,a)
 		var l := mur.x if a%180==0 else mur.y
 		var z := -mur.y if a%180==0 else -mur.x
 		var vide := 0.0 if a==270 else 5.4
-		for s: int in [-1,1]:
-			var x := -l if s<0 else vide
+		for cote: int in [-1,1]:
+			var x := -l if cote<0 else vide
 			var longueur := l-vide
 			p.boite(x,z-2.2,longueur,Plan.EPAISSEUR,"#ba6e3d",0.76)
 			p.boite(x,z-1.6,longueur,2.4,"#ffd77d",0)
 			for i in int(longueur/3):
-				p.boite(x+3*i,z-2,1.6,1.5,p.CHAUX,0.25)
+				p.boite(x+3*i,z-2.8,1.6,2,p.CHAUX,0.32)
 			var n := roundi(longueur/29)
 			for j in range(1,n+1):
-				var u := s*(vide+longueur*j/n)
-				p.boite(u-3.2,z-6,6.4,6.4,p.OR,0.68)
-				p.boite(u-2,z-5,4,4,p.SAFRAN,0.37)
+				var u := cote*(vide+longueur*j/n)
+				p.boite(u-3.8,z-5,7.6,8.4,p.OR,0.68)
+				p.boite(u-3,z-5,6,6,p.SAFRAN,0.37)
+				p.boite(u-1.6,z-3.6,3.2,3.2,p.TERRE,0.31)
 		p.fin()
-	_tirer("medina",1920,1536,"-320 -256 640 512")
+	_tirer(carte,ville,HAUT,BAS,CADRE)
