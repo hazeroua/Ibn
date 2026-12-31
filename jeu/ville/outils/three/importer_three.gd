@@ -1,0 +1,299 @@
+extends SceneTree
+## Range la ville sortie par exporter.mjs dans des scènes que Godot ouvre d'un bloc :
+## node outils/godot.mjs script res://ville/outils/three/importer_three.gd
+##
+## Trois niveaux par morceau, comme dans Three.js : tout de près, objets simples et murs plus loin, murs seuls à l'horizon.
+## Une maille à part, faite des murs seuls, porte l'ombre à toutes les distances.
+
+const OU := "res://fabrique/"
+const PRES := 34.0
+const MOYEN := 66.0
+const DRAPEAUX := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
+## Un écran reste à cette distance des façades : niches et portes creusent le mur.
+const RETRAIT := 0.8
+
+var _bin: FileAccess
+var _hauts: Dictionary[Vector2i, float] = {}
+var _dit: Dictionary
+
+
+func _init() -> void:
+	var dossier := ProjectSettings.globalize_path("res://").path_join("../.moteur/export/").simplify_path() + "/"
+	_bin = FileAccess.open(dossier + "tunis.bin", FileAccess.READ)
+	_dit = JSON.parse_string(FileAccess.get_file_as_string(dossier + "tunis.json"))
+	DirAccess.make_dir_recursive_absolute(OU)
+	_garder(_quartiers(), "quartiers")
+	_garder(_series(), "series")
+	_garder(_decors(), "decors")
+	_garder(_solides(), "solides")
+	_garder(_ecrans(), "ecrans")
+	quit()
+
+
+func _garder(racine: Node3D, nom: String) -> void:
+	racine.name = nom.capitalize()
+	for n in racine.find_children("*", "", true, false):
+		n.owner = racine
+	var s := PackedScene.new()
+	s.pack(racine)
+	var erreur := ResourceSaver.save(s, OU + nom + ".scn", ResourceSaver.FLAG_COMPRESS)
+	print("%s : %d nœuds, %.1f Mo, erreur %d" % [nom, racine.get_child_count(), FileAccess.get_file_as_bytes(OU + nom + ".scn").size() / 1e6, erreur])
+	racine.free()
+
+
+func _lire(r: Array) -> PackedByteArray:
+	_bin.seek(int(r[0]))
+	return _bin.get_buffer(int(r[1]))
+
+
+## `f` : une forme rangée par exporter.mjs. Le nom de la surface est celui de sa matière.
+func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _lire(f["pos"]).to_vector3_array()
+	a[Mesh.ARRAY_NORMAL] = _lire(f["nor"]).to_vector3_array()
+	a[Mesh.ARRAY_INDEX] = _lire(f["ind"]).to_int32_array()
+	var forme := DRAPEAUX
+	if f.has("cou"):
+		a[Mesh.ARRAY_COLOR] = _lire(f["cou"]).to_color_array()
+	else:
+		# Les séries gardent leur couleur à part : celle du sommet est prise par la teinte de l'objet.
+		a[Mesh.ARRAY_CUSTOM0] = _lire(f["propre"]).to_float32_array()
+		forme |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if f.has("uv"):
+		a[Mesh.ARRAY_TEX_UV] = _lire(f["uv"]).to_vector2_array()
+	if f.has("extra"):
+		a[Mesh.ARRAY_CUSTOM0] = _lire(f["extra"])
+		forme |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var m := vers if vers else ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, forme)
+	m.surface_set_name(m.get_surface_count() - 1, genre)
+	return m
+
+
+func _montrer(racine: Node3D, maille: Mesh, nom: String, p: Vector3, de: float, a: float, ombre: GeometryInstance3D.ShadowCastingSetting) -> void:
+	var i := MeshInstance3D.new()
+	i.mesh = maille
+	i.name = nom
+	i.position = p
+	i.visibility_range_begin = de
+	i.visibility_range_end = a
+	i.visibility_range_begin_margin = 1.5 if de > 0.0 else 0.0
+	i.visibility_range_end_margin = 1.5 if a > 0.0 else 0.0
+	i.cast_shadow = ombre
+	racine.add_child(i)
+
+
+func _quartiers() -> Node3D:
+	var racine := Node3D.new()
+	var k := 0
+	for e: Dictionary in _dit["morceaux"]:
+		var genre: String = e["genre"]
+		var p := Vector3(e["x"], _dit["sol"], e["z"])
+		k += 1
+		if genre != "bati":
+			# Toiles et lueurs : entières de près, effacées au loin (les lueurs restent, elles font la ville de nuit).
+			if e["pres"]:
+				var sombre := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if genre == "toile" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_montrer(racine, _maille(e["pres"], genre), "%s_%d" % [genre, k], p, 0.0, 110.0 if genre == "toile" else 320.0, sombre)
+			continue
+		if e["pres"]:
+			_montrer(racine, _maille(e["pres"], genre), "pres_%d" % k, p, 0.0, PRES, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		var murs: ArrayMesh = _maille(e["murs"], genre) if e["murs"] else null
+		if e["objets"]:
+			var moyen := _maille(e["objets"], genre)
+			_montrer(racine, _maille(e["murs"], genre, moyen) if murs else moyen, "moyen_%d" % k, p, PRES, MOYEN, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		if murs:
+			for v in _lire(e["murs"]["pos"]).to_vector3_array():
+				var ici := Vector2i(roundi(v.x + p.x), roundi(v.z + p.z))
+				_hauts[ici] = maxf(_hauts.get(ici, 0.0), v.y + p.y)
+			_montrer(racine, murs, "loin_%d" % k, p, MOYEN if e["objets"] else PRES, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			_montrer(racine, murs, "ombre_%d" % k, p, 0.0, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	return racine
+
+
+func _lot(maille: Mesh, d: Dictionary, donnees: bool) -> MultiMesh:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.use_custom_data = donnees
+	m.mesh = maille
+	m.instance_count = int(d["n"])
+	m.buffer = _lire(d["places"]).to_float32_array()
+	return m
+
+
+func _semer(racine: Node3D, maille: Mesh, d: Dictionary, nom: String, donnees: bool, portee: Vector2, ombre: bool) -> void:
+	var i := MultiMeshInstance3D.new()
+	i.multimesh = _lot(maille, d, donnees)
+	i.name = nom
+	i.position = Vector3(d["x"], _dit["sol"], d["z"])
+	i.visibility_range_begin = portee.x
+	i.visibility_range_end = portee.y
+	i.visibility_range_begin_margin = 1.5 if portee.x > 0.0 else 0.0
+	i.visibility_range_end_margin = 1.5
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	racine.add_child(i)
+
+
+func _series() -> Node3D:
+	var racine := Node3D.new()
+	var k := 0
+	for s: Dictionary in _dit["series"]:
+		var maille := _maille(s["forme"], "serie")
+		for d: Dictionary in s["lots"]:
+			k += 1
+			_semer(racine, maille, d, "s%d" % k, true, Vector2(36.0, 66.0) if s["loin"] else Vector2(0.0, 36.0), not s["loin"])
+	return racine
+
+
+func _decors() -> Node3D:
+	var racine := Node3D.new()
+	var k := 0
+	for d: Dictionary in _dit["decors"]:
+		k += 1
+		var r := float(d["r"])
+		var portee := Vector2(0.0, 24.0 + r * 0.5)
+		if d["loin"]:
+			portee = Vector2(0.0 if d["pres"] else portee.y, float(d["portee"]) + r)
+		if d["menu"]:
+			portee.y = minf(portee.y, 44.0)
+		var ombre: bool = d["ombre"] and d["genre"] != "trace" and not d["menu"]
+		_montrer(racine, _maille(d["f"], d["genre"]), "d%d" % k, Vector3(d["x"], d["y"], d["z"]), portee.x, portee.y,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var formes: Array[Mesh] = []
+	for f: Dictionary in _dit["formes"]:
+		formes.append(_maille(f["f"], f["genre"]))
+	for d: Dictionary in _dit["poses"]:
+		k += 1
+		var portee := Vector2(0.0, 34.0) if d["pres"] else Vector2(34.0, 50.0 if d["menu"] else 74.0)
+		_semer(racine, formes[int(d["f"])], d, "p%d" % k, false, portee, not d["menu"])
+	return racine
+
+
+## Écrans invisibles dans le plein des maisons : le moteur ne dessine pas ce qu'elles cachent. En retrait des façades, plus
+## bas que les toits, et jamais là où Three.js a posé quelque chose : une boutique ouverte n'est pas un mur.
+func _ecrans() -> Node3D:
+	var objets: Dictionary[Vector2i, PackedVector3Array] = {}
+	var lots: Array = _dit["poses"].duplicate()
+	for q: Dictionary in _dit["series"]:
+		lots.append_array(q["lots"])
+	for d: Dictionary in lots:
+		var t := _lire(d["places"]).to_float32_array()
+		var pas := t.size() / int(d["n"])
+		for i in int(d["n"]):
+			_noter(objets, Vector3(t[i * pas + 3] + d["x"], t[i * pas + 7] + _dit["sol"], t[i * pas + 11] + d["z"]))
+	for d: Dictionary in _dit["decors"]:
+		_noter(objets, Vector3(d["x"], d["y"], d["z"]))
+	var cases: Dictionary[Vector2i, Array] = {}
+	var combien := 0
+	for s: Array in _dit["solides"]:
+		var h := Vector2(s[3], s[5]) * 0.5 - Vector2.ONE * RETRAIT
+		if minf(h.x, h.y) < 0.3 or s[1] > _dit["sol"] + 0.5 or s[4] < 3.0:
+			continue
+		# Le dessus que l'on voit vraiment, pas celui du solide
+		var vu := 0.0
+		var rayon := ceili(maxf(s[3], s[5]) * 0.5) + 1
+		for a in range(-rayon, rayon + 1):
+			for b in range(-rayon, rayon + 1):
+				var q := Vector2(a, b).rotated(float(s[6]))
+				if absf(q.x) < s[3] * 0.5 + 0.5 and absf(q.y) < s[5] * 0.5 + 0.5:
+					vu = maxf(vu, _hauts.get(Vector2i(roundi(s[0] + a), roundi(s[2] + b)), 0.0))
+		var haut := minf(vu, s[1] + s[4]) - 0.6
+		if haut < s[1] + 2.2 or _garni(objets, s, h, haut):
+			continue
+		combien += 1
+		var c := Vector2i(floori(s[0] / 32.0), floori(s[2] / 32.0))
+		var l: Array = cases.get_or_add(c, [])
+		l.append([Transform3D(Basis(Vector3.UP, float(s[6])), Vector3(s[0], (haut + s[1]) * 0.5, s[2])), Vector3(h.x, (haut - s[1]) * 0.5, h.y)])
+	var racine := Node3D.new()
+	for c in cases:
+		var points := PackedVector3Array()
+		var faces := PackedInt32Array()
+		for b: Array in cases[c]:
+			var n := points.size()
+			for k in 8:
+				points.append((b[0] as Transform3D) * (Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1) * (b[1] as Vector3)))
+			for q: int in [0, 1, 3, 0, 3, 2, 4, 7, 5, 4, 6, 7, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]:
+				faces.append(n + q)
+		var o := ArrayOccluder3D.new()
+		o.set_arrays(points, faces)
+		var i := OccluderInstance3D.new()
+		i.name = "ecran_%d_%d" % [c.x + 10, c.y + 10]
+		i.occluder = o
+		racine.add_child(i)
+	print("maisons qui cachent : ", combien)
+	return racine
+
+
+func _noter(objets: Dictionary[Vector2i, PackedVector3Array], p: Vector3) -> void:
+	var c := Vector2i(floori(p.x / 4.0), floori(p.z / 4.0))
+	var l: PackedVector3Array = objets.get(c, PackedVector3Array())
+	l.append(p)
+	objets[c] = l
+
+
+func _garni(objets: Dictionary[Vector2i, PackedVector3Array], s: Array, h: Vector2, haut: float) -> bool:
+	var r := h.length()
+	for a in range(floori((s[0] - r) / 4.0), floori((s[0] + r) / 4.0) + 1):
+		for b in range(floori((s[2] - r) / 4.0), floori((s[2] + r) / 4.0) + 1):
+			for p in objets.get(Vector2i(a, b), PackedVector3Array()):
+				var q := Vector2(p.x - s[0], p.z - s[2]).rotated(float(s[6]))
+				if absf(q.x) < h.x and absf(q.y) < h.y and p.y < haut and p.y > s[1] - 0.2:
+					return true
+	return false
+
+
+## Murs, marches et obstacles : une boîte par solide de Three.js.
+func _solides() -> Node3D:
+	var racine := Node3D.new()
+	var corps := StaticBody3D.new()
+	corps.name = "Murs"
+	corps.collision_layer = 1
+	corps.collision_mask = 0
+	racine.add_child(corps)
+	var boites: Dictionary[Vector3, BoxShape3D] = {}
+	for s: Array in _dit["solides"]:
+		var t := Vector3(s[3], s[4], s[5]).snappedf(0.01).maxf(0.02)
+		if not boites.has(t):
+			boites[t] = BoxShape3D.new()
+			boites[t].size = t
+		var c := CollisionShape3D.new()
+		c.shape = boites[t]
+		c.transform = Transform3D(Basis(Vector3.UP, float(s[6])), Vector3(s[0], float(s[1]) + float(s[4]) * 0.5, s[2]))
+		corps.add_child(c)
+	var rampes: Array[PackedVector3Array] = load("res://ville/outils/three/rampes.gd").new().calculer(_dit["solides"], _dit["sol"])
+	for r in rampes:
+		var f := ConvexPolygonShape3D.new()
+		f.points = r
+		var c := CollisionShape3D.new()
+		c.shape = f
+		corps.add_child(c)
+	print("pentes devant les marches : ", rampes.size())
+	for s: Array in _dit["cylindres"]:
+		if float(s[1]) < float(_dit["sol"]) + 0.05 and float(s[4]) <= 0.36:
+			corps.add_child(_butte(s))
+			continue
+		var f := CylinderShape3D.new()
+		f.radius = maxf(float(s[3]), 0.05)
+		f.height = maxf(float(s[4]), 0.1)
+		var c := CollisionShape3D.new()
+		c.shape = f
+		c.position = Vector3(s[0], float(s[1]) + f.height * 0.5, s[2])
+		corps.add_child(c)
+	return racine
+
+
+## Socle rond et bas : un tronc de cône, qu'on monte sans buter.
+func _butte(s: Array) -> CollisionShape3D:
+	var f := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for k in 12:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 12.0)
+		points.append(d * float(s[3]) + Vector3.UP * float(s[4]))
+		points.append(d * (float(s[3]) + float(s[4]) * 1.75))
+	f.points = points
+	var c := CollisionShape3D.new()
+	c.shape = f
+	c.position = Vector3(s[0], s[1], s[2])
+	return c

@@ -4,8 +4,8 @@ import * as E from './elements.js';
 
 const X0 = 22.8, X1 = 37.2, Z0 = 24, TRAVEES = 16, PAS = 4, H = 5.6;
 const OUVERT = { O: [3, 11], E: [5, 14] }; // travées remplacées par une rue
-const GENRES_O = ['epices', 'tissus', 'lanternes', null, 'poteries', 'cuivres', 'epices', 'tapis', 'olives', 'dattes', 'figues', null, 'babouches', 'tissus', 'poteries', 'paniers'];
-const GENRES_E = ['poteries', 'tissus', 'epices', 'cuivres', 'babouches', null, 'olives', 'epices', 'lanternes', 'tissus', 'paniers', 'tapis', 'cuivres', 'dattes', null, 'epices'];
+export const GENRES_O = ['epices', 'tissus', 'lanternes', null, 'poteries', 'cuivres', 'epices', 'tapis', 'olives', 'dattes', 'figues', null, 'babouches', 'tissus', 'poteries', 'paniers'];
+export const GENRES_E = ['poteries', 'tissus', 'epices', 'cuivres', 'babouches', null, 'olives', 'epices', 'lanternes', 'tissus', 'paniers', 'tapis', 'cuivres', 'dattes', null, 'epices'];
 const POUDRES = [0xcea26f, 0xac695d, 0xdcc177, 0x836547, 0x798347, 0xbe8467, 0x594030, 0xe6d6a8, 0x84594a];
 
 export function souk(B, sol, r) {

@@ -11,3 +11,6 @@ desktop.ini
 # Moteur Godot (à télécharger, voir README) et ses fichiers de travail
 /.moteur/
 /jeu/.godot/
+
+# La Tunis de Three.js rangée pour Godot, refaite par outils/fabriquer_ville.mjs
+/jeu/fabrique/
