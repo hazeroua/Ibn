@@ -18,13 +18,12 @@ const int VERGER = 4;
 const int OLIVIERS = 5;
 const int JARDIN = 6;
 const int JACHERE = 7;
+const float PAS_CHAUME = 0.62;
 
 // Couleurs linéaires, d'après lumiere/PALETTE.md.
-const vec3 TERRE_ROUGE = vec3(0.371, 0.122, 0.042);
 const vec3 TERRE_CLAIRE = vec3(0.440, 0.225, 0.100);
-const vec3 TERRE_MOUILLEE = vec3(0.156, 0.051, 0.021);
-const vec3 HERBE_VIVE = vec3(0.100, 0.225, 0.040);
-const vec3 HERBE_SECHE = vec3(0.260, 0.262, 0.088);
+const vec3 HERBE_VIVE = vec3(0.145, 0.175, 0.052);
+const vec3 HERBE_SECHE = vec3(0.395, 0.305, 0.125);
 
 float hauteur_point(ivec2 p) {
 	return texelFetch(carte_hauteurs, clamp(p, ivec2(0), ivec2(2048)), 0).r;
@@ -60,5 +59,5 @@ int culture(vec2 xz, out vec2 travers) {
 // Vert de l'herbe à cet endroit : la même teinte pour le sol et pour les brins.
 vec3 teinte_herbe(vec2 xz, float vert) {
 	vec2 n = textureLod(carte_bruit, xz / 143.0, 0.0).rg;
-	return mix(HERBE_SECHE, HERBE_VIVE, clamp(vert * 1.25 - 0.25 + (n.r - 0.5) * 0.9, 0.0, 1.0)) * (0.82 + 0.36 * n.g);
+	return mix(HERBE_SECHE, HERBE_VIVE, clamp(vert * 0.75 - 0.18 + (n.r - 0.5) * 0.55, 0.0, 0.78)) * (0.82 + 0.36 * n.g);
 }

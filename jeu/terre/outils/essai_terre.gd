@@ -103,6 +103,12 @@ func _comparer() -> void:
 		mur = maxf(mur, absf(Monde.hauteur(p.x, p.y if int(a) % 2 else -p.y) - 12.0))
 	_voir("12 m au pied des murs", mur == 0.0, mur)
 	_voir("creusé sous Tunis", Monde.hauteur(0, 0) == 11.0, Monde.hauteur(0, 0))
+	# Le bleu de la carte chargée décide de la matière et du semis, même si
+	# le générateur a changé depuis la dernière fabrication.
+	var donnees := _terre.get(&"relief") as DonneesRelief
+	var pixel := Vector2i(((Vector2(240, 40) + Vector2.ONE * DonneesRelief.DEMI) / DonneesRelief.PAS).round())
+	var sol := donnees.sols.get_pixelv(pixel)
+	_voir("chaume vers le lac", sol.b8 / 32 == Geo.Culture.BLE and sol.g * 17.0 - 4.0 >= 2.2, sol.b8)
 
 
 func _a_terre(p: Vector2) -> Vector3:
@@ -195,7 +201,7 @@ func _chiffrer() -> void:
 	camera.far = 4500.0
 	add_child(camera)
 	camera.make_current()
-	for vue: Array in [["devant Bab el-Bhar, vers les champs", 205, 10, 1.0, 0.6], ["dans l'oliveraie", -350, 330, 1.0, 1.0], ["champs du sud", 90, 300, -1.0, 0.3], ["rive du lac", 400, 75, 1.0, -0.1], ["pied de l'aqueduc", -200, 330, -0.5, 1.0]]:
+	for vue: Array in [["chaume vers le lac", 240, 40, 1.0, 0.0], ["devant Bab el-Bhar, vers les champs", 205, 10, 1.0, 0.6], ["dans l'oliveraie", -350, 330, 1.0, 1.0], ["champs du sud", 90, 300, -1.0, 0.3], ["rive du lac", 400, 75, 1.0, -0.1], ["pied de l'aqueduc", -200, 330, -0.5, 1.0]]:
 		var p := Vector3(vue[1], Monde.hauteur(vue[1], vue[2]) + 2.0, vue[2])
 		var pire := Vector2i.ZERO
 		var detail := {}

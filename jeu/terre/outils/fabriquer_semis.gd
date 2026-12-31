@@ -76,7 +76,7 @@ func _poser(nom: StringName, x: float, z: float, taille: float, angle := INF, en
 
 func _parcelle(i: int, j: int) -> void:
 	var c := GeoTerre.centre_parcelle(i, j)
-	var quoi := _geo.culture(i, j)
+	var quoi := _geo.plantation(i, j)
 	if _geo.cultivable(c.x, c.y) > 0.35:
 		_limites(i, j, c)
 	if quoi in [Culture.OLIVIERS, Culture.VERGER, Culture.JARDIN]:

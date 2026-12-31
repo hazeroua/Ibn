@@ -7,7 +7,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 #include "res://terre/commun.gdshaderinc"
 
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
-// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées.
+// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré.
 uniform int sorte = 0;
 uniform float rayon = 30.0;
 // Le tapis large commence où finit le tapis serré.
@@ -46,22 +46,35 @@ void vertex() {
 	vec2 q = max(abs(xz) - vec2(170.0, 150.0), vec2(0.0));
 	bool dehors = q.x + q.y > 2.0 && max(abs(xz.x), abs(xz.y)) < DEMI;
 
-	if (sorte == 0) {
-		float plaque = smoothstep(0.40, 0.68, milieu.b + (bruit.r - 0.5) * 0.75);
+	bool chaume = sorte == 3;
+	bool brins = sorte == 0 || chaume;
+	if (brins) {
+		float plaque = smoothstep(0.42, 0.72, milieu.b * 0.6 + bruit.r * 0.25 + bruit.g * 0.25);
 		present = plaque * smoothstep(0.2, 1.4, piste + (h3 - 0.5) * 0.6) * (1.0 - sols.a);
-		haut = mix(0.16, 0.42, h3 * milieu.b) * (0.75 + 0.6 * bruit.g);
-		teinte = teinte_herbe(xz, milieu.b);
-		if (bord > 1.5) {
-			vec2 travers;
-			int c = culture(xz, travers);
-			float pas_rang = c == BLE ? 0.75 : (c == JARDIN ? 1.0 : 1.25);
-			if (c == BLE || c == FEVES || c == JARDIN) {
+		haut = 0.27 + 0.16 * bruit.r + 0.10 * bruit.g;
+		teinte = mix(vec3(0.36, 0.265, 0.125), vec3(0.62, 0.50, 0.27), h1 * 0.7 + 0.3 * h2);
+		vec2 travers;
+		int c = culture(xz, travers);
+		if (chaume) {
+			// Deux lignes de tiges par sillon, comme dans src/coeur/prairie.js.
+			float pas_rang = PAS_CHAUME * 0.5;
+			float r = dot(xz, travers);
+			xz += travers * (round(r / pas_rang) * pas_rang - r + (h3 - 0.5) * 0.09);
+			present = c == BLE ? smoothstep(1.5, 2.2, bord) * (0.65 + 0.35 * bruit.g) : 0.0;
+			haut = 0.15 + 0.05 * bruit.g;
+		} else if (bord > 1.5) {
+			if (c == BLE) {
+				// Touffes hautes par plaques entre les rangs de paille coupée.
+				present = 0.28 + 0.65 * smoothstep(0.35, 0.65, bruit.g);
+				haut = 0.22 + 0.22 * h3;
+			} else if (c == FEVES || c == JARDIN) {
 				// En rang : la touffe glisse jusqu'au sillon le plus proche.
+				float pas_rang = c == JARDIN ? 3.2 : 1.25;
 				float r = dot(xz, travers) + (bruit.g - 0.5) * 0.25;
-				xz += travers * (round(r / pas_rang + 0.25) - 0.25 - r / pas_rang) * pas_rang * (c == BLE ? 0.75 : 1.0);
-				present = c == BLE ? 1.0 : 0.85;
-				haut = c == BLE ? mix(0.5, 0.72, h3) : mix(0.22, 0.42, h3);
-				teinte = HERBE_VIVE * (c == BLE ? vec3(1.15, 1.12, 0.9) : vec3(0.75, 0.9, 0.95)) * (0.85 + 0.4 * h1);
+				xz += travers * (round(r / pas_rang) * pas_rang - r);
+				present = 0.85;
+				haut = mix(0.22, 0.42, h3);
+				teinte = HERBE_VIVE * (0.85 + 0.4 * h1);
 			} else if (c == LABOUR) {
 				present *= 0.06;
 			} else if (c == OLIVIERS) {
@@ -76,9 +89,9 @@ void vertex() {
 		// Quelques coquelicots et chrysanthèmes sauvages : c'est le printemps.
 		haut *= 1.0 + 0.3 * step(0.93, h2);
 	} else if (sorte == 1) {
-		present = clamp(0.28 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
+		present = clamp(0.38 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
 		present *= mix(1.0, 0.25, smoothstep(-0.2, -1.0, piste));
-		haut = mix(0.35, 1.5, h3 * h3 * h3);
+		haut = mix(0.22, 0.75, h3 * h3 * h3);
 		teinte = vec3(0.85 + 0.4 * h1);
 	} else {
 		present = smoothstep(0.45, 0.8, milieu.b + (bruit.b - 0.5) * 0.7) * smoothstep(0.1, 1.0, piste) * (1.0 - smoothstep(1.0, 2.0, bord) * 0.75);
@@ -88,7 +101,7 @@ void vertex() {
 	float y = hauteur_sol(xz);
 	present *= step(0.12, y);
 	float grandir = smoothstep(rayon, rayon * 0.78, loin) * smoothstep(debut * 0.72, debut + 0.001, loin);
-	grandir *= dehors ? smoothstep(h2 - 0.04, h2 + 0.04, present * 1.04) : 0.0;
+	grandir *= dehors && present > 0.0 ? smoothstep(h2 - 0.04, h2 + 0.04, present * 1.04) : 0.0;
 
 	float a = h1 * 6.2831853;
 	mat2 tour = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
@@ -97,12 +110,12 @@ void vertex() {
 	v.xz = tour * v.xz;
 	n.xz = tour * n.xz;
 	vec3 p;
-	if (sorte == 0) {
+	if (brins) {
 		float t = UV.y;
 		p = vec3(v.x * (0.6 + 0.5 * haut) * taille, v.y * haut, v.z * (0.6 + 0.5 * haut) * taille) * grandir;
 		float onde = dot(xz, vec2(0.8, 0.6)) * 0.12 - TIME * 1.3;
 		float souffle = (0.45 + 0.45 * sin(onde) + 0.2 * sin(TIME * (3.6 + h2 * 2.0) + h3 * 40.0)) * 0.24 * haut * t * t;
-		p.xz += vec2(0.8, 0.6) * souffle * grandir;
+		p.xz += vec2(0.8, 0.6) * souffle * grandir * (chaume ? 0.15 : 1.0);
 		// L'herbe se couche autour des pieds.
 		vec2 loin_pas = xz - pas.xz;
 		float dp = length(loin_pas);

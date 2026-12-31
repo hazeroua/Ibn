@@ -6,6 +6,7 @@ const DEMI := 2000.0
 const MUR := Vector2(170.0, 150.0)
 ## Côté moyen d'une parcelle.
 const PARCELLE := 62.0
+const PART_BLE := 0.34
 
 enum Culture { FRICHE, BLE, LABOUR, FEVES, VERGER, OLIVIERS, JARDIN, JACHERE }
 
@@ -264,7 +265,8 @@ func parcelle(x: float, z: float) -> Vector3:
 	return Vector3(case.x, case.y, bord)
 
 
-func culture(i: int, j: int) -> Culture:
+## Plantation permanente, pour les arbres et leurs collisions.
+func plantation(i: int, j: int) -> Culture:
 	var c := centre_parcelle(i, j)
 	if cultivable(c.x, c.y) < 0.35:
 		return Culture.FRICHE
@@ -273,7 +275,7 @@ func culture(i: int, j: int) -> Culture:
 	var t := hasard(i, j, 5.0)
 	if distance_mur(c.x, c.y) < 95.0:
 		return Culture.JARDIN if t < 0.5 else (Culture.VERGER if t < 0.75 else Culture.FEVES)
-	if t < 0.34:
+	if t < PART_BLE:
 		return Culture.BLE
 	if t < 0.48:
 		return Culture.LABOUR
@@ -282,6 +284,19 @@ func culture(i: int, j: int) -> Culture:
 	if t < 0.74:
 		return Culture.VERGER
 	return Culture.JACHERE if t < 0.86 else Culture.FRICHE
+
+
+## Le blé pousse aussi entre les arbres espacés près des murs. On garde les
+## planches maraîchères autour des maisons et le même tirage de blé qu'au large.
+func culture(i: int, j: int) -> Culture:
+	var arbres := plantation(i, j)
+	if arbres != Culture.JARDIN or hasard(i, j, 5.0) >= PART_BLE:
+		return arbres
+	var c := centre_parcelle(i, j)
+	for m in MAISONS:
+		if c.distance_to(Vector2(m.x, m.y)) < PARCELLE:
+			return Culture.JARDIN
+	return Culture.BLE
 
 
 ## Sens des rangs d'une parcelle, de 0 à 31 (32 pas dans un demi-tour).

@@ -8,9 +8,11 @@ const RALENTIR := 1860.0
 var relief: DonneesRelief
 var _matieres: Array[ShaderMaterial] = []
 var _tuiles: TuilesSol
+var _proche: ReliefProche
 var _semis: SemisTerre
 var _tapis: Array[TapisTerre] = []
 var _herbe: ShaderMaterial
+var _chaume: ShaderMaterial
 
 
 func _ready() -> void:
@@ -33,6 +35,12 @@ func _ready() -> void:
 	_tuiles.relief = relief
 	_tuiles.matiere = sol
 	add_child(_tuiles)
+	var fin := sol.duplicate() as ShaderMaterial
+	fin.set_shader_parameter(&"relief_fin", true)
+	_matieres.append(fin)
+	_proche = ReliefProche.new()
+	_proche.matiere = fin
+	add_child(_proche)
 	_poser_eau(cartes)
 	_poser_horizon()
 	_poser_flore(cartes)
@@ -52,12 +60,15 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 	for m in _matieres:
 		m.set_shader_parameter(&"oeil", p)
 	_tuiles.suivre(p, avant)
+	_proche.suivre(p)
 	_semis.suivre(p, avant)
 	for t in _tapis:
 		t.suivre(p)
 	if h:
 		var en_selle := is_instance_valid(h.get(&"monture"))
-		_herbe.set_shader_parameter(&"pas", Vector4(h.global_position.x, Monde.hauteur(h.global_position.x, h.global_position.z), h.global_position.z, 1.4 if en_selle else 0.7))
+		var pas := Vector4(h.global_position.x, Monde.hauteur(h.global_position.x, h.global_position.z), h.global_position.z, 1.4 if en_selle else 0.7)
+		_herbe.set_shader_parameter(&"pas", pas)
+		_chaume.set_shader_parameter(&"pas", pas)
 
 
 func _poser_flore(cartes: Dictionary) -> void:
@@ -68,12 +79,14 @@ func _poser_flore(cartes: Dictionary) -> void:
 	_semis.semis = load(DONNEES + "semis.res") as DonneesSemis
 	add_child(_semis)
 	_matieres.append_array(_semis.matieres)
-	var proche := 26.0
-	_herbe = _etendre(cartes, TapisTerre.touffe(7, 2, 0.115, 0.34, 3), 0, 13.0, proche, 0.71)
-	var large := _etendre(cartes, TapisTerre.touffe(5, 1, 0.26, 0.8, 8), 0, 40.0, 80.0, 0.18)
+	var proche := 15.0
+	# Les tiges coupées sont serrées en rangs, les grandes touffes restent éparses.
+	_chaume = _etendre(cartes, TapisTerre.touffe(10, 1, 0.015, 0.09, 17, 0.22), 3, 5.0, 10.0, 11.0)
+	_herbe = _etendre(cartes, TapisTerre.touffe(5, 1, 0.028, 0.32, 3), 0, 12.0, proche, 2.7)
+	var large := _etendre(cartes, TapisTerre.touffe(3, 1, 0.075, 0.32, 8), 0, 24.0, 58.0, 0.10)
 	large.set_shader_parameter(&"debut", proche)
 	large.set_shader_parameter(&"taille", 1.35)
-	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 15.0, 30.0, 0.28)
+	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 12.0, 30.0, 0.3)
 	_etendre(cartes, flore.formes[&"fleur_b"][0], 2, 15.0, 15.0, 0.06)
 	_etendre(cartes, flore.formes[&"rosette_a"][0], 2, 15.0, 15.0, 0.06)
 
@@ -102,6 +115,7 @@ func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayo
 	t.carreau = carreau
 	t.rayon = rayon
 	t.densite = densite
+	t.chaume = sorte == 3
 	add_child(t)
 	_tapis.append(t)
 	return m
@@ -109,7 +123,7 @@ func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayo
 
 ## Ce que la caméra du moment demande au module, pour l'essai : triangles et objets, sans les ombres.
 func compter(vue: Callable) -> Dictionary[String, Vector2i]:
-	var r: Dictionary[String, Vector2i] = {"relief": _tuiles.compter(vue), "semis": _semis.compter(vue), "ombres": _semis.compter(vue, true), "tapis": Vector2i.ZERO}
+	var r: Dictionary[String, Vector2i] = {"relief": _tuiles.compter(vue), "relief_fin": _proche.compter(vue), "semis": _semis.compter(vue), "ombres": _semis.compter(vue, true), "tapis": Vector2i.ZERO}
 	for t in _tapis:
 		r["tapis"] += t.compter(vue)
 	r["lieux"] = Vector2i.ZERO

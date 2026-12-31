@@ -9,6 +9,7 @@ var maille: Mesh
 var carreau := 12.0
 var rayon := 30.0
 var densite := 1.5
+var chaume := false
 
 var _n := 0
 var _noeuds: Array[MultiMeshInstance3D] = []
@@ -63,6 +64,8 @@ func suivre(p: Vector3) -> void:
 		n.position = Vector3(x, 0.0, z)
 		# Dans les murs de Tunis, le sol est à la ville : rien à dessiner.
 		n.visible = not (maxf(absf(x), absf(x + carreau)) < 171.0 and maxf(absf(z), absf(z + carreau)) < 151.0)
+		if chaume and n.visible:
+			n.visible = _contient_ble(x, z)
 		if not n.visible:
 			continue
 		var bas := INF
@@ -75,8 +78,19 @@ func suivre(p: Vector3) -> void:
 		n.custom_aabb = AABB(Vector3(-1.0, bas - marge, -1.0), Vector3(carreau + 2.0, haut - bas + marge * 2.0, carreau + 2.0))
 
 
+## Écarte les lots de chaume hors des champs dès la pose du carreau.
+func _contient_ble(x: float, z: float) -> bool:
+	var origine := (Vector2(x, z) + Vector2.ONE * DonneesRelief.DEMI) / DonneesRelief.PAS
+	var fin := origine + Vector2.ONE * carreau / DonneesRelief.PAS
+	for j in range(maxi(0, floori(origine.y)), mini(DonneesRelief.COTE, ceili(fin.y) + 1)):
+		for i in range(maxi(0, floori(origine.x)), mini(DonneesRelief.COTE, ceili(fin.x) + 1)):
+			if relief.sols.get_pixel(i, j).b8 / 32 == 1: # BLE dans commun.gdshaderinc
+				return true
+	return false
+
+
 ## Une touffe de brins : crans segments par brin, en éventail. Rouge de sommet : tirage du brin.
-static func touffe(brins: int, crans: int, large: float, etalement: float, graine: int) -> ArrayMesh:
+static func touffe(brins: int, crans: int, large: float, etalement: float, graine: int, courbure := 1.0) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = graine
 	var points := PackedVector3Array()
@@ -91,7 +105,7 @@ static func touffe(brins: int, crans: int, large: float, etalement: float, grain
 		var angle := a + r.randf_range(-0.9, 0.9)
 		var travers := Vector3(-sin(angle), 0.0, cos(angle)) * large * 0.5
 		var h := r.randf_range(0.6, 1.05)
-		var courbe := r.randf_range(0.15, 0.55)
+		var courbe := r.randf_range(0.15, 0.55) * courbure
 		var ton := r.randf()
 		var o := points.size()
 		for k in crans + 1:

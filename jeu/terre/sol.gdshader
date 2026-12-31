@@ -15,28 +15,60 @@ uniform sampler2D roche_couleur : source_color, filter_linear_mipmap_anisotropic
 uniform sampler2D roche_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 // Distance de détail d'une tuile, en côtés de tuile : la même que dans tuiles_sol.gd.
 uniform float etendue = 3.2;
+uniform bool relief_fin = false;
 
 const float COTE_TUILE = 31.25;
 const float JEU = 3.0;
 
 varying vec3 monde;
 
+// Le labour et les ornières déplacent la grille. Les rangs plus fins sont
+// calculés par pixel : la maille de 25 cm n'échantillonne pas leurs flancs.
+float petit_relief(vec2 xz) {
+	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
+	vec2 travers;
+	int c = culture(xz, travers);
+	float bord = sols.g * 17.0 - 4.0;
+	float champ = smoothstep(0.6, 3.2, bord);
+	float u = dot(xz, travers);
+	float longueur = dot(xz, vec2(travers.y, -travers.x));
+	float phase = u + 0.55 * sin(longueur * 0.031 + u * 0.011) + 0.16 * sin(longueur * 0.137 + u * 0.05);
+	float h = 0.0;
+	if (c == LABOUR || c == OLIVIERS) {
+		float y = cos(phase * 6.2831853 / 0.78);
+		h += champ * (c == LABOUR ? 1.0 : 0.4) * (0.062 * y + 0.012 * y * y);
+	}
+	float d = sols.r * 17.0 - 4.0;
+	float piste = smoothstep(0.7, -0.6, d);
+	float orniere = smoothstep(0.23, 0.05, abs(d + 1.55));
+	h = mix(h, -0.10 * orniere + 0.025 * smoothstep(0.55, 0.1, abs(d + 3.0)), piste);
+	return h;
+}
+
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float cran = MODEL_MATRIX[0].x / PAS;
-	ivec2 ij = ivec2(round((p.xz + DEMI) / PAS));
-	int e = int(cran + 0.5);
-	float h = hauteur_point(ij);
-	ivec2 impair = (ij / e) % 2;
-	float gros = h;
-	if (impair.x + impair.y > 0) {
-		ivec2 v = impair.x + impair.y == 2 ? ivec2(e, -e) : ivec2(impair.x * e, impair.y * e);
-		gros = 0.5 * (hauteur_point(ij + v) + hauteur_point(ij - v));
+	if (relief_fin) {
+		float distance_oeil = distance(p.xz, oeil.xz);
+		float fondu = 1.0 - smoothstep(9.0, 12.5, distance_oeil);
+		p.y = hauteur_sol(p.xz) + petit_relief(p.xz) * fondu + 0.018;
+		if (max(abs(p.x) - 170.0, abs(p.z) - 150.0) < 2.0) p.y -= 3.0;
+	} else {
+		float cran = MODEL_MATRIX[0].x / PAS;
+		ivec2 ij = ivec2(round((p.xz + DEMI) / PAS));
+		int e = int(cran + 0.5);
+		float h = hauteur_point(ij);
+		ivec2 impair = (ij / e) % 2;
+		float gros = h;
+		if (impair.x + impair.y > 0) {
+			ivec2 v = impair.x + impair.y == 2 ? ivec2(e, -e) : ivec2(impair.x * e, impair.y * e);
+			gros = 0.5 * (hauteur_point(ij + v) + hauteur_point(ij - v));
+		}
+		float cote = COTE_TUILE * cran;
+		vec2 d = abs(p.xz - oeil.xz);
+		float debut = 0.5 * etendue * cote + cote + JEU;
+		p.y = mix(h, gros, clamp((max(d.x, d.y) - debut) / max(etendue * cote - JEU - debut, 1.0), 0.0, 1.0));
+		p.y -= 0.16 * (1.0 - smoothstep(9.0, 12.5, distance(p.xz, oeil.xz)));
 	}
-	float cote = COTE_TUILE * cran;
-	vec2 d = abs(p.xz - oeil.xz);
-	float debut = 0.5 * etendue * cote + cote + JEU;
-	p.y = mix(h, gros, clamp((max(d.x, d.y) - debut) / max(etendue * cote - JEU - debut, 1.0), 0.0, 1.0));
 	monde = p;
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	NORMAL = VIEW_MATRIX[1].xyz;
@@ -44,10 +76,16 @@ void vertex() {
 
 void fragment() {
 	vec2 xz = monde.xz;
+	if (relief_fin && distance(xz, oeil.xz) > 12.5) discard;
 	vec2 uv = uv_carte(xz);
 	vec2 nc = texture(carte_normales, uv).rg * (255.0 / 127.0) - 1.0;
 	nc *= abs(nc);
 	vec3 n = normalize(vec3(nc.x, sqrt(max(0.05, 1.0 - dot(nc, nc))), nc.y));
+	if (relief_fin) {
+		vec3 face = normalize(cross(dFdx(monde), dFdy(monde)));
+		if (face.y < 0.0) face = -face;
+		n = normalize(mix(n, face, 0.85));
+	}
 	vec4 sols = texture(carte_sols, uv);
 	vec4 milieu = texture(carte_milieux, uv);
 	vec4 grand = texture(carte_bruit, xz / 61.0);
@@ -59,15 +97,23 @@ void fragment() {
 	vec3 t1 = texture(terre_couleur, xz / 2.0).rgb;
 	vec3 t2 = texture(terre_couleur, xz.yx / 8.7 + 0.37).rgb;
 	float grain = t1.g / 0.6;
-	vec3 terre = mix(TERRE_CLAIRE, TERRE_ROUGE, smoothstep(0.25, 0.75, grand.r));
-	vec3 couleur = terre * (t1 / 0.6) * mix(vec3(1.0), t2 / 0.6, 0.6) * (0.85 + 0.3 * grand.b);
+	// Palette de src/coeur/sol.js : paille #b09a6e, ocre #a98661, terre #946a4a.
+	// La conversion sRGB reprend celle de Three.js (src/coeur/sol.js).
+	vec3 paille_s = vec3(176.0, 154.0, 110.0) / 255.0;
+	vec3 ocre_s = vec3(169.0, 134.0, 97.0) / 255.0;
+	vec3 terre_s = vec3(148.0, 106.0, 74.0) / 255.0;
+	vec3 paille = paille_s * paille_s * (paille_s * 0.305306 + 0.682171) + paille_s * 0.012522878;
+	vec3 ocre = ocre_s * ocre_s * (ocre_s * 0.305306 + 0.682171) + ocre_s * 0.012522878;
+	vec3 terre_brune = terre_s * terre_s * (terre_s * 0.305306 + 0.682171) + terre_s * 0.012522878;
+	vec3 terre = mix(paille, ocre, smoothstep(0.22, 0.8, grand.r) * 0.75);
+	vec3 couleur = terre * mix(vec3(1.0), t1 / 0.6, 0.38) * mix(vec3(1.0), t2 / 0.6, 0.18) * (0.94 + 0.12 * grand.b);
 	vec2 relief = texture(terre_relief, xz / 2.0).rg * 2.0 - 1.0;
 	float rugueux = 0.95;
 
 	// Herbe : elle pousse par plaques, la terre se voit entre elles.
 	float vert = milieu.b;
 	vec3 herbe = teinte_herbe(xz, vert);
-	float plaque = smoothstep(0.42, 0.66, vert + (petit.r - 0.5) * 0.75 + (grain - 1.0) * 0.25 + smoothstep(25.0, 140.0, loin) * 0.12);
+	float plaque = smoothstep(0.42, 0.72, vert * 0.6 + petit.r * 0.25 + grand.r * 0.25);
 
 	// Cultures.
 	float bord = sols.g * 17.0 - 4.0;
@@ -76,29 +122,43 @@ void fragment() {
 	if (champ > 0.0) {
 		vec2 travers;
 		int c = culture(xz, travers);
-		float r = dot(xz, travers) + (petit.g - 0.5) * 0.25;
-		float pas_rang = c == LABOUR || c == BLE ? 0.75 : (c == JARDIN ? 1.0 : 1.25);
-		float net = 1.0 - smoothstep(0.25, 0.6, length(vec2(dFdx(r), dFdy(r))) / pas_rang);
+		float r = dot(xz, travers);
+		if (c != BLE) r += (petit.g - 0.5) * 0.25;
+		float pas_rang = c == BLE ? PAS_CHAUME : (c == LABOUR || c == OLIVIERS ? 0.78 : (c == JARDIN ? 3.2 : 1.25));
+		float net = 1.0 - smoothstep(0.12, 0.5, fwidth(r) / pas_rang);
 		float onde = sin(r * 6.2831853 / pas_rang) * net;
 		float pente_rang = -cos(r * 6.2831853 / pas_rang) * net;
 		float couvert = plaque;
 		vec3 fond = couleur;
 		if (c == LABOUR) {
-			fond = TERRE_ROUGE * (t1 / 0.6) * (0.78 + 0.3 * onde);
-			couvert = 0.05 * plaque;
+			fond = mix(vec3(0.165, 0.108, 0.070), vec3(0.355, 0.245, 0.160), 0.5 + 0.25 * onde) * mix(vec3(1.0), t1 / 0.6, 0.35);
+			couvert = 0.0;
 			bosse = travers * pente_rang * 0.55;
 		} else if (c == BLE) {
-			fond = mix(TERRE_ROUGE * (t1 / 0.6), HERBE_VIVE * 1.15, 0.35 + 0.35 * smoothstep(-0.3, 0.6, onde));
-			herbe = HERBE_VIVE * (0.95 + 0.35 * grand.g) * (1.0 + 0.12 * onde);
-			couvert = smoothstep(18.0, 60.0, loin) * 0.85 + 0.1;
+			// Même phase pour la crête claire et la pente de 2 cm de microDehors.
+			float crete = 0.5 - 0.5 * pente_rang;
+			float paille_coupee = mix(0.55, crete, 0.75) + (petit.b - 0.5) * 0.35;
+			fond = mix(vec3(0.345, 0.255, 0.145), vec3(0.62, 0.475, 0.245), clamp(paille_coupee, 0.0, 1.0));
+			fond *= mix(vec3(1.0), t1 / 0.6, 0.45);
+			bosse = travers * onde * (0.020 * 6.2831853 / PAS_CHAUME) * champ;
+			couvert = 0.0;
 		} else if (c == FEVES || c == JARDIN) {
-			fond = mix(TERRE_ROUGE, TERRE_MOUILLEE, c == JARDIN ? 0.75 : 0.35) * (t1 / 0.6) * (0.9 + 0.2 * onde);
+			// Terre sèche entre les fèves, terre humifère dans les jardins irrigués.
+			fond = mix(terre, terre_brune, 0.35) * (0.9 + 0.2 * onde);
+			bosse = travers * pente_rang * 0.4;
+			if (c == JARDIN) {
+				float f = fract(r / pas_rang) - 0.5;
+				float rigole = net * (1.0 - smoothstep(0.10, 0.26, abs(f) * pas_rang));
+				fond = mix(vec3(0.135, 0.095, 0.062), vec3(0.20, 0.19, 0.085), petit.b);
+				fond = mix(fond, vec3(0.075, 0.062, 0.045), rigole);
+				bosse = -travers * sign(f) * rigole * (1.0 - rigole) * 1.4;
+			}
+			fond *= t1 / 0.6;
 			herbe = HERBE_VIVE * vec3(0.8, 0.92, 0.9) * (0.85 + 0.4 * grand.g);
 			couvert = mix(0.55, smoothstep(0.0, 0.7, onde), net) * (0.75 + 0.25 * petit.b);
-			bosse = travers * pente_rang * 0.4;
 		} else if (c == OLIVIERS) {
-			fond = TERRE_ROUGE * (t1 / 0.6) * 1.05;
-			couvert = plaque * 0.45;
+			fond = mix(terre_brune, couleur, 0.55);
+			couvert = plaque * 0.16;
 			bosse = travers * pente_rang * 0.12;
 		} else if (c == VERGER) {
 			couvert = clamp(plaque * 0.8 + 0.2, 0.0, 1.0);
@@ -106,7 +166,7 @@ void fragment() {
 		couleur = mix(couleur, fond, champ);
 		plaque = mix(max(plaque, smoothstep(-1.0, 0.8, bord) * 0.7), couvert, champ);
 	}
-	couleur = mix(couleur, herbe * (0.72 + 0.4 * grain), plaque * 0.9);
+	couleur = mix(couleur, couleur * vec3(0.97, 1.0, 0.84) * (0.72 + 0.5 * petit.g), plaque * 0.38);
 	relief *= 1.0 - 0.45 * plaque;
 
 	// Sable des plages et des dunes, ridé par le vent.
