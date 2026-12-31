@@ -3,7 +3,7 @@ extends Node3D
 ## ici on pose les matières, le sol des rues, et on suit la distance d'affichage choisie par le joueur.
 
 const MORCEAUX: Array[String] = ["quartiers", "series", "decors", "mosquees", "solides", "ecrans", "reperes"]
-## Le sol des rues, un cheveu au-dessus de la terre.
+## Emprise des rues et de leur collision.
 const RUES := Vector2(352.0, 312.0)
 const DEMI := Vector2(174.6, 154.6)
 
@@ -17,7 +17,9 @@ func _ready() -> void:
 		if scene:
 			add_child(scene.instantiate())
 	Ambiance.habiller(self)
-	_poser_rues()
+	var ressources := load("res://ville/reliefs.res") as Planches
+	preload("res://ville/grimpantes.gd").planter(self, ressources)
+	_poser_rues(ressources.images[0])
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		var i := n as GeometryInstance3D
 		if i.visibility_range_end > 0.0 or i.visibility_range_begin > 0.0:
@@ -37,26 +39,51 @@ func _regler() -> void:
 		_lointains[k].visibility_range_end = _portees[k].y * f
 
 
-func _poser_rues() -> void:
+func _poser_rues(nappe: Image) -> void:
+	var mat := Ambiance.matiere(&"rue")
+	mat.set_shader_parameter(&"nappe", ImageTexture.create_from_image(nappe))
+	# Les quatre grilles de sol_nappe.js suivent la caméra dans le nuanceur.
 	var plaque := PlaneMesh.new()
-	plaque.size = RUES
-	plaque.subdivide_width = 21
-	plaque.subdivide_depth = 19
-	plaque.material = Ambiance.matiere(&"rue")
-	var i := MeshInstance3D.new()
-	i.name = "Rues"
-	i.mesh = plaque
-	i.position.y = Monde.SOL_TUNIS + 0.012
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(i)
+	plaque.size = Vector2(192, 192)
+	plaque.subdivide_width = 191
+	plaque.subdivide_depth = 191
+	plaque.material = mat
+	for niveau in 5:
+		var i := MeshInstance3D.new()
+		i.name = "Rues%d" % niveau
+		if niveau == 4:
+			var fond := PlaneMesh.new()
+			fond.size = RUES
+			fond.subdivide_width = 87
+			fond.subdivide_depth = 77
+			fond.material = mat
+			i.mesh = fond
+		else:
+			i.mesh = plaque
+		i.set_instance_shader_parameter(&"niveau", float(niveau))
+		i.position.y = Monde.SOL_TUNIS
+		i.custom_aabb = AABB(Vector3(-176, -4, -156), Vector3(352, 5, 312))
+		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(i)
 	var corps := StaticBody3D.new()
 	corps.name = "Sol"
 	corps.collision_layer = Monde.COUCHE_DECOR
 	corps.collision_mask = 0
-	var forme := BoxShape3D.new()
-	forme.size = Vector3(DEMI.x * 2.0, 1.0, DEMI.y * 2.0)
+	# Même relief sous les pieds, sans la hauteur de l'eau.
+	const PAS := 0.125
+	var marge := roundi((RUES.x * 0.5 - DEMI.x) / PAS)
+	var fond := nappe.get_region(Rect2(marge, marge, nappe.get_width() - 2 * marge, nappe.get_height() - 2 * marge))
+	fond.convert(Image.FORMAT_RF)
+	# Jolt conserve une carte de hauteurs compacte si elle est carrée.
+	var cote := fond.get_width()
+	var carre := Image.create_empty(cote, cote, false, Image.FORMAT_RF)
+	carre.fill(Color(NAN, 0, 0))
+	carre.blit_rect(fond, Rect2i(Vector2i.ZERO, fond.get_size()), Vector2i(0, (cote - fond.get_height()) >> 1))
+	var forme := HeightMapShape3D.new()
+	forme.update_map_data_from_image(carre, 0.0, 1.0 / PAS)
 	var c := CollisionShape3D.new()
 	c.shape = forme
-	c.position.y = Monde.SOL_TUNIS - 0.5
+	c.scale = Vector3.ONE * PAS
+	c.position.y = Monde.SOL_TUNIS + 0.03
 	corps.add_child(c)
 	add_child(corps)

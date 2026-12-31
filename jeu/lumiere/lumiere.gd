@@ -3,30 +3,14 @@ extends Node3D
 ## Soleil, lune, ciel, brume, lumière de la ville et image finale : tout vient de la version Three.js
 ## (src/monde/ciel.js, src/monde/clarte.js, src/coeur/rendu/). Les couleurs de chaque heure sont dans jour.gd.
 ##
-## L'ombre reste IMMOBILE : la direction est figée, et ne change que lorsqu'il n'y a pas d'ombre à voir.
-##  - toutes les deux minutes et demie environ, un nuage passe devant l'astre : l'ombre s'efface, la direction
-##    change, puis la lumière revient ;
-##  - à l'aube et au crépuscule, quand l'astre n'éclaire pas.
-## Jamais quand le regard tourne : on voyait toutes les ombres sauter.
-
-const PAS := 20.0
-const PATIENCE := 150.0
-const NUAGE_VIENT := 8.0
-const NUAGE_PART := 12.0
-## Part de la lumière franche qui reste sous le nuage.
-const SOUS_NUAGE := 0.55
+## L'astre et les ombres suivent ensemble la course de ciel.js.
 ## Blanc de la courbe que défont les tables de couleurs : ne pas changer l'un sans l'autre.
 const BLANC := 16.0
 const COUVERTURE := 0.42
-## Part du soleil et du ciel que renvoie en moyenne ce qu'on voit.
-const MURS := 0.23
+## Teintes de base de batiments/outils.js et sol_ville.js pour la mesure par rayons.
+var _chaux := Color.hex(0xe4d7bfff).srgb_to_linear()
+const PIERRE := Color(0.335, 0.305, 0.262)
 const OUVERTURE_MAX := 2.2
-## Où l'on regarde dans l'image (x, y de -1 à 1) et le poids de chaque endroit, plus fort au milieu.
-const REGARDS: Array[Vector3] = [
-	Vector3(-0.8, 0.6, 0.5), Vector3(-0.4, 0.6, 0.7), Vector3(0.0, 0.6, 0.8), Vector3(0.4, 0.6, 0.7), Vector3(0.8, 0.6, 0.5),
-	Vector3(-0.8, 0.05, 0.7), Vector3(-0.4, 0.05, 1.0), Vector3(0.0, 0.1, 1.2), Vector3(0.4, 0.05, 1.0), Vector3(0.8, 0.05, 0.7),
-	Vector3(-0.8, -0.6, 0.5), Vector3(-0.4, -0.6, 0.7), Vector3(0.0, -0.6, 0.8), Vector3(0.4, -0.6, 0.7), Vector3(0.8, -0.6, 0.5),
-]
 const SATURATION: Array[float] = [1.0, 1.1, 1.2]
 ## Endroits qui ont leur propre image : x0, x1, z0, z1, plafond au-dessus du sol.
 const LIEUX: Dictionary[String, Array] = {
@@ -36,28 +20,25 @@ const LIEUX: Dictionary[String, Array] = {
 }
 
 var jour := Jour.new()
-## Direction figée vers l'astre, celle des ombres.
+## Direction instantanée des ombres.
 var direction := Vector3.UP
-## 0 soleil libre, 1 nuage devant.
-var voile := 0.0
-var pas_faits := 0
 ## Ouverture de l'œil : il s'habitue à l'ombre d'une ruelle comme à la place en plein soleil.
 var pose := 1.0
 
 var _clarte: Clarte
 var _image: Etalonnage
-var _depuis := 0.0
-var _nuage := -1.0
 var _heure_vue := -1.0
-var _de_jour := true
 var _attente := 0.0
 var _derive := Vector2.ZERO
 var _temps := 0.0
-var _pose_voulue := 1.0
 var _attente_oeil := 0.0
+var _rue: ShaderMaterial
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
-var _rayon := PhysicsRayQueryParameters3D.new()
+var _rayon := RayCast3D.new()
+var _regards := PackedVector3Array()
+var _lumiere := 0.19
+var _visee := 0.19
 
 @onready var _astre: DirectionalLight3D = $Astre
 @onready var _lampes: Lampes = $Lampes
@@ -68,6 +49,16 @@ var _rayon := PhysicsRayQueryParameters3D.new()
 func _ready() -> void:
 	_clarte = Clarte.new()
 	_image = Etalonnage.new()
+	_rue = Ambiance.matiere(&"rue")
+	_rayon.enabled = false
+	_rayon.top_level = true
+	add_child(_rayon)
+	# MESURER (coeur/rendu/nuanceurs.js). Les coordonnées verticales de Three.js vont de bas en haut.
+	for j in 12:
+		for i in 16:
+			var u := Vector2((i + 0.5) / 16.0, (j + 0.5) / 12.0)
+			var c := u - Vector2(0.5, 0.45)
+			_regards.append(Vector3(2.0 * u.x - 1.0, 2.0 * u.y - 1.0, 0.25 + exp(-c.length_squared() * 7.0)))
 	_rayon.collision_mask = Monde.COUCHE_DECOR
 	_preparer_air()
 	($Air as WorldEnvironment).environment = _air
@@ -121,26 +112,27 @@ func _regler() -> void:
 func _process(delta: float) -> void:
 	var h := Heure.heure
 	_temps += delta
-	var souffle := 0.85 + 0.35 * sin(_temps * 0.071) + 0.2 * sin(_temps * 0.19 + 1.0)
+	var souffle := 1.0 + 0.16 * (sin(_temps * 0.43) * sin(_temps * 0.17 + 2.0) + 0.4 * sin(_temps * 1.3))
 	RenderingServer.global_shader_parameter_set(&"am_vent", Vector4(0.8, 0.6, _temps, souffle * 0.9))
 	var ecart := absf(h - _heure_vue)
 	if minf(ecart, 24.0 - ecart) > 0.1:
 		_tout_refaire(h)
 		return
 	_heure_vue = h
+	_changer_direction(h)
 	_attente -= delta
 	if _attente <= 0.0:
 		_attente = 0.1
 		jour.calculer(h)
 		_poser_couleurs(h)
-	_avancer_astre(delta, h)
 	_poser_astre()
-	_derive += Vector2(0.00055, 0.0002) * delta
+	_derive += Vector2(0.00055, 0.0002) * delta * 0.9
 	_poser_ciel(h)
 	_choisir_image(h, 1.6 if jour.nuit > 0.55 or _lieu() != "" else 4.0)
 	if _image.avancer(delta):
 		_air.adjustment_color_correction = _image.table
-	pose = lerpf(pose, _pose_voulue, 1.0 - exp(-delta * 1.6))
+	_lumiere = lerpf(_lumiere, _visee, 1.0 - exp(-delta * (2.8 if _visee > _lumiere else 1.1)))
+	pose = _exposer(_lumiere)
 	_ouvrir()
 
 
@@ -148,14 +140,12 @@ func _physics_process(delta: float) -> void:
 	_attente_oeil -= delta
 	if _attente_oeil <= 0.0:
 		_attente_oeil = 0.25
-		_pose_voulue = _mesurer()
+		_visee = _mesurer()
 
 
 ## Heure changée d'un coup, ou début de partie : aucun fondu.
 func _tout_refaire(h: float) -> void:
 	_heure_vue = h
-	_nuage = -1.0
-	voile = 0.0
 	jour.calculer(h)
 	_changer_direction(h)
 	_poser_couleurs(h)
@@ -167,40 +157,15 @@ func _tout_refaire(h: float) -> void:
 	_ouvrir()
 
 
-func _avancer_astre(delta: float, h: float) -> void:
-	_depuis += delta
-	if Jour.fait_jour(h) != _de_jour or (_nuage < 0.0 and _depuis > PAS and jour.force < 0.13):
-		_changer_direction(h)
-	elif _nuage < 0.0 and _depuis > PATIENCE:
-		_nuage = 0.0
-	if _nuage < 0.0:
-		return
-	var avant := _nuage
-	_nuage += delta
-	if _nuage < NUAGE_VIENT:
-		voile = smoothstep(0.0, NUAGE_VIENT, _nuage)
-	elif avant < NUAGE_VIENT:
-		voile = 1.0
-		_changer_direction(h)
-	else:
-		voile = 1.0 - smoothstep(NUAGE_VIENT, NUAGE_VIENT + NUAGE_PART, _nuage)
-		if voile <= 0.0:
-			_nuage = -1.0
-
-
 func _changer_direction(h: float) -> void:
-	_de_jour = Jour.fait_jour(h)
 	direction = Jour.direction_astre(h)
 	_astre.basis = Basis.looking_at(-direction, Vector3.UP)
-	Ambiance.matiere(&"rue").set_shader_parameter(&"astre", direction)
-	_depuis = 0.0
-	pas_faits += 1
+	_rue.set_shader_parameter(&"astre", direction)
 
 
 ## Three.js compte la lumière reçue, Godot la lumière rendue : pi entre les deux.
 func _poser_astre() -> void:
-	_astre.light_energy = jour.force * (1.0 + 0.8 * jour.nuit) / PI * lerpf(1.0, SOUS_NUAGE, voile)
-	_astre.shadow_opacity = 1.0 - voile
+	_astre.light_energy = jour.force * (1.0 + 0.8 * jour.nuit) / PI
 	_astre.visible = _astre.light_energy > 0.004
 
 
@@ -231,7 +196,7 @@ func _poser_couleurs(h: float) -> void:
 	_clarte.suivre(h)
 	_globale(&"am_horizon", jour.horizon)
 	_globale(&"am_halo", jour.soleil)
-	RenderingServer.global_shader_parameter_set(&"am_brume", Vector4(jour.brume / 1000.0, jour.nappe, jour.halo, jour.exposant))
+	RenderingServer.global_shader_parameter_set(&"am_brume", Vector4(jour.brume / 1000.0, jour.nappe, minf(1.0, jour.halo), jour.exposant))
 	RenderingServer.global_shader_parameter_set(&"am_soleil", Jour.direction_lune(h) if n > 0.98 else Jour.direction_soleil(h))
 	_lampes.allumage = maxf(smoothstep(17.5, 18.7, h), 1.0 - smoothstep(4.8, 5.9, h))
 	RenderingServer.global_shader_parameter_set(&"ciel_lampes", _lampes.allumage)
@@ -247,7 +212,6 @@ func _poser_ciel(h: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"ciel_soleil", Jour.direction_soleil(h))
 	RenderingServer.global_shader_parameter_set(&"ciel_lune", Jour.direction_lune(h))
 	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(_derive.x, _derive.y, jour.etoiles, jour.nuit))
-	RenderingServer.global_shader_parameter_set(&"ciel_voile", voile)
 
 
 func _globale(nom: StringName, c: Color) -> void:
@@ -281,13 +245,13 @@ func _ouvrir() -> void:
 
 
 func _ouvrir_l_oeil() -> void:
-	_pose_voulue = _mesurer()
-	pose = _pose_voulue
+	_visee = _mesurer()
+	_lumiere = _visee
+	pose = _exposer(_lumiere)
 	_ouvrir()
 
 
-## Three.js mesurait la lumière de l'image, moyenne des logarithmes : les ombres y pèsent autant que le soleil. Ici on la
-## devine par quinze rayons à travers l'image. Même but, mêmes bornes.
+## Les rayons estiment la luminance avant étalonnage, sans rapatrier l'image depuis le processeur graphique.
 func _mesurer() -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -295,36 +259,54 @@ func _mesurer() -> float:
 	var base := camera.global_basis
 	var ici := camera.global_position
 	var haut := tan(deg_to_rad(camera.fov) * 0.5)
-	var espace := get_world_3d().direct_space_state
-	var ciel := jour.horizon.lerp(jour.milieu, 0.5).get_luminance()
+	var format := get_viewport().get_visible_rect().size.aspect()
 	var somme := 0.0
 	var poids := 0.0
-	for r in REGARDS:
-		var vers := (base * Vector3(r.x * haut * 1.6, r.y * haut, -1.0)).normalized()
-		_rayon.from = ici
-		_rayon.to = ici + vers * 90.0
-		var t := espace.intersect_ray(_rayon)
-		var vu := ciel
-		if t:
-			vu = _recu(espace, t["position"], t["normal"]) * MURS / PI
+	for r in _regards:
+		var vers := (base * Vector3(r.x * haut * format, r.y * haut, -1.0)).normalized()
+		var vu: float
+		if _touche(ici, vers * 90.0):
+			vu = _recu(_rayon.get_collision_point(), _rayon.get_collision_normal()) / PI
 		elif vers.y < -0.02:
-			vu = _recu(espace, ici + vers * 60.0, Vector3.UP) * MURS / PI
-		somme += log(maxf(vu, 0.0005)) * r.z
+			vu = _recu(ici + vers * 60.0, Vector3.UP) / PI
+		else:
+			var y := maxf(0.0, vers.y)
+			var ciel := jour.horizon.lerp(jour.milieu, smoothstep(0.0, 0.26, pow(y, 0.8)))
+			ciel = ciel.lerp(jour.zenith, smoothstep(0.10, 0.85, y))
+			vu = ciel.get_luminance()
+		somme += log(clampf(vu, 0.0015, 6.0)) * r.z
 		poids += r.z
+	return exp(somme / poids)
+
+
+func _touche(ici: Vector3, trajet: Vector3) -> bool:
+	_rayon.global_position = ici
+	_rayon.target_position = trajet
+	_rayon.force_raycast_update()
+	return _rayon.is_colliding()
+
+
+func _exposer(luminance: float) -> float:
 	var o := _image.oeil
 	# Sous les voûtes du souk, nos rayons jugent plus sombre que Three.js ne mesurait : l'œil s'y ouvre moins.
-	return clampf(pow(o["cible"] / exp(somme / poids), o["regard"]), o["regardMin"], minf(o["regardMax"], OUVERTURE_MAX) if _image.oeil["regard"] == 0.78 else o["regardMax"])
+	return clampf(pow(o["cible"] / maxf(luminance, 0.0001), o["regard"]), o["regardMin"], minf(o["regardMax"], OUVERTURE_MAX) if _image.oeil["regard"] == 0.78 else o["regardMax"])
 
 
 ## Lumière reçue par un mur ou un sol : ciel visible, soleil renvoyé, soleil direct.
-func _recu(espace: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3) -> float:
+func _recu(p: Vector3, n: Vector3) -> float:
 	var c := _clarte.en(p + n)
-	var e := jour.ciel.lerp(jour.sol, 0.5 - 0.5 * n.y).get_luminance() * jour.hemi * c.x
-	e += jour.astre.get_luminance() * jour.force * (1.0 - jour.nuit) * 0.5 * c.y + 0.1 * jour.nuit
+	var cle := n.dot(Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized())
+	var sens := 1.0 + (1.0 - 0.5 * jour.nuit) * (0.52 * cle - 0.20)
+	var franc := 1.0 - jour.nuit
+	var ciel := c.x * (1.0 - 0.42 * c.x * franc)
+	var e := jour.ciel.lerp(jour.sol, 0.5 - 0.5 * n.y) * (jour.hemi * ciel * (sens + franc * (0.10 - 0.12 * cle)))
+	var force := jour.force * franc
+	e += jour.astre * Color(1.0, 0.86, 0.68) * (force * 0.56 * c.y * (1.0 - 0.46 * n.y))
+	e += jour.astre * Color(1.0, 0.74, 0.46) * (force * 0.24 * c.z * (0.35 + 0.65 * maxf(cle, 0.0)))
+	var nuit := Color(0.085, 0.105, 0.155) * jour.nuit + Color(1.0, 0.88, 0.74) * (jour.hemi * franc * 0.21)
+	e += nuit * ((0.35 + 0.65 * sqrt(c.x)) * sens)
 	var face := n.dot(direction)
 	if jour.force > 0.05 and face > 0.0:
-		_rayon.from = p + n * 0.1
-		_rayon.to = p + direction * 60.0
-		if espace.intersect_ray(_rayon).is_empty():
-			e += jour.astre.get_luminance() * jour.force * (1.0 + 0.8 * jour.nuit) * face
-	return e
+		if not _touche(p + n * 0.1, direction * 60.0 - n * 0.1):
+			e += jour.astre * jour.force * (1.0 + 0.8 * jour.nuit) * face
+	return (e * (PIERRE if n.y > 0.0 else _chaux)).get_luminance()

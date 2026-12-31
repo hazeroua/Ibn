@@ -2,12 +2,24 @@
 #include "res://ambiance/ambiance.gdshaderinc"
 #include "res://ambiance/matieres.gdshaderinc"
 
+varying vec2 position_nuage;
 varying flat float v_reflet;
 varying flat float v_lustre;
+
+// Ombres de beau temps dans Tunis (brume.js et vivant/meteo.js).
+float soleil_entre_nuages(vec2 p) {
+	vec2 q = (p - am_vent.xy * am_vent.z * 5.5 * 0.9) * 0.047;
+	q += 0.7 * sin(q.yx * 0.83 + 1.3) + 0.16 * sin(q.yx * 4.1);
+	float tache = sin(q.x) * sin(q.y * 1.13 + 0.7) + 0.45 * sin(q.x * 1.63 + 1.0) * sin(q.y * 0.71);
+	return 1.0 - 0.42 * 0.22 * smoothstep(-0.12, 0.38, tache);
+}
 
 /** Soleil et lampes : diffus de Lambert, reflet GGX, reflet retenu des matières sourdes, duvet des laines en lisière. */
 void light() {
 	vec3 e = LIGHT_COLOR * ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) {
+		e *= soleil_entre_nuages(position_nuage);
+	}
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	float nv = clamp(dot(NORMAL, VIEW), 0.001, 1.0);
 	if (nl > 0.0) {

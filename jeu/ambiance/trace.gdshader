@@ -29,5 +29,6 @@ void fragment() {
 	ROUGHNESS = r;
 	SPECULAR = 0.5 * sqrt(c.y);
 	NORMAL = normalize(NORMAL + delta * a.z);
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE(NORMAL, r)
 }

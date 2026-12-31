@@ -31,9 +31,15 @@ struct Couche {
 	float r;
 };
 
+#include "res://ambiance/nappe.gdshaderinc"
 varying vec3 v_p;
 
 void vertex() {
+	vec2 avant = -INV_VIEW_MATRIX[2].xz;
+	vec2 cible = CAMERA_POSITION_WORLD.xz + avant * (6.0 / max(length(avant), 1.0 / 1.4));
+	float raccord;
+	VERTEX = sommet_rue(VERTEX, cible, niveau, raccord);
+	raccord_nappe = raccord;
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_reflet = 0.6;
 	v_lustre = 0.0;
@@ -116,10 +122,14 @@ void fragment() {
 	o.gx = vec2(dx.x * o.sens.x + dx.y * o.sens.y, dx.y * o.sens.x - dx.x * o.sens.y);
 	o.gy = vec2(dy.x * o.sens.x + dy.y * o.sens.y, dy.y * o.sens.x - dy.x * o.sens.y);
 	o.niveau = 0.25 * log2(max(dot(dx, dx) * dot(dy, dy), 1e-24)) + 11.0;
-	o.dalle = step(0.5, k.b + (petit - 0.5) * 0.2);
+	vec4 fin = niveau < 3.5 ? lire_fin(p) : vec4(0.0, 0.0, -1.0, 0.0);
+	if (niveau < 1.5 && fin.b > -0.045) fin = lire_rive(p);
+	float bloc = smoothstep(0.35, 0.65, fin.a + (moyen - 0.5) * 0.5 + (petit - 0.5) * 0.35);
+	o.dalle = max(step(0.5, k.b + (petit - 0.5) * 0.2), step(0.5, bloc));
 	// Niveau de la terre entre les pierres : haute au pied des murs et dans les trous, balayée là où l'on marche
 	o.terre = 0.30 + 0.62 * exp(-mur * 3.0) + (moyen - 0.5) * 0.62 + (grand - 0.5) * 0.42 - usure * 0.20 + (0.95 - k.g) * 1.35 + 0.55 * exp(-raccord * 5.0);
-	o.terre += o.dalle * (0.16 + 0.55 * smoothstep(0.55, 0.85, moyen * 0.6 + grand * 0.5));
+	o.terre += o.dalle * (1.0 - bloc) * (0.16 + 0.55 * smoothstep(0.55, 0.85, moyen * 0.6 + grand * 0.5));
+	o.terre = max(o.terre * (1.0 - 0.85 * bloc), fin.g * (0.72 + 0.6 * petit));
 	o.terre = clamp(o.terre + (petit - 0.5) * 0.12, 0.0, 1.3);
 	float seule = smoothstep(0.96, 1.08, o.terre);
 	o.terre = min(o.terre, 1.0);
@@ -183,6 +193,7 @@ void fragment() {
 	cp *= mix(1.0, 0.76 + 0.46 * id2, netete);
 	cp *= mix(vec3(1.0), pg.c, 0.34) * mix(vec3(1.0), pr.c, 0.24) * (0.86 + 0.28 * grand);
 	cp *= 1.0 - 0.25 * pi.a;
+	cp = mix(cp, vec3(0.50, 0.435, 0.335) * mix(vec3(1.0), pg.c, 0.6), bloc * 0.55);
 	cp = mix(cp, cp * vec3(1.13, 1.09, 1.02), usure * smoothstep(0.7, 0.95, pi.r));
 	cp = mix(cp, ct, (0.22 + 0.45 * o.dalle * smoothstep(0.35, 0.8, moyen)) * (1.0 - 0.7 * usure) * (0.4 + petit));
 	cp *= 1.0 - o.dalle * 0.30 * smoothstep(0.5, 0.9, grand * 0.7 + petit * 0.4);
@@ -213,9 +224,35 @@ void fragment() {
 		float a = length(p - centre);
 		c *= 1.0 + 0.10 * sin(a * 62.0 + 5.0 * petit) * smoothstep(1.25, 0.8, a) * smoothstep(0.35, 0.6, a) * step(0.62, hasard(i + 9.0)) * est_terre * netete;
 	}
-	ALBEDO = max(c, vec3(0.004)) * mix(0.55, 1.0, ombre);
+	if (niveau < 3.5) n -= pente_rue(p, niveau, raccord_nappe) * 1.25;
+	// Rives, boue et rides de sol_ville.js, par temps sec.
+	float hauteur = fin.b + ((petit - 0.5) * 0.026 + (moyen - 0.5) * 0.022) * (1.0 - smoothstep(0.0, 0.05, abs(fin.b)));
+	float mouille = smoothstep(-0.030, -0.002, hauteur + 0.006 * (1.0 - hz));
+	float eau = smoothstep(0.0, 0.007, hauteur - max(hz - 0.35, 0.0) * 0.006);
+	c *= mix(vec3(1.0), vec3(0.50, 0.47, 0.44), mouille);
+	r = mix(r, 0.24, mouille * 0.9);
+	if (eau > 0.01) {
+		vec3 trouble = mix(vec3(0.150, 0.124, 0.086), bain * 0.12, teint * 0.75);
+		c = mix(c, mix(c * 1.18, trouble, smoothstep(0.004, 0.06, hauteur) * 0.45), eau);
+		n *= 1.0 - eau;
+		r = mix(r, 0.08, eau);
+		ombre = mix(ombre, 1.0, eau);
+	}
+	float film = max(eau, mouille * 0.22 * (1.0 - est_terre * 0.35));
+	if (film > 0.02) {
+		float t = am_vent.z;
+		vec2 ride = 0.016 * vec2(sin(p.x * 21.0 + p.y * 9.0 + t * 1.7) + sin(p.y * 33.0 - p.x * 7.0 - t * 2.3),
+			sin(p.y * 24.0 - p.x * 11.0 + t * 1.9) + sin(p.x * 37.0 + p.y * 5.0 + t * 2.7));
+		ride *= mix(1.0, 0.18, smoothstep(3.5, 13.0, loin));
+		vec2 pente = mix(n * 0.5, ride, eau);
+		vec3 normale = normalize(vec3(pente.x, 1.0, pente.y));
+		float fr = 0.06 + 0.94 * pow(1.0 - clamp(dot(normale, vue), 0.0, 1.0), 5.0);
+		EMISSION = miroir_rue(v_p, reflect(-vue, normale)) * fr * film;
+	}
+	ALBEDO = max(c, vec3(0.004)) * mix(0.55, 1.0, ombre) * (1.0 - 0.6 * eau);
 	ROUGHNESS = r;
 	SPECULAR = 0.5 * sqrt(0.6);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(n.x, 1.0, n.y)), 0.0)).xyz);
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE(NORMAL, r)
 }

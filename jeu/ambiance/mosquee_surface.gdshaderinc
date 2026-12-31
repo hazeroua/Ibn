@@ -34,5 +34,6 @@ void fragment() {
 	METALLIC = vMqB.y;
 	SPECULAR = 0.5 * sqrt(vMqB.x);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * delta);
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

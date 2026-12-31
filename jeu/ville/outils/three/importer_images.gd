@@ -21,6 +21,7 @@ func _init() -> void:
 	_scans()
 	_lumiere()
 	_sol()
+	preload("res://ville/outils/three/reliefs.gd").fabriquer(_export)
 	_tables()
 	_mosquee()
 	quit()

@@ -14,6 +14,8 @@ var _cote := 0
 var _pas := 0
 var _noms: Dictionary[String, int] = {}
 var _tables: Dictionary[String, ImageTexture3D] = {}
+# Indices du fondu en cours, résolus une fois au changement de lieu ou d'heure.
+var _fondu: Array[ImageTexture3D] = []
 var _avant := "jour"
 var _t := 1.0
 var _duree := 1.0
@@ -26,6 +28,8 @@ func _init() -> void:
 	var noms: Array = _planches.infos["noms"]
 	for k in noms.size():
 		_noms[noms[k]] = k
+	_fondu.resize(_pas + 1)
+	_preparer_fondu()
 	_poser()
 
 
@@ -36,6 +40,7 @@ func aller(vers: String, secondes: float) -> void:
 	nom = vers
 	_duree = maxf(secondes, 0.001)
 	_t = 0.0 if secondes > 0.0 else 1.0
+	_preparer_fondu()
 	_poser()
 
 
@@ -55,15 +60,19 @@ func _poser() -> void:
 	var b: Dictionary = _planches.infos["ambiances"][nom]
 	for k in OEIL:
 		oeil[k] = lerpf(a[k], b[k], t)
-	var i := roundi(t * _pas)
-	if i >= _pas or _avant == nom:
-		table = _table(nom)
-	elif i == 0:
-		table = _table(_avant)
-	elif _noms.has("%s|%s|%d" % [_avant, nom, i]):
-		table = _table("%s|%s|%d" % [_avant, nom, i])
-	elif _noms.has("%s|%s|%d" % [nom, _avant, _pas - i]):
-		table = _table("%s|%s|%d" % [nom, _avant, _pas - i])
+	table = _fondu[roundi(t * _pas)]
+
+
+func _preparer_fondu() -> void:
+	_fondu[0] = _table(_avant)
+	_fondu[_pas] = _table(nom)
+	if _t >= 1.0:
+		return
+	for i in range(1, _pas):
+		var cle := "%s|%s|%d" % [_avant, nom, i]
+		if not _noms.has(cle):
+			cle = "%s|%s|%d" % [nom, _avant, _pas - i]
+		_fondu[i] = _table(cle) if _noms.has(cle) else _fondu[i - 1]
 
 
 func _table(cle: String) -> ImageTexture3D:

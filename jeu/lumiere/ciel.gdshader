@@ -17,8 +17,6 @@ global uniform vec3 ciel_lune;
 global uniform vec4 ciel_reglage;
 // x, y : dérive des nuages ; z : étoiles ; w : nuit
 global uniform vec4 ciel_etat;
-// Nuage qui passe devant l'astre
-global uniform float ciel_voile;
 
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
 
@@ -62,7 +60,7 @@ void sky() {
 	col = mix(col, mix(am_horizon, am_halo * 0.8, halo * 0.5 * c * c), (0.55 + 0.35 * tache) * exp(-y * 16.0));
 
 	// Soleil : le disque a sa vraie force ; c'est l'éclat de l'image qui fait sa couronne
-	float jour = smoothstep(-0.06, 0.03, ciel_soleil.y) * (1.0 - 0.9 * ciel_voile);
+	float jour = smoothstep(-0.06, 0.03, ciel_soleil.y);
 	float nuit = ciel_etat.w;
 	col += ciel_lumiere * jour * min(ciel_reglage.w, 5.0) * (0.035 * pow(c, 18.0) + 0.10 * pow(c, 220.0) + 0.5 * pow(c, 2200.0));
 	float disque_soleil = jour * smoothstep(0.99990, 0.99994, cs) * smoothstep(-0.012, 0.006, d.y);

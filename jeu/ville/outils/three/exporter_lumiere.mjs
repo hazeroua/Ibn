@@ -5,8 +5,13 @@
 import { writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
 import { messages, monter, RACINE, THREE } from './monter.mjs'; import { pierres } from './pierres.mjs';
 const OU = RACINE + '/.moteur/export/', src = (f) => import(pathToFileURL(RACINE + '/src/' + f).href), t0 = Date.now();
+const { dessiner, ecrireGrimpantes } = await import('./grimpantes.mjs');
+const { ecrireNappe } = await import('./nappe.mjs');
+const dessins = dessiner();
 const { tunis } = monter(), sol = await src('monde/sol_micro_ville.js'), { x0, z0, pas, nx, nz, portee } = sol.CARTE, dist = sol.lesDistances(), carte = new Uint8Array(nx * nz * 4), un = (v) => Math.max(0, Math.min(1, v)) * 255;
 for (let k = 0, o = 0; k < nz; k++) for (let i = 0; i < nx; i++, o++) carte.set([un((dist[o] + 0.5) / (portee + 0.5)), un(sol.pave[o]), sol.genre[o] ? 255 : 0, un(sol.usureVille(x0 + (i + 0.5) * pas, z0 + (k + 0.5) * pas))], o * 4);
+ecrireNappe(sol, OU, THREE);
+ecrireGrimpantes(tunis, dessins, OU);
 writeFileSync(OU + 'carte.bin', carte); const { textureBruit } = await src('coeur/textures.js'); writeFileSync(OU + 'bruit.bin', textureBruit().image.data);
 
 // Les toiles tendues au-dessus des rues : leur aire, là où elles sont presque à plat
