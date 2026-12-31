@@ -55,7 +55,7 @@ func preparer(n: int, options: Dictionary) -> void:
 	metier = options.get("metier", &"")
 	corps = Corps.passant(n, options) as CorpsAnime
 	add_child(corps)
-	homme = not options.get("femme", false) and corps.echelle > 0.86
+	homme = not bool(corps.get_meta(&"femme")) and corps.echelle > 0.86
 	allure = randf_range(1.0, 1.6) if corps.echelle > 0.86 else randf_range(1.2, 1.7)
 	_fuite_cote = 1.0 if n % 2 else -1.0
 	collision_mask = DECOR
@@ -109,6 +109,9 @@ func paraitre(p: Vector3, angle: float) -> void:
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	visible = true
+	assis = false
+	siege = false
+	sans_but = false
 	collision_layer = Monde.COUCHE_PASSANTS
 	add_to_group(&"passant")
 	bloque = 0
@@ -134,9 +137,16 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
 	agent.avoidance_priority = 1.0
 	if pl.vendeur:
 		corps.travail = Corps.GESTES.get(pl.metier, &"vendre")
-		poser(&"travail")
+		poser(&"assis" if assis else &"travail")
 	else:
-		poser(&"assis_siege" if est_assis else &"ecouter")
+		_reprendre_pose()
+
+
+func _reprendre_pose() -> void:
+	if assis:
+		poser(&"assis" if place.au_sol else &"assis_siege")
+	else:
+		poser(&"attendre" if place.spectateur else &"ecouter")
 
 
 func marcher_vers(p: Vector3) -> void:
@@ -233,7 +243,7 @@ func _tenir_place(delta: float) -> void:
 		else:
 			_dechu = false
 			assis = siege and d.length() < 0.15
-			poser(&"assis_siege" if assis else &"ecouter")
+			_reprendre_pose()
 	rotation.y = lerp_angle(rotation.y, cap, 1.0 - exp(-5.0 * delta))
 	_immobile(delta)
 

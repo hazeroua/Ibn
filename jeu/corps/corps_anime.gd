@@ -63,6 +63,24 @@ var _calme := false
 
 func _ready() -> void:
 	squelette.scale = Vector3.ONE * echelle
+	if not sobre:
+		# Palette de l'étudiant de Three.js : laine écrue, burnous bleu ardoise et galon d'or vieilli.
+		var chair := squelette.get_node(^"Chair") as MeshInstance3D
+		var habit := squelette.get_node(^"Habit") as MeshInstance3D
+		chair.set_instance_shader_parameter(&"teint", _couleur_heros("9c7555"))
+		chair.set_instance_shader_parameter(&"poil", _couleur_heros("17110d"))
+		chair.set_instance_shader_parameter(&"iris", _couleur_heros("3f2614"))
+		habit.set_instance_shader_parameter(&"robe", _couleur_heros("a3977f"))
+		habit.set_instance_shader_parameter(&"ceinture", _couleur_heros("4a302b"))
+		habit.set_instance_shader_parameter(&"manteau", _couleur_heros("33424e"))
+		habit.set_instance_shader_parameter(&"coiffe", _couleur_heros("a89c86"))
+		habit.set_instance_shader_parameter(&"cuir", _couleur_heros("5f4529"))
+		habit.set_instance_shader_parameter(&"galon", _couleur_heros("75664a"))
+		habit.set_instance_shader_parameter(&"motif", Vector4(0.0, 0.0, 0.16, 0.0))
+		var source := "res://corps/donnees/three_heros.res"
+		if ResourceLoader.exists(source):
+			chair.mesh = load(source)
+			habit.visible = false
 	_place = global_position
 	_changer(&"sol")
 	var p := get_parent() as CollisionObject3D
@@ -76,6 +94,11 @@ func _ready() -> void:
 	_tour = int(phase * 60.0)
 	if phase > 0.0:
 		arbre.advance(phase)
+
+
+static func _couleur_heros(code: String) -> Vector3:
+	var c := Color(code).srgb_to_linear()
+	return Vector3(c.r, c.g, c.b)
 
 
 ## vitesse_locale : dans le repère du corps, -Z devant.

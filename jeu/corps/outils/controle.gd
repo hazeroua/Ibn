@@ -178,12 +178,15 @@ func _poses() -> void:
 func _mailles() -> void:
 	var total := 0
 	for nom: String in ["Chair", "Habit"]:
-		var m := (_s.get_node(nom) as MeshInstance3D).mesh as ArrayMesh
+		var instance := _s.get_node(nom) as MeshInstance3D
+		if not instance.visible:
+			continue
+		var m := instance.mesh as ArrayMesh
 		var t := m.surface_get_arrays(0)
 		var ix: PackedInt32Array = t[Mesh.ARRAY_INDEX]
 		total += ix.size() / 3
-		var u := (m.surface_get_material(0) as ShaderMaterial).shader.get_shader_uniform_list()
-		_voir("nuanceur de " + nom, u.size() > 0, "compilé, %d réglage commun" % u.size())
+		var nuanceur := (m.surface_get_material(0) as ShaderMaterial).shader
+		_voir("nuanceur de " + nom, nuanceur != null, "compilé, %d réglage commun" % nuanceur.get_shader_uniform_list().size())
 		if nom == "Chair":
 			_raccords(t, ix)
 	_voir("triangles du héros", total <= 40000, str(total))

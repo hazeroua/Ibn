@@ -205,10 +205,10 @@ bind/64/name = &""
 bind/64/bone = 64
 bind/64/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.74, -0.18)
 
-[node name="CorpsHeros" type="Node3D" unique_id=714238532]
+[node name="CorpsHeros" type="Node3D" unique_id=1159181723]
 script = ExtResource("1_urn8a")
 
-[node name="Squelette" type="Skeleton3D" parent="." unique_id=1240009959]
+[node name="Squelette" type="Skeleton3D" parent="." unique_id=393066087]
 modifier_callback_mode_process = 0
 bones/0/name = "racine"
 bones/0/parent = -1
@@ -731,26 +731,26 @@ bones/64/rotation = Quaternion(0, 0, 0, 1)
 bones/64/scale = Vector3(1, 1, 1)
 bones/64/skin_scale = Vector3(1, 1, 1)
 
-[node name="Chair" type="MeshInstance3D" parent="Squelette" unique_id=1762409345]
+[node name="Chair" type="MeshInstance3D" parent="Squelette" unique_id=999655776]
 instance_shader_parameters/signes = Vector4(0.02, 0.22, 0.37, 1)
 mesh = ExtResource("2_84wqu")
 skin = SubResource("Skin_3j0tv")
 skeleton = NodePath("..")
 
-[node name="Habit" type="MeshInstance3D" parent="Squelette" unique_id=2145069783]
+[node name="Habit" type="MeshInstance3D" parent="Squelette" unique_id=1916213794]
 mesh = ExtResource("3_o0k2p")
 skin = SubResource("Skin_3j0tv")
 skeleton = NodePath("..")
 
-[node name="CibleG" type="Node3D" parent="Squelette" unique_id=1967130841]
+[node name="CibleG" type="Node3D" parent="Squelette" unique_id=111986889]
 
-[node name="CibleD" type="Node3D" parent="Squelette" unique_id=423425672]
+[node name="CibleD" type="Node3D" parent="Squelette" unique_id=1102232102]
 
-[node name="PoleG" type="Node3D" parent="Squelette" unique_id=938963551]
+[node name="PoleG" type="Node3D" parent="Squelette" unique_id=691353658]
 
-[node name="PoleD" type="Node3D" parent="Squelette" unique_id=2076000146]
+[node name="PoleD" type="Node3D" parent="Squelette" unique_id=849743895]
 
-[node name="Viser" type="SkeletonModifier3D" parent="Squelette" unique_id=443481290]
+[node name="Viser" type="SkeletonModifier3D" parent="Squelette" unique_id=1581484750]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -771,7 +771,7 @@ script = ExtResource("4_6v726")
 cibles = Array[NodePath]([NodePath("../CibleG"), NodePath("../CibleD")])
 poles = Array[NodePath]([NodePath("../PoleG"), NodePath("../PoleD")])
 
-[node name="Jambes" type="TwoBoneIK3D" parent="Squelette" unique_id=605527568]
+[node name="Jambes" type="TwoBoneIK3D" parent="Squelette" unique_id=1275832457]
 setting_count = 2
 settings/0/target_node = NodePath("../CibleG")
 settings/0/pole_node = NodePath("../PoleG")
@@ -792,7 +792,7 @@ settings/1/pole_direction = 6
 settings/1/end_bone_name = "piedD"
 settings/1/end_bone = -1
 
-[node name="Redresser" type="SkeletonModifier3D" parent="Squelette" unique_id=630900684]
+[node name="Redresser" type="SkeletonModifier3D" parent="Squelette" unique_id=1016071140]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -813,7 +813,7 @@ script = ExtResource("4_6v726")
 role = 1
 autre = NodePath("../Viser")
 
-[node name="Tete" type="LookAtModifier3D" parent="Squelette" unique_id=1667813170]
+[node name="Tete" type="LookAtModifier3D" parent="Squelette" unique_id=1294600430]
 target_node = NodePath("../../Regard")
 bone_name = "tete"
 forward_axis = 5
@@ -825,7 +825,7 @@ primary_damp_threshold = 0.6
 secondary_limit_angle = 1.1
 secondary_damp_threshold = 0.6
 
-[node name="OeilG" type="LookAtModifier3D" parent="Squelette" unique_id=995736987]
+[node name="OeilG" type="LookAtModifier3D" parent="Squelette" unique_id=1611512565]
 target_node = NodePath("../../Regard")
 bone_name = "oeilG"
 forward_axis = 5
@@ -837,7 +837,7 @@ primary_damp_threshold = 0.6
 secondary_limit_angle = 0.56
 secondary_damp_threshold = 0.6
 
-[node name="OeilD" type="LookAtModifier3D" parent="Squelette" unique_id=1438866735]
+[node name="OeilD" type="LookAtModifier3D" parent="Squelette" unique_id=844315767]
 target_node = NodePath("../../Regard")
 bone_name = "oeilD"
 forward_axis = 5
@@ -849,7 +849,7 @@ primary_damp_threshold = 0.6
 secondary_limit_angle = 0.56
 secondary_damp_threshold = 0.6
 
-[node name="Etoffe" type="SpringBoneSimulator3D" parent="Squelette" unique_id=1755111425]
+[node name="Etoffe" type="SpringBoneSimulator3D" parent="Squelette" unique_id=1817078124]
 setting_count = 3
 settings/0/root_bone_name = "cape00"
 settings/0/root_bone = -1
@@ -912,29 +912,29 @@ settings/2/gravity/direction = Vector3(0, -1, 0)
 settings/2/enable_all_child_collisions = true
 settings/2/exclude_collision_count = 0
 
-[node name="Garde_bassin" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=1803676758]
+[node name="Garde_bassin" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=1920770496]
 bone_name = "bassin"
 radius = 0.15
 height = 0.34
 
-[node name="Garde_cuisseG" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=1033022000]
+[node name="Garde_cuisseG" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=420902948]
 bone_name = "cuisseG"
 
-[node name="Garde_cuisseD" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=626521714]
+[node name="Garde_cuisseD" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=1000884795]
 bone_name = "cuisseD"
 
-[node name="Garde_torse" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=2057050711]
+[node name="Garde_torse" type="SpringBoneCollisionCapsule3D" parent="Squelette/Etoffe" unique_id=930288203]
 bone_name = "torse"
 radius = 0.13
 height = 0.36
 
-[node name="Regard" type="Node3D" parent="." unique_id=2047691121]
+[node name="Regard" type="Node3D" parent="." unique_id=1954569064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -5)
 
-[node name="Gestes" type="AnimationPlayer" parent="." unique_id=1552464258]
+[node name="Gestes" type="AnimationPlayer" parent="." unique_id=483865585]
 libraries/corps = ExtResource("5_px803")
 
-[node name="Arbre" type="AnimationTree" parent="." unique_id=2121157259]
+[node name="Arbre" type="AnimationTree" parent="." unique_id=1678244926]
 callback_mode_process = 2
 tree_root = ExtResource("6_s8lsr")
 anim_player = NodePath("../Gestes")

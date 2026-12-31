@@ -48,6 +48,7 @@ func _options() -> void:
 func _niveaux() -> void:
 	var pire := [0, 0, 0]
 	var ouverts := 0
+	var visible := 0
 	for g: Dictionary in (load("res://corps/donnees/gens.res") as CatalogueGensCorps).gens:
 		var chair := load("res://corps/donnees/gens/%s_chair.res" % g["nom"]) as ArrayMesh
 		var t := chair.surface_get_arrays(0)
@@ -57,7 +58,11 @@ func _niveaux() -> void:
 			var b := _compter(load("res://corps/donnees/gens/%s_%s.res" % [g["nom"], x["nom"]]) as ArrayMesh)
 			for i in 3:
 				pire[i] = maxi(pire[i], a[i] + b[i])
-	_voir("triangles par niveau, au plus", pire[0] <= 9000 and pire[1] <= 2520 and pire[2] <= 620, "%d près, %d à 15 m, %d au loin, 2 surfaces" % pire)
+			for i in 4:
+				var source := load("res://corps/donnees/three_%s_%s_%d.res" % [g["nom"], x["nom"], i]) as ArrayMesh
+				visible = maxi(visible, source.surface_get_array_index_len(0) / 3)
+	_voir("triangles du secours, au plus", pire[0] <= 9000 and pire[1] <= 2520 and pire[2] <= 620, "%d près, %d à 15 m, %d au loin" % pire)
+	_voir("triangles Three.js visibles, au plus", visible <= 3500, "%d par passant" % visible)
 	_voir("raccords au poignet et au cou", ouverts == 0, "%d bord ouvert" % ouverts)
 
 
@@ -99,18 +104,19 @@ func _ressemblance(foule: Array[CorpsAnime]) -> void:
 	var pareils := 0
 	var voisins := 0
 	for i in foule.size():
-		gens[foule[i].get_meta(&"personne")] = true
-		if i and foule[i].get_meta(&"personne") == foule[i - 1].get_meta(&"personne"):
+		var aspect := (_chair(foule[i]).mesh as Resource).resource_path
+		gens[aspect] = true
+		if i and aspect == (_chair(foule[i - 1]).mesh as Resource).resource_path:
 			voisins += 1
 		for j in i:
 			paires += 1
-			if foule[i].get_meta(&"personne") == foule[j].get_meta(&"personne") and foule[i].get_meta(&"tenue") == foule[j].get_meta(&"tenue") and _robe(foule[i]).distance_to(_robe(foule[j])) < 0.12:
+			if aspect == (_chair(foule[j]).mesh as Resource).resource_path:
 				pareils += 1
-	_voir("ressemblance entre %d" % foule.size(), voisins == 0 and pareils * 50 < paires, "%d visages de base, %d paire(s) semblable(s) sur %d, %d voisin(s) de même visage" % [gens.size(), pareils, paires, voisins])
+	_voir("ressemblance entre %d" % foule.size(), voisins == 0 and pareils * 50 < paires, "%d variantes visibles, %d paire(s) identique(s) sur %d, %d voisin(s) identique(s)" % [gens.size(), pareils, paires, voisins])
 
 
-static func _robe(c: CorpsAnime) -> Vector3:
-	return (c.get_node(^"Squelette/Habit") as MeshInstance3D).get_instance_shader_parameter(&"robe")
+static func _chair(c: CorpsAnime) -> MeshInstance3D:
+	return c.get_node(^"Squelette/Chair") as MeshInstance3D
 
 
 func _un(c: CorpsAnime) -> void:

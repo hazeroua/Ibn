@@ -155,6 +155,17 @@ func _maillage(nom: String, matiere: Material) -> ArrayMesh:
 	for i in couleurs.size():
 		couleurs[i] = Color8(c[4 * i], c[4 * i + 1], c[4 * i + 2], c[4 * i + 3])
 	t[Mesh.ARRAY_COLOR] = couleurs
+	if nom == "heros_habit":
+		# Le burnous de référence tombe plus bas. On conserve les poids des os et les LOD existants.
+		var sommets := t[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		for i in sommets.size():
+			if c[4 * i + 1] != 2 * 32:
+				continue
+			var p := sommets[i]
+			if p.y < 1.32:
+				p.y = 0.22 + (p.y - 0.42) * (1.32 - 0.22) / (1.32 - 0.42)
+			sommets[i] = p
+		t[Mesh.ARRAY_VERTEX] = sommets
 	t[Mesh.ARRAY_TEX_UV] = _plans(_octets(s["uv"]).to_float32_array())
 	t[Mesh.ARRAY_TEX_UV2] = _plans(_octets(s["uv2"]).to_float32_array())
 	t[Mesh.ARRAY_BONES] = _octets(s["os"]).to_int32_array()

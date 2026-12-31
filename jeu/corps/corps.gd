@@ -49,6 +49,24 @@ const CUIRS: Array[Color] = [Color("9a6232"), Color("7a4526"), Color("c49a3c"), 
 const PEAUX: Array[Color] = [Color("c99b75"), Color("bb8a63"), Color("ab7850"), Color("9a6a45"), Color("d2a884")]
 const PEAUX_NOIRES: Array[Color] = [Color("6b442c"), Color("573624"), Color("7d5236")]
 const IRIS: Array[Color] = [Color("4a2a14"), Color("3a2010"), Color("6b4420"), Color("6a6a3a")]
+# Robe, parement, manteau, coiffe, cuir, galon : pigments des fiches de src/personnages/corps/tenues.js.
+# Plusieurs gammes par métier gardent la variété de la ville sans changer les visages ni les gestes.
+const TEINTES_SOURCE: Dictionary = {
+	&"marchand": [["8a7a5c", "4a302b", "5e3626", "a0957f", "4a3122", "6d5a38"], ["857860", "2f4c5c", "25404f", "2f4c5c", "4a3122", "6d5a38"], ["948873", "4d5038", "3e4430", "86693c", "4a3122", "6d5a38"]],
+	&"porteur": [["74624a", "463022", "6b5747", "4a2e28", "463022", "463022"], ["6b5747", "2f4c5c", "5e5a49", "8a7c62", "463022", "7d5a26"]],
+	&"boulanger": [["8a7a5c", "6f5c40", "8f846f", "4a2e28", "4a3122", "7d6a48"], ["857860", "4a302b", "6b5747", "8a7c62", "4a3122", "6d5a38"]],
+	&"paysan": [["877b62", "2c2f3a", "292d3a", "a0957f", "4a3122", "6b5533"], ["7f735c", "3a261e", "262a38", "8a7c62", "4a3122", "6b5533"]],
+	&"forgeron": [["2b4656", "7d6b4c", "4a3122", "483029", "4a3122", "6d5a38"], ["74624a", "463022", "5e5a49", "86693c", "4a3122", "6d5a38"]],
+	&"ancien": [["5d5a50", "3a3d40", "343a44", "8f8878", "33221a", "4d5157"]],
+	&"lettre": [["4d5038", "7d6a3f", "3e4430", "a89f8d", "66503a", "7d6a3f"]],
+	&"apprenti": [["75593d", "543c28", "5e5a49", "98692a", "4d3420", "543c28"], ["74624a", "463022", "5e5a49", "8a7c62", "463022", "463022"]],
+	&"tisseuse": [["573630", "6f5c40", "9c917d", "9c917d", "4a2e28", "6f5c40"], ["424f49", "8a806e", "877559", "877559", "4a2e28", "8a806e"]],
+	&"mere": [["6a4a32", "4a302b", "94866a", "94866a", "4a2e28", "4a302b"], ["4d5038", "877559", "76503f", "76503f", "4a2e28", "877559"]],
+	&"porteuse": [["36444f", "6f5c40", "9c917d", "9c917d", "4a2e28", "6f5c40"], ["452a3d", "6e5836", "8a7a6c", "8a7a6c", "4a2e28", "6e5836"]],
+	&"garcon": [["75593d", "543c28", "75593d", "98692a", "4d3420", "543c28"], ["8a7a5c", "4a302b", "8a7a5c", "a0957f", "4a3122", "4a302b"]],
+	&"fillette": [["573630", "6f5c40", "9c917d", "9c917d", "4a2e28", "6f5c40"], ["424f49", "8a806e", "877559", "877559", "4a2e28", "8a806e"]],
+}
+const PEAUX_SOURCE: Dictionary = {&"marchand": "a07a5c", &"porteur": "4a3428", &"boulanger": "8f6a4d", &"paysan": "7d5a41", &"forgeron": "8f6a4d", &"ancien": "96705a", &"lettre": "96705a", &"apprenti": "7f5b40", &"tisseuse": "a07a5c", &"mere": "8f6a4d", &"porteuse": "4f382b", &"garcon": "876248", &"fillette": "a98567"}
 const PAS := 5
 
 static var _gens: Array[Dictionary] = []
@@ -68,6 +86,10 @@ static func precharger() -> void:
 		_maille("%s_chair" % g["nom"])
 		for t: Dictionary in g["tenues"]:
 			_maille("%s_%s" % [g["nom"], t["nom"]])
+			for i in 4:
+				var source := DOSSIER + "three_%s_%s_%d.res" % [g["nom"], t["nom"], i]
+				if ResourceLoader.exists(source):
+					load(source)
 
 
 static func passant(graine: int, options: Dictionary = {}) -> Node3D:
@@ -80,6 +102,11 @@ static func passant(graine: int, options: Dictionary = {}) -> Node3D:
 		voulue = &"tablier"
 	var choix := _choisir(options, metier, voulue)
 	var g := choix[posmod(graine * PAS, choix.size()) if choix.size() % PAS else posmod(graine, choix.size())]
+	if options.has("profil"):
+		for candidat in _gens:
+			if candidat["nom"] == options["profil"]:
+				g = candidat
+				break
 	var tenues: Array = g["tenues"]
 	var t: Dictionary = tenues[r.randi() % tenues.size()]
 	for x: Dictionary in tenues:
@@ -94,7 +121,8 @@ static func passant(graine: int, options: Dictionary = {}) -> Node3D:
 	c.travail = GESTES.get(metier, &"vendre") if metier != &"" else &"marteler"
 	c.set_meta(&"personne", g["nom"])
 	c.set_meta(&"tenue", t["nom"])
-	_habiller(c, g, t, r)
+	c.set_meta(&"femme", g["femme"])
+	_habiller(c, g, t, r, options.get("variante", -1))
 	return c
 
 
@@ -143,6 +171,12 @@ static func _vif(l: Array[Color], r: RandomNumberGenerator, ecart: float = 0.05)
 	return Vector3(c.r, c.g, c.b)
 
 
+static func _source(code: String, r: RandomNumberGenerator) -> Vector3:
+	var c := Color(code)
+	c = Color.from_hsv(fposmod(c.h + r.randf_range(-0.006, 0.006), 1.0), clampf(c.s * r.randf_range(0.96, 1.04), 0.0, 1.0), clampf(c.v + r.randf_range(-0.025, 0.025), 0.0, 1.0)).srgb_to_linear()
+	return Vector3(c.r, c.g, c.b)
+
+
 ## Écarte les bras selon les épaules et le ventre : décalage de l'épaule, du coude et du poignet.
 static func _carrure(s: Skeleton3D, d: Vector3) -> void:
 	for c: String in ["G", "D"]:
@@ -154,7 +188,7 @@ static func _carrure(s: Skeleton3D, d: Vector3) -> void:
 			s.set_bone_pose_position(k, place)
 
 
-static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumberGenerator) -> void:
+static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumberGenerator, variante: int) -> void:
 	var s := c.get_node(^"Squelette") as Skeleton3D
 	var nom: StringName = g["nom"]
 	var yeux: Array = g["yeux"]
@@ -185,7 +219,7 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 	var age := clampf((ans - 25.0) / 50.0, 0.0, 1.0)
 	var gris := clampf((ans - 38.0) / 30.0 + r.randf_range(-0.15, 0.15), 0.0, 1.0)
 	var poil := Vector3(0.022, 0.014, 0.009).lerp(Vector3(0.62, 0.59, 0.54), gris * gris)
-	chair.set_instance_shader_parameter(&"teint", _vif(PEAUX_NOIRES if g["noir"] else PEAUX, r, 0.03))
+	chair.set_instance_shader_parameter(&"teint", _source(PEAUX_SOURCE[nom], r) if PEAUX_SOURCE.has(nom) else _vif(PEAUX_NOIRES if g["noir"] else PEAUX, r, 0.03))
 	chair.set_instance_shader_parameter(&"poil", poil)
 	chair.set_instance_shader_parameter(&"iris", _vif(IRIS, r, 0.03))
 	chair.set_instance_shader_parameter(&"expression", Vector4(0.0, 0.0, r.randf_range(-1.0, 1.0), r.randf_range(-1.0, 1.0)))
@@ -196,11 +230,18 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 		couvre = VOILES if t["nom"] == &"haik" else FOULARDS
 	elif nom == &"porteur" or nom == &"boulanger":
 		couvre = CALOTTES
-	habit.set_instance_shader_parameter(&"robe", _vif(ROBES_FEMMES if femme else ROBES, r))
-	habit.set_instance_shader_parameter(&"ceinture", _vif(CEINTURES, r))
-	habit.set_instance_shader_parameter(&"manteau", _vif(MANTEAUX, r))
-	habit.set_instance_shader_parameter(&"coiffe", _vif(couvre, r))
-	habit.set_instance_shader_parameter(&"cuir", _vif(CUIRS, r))
-	habit.set_instance_shader_parameter(&"galon", _vif(CEINTURES, r))
+	var gamme: Array = (TEINTES_SOURCE[nom] as Array)[r.randi() % (TEINTES_SOURCE[nom] as Array).size()] if TEINTES_SOURCE.has(nom) else []
+	habit.set_instance_shader_parameter(&"robe", _source(gamme[0], r) if not gamme.is_empty() else _vif(ROBES_FEMMES if femme else ROBES, r))
+	habit.set_instance_shader_parameter(&"ceinture", _source(gamme[1], r) if not gamme.is_empty() else _vif(CEINTURES, r))
+	habit.set_instance_shader_parameter(&"manteau", _source(gamme[2], r) if not gamme.is_empty() else _vif(MANTEAUX, r))
+	habit.set_instance_shader_parameter(&"coiffe", _source(gamme[3], r) if not gamme.is_empty() else _vif(couvre, r))
+	habit.set_instance_shader_parameter(&"cuir", _source(gamme[4], r) if not gamme.is_empty() else _vif(CUIRS, r))
+	habit.set_instance_shader_parameter(&"galon", _source(gamme[5], r) if not gamme.is_empty() else _vif(CEINTURES, r))
 	var raye := r.randf_range(0.35, 0.85) if r.randf() < (0.6 if t["nom"] == &"ample" else 0.18) else 0.0
 	habit.set_instance_shader_parameter(&"motif", Vector4(raye, 0.5 if r.randf() < 0.3 else 0.0, r.randf_range(0.1, 0.55), r.randf()))
+	if variante < 0:
+		variante = r.randi() % 4
+	var source := DOSSIER + "three_%s_%s_%d.res" % [nom, t["nom"], variante]
+	if ResourceLoader.exists(source):
+		chair.mesh = load(source)
+		habit.visible = false

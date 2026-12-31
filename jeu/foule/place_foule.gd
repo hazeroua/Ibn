@@ -4,6 +4,8 @@ extends RefCounted
 
 var repere: Node3D
 var vendeur := false
+var spectateur := false
+var au_sol := false
 var metier := &""
 var centre := Vector3.ZERO
 var postes: Array[Vector3] = []
@@ -24,6 +26,13 @@ static func etal(n: Node3D) -> PlaceFoule:
 	p.vendeur = true
 	p.metier = StringName(str(n.get_meta(&"metier", "")))
 	p.centre = n.global_position
+	# vendeurs.js : le marchand est assis sur la natte, le client à 2,10 m du mât.
+	for parasol: Vector3 in [Vector3(23, 0.5, -22), Vector3(30, 0, -23.4), Vector3(49.5, -PI / 2, -5), Vector3(24, 1.2, 4), Vector3(48.8, -PI / 2, 6.6)]:
+		var mat := Vector3(parasol.x, Monde.SOL_TUNIS, parasol.z)
+		if mat.distance_to(p.centre) < 1.0:
+			p.centre = mat + Vector3(sin(parasol.y), 0, cos(parasol.y)) * 0.42
+			p._ajouter(p.centre, parasol.y + PI, true)
+			return p
 	p.postes.append(p.centre)
 	p.caps.append(n.global_rotation.y)
 	p.assis.append(false)
@@ -69,7 +78,7 @@ func quitter(p: PassantFoule) -> void:
 ## La conversation passe de l'un à l'autre ; celui qui parle regarde quelqu'un, les autres le regardent.
 func converser(delta: float) -> void:
 	_tic -= delta
-	if gens.size() < 2 or _tic > 0.0:
+	if spectateur or gens.size() < 2 or _tic > 0.0:
 		return
 	_tic = randf_range(2.5, 7.0)
 	_parleur = (_parleur + randi_range(1, gens.size() - 1)) % gens.size()
@@ -82,3 +91,40 @@ func converser(delta: float) -> void:
 		if g.distrait():
 			var autre := gens[(_parleur + 1) % gens.size()] if g == parle else parle
 			g.voir(autre.tete(), 0.0)
+
+
+## Haltes de personnages/ville/habitants.js. Dans Godot, l'avant est -Z.
+static func peupler_place(places: Array[PlaceFoule], chemins: Array[Vector3]) -> void:
+	for cercle: Vector4 in [Vector4(25.4, -20.6, 4, 0.2), Vector4(17.9, -6.9, 4, 2.2), Vector4(36.2, 21.2, 4, 0.5), Vector4(22.6, 18.2, 3, 0.1)]:
+		var p := PlaceFoule.new()
+		p.centre = Vector3(cercle.x, Monde.SOL_TUNIS, cercle.y)
+		var n := int(cercle.z)
+		for k in n:
+			var a := cercle.w + TAU * k / n + 0.25 * sin(k * 5 + cercle.x)
+			var r := (0.55 + n * 0.07) * (0.9 + 0.2 * absf(sin(k * 3 + cercle.y)))
+			p._ajouter(p.centre + Vector3(sin(a), 0, cos(a)) * r, a, false)
+		places.append(p)
+	for a: float in [0.4, 1.9, 3.2, 4.7]:
+		_halte(places, Vector3(30, 12, -14) + Vector3(sin(a), 0, cos(a)) * 2.95, a)
+	for i in places.size():
+		var p := places[i]
+		if p.vendeur and p.assis[0]:
+			var a := p.caps[0] - PI
+			_halte(places, p.centre + Vector3(sin(a), 0, cos(a)) * 1.68, a)
+	for k in 5:
+		var a := 2.2 + k * 1.9 / 4
+		var r := 4.7 + 0.4 * sin(k * 4.1 + 38)
+		_halte(places, Vector3(38, 12, 11.6) + Vector3(sin(a), 0, cos(a)) * r, a)
+	for q: Vector2 in [Vector2(33.6, 8.5), Vector2(35.1, 7), Vector2(36.6, 7.4), Vector2(40.2, 6.4), Vector2(41.9, 8.4)]:
+		_halte(places, Vector3(q.x, 12, q.y), atan2(q.x - 38, q.y - 12), true)
+	for q: Vector2 in [Vector2(52, 0), Vector2(40, -2), Vector2(28.4, -3), Vector2(21.4, -2.2), Vector2(16.8, -1.6), Vector2(16.4, -18), Vector2(30, -26), Vector2(26.4, -17.4), Vector2(26, -12.6), Vector2(27.4, -8), Vector2(33.6, -7.4), Vector2(43.8, -8.6), Vector2(28.6, 7), Vector2(30.6, 19.4), Vector2(43.2, 17.8)]:
+		chemins.append(Vector3(q.x, Monde.SOL_TUNIS, q.y))
+
+
+static func _halte(places: Array[PlaceFoule], q: Vector3, angle: float, assis_par_terre := false) -> void:
+	var p := PlaceFoule.new()
+	p.centre = q
+	p.spectateur = true
+	p.au_sol = assis_par_terre
+	p._ajouter(q, angle, assis_par_terre)
+	places.append(p)

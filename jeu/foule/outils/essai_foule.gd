@@ -20,7 +20,9 @@ func jouer() -> void:
 	_foule.apparu.connect(_juger)
 	_foule.disparu.connect(_juger)
 	get_tree().physics_frame.connect(_mesurer)
-	if "--promenade" in OS.get_cmdline_user_args():
+	if "--place" in OS.get_cmdline_user_args():
+		await _place()
+	elif "--promenade" in OS.get_cmdline_user_args():
 		await _promener()
 	else:
 		await _souk()
@@ -28,7 +30,7 @@ func jouer() -> void:
 		await _prier()
 	_couts.sort()
 	@warning_ignore("integer_division")
-	voir("temps des scripts, 40 corps", _couts[_couts.size() / 2] < 3000, "milieu %d µs, 99 sur 100 sous %d µs, pire %d µs" % [_couts[_couts.size() / 2], _couts[_couts.size() * 99 / 100], _couts[-1]])
+	voir("temps des scripts, %d corps" % Foule.RESERVE, _couts[_couts.size() / 2] < 3000, "milieu %d µs, 99 sur 100 sous %d µs, pire %d µs" % [_couts[_couts.size() / 2], _couts[_couts.size() * 99 / 100], _couts[-1]])
 	print("  pires travaux (µs), peupler, retirer, buts, regards, trier, prière, corps : ", _foule.pires)
 	voir("apparitions sous les yeux", _pire_vue > 90.0, "%d sur %d, la plus proche à %.0f m" % [_vues, _poses, _pire_vue])
 
@@ -57,6 +59,27 @@ func _la() -> Array[PassantFoule]:
 	return _foule.gens.filter(func(p: PassantFoule) -> bool: return p.etat != PassantFoule.Etat.RESERVE)
 
 
+## --place : compter dès l'ouverture puis toutes les deux secondes, sans déplacer le héros.
+func _place() -> void:
+	var mailles := {}
+	var assis := 0
+	for p in _foule.gens:
+		mailles[(p.corps.get_node(^"Squelette/Chair") as MeshInstance3D).mesh] = true
+		if p.etat == PassantFoule.Etat.VENDEUR and p.assis and p.corps.pose == &"assis":
+			assis += 1
+	voir("maillages distincts", mailles.size() == _foule.gens.size(), mailles.size())
+	voir("vendeurs assis sous les parasols", assis == 5, assis)
+	var minimum := Foule.RESERVE
+	for i in 6:
+		var proches := 0
+		for p in _foule.gens:
+			if p.global_position.distance_squared_to(Monde.heros.global_position) < 400.0:
+				proches += 1
+		minimum = mini(minimum, proches)
+		await pas(120)
+	voir("habitants à moins de 20 m du départ en qualité Belle", minimum >= 18, minimum)
+
+
 func _souk() -> void:
 	var h := Monde.heros as Heros
 	var compte: Array[int] = []
@@ -82,7 +105,7 @@ func _verifier_les_places() -> void:
 	var visages := 0
 	var interdits := 0
 	for p in _la():
-		if p.etat == PassantFoule.Etat.FLANEUR:
+		if p.etat == PassantFoule.Etat.FLANEUR and not p.place.spectateur:
 			if p.place.gens.size() < 2:
 				seuls += 1
 			for g in p.place.gens:
