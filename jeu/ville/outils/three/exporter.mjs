@@ -119,6 +119,17 @@ for (const [cle, l] of tas) {
 }
 console.log('débord', sortie.formes.length, 'formes', sortie.poses.length, 'lots');
 
+// Ce que manient les petites scènes de la ville (écrivain, forgeron, barbier…) : posé par la vie de Three.js, pas par la ville
+const { SCENES_VILLE } = await import('../../../../src/personnages/ville/scenes_ville.js'), { fabriquerDecor } = await import('../../../../src/personnages/ville/accessoires_scenes.js');
+let de_scenes = 0;
+for (const S of SCENES_VILLE) {
+  if (!S.decor || !Array.isArray(S.lieu) || S.pente) continue;
+  const [x, z] = S.lieu, g = fabriquerDecor(S.decor, { x, y: plan.SOL, z }), A = g.geometry.attributes; if (!A.uv || !(A.aMat || A.color?.itemSize > 3)) continue;
+  const f = souder([[0, g.geometry.index ? g.geometry.index.count : A.position.count, g.geometry.index?.array]], lireDecor(g, [0, 0, 0]), { uv: true, extra: true }); if (!f) continue;
+  g.geometry.computeBoundingSphere(); sortie.decors.push({ nom: 'scène ' + S.id, genre: 'decor', pres: 1, loin: 1, menu: 0, r: g.geometry.boundingSphere.radius, portee: 48, x, y: plan.SOL, z, ombre: true, f }); de_scenes++;
+}
+console.log('scènes', de_scenes, 'sur', SCENES_VILLE.length);
+
 // L'intérieur des mosquées : dans Three.js c'est la prière qui le pose. Murs, arcs, plafonds, nattes, puis les colonnes, pièce par pièce
 const interieurs = installerInterieurs(ctx), oeil = new THREE.Vector3(), pieces = new Map(); interieurs.groupe.updateMatrixWorld(true);
 for (const lot of interieurs.groupe.children) {

@@ -19,7 +19,8 @@ const SOUS_NUAGE := 0.55
 const BLANC := 16.0
 const COUVERTURE := 0.42
 ## Part du soleil et du ciel que renvoie en moyenne ce qu'on voit.
-const MURS := 0.16
+const MURS := 0.23
+const OUVERTURE_MAX := 2.2
 ## Où l'on regarde dans l'image (x, y de -1 à 1) et le poids de chaque endroit, plus fort au milieu.
 const REGARDS: Array[Vector3] = [
 	Vector3(-0.8, 0.6, 0.5), Vector3(-0.4, 0.6, 0.7), Vector3(0.0, 0.6, 0.8), Vector3(0.4, 0.6, 0.7), Vector3(0.8, 0.6, 0.5),
@@ -311,7 +312,8 @@ func _mesurer() -> float:
 		somme += log(maxf(vu, 0.0005)) * r.z
 		poids += r.z
 	var o := _image.oeil
-	return clampf(pow(o["cible"] / exp(somme / poids), o["regard"]), o["regardMin"], o["regardMax"])
+	# Sous les voûtes du souk, nos rayons jugent plus sombre que Three.js ne mesurait : l'œil s'y ouvre moins.
+	return clampf(pow(o["cible"] / exp(somme / poids), o["regard"]), o["regardMin"], minf(o["regardMax"], OUVERTURE_MAX) if _image.oeil["regard"] == 0.78 else o["regardMax"])
 
 
 ## Lumière reçue par un mur ou un sol : ciel visible, soleil renvoyé, soleil direct.
