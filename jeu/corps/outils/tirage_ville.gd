@@ -1,6 +1,7 @@
 extends "res://corps/outils/epreuve.gd"
 ## Projection orthographique des quartiers importés et des dernières poses
 ## après modification. Le décor et le tampon de profondeur sont fixes par plan.
+var sol := 0.0
 var fond: Image
 var relief := PackedFloat32Array()
 var centre: Vector3
@@ -10,15 +11,16 @@ var arbres: Array[Node]
 var grille := "--reperes" in OS.get_cmdline_user_args()
 
 func installer(ville: Node, camera: Camera3D, cible: Vector3) -> void:
-	largeur = 640
-	hauteur = 360
+	largeur = 960
+	hauteur = 540
 	centre = cible
+	sol = Monde.hauteur(centre.x,centre.z)
 	taille = camera.size
 	angle = camera.global_basis
 	objectif = Transform3D(angle,centre).affine_inverse()
 	pas_pixel = hauteur/taille
 	palette = Jour.new()
-	palette.calculer(10.0)
+	palette.calculer(Heure.heure)
 	jour = (angle.inverse()*Heure.direction_soleil()).normalized()
 	lampe = Basis.looking_at(-jour).transposed()
 	occultation.resize(COTE*COTE)
@@ -32,8 +34,8 @@ func installer(ville: Node, camera: Camera3D, cible: Vector3) -> void:
 	for y in hauteur:
 		for x in largeur:
 			var p := centre+(angle.x*(x-largeur/2)+angle.y*(hauteur/2-y))/pas_pixel
-			var z := (Monde.SOL_TUNIS-p.y)/axe.y
-			if z>2.65 or z < -19:
+			var z := (sol-p.y)/axe.y
+			if z>2.65 or z < -54:
 				continue
 			var q := p+axe*z
 			var u := q.x*1.58+0.5*(floori(q.z*2.7)&1)
@@ -111,9 +113,9 @@ func _decor(a: Array, t: Transform3D) -> void:
 				var z := p.z+s*u.z+r*v.z
 				var j := y*largeur+x
 				var monde := centre+angle*Vector3((x-largeur/2)/pas_pixel,(hauteur/2-y)/pas_pixel,z)
-				if taille>3 and absf(monde.z-centre.z)>0.84 and z>0:
+				if taille>3.2 and absf(monde.z-centre.z)>0.84 and z>0:
 					continue
-				if monde.y<12.06 and absf(normal.dot(angle.inverse()*Vector3.UP))>0.95:
+				if monde.y<sol+.06 and absf(normal.dot(angle.inverse()*Vector3.UP))>0.95:
 					continue
 				if z>profondeur[j] and z<2.1:
 					profondeur[j] = z
@@ -238,3 +240,35 @@ func horodater(pas: int) -> void:
 		for k in 15:
 			if dessin & (1 << (14-k)):
 				image.fill_rect(Rect2i(39-i*8+2*(k%3)-(4 if i==3 else 0),12+2*(k/3),2,2),encre)
+
+## Épreuve du cheval dans le même tampon de profondeur que le cavalier.
+func monture(os: Skeleton3D) -> void:
+	var couleurs := preload("res://cheval/outils/profil.gd").new()
+	for nom: String in ["Corps","Crins"]:
+		var m := os.get_node(NodePath(nom)) as MeshInstance3D
+		var a := m.mesh.surface_get_arrays(0)
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var mat: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var poids: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var rang: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var nombre := rang.size()/p.size()
+		var poses: Array[Transform3D] = []
+		for i in m.skin.get_bind_count():
+			poses.append(os.get_bone_global_pose(i)*m.skin.get_bind_pose(i))
+		for i in p.size():
+			var v := Vector3.ZERO
+			var total := 0.0
+			for j in nombre:
+				var k := nombre*i+j
+				if poids[k]>0:
+					v += (poses[rang[k]]*p[i])*poids[k]
+					total += poids[k]
+			if nom=="Corps" and mat[i].x<.5:
+				c[i] = couleurs._robe(p[i])*lerpf(.72,1.0,c[i].a)
+			elif nom=="Corps" and mat[i].x>3.5:
+				c[i] = Color("201618")
+			p[i] = v/maxf(.0001,total)
+		a[Mesh.ARRAY_VERTEX] = p
+		a[Mesh.ARRAY_COLOR] = c
+		_decor(a,objectif*os.global_transform)

@@ -90,7 +90,7 @@ export function habillerCorps(d,index,n,t,graine) {
   const {p,matieres:m,couture}=d;
   for(let i=0;i<n;i++){
     const k=3*i,x=p[k],y=p[k+1],z=p[k+2],piece=couture[k];
-    if(piece===2) manche(d,i,graine);
+    if(piece===2 && !t.mannequin) manche(d,i,graine);
     if(t.coiffe?.type==='turban' && piece===7) {
       p[k+2]-=0.0105*fondu(-0.027,-0.096,z)*fondu(1.759,1.694,y);
     }

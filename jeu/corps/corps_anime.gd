@@ -128,6 +128,7 @@ func _ready() -> void:
 		var source := "res://corps/donnees/three_heros.res"
 		if ResourceLoader.exists(source):
 			chair.mesh = load(source)
+			Corps.ajuster_heros(squelette, chair)
 			_drape.gain = 1.65
 			chair.set_instance_shader_parameter(&"arriere", Vector4(0, 0, 1, 1.65))
 			habit.visible = false
@@ -211,7 +212,7 @@ func _centrer_yeux(surface: MeshInstance3D) -> void:
 	# La manche et la main du patron Three partent à 176 mm de l'axe du
 	# corps. Les pivots, eux, ont déjà été écartés selon la carrure. Sans
 	# cette correction les doigts tournent autour d'un point hors de la paume.
-	if _fin and sobre:
+	if _fin and sobre and not surface.mesh.has_meta(&"mannequin"):
 		for cote: String in ["G", "D"]:
 			var poignet := squelette.find_bone("main" + cote)
 			var axe := -0.176 if cote == "G" else 0.176

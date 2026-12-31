@@ -10,8 +10,24 @@ func _initialize() -> void:
 	var fin := OS.get_cmdline_user_args().has("--fin")
 	var selection := OS.get_cmdline_user_args()
 	selection.erase("--fin")
+	if selection.has("carrure"):
+		var noms := FileAccess.get_file_as_string(SOURCE+"retenues.txt").split("\n",false)
+		if noms.is_empty():
+			printerr("Liste des coupes absente")
+			quit(1)
+			return
+		selection.clear()
+		for nom in noms:
+			selection.append(nom)
 	if fin:
 		DirAccess.make_dir_recursive_absolute(DESTINATION + "fins")
+	if selection.is_empty() and not _atlas(fin):
+		quit(1)
+		return
+	_importer(fin, selection)
+
+
+func _atlas(fin: bool) -> bool:
 	var fils := Planches.new()
 	var pixels := FileAccess.get_file_as_bytes(SOURCE + ("sillons.bin" if fin else "tissages.bin"))
 	const TAILLE := 512 * 512 * 4
@@ -19,8 +35,7 @@ func _initialize() -> void:
 	var nombre := 3 if fin else 8
 	if pixels.size() != nombre * pas:
 		printerr("Tissages absents ou incomplets")
-		quit(1)
-		return
+		return false
 	var atlas := Image.create_empty(512,512,false,Image.FORMAT_RGBA8)
 	for i in nombre:
 		var cote := 1024 if fin else 512
@@ -35,12 +50,14 @@ func _initialize() -> void:
 		# BC7 garde les quatre canaux (dont les deux pentes du fil).
 		if image.compress(Image.COMPRESS_BPTC) != OK:
 			printerr("Échec de compression des tissages")
-			quit(1)
-			return
+			return false
 		fils.images.append(image)
 	if ResourceSaver.save(fils, DESTINATION + ("sillons.res" if fin else "tissages.res"), ResourceSaver.FLAG_COMPRESS) != OK:
-		quit(1)
-		return
+		return false
+	return true
+
+
+func _importer(fin: bool, selection: PackedStringArray) -> void:
 	var matiere := ShaderMaterial.new()
 	matiere.shader = load("res://corps/three_corps.gdshader")
 	var variantes: Array[String] = ["heros"]
@@ -50,7 +67,7 @@ func _initialize() -> void:
 			for i in 4:
 				variantes.append("%s_%s_%d" % [g["nom"], habit["nom"], i])
 	for nom in variantes:
-		if fin and not selection.is_empty() and not selection.has(nom):
+		if not selection.is_empty() and not selection.has(nom):
 			continue
 		var chemin := SOURCE + ("fin_" if fin else "three_") + nom + ".bin"
 		if not FileAccess.file_exists(chemin):
@@ -151,6 +168,19 @@ func _initialize() -> void:
 		var yeux := PackedVector3Array()
 		for v: Array in fiche["yeux"]:
 			yeux.append(Vector3(v[0], v[1], v[2]))
+		if fiche.has("mannequin"):
+			maille.set_meta(&"mannequin", true)
+			var os: PackedInt32Array = tableaux[Mesh.ARRAY_BONES]
+			maille.set_meta(&"coude_visible",os.has(66) or os.has(68))
+			if fiche.has("bras"):
+				var axe: Array = fiche["bras"]
+				maille.set_meta(&"bras",Vector3(axe[0],axe[1],axe[2]))
+			maille.set_meta(&"axe_coude",float(fiche.get("axe",0.176)))
+			var largeur := 0.0
+			for sommet in sommets:
+				if sommet.y > 1.31 and sommet.y < 1.415:
+					largeur = maxf(largeur, absf(sommet.x))
+			maille.set_meta(&"demi_largeur", largeur)
 		maille.set_meta(&"pivots_yeux", yeux)
 		maille.set_meta(&"coiffe", StringName(fiche["coiffe"]))
 		maille.surface_set_material(0, matiere)

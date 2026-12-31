@@ -4,6 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { simplifier } from '../../../outils/simplifier.mjs';
+import { degager } from './tombe.mjs';
+import { membres } from './membres.mjs';
+import { noms,profils as corpsDe,mannequin } from './mannequins.mjs';
+import { tailler, reduireBase } from './coupe.mjs';
 import { dessiner } from './traits.mjs';
 import { habillerCorps } from './modelage.mjs';
 import { sculpter } from './portrait.mjs';
@@ -12,9 +16,37 @@ mkdirSync(new URL('sortie/',import.meta.url),{recursive:true});
 
 // --fin laisse le catalogue des rangs intact. Un argument supplémentaire filtre les noms.
 const fin = process.argv[2] === '--fin';
+const filtre = process.argv[3];
+const selection = filtre === 'carrure' ? null : new RegExp(filtre || '');
 
 const racine = fileURLToPath(new URL('../../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 registerHooks({ load(url, contexte, suivant) {
+  if(url.endsWith('/personnages/corps/vetements.js')){
+    // Les robes longues n'avaient que deux anneaux, à 70 et 160 mm.
+    const repere='if (!detail) { an.splice(3, 1);';
+    const ajout=`if(t.mannequin && cachee && !j.bottes && !nu){
+      an.splice(-2,2,...[.245,.19,.15,.117,.092,.073,.046].map(y=>({
+        c:[x,y,-.004],rx:y<.05?.024:.033,av:y<.05?.027:.038,
+        os:y<.05?P:y<.08?[T,.4,P,.6]:T,coul:bas
+      })));
+    }
+    `;
+    const brut=readFileSync(fileURLToPath(url),'utf8');
+    if(!brut.includes(repere))throw Error('Anneaux des chevilles introuvables');
+    return {source:brut.replace(repere,ajout+repere),format:'module',shortCircuit:true};
+  }
+  if(url.endsWith('/personnages/corps/accessoires.js')){
+    const source=readFileSync(fileURLToPath(url),'utf8')
+      .replace("bandouliere(b, t, '#6b5533'", "if (!t.mannequin) bandouliere(b, t, '#6b5533'");
+    return {source,format:'module',shortCircuit:true};
+  }
+  if (url.endsWith('/personnages/humain.js') || url.endsWith('/personnages/corps/etoffes_plis.js')) {
+    const source = readFileSync(fileURLToPath(url),'utf8')
+      .replace("piece('manche'); manches(", "piece('manche'); if (!t.mannequin) manches(")
+      .replace('function relief(piece,', 'export function relief(piece,')
+      .replace('function tirer(t)', 'export function tirer(t)');
+    return {source,format:'module',shortCircuit:true};
+  }
   // Le niveau 3 assemble yeux, mains et expressions. Lui donner les listes
   // entières de corps.bin, sans la subdivision de cinéma du niveau 4.
   if (fin && url.endsWith('/personnages/corps/donnees.js')) {
@@ -73,12 +105,13 @@ const { RIDES, reliefsPrets } = await import(pathToFileURL(racine + '/src/person
 const { composer } = await import(pathToFileURL(racine + '/src/personnages/corps/tenues.js').href);
 const { teinte } = await import(pathToFileURL(racine + '/src/personnages/corps/batisseur.js').href);
 const { PLAN } = await import(pathToFileURL(racine + '/src/personnages/corps/squelette.js').href);
-const { PIECE, etoffesPretes, uniformesEtoffes } = await import(pathToFileURL(racine + '/src/personnages/corps/etoffes.js').href);
+const { tirer, relief } = await import(pathToFileURL(racine + '/src/personnages/corps/etoffes_plis.js').href);
+const { etoffeDe, PIECE, etoffesPretes, uniformesEtoffes } = await import(pathToFileURL(racine + '/src/personnages/corps/etoffes.js').href);
 await etoffesPretes;
 if (fin) {
   await reliefsPrets;
-  writeFileSync(new URL('sortie/sillons.bin', import.meta.url), RIDES.image.data.subarray(0, 3 * 4194304));
-} else writeFileSync(fileURLToPath(new URL('sortie/tissages.bin', import.meta.url)), uniformesEtoffes.tissages.value.image.data);
+  if (!filtre) writeFileSync(new URL('sortie/sillons.bin', import.meta.url), RIDES.image.data.subarray(0, 3 * 4194304));
+} else if (!filtre) writeFileSync(fileURLToPath(new URL('sortie/tissages.bin', import.meta.url)), uniformesEtoffes.tissages.value.image.data);
 const { OS } = await import('./squelette.mjs');
 const { GENS } = await import('./gens.mjs');
 const os = new Map(OS.map(([nom], i) => [nom, i]));
@@ -118,6 +151,15 @@ const coiffes = {
   apprenti: [null, 'foulard', 'calotte', null],
   garcon: ['calotte', null, null, 'chechia'],
 };
+// Les portraits de réserve publiés précèdent les portraits fins.
+// Conserver aussi leurs pivots oculaires et le correctif d'enfance.
+const jeunes=['jeune_rachid','jeune_ibn','homme1','homme4'];
+const visagesReserve={
+  ancien:['homme3','savant','vieux_rachid','tamerlan'],
+  lettre:['savant','homme3','homme1','vieux_rachid'],
+  apprenti:jeunes,garcon:jeunes,
+  fillette:['femme1','femme2','femme3','femme1:60,femme3:40'],
+};
 const laines = ['#b2a288', '#917449', '#914034', '#476575', '#827e59', '#ccbb98', '#795146'];
 function habiller(t, nom, variante, habit) {
   t.objets = t.objets.filter(([objet]) => objet !== 'lance' && objet !== 'sabre');
@@ -132,11 +174,12 @@ function habiller(t, nom, variante, habit) {
 }
 
 for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
-  if (fin && process.argv[3] && !new RegExp(process.argv[3]).test(sortie)) continue;
+  const mesure = noms.includes(sortie);
+  if (selection ? !selection.test(sortie) : !mesure) continue;
   const options = { tenue, graine };
   if (fin && GENS[nom]) {
     const { m, ans, taille } = GENS[nom];
-    options.corps = { ans, poids: m.poids, muscle: m.muscle ?? 0 };
+    options.corps = { ans, poids: GENS[nom].poidsVisage, muscle: GENS[nom].muscleVisage };
     options.taille = taille;
   }
   if (nom === 'garcon') options.taille = 1.36;
@@ -150,6 +193,12 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
   if (habit === 'foulard' && personnage.coiffe?.type === 'voile') Object.assign(personnage.coiffe, { style: 'court', bas: 1.2 });
   if (detail === 1) habiller(personnage, nom, variante, habit);
   if (fin) dessiner(personnage, GENS[nom], nom, variante, habit, graine);
+  if(!fin&&visagesReserve[nom]){
+    const forme=visagesReserve[nom][variante],enfant=personnage.visage.forme.split('/').find(s=>s.startsWith('enfant:'));
+    personnage.visage.forme=forme+(enfant?(forme.includes(':')?'/':':100/')+enfant:'');
+  }
+  if (mesure) personnage.mannequin = nom;
+  personnage.sortie=sortie;
   const peau = teinte(personnage.peau);
   const g = modeler(personnage, fin ? 2 : detail), a = g.attributes, n = a.position.count;
   const p = Float32Array.from(a.position.array), no = Float32Array.from(a.normal.array);
@@ -168,7 +217,7 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
     // Garder les coutures et les vraies pièces, indépendamment de leur teinture.
     const h = g.userData.habits[i], f = a.aTissu.array;
     const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2];
-    if (fin && matieres[i] === 16 && Math.abs(x) > 0.091 && y < 1.08 && y > 0.6) {
+    if (fin && (!mesure||y<.9121) && matieres[i] === 16 && Math.abs(x) > 0.091 && y < 1.08 && y > 0.6) {
       p[3 * i + 1] -= 0.023 * saturer((1.08-y)/0.196);
     }
     // Même pigment que le visage sur les membres. Atténuer l'ombre peinte
@@ -218,12 +267,20 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
   const debutTete = matieres.findIndex((m, i) => (m === 16 || m === 18 || Math.abs(m - 5.4) < 0.001)
     && couture[i * 3] === 0 && p[3 * i + 1] > 1.42 && Math.abs(p[3 * i]) < 0.12);
   const clin = new Float32Array(3 * n);
+  const lisere=Uint8Array.from({length:n},(_,i)=>g.userData.habits[i]&16?1:0);
+  const corps={ancre:new Uint8Array(n),lisere,p,no,couleurs,osJeu,poids,matieres,repos,couture,clin};
+  let facesCoupe = mesure ? tailler(corps,index,personnage,{teinte,etoffeDe,relief,tirer,fin}) : index;
+  if(mesure){
+    corps.index=facesCoupe;
+    membres(corps,personnage,corpsDe[nom],process.env.MH_DATA,true);
+    facesCoupe=corps.index;
+    delete corps.index;
+  }
   if (fin) {
-    const corps={p,no,couleurs,osJeu,poids,matieres,repos,couture,clin};
-    habillerCorps(corps,index,n,personnage,graine);
-    const d=sculpter(corps,index,debutTete,tete,personnage,teinte,os.get('tete'),yeux);
+    habillerCorps(corps,facesCoupe,corps.matieres.length,personnage,graine);
+    const d=sculpter(corps,facesCoupe,debutTete,tete,personnage,teinte,os.get('tete'),yeux);
     for(const [cle,valeurs] of Object.entries(d))
-      if(!valeurs.every(Number.isFinite)) throw Error(sortie+' : '+cle);
+      if(!valeurs.every(Number.isFinite)) throw Error(sortie+' : '+cle+' '+valeurs.findIndex(v=>!Number.isFinite(v))+' '+d.matieres.length);
     ecrire(d,'fin',sortie,tenue,personnage,habit,yeux,d.matieres.length);
     console.log(sortie,...[d.index,d.lod0,d.lod1,d.lod2,d.lod3,d.lod4].map(l=>l.length/3));
     continue;
@@ -241,6 +298,13 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
     if (Math.abs(clin[k + 1]) > 0.002) mobiles++;
   });
   if (!mobiles) throw Error('Paupières immobiles ' + sortie);
+  if (mesure) {
+    corps.clin.set(clin);
+    const d = reduireBase(corps,facesCoupe,sortie);
+    ecrire(d,'three',sortie,tenue,personnage,habit,yeux,d.matieres.length);
+    console.log(sortie,...[d.index,d.lod0,d.lod1].filter(Boolean).map(a=>a.length/3));
+    continue;
+  }
   // Deux listes d'indices, sans deuxième surface ni copie des sommets animés.
   // Le bas des pans et les poignets doivent encore se lire en mouvement.
   const faces = Array.from({ length: index.length / 3 }, (_, i) => Array.from(index.subarray(3 * i, 3 * i + 3)));
@@ -252,6 +316,9 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
 }
 
 function ecrire(champs, prefixe, sortie, tenue, personnage, habit, yeux, n) {
+  if(personnage.mannequin)n=membres(champs,personnage,corpsDe[personnage.mannequin],process.env.MH_DATA,'cou');
+  if(personnage.mannequin)degager(champs,personnage.mannequin);
+  delete champs.ancre;
   const donnees = {}, blocs = []; let debut = 0;
   const index = champs.index;
   for (const [cle, tableau] of Object.entries(champs)) {
@@ -259,7 +326,8 @@ function ecrire(champs, prefixe, sortie, tenue, personnage, habit, yeux, n) {
     donnees[cle] = [debut, b.length]; blocs.push(b); debut += b.length;
   }
   const coiffe = personnage.coiffe?.type === 'voile' ? habit : personnage.coiffe?.type ?? 'cheveux';
-  const entete = Buffer.from(JSON.stringify({ nom: sortie, tenue, coiffe, yeux, sommets: n, triangles: index.length / 3, donnees }));
+  const entete = Buffer.from(JSON.stringify({ nom: sortie, tenue, coiffe, yeux, mannequin:personnage.mannequin, axe:personnage.mannequin?mannequin(personnage.mannequin).repos[34*3]:undefined,
+    bras:personnage.mannequin?[33,34,36].map(i=>mannequin(personnage.mannequin).repos[i*3]-.176):undefined, sommets: n, triangles: index.length / 3, donnees }));
   const longueur = Math.ceil(entete.length / 4) * 4, h = Buffer.alloc(4 + longueur, 32);
   h.writeUInt32LE(longueur, 0); entete.copy(h, 4);
   writeFileSync(fileURLToPath(new URL(`sortie/${prefixe}_${sortie}.bin`, import.meta.url)), Buffer.concat([h, ...blocs]));

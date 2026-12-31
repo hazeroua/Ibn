@@ -6,6 +6,8 @@ render_mode cull_disabled;
 varying flat float retrait;
 void vertex() {
 	retrait = INSTANCE_CUSTOM.z;
+	float carrure_lot = smoothstep(0.06,0.19,abs(VERTEX.x)) * smoothstep(0.67,1.24,VERTEX.y);
+	VERTEX.x += sign(VERTEX.x)*INSTANCE_CUSTOM.w*carrure_lot*(1.0-smoothstep(1.42,1.52,VERTEX.y));
 	float pas = sin(INSTANCE_CUSTOM.x*6.28)*INSTANCE_CUSTOM.y;
 	VERTEX.z += 0.21*pas*sign(VERTEX.x)*(1.0-smoothstep(0.0,0.93,VERTEX.y));
 	VERTEX.y += 0.018*pas*pas;

@@ -192,11 +192,20 @@ static func _carrure(s: Skeleton3D, d: Vector3) -> void:
 			s.set_bone_pose_position(k, place)
 
 
+static func ajuster_heros(s: Skeleton3D, chair: MeshInstance3D) -> void:
+	if not chair.mesh.has_meta(&"bras"):
+		return
+	_carrure(s, chair.mesh.get_meta(&"bras"))
+	var peau := chair.skin.duplicate() as Skin
+	for i in s.get_bone_count():
+		peau.set_bind_pose(i, s.get_bone_global_rest(i).affine_inverse())
+	chair.skin = peau
+
+
 static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumberGenerator, variante: int) -> void:
 	var s := c.get_node(^"Squelette") as Skeleton3D
 	var nom: StringName = g["nom"]
 	var yeux: Array = g["yeux"]
-	_carrure(s, g["bras"])
 	if g["maintien"] != "droit":
 		var gestes := c.get_node(^"Gestes") as AnimationPlayer
 		gestes.remove_animation_library(&"corps")
@@ -206,14 +215,8 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 		var place: Vector3 = yeux[i] - s.get_bone_global_rest(s.get_bone_parent(k)).origin
 		s.set_bone_rest(k, Transform3D(Basis.IDENTITY, place))
 		s.set_bone_pose_position(k, place)
-	if not _peaux.has(nom):
-		var p := (load(DOSSIER + "peau_os.res") as Skin).duplicate() as Skin
-		for i in s.get_bone_count():
-			p.set_bind_pose(i, Transform3D(Basis.IDENTITY, -s.get_bone_global_rest(i).origin))
-		_peaux[nom] = p
 	var chair := s.get_node(^"Chair") as MeshInstance3D
 	var habit := s.get_node(^"Habit") as MeshInstance3D
-	chair.skin = _peaux[nom]
 	var ans: int = g["ans"]
 	var femme: bool = g["femme"]
 	var barbe: String = g["barbe"]
@@ -249,4 +252,15 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 	else:
 		chair.mesh = _maille("%s_chair" % nom)
 		habit.mesh = _maille("%s_%s" % [nom, t["nom"]])
-		habit.skin = _peaux[nom]
+	# La peau et le squelette dépendent des mêmes axes que la coupe.
+	var bras: Vector3 = chair.mesh.get_meta(&"bras",g["bras"])
+	_carrure(s, bras)
+	var cle := nom if bras == g["bras"] else StringName(str(nom)+"_mesure")
+	if not _peaux.has(cle):
+		var p := (load(DOSSIER + "peau_os.res") as Skin).duplicate() as Skin
+		for i in s.get_bone_count():
+			p.set_bind_pose(i, Transform3D(Basis.IDENTITY, -s.get_bone_global_rest(i).origin))
+		_peaux[cle] = p
+	chair.skin = _peaux[cle]
+	if habit.visible:
+		habit.skin = _peaux[cle]

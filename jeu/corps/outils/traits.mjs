@@ -31,7 +31,7 @@ export function dessiner(t,g,nom,variante,habit,graine) {
   const enfant=v.forme.match(/enfant:[^,]*/)?.[0];
   const [a,b,arete,joues,pointe,menton]=patrons[profils[nom]?.[variante]??9];
   const part=Math.round(64+30*hasard(4));
-  const gras=g ? g.m.poids*3 : 0;
+  const gras=g ? g.poidsVisage*3 : 0;
   v.forme=g ? a+':'+part+','+b+':'+(100-part)+'/arete:'+arete+',joues:'+joues+
     ',pointe:'+pointe+',menton:'+menton+',gras:'+gras+',long:'+(8*hasard(6)-4)+
     ',machoire:'+(9*hasard(7)-4.5)+',nez:'+(6*hasard(8)-3)+',narines:'+(3*hasard(9)-1.5)+
@@ -64,7 +64,7 @@ export function dessiner(t,g,nom,variante,habit,graine) {
     v.forme+=',mentl:2.5,aile:1.8';
     v.sourcil=1.12;
   }
-  v.cou=nom==='forgeron'?59: g?48+5*g.m.poids+4*(g.m.muscle??0):46;
+  v.cou=nom==='forgeron'?59: g?48+5*g.poidsVisage+4*g.muscleVisage:46;
   v.rides=[nom==='forgeron'&&variante===1?2:graine%2, v.age*0.68];
   t.barbe=barbes[nom]?.[variante]??null;
   t.poil=v.age>0.77?'#72685e':v.age>0.57?'#493b34':'#30201b';

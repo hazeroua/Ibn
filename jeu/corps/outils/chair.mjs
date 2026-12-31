@@ -87,6 +87,18 @@ export function incarner(m, plusDe = {}) {
   }
   const noms = Object.keys(RANG), T = noms.map((n) => G[n]), P = new Float64Array(3 * N0);
   for (const i of corps) { const q = M([p[3 * i], p[3 * i + 1], p[3 * i + 2]]); let x = 0, y = 0, z = 0; for (const [r, w] of P4[i]) { const v = T[r](q); x += v[0] * w; y += v[1] * w; z += v[2] * w; } P[3 * i] = x; P[3 * i + 1] = y; P[3 * i + 2] = z; }
+  // Réduction homothétique autour des yeux, fondue dans le cou.
+  // Le portrait Three a déjà son propre crâne de 234 mm.
+  if(m.echelleTete){
+    const G=milieu(p,'helper-l-eye'),D=milieu(p,'helper-r-eye');
+    const centre=tronc(M(fois(plus(G.c,D.c),.5)));
+    for(const i of corps){
+      const f=adoucir(1.46,1.515,P[3*i+1])*(1-m.echelleTete);
+      P[3*i+1]=mixer(P[3*i+1],centre[1],f);
+      const dose=adoucir(1.53,1.57,P[3*i+1])*f;
+      for(const j of [0,2])P[3*i+j]=mixer(P[3*i+j],centre[j],dose);
+    }
+  }
   const yeux = ['helper-l-eye', 'helper-r-eye'].map((g) => { const q = milieu(p, g); return { c: tronc(M(q.c)), r: q.r * e }; }), expr = {};
   for (const [n, d] of Object.entries({ ...ecarts, ...plusDe })) expr[n] = Float64Array.from(d, (x) => x * e);
   return { P, yeux, expr, echelle: e, taille: (b - a) / 10, epaule: ep[0], bras: vaste, axe: (y) => courbe([[J.poignet[1], vaste[2]], [J.coude[1], vaste[1]], [J.epaule[1], vaste[0]]], y) };

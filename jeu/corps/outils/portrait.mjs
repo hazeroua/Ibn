@@ -388,5 +388,5 @@ export function sculpter(brut,index,debut,q,t,teinte,os,yeux){
     }
   }
   if(libre>cap)throw Error('Capacité du patron dépassée');
-  return niveaux(d,{peau,limites,habits,traits,barbe,dents,moyen,lointain});
+  return niveaux(d,{peau,limites,habits,traits,barbe,dents,moyen,lointain,nom:t.sortie});
 }

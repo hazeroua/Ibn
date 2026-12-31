@@ -1,6 +1,7 @@
 extends Node
 ## Un seul arbitrage par vue. Toutes les tailles sont arrêtées avant le
 ## premier changement de maille. Les bascules franches n'ajoutent pas de passe.
+const PATRONS := ["marchand_ceinte_0","paysan_burnous_3","porteuse_foulard_0","mere_haik_2"]
 const SEUILS := [3.0,7.5,14.7,24.5,29.5]
 const RETOURS := [2.75,7.0,14.0,23.5,28.5]
 const PLAFOND := 220000
@@ -17,6 +18,7 @@ class Figure:
 	var distance := 0.0
 	var cellule := Vector2i.ZERO
 	var silhouette := 0
+	var largeur := 0.0
 	var variante := -1
 	var personne := &""
 	var identite := -1
@@ -39,6 +41,7 @@ var figures: Array[Figure] = []
 var ordre: Array[Figure] = []
 var lots: Array[Lot] = []
 var patrons: Array[ArrayMesh] = []
+var largeurs := PackedFloat32Array()
 var dernier_total := 0
 var appels := 0
 var _tour := 0
@@ -100,6 +103,7 @@ func inscrire(c: CorpsAnime, chair: MeshInstance3D, source: ArrayMesh, rang: boo
 	for m in f.mailles:
 		f.cout.append(m.surface_get_array_index_len(0)/3)
 	f.silhouette = int(c.get_meta(&"femme",false))*2 + int(c.traine)
+	f.largeur = source.get_meta(&"demi_largeur",0.0)
 	var teinte := sin(c.phase*54.1)
 	f.couleur = Color(1.0+0.19*teinte,1.0,1.0-0.18*teinte,1.0)
 	figures.append(f)
@@ -119,10 +123,20 @@ func _ready() -> void:
 	process_priority = 90
 	process_physics_priority = -20
 	_matiere.shader = preload("res://corps/silhouettes.gdshader")
-	for nom: String in ["marchand_ceinte_0","paysan_burnous_3","porteuse_foulard_0","mere_haik_2"]:
+	# Les quatre lots utilisent la même coupe que le dernier niveau individuel.
+	for nom: String in PATRONS:
 		var m := load("res://corps/donnees/fins/three_"+nom+".res") as ArrayMesh
 		if m.has_meta(&"distances"):
 			patrons.append(m.get_meta(&"distances")[4])
+	for modele in patrons:
+		var largeur := 0.0
+		var donnees := modele.surface_get_arrays(0)
+		var points: PackedVector3Array = donnees[Mesh.ARRAY_VERTEX]
+		for i in donnees[Mesh.ARRAY_INDEX]:
+			var p := points[i]
+			if p.y > 1.31 and p.y < 1.415:
+				largeur = maxf(largeur,absf(p.x))
+		largeurs.append(largeur)
 	# Réserve fixe. Au-delà, la silhouette individuelle garde sa pose.
 	for i in 16:
 		var l := Lot.new()
@@ -279,7 +293,8 @@ func _grouper(f: Figure) -> bool:
 			var m := l.objet.multimesh
 			m.set_instance_transform(l.nombre,f.chair.global_transform)
 			m.set_instance_color(l.nombre,f.couleur)
-			m.set_instance_custom_data(l.nombre,Color(f.corps._cycle+f.corps._decalage,f.corps._marche,f.corps._drape.distance,0))
+			var ecart := f.largeur - largeurs[l.forme] if f.largeur > 0 else 0.0
+			m.set_instance_custom_data(l.nombre,Color(f.corps._cycle+f.corps._decalage,f.corps._marche,f.corps._drape.distance,ecart))
 			l.nombre += 1
 			return true
 	return false

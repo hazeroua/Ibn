@@ -46,7 +46,29 @@ func _options() -> void:
 	_voir("options de la fabrique", faux == 0, "%d demande(s) mal servie(s) sur 60" % faux)
 
 
+# Même bande que l'importeur. Rejouer le déplacement horizontal des lots
+# sur les points référencés par les indices de chaque maille.
+func _largeur(m: ArrayMesh, decalage := 0.0) -> float:
+	var a := m.surface_get_arrays(0)
+	var positions: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var bord := 0.0
+	for i in a[Mesh.ARRAY_INDEX]:
+		var p := positions[i]
+		if p.y > 1.31 and p.y < 1.415:
+			bord = maxf(bord,absf(p.x)+decalage*smoothstep(.06,.19,absf(p.x)))
+	return bord
+
+
 func _niveaux() -> void:
+	var patrons: Array[ArrayMesh] = []
+	var largeurs := PackedFloat32Array()
+	for nom: String in preload("res://corps/distances.gd").PATRONS:
+		var modele := load("res://corps/donnees/fins/three_"+nom+".res") as ArrayMesh
+		patrons.append(modele.get_meta(&"distances")[4])
+		largeurs.append(_largeur(patrons.back()))
+	var maximum := 0.0
+	var lots := 0.0
+	var compte := 0
 	var pire := [0, 0, 0]
 	var ouverts := 0
 	var visible := 0
@@ -62,9 +84,18 @@ func _niveaux() -> void:
 				pire[i] = maxi(pire[i], a[i] + b[i])
 			for i in 4:
 				var source := load("res://corps/donnees/three_%s_%s_%d.res" % [g["nom"], x["nom"], i]) as ArrayMesh
+				var fin := load("res://corps/donnees/fins/"+source.resource_path.get_file()) as ArrayMesh
+				var proche := _largeur(fin)
+				for m: ArrayMesh in fin.get_meta(&"distances"):
+					maximum = maxf(maximum,absf(proche-_largeur(m)))
+				var forme := int(g["femme"])*2 + int(x["cape"])
+				var delta := float(fin.get_meta(&"demi_largeur"))-largeurs[forme]
+				lots = maxf(lots,absf(proche-_largeur(patrons[forme],delta)))
+				compte += 1
 				visible = maxi(visible, source.surface_get_array_index_len(0) / 3)
 				if not _teint_coherent(source):
 					ecarts += 1
+	_voir("carrure des passants", maximum<.0005 and lots<.0005, "%d variantes, écart maximal %.2f mm, lots %.2f mm" % [compte,maximum*2000,lots*2000])
 	_voir("triangles du secours, au plus", pire[0] <= 9000 and pire[1] <= 2520 and pire[2] <= 620, "%d près, %d à 15 m, %d au loin" % pire)
 	_voir("triangles Three.js visibles, au plus", visible <= 3500, "%d par passant" % visible)
 	_voir("raccords au poignet et au cou", ouverts == 0, "%d bord ouvert" % ouverts)

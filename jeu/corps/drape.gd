@@ -10,6 +10,7 @@ static var _matiere: ShaderMaterial
 var maille: MeshInstance3D
 var articulations := preload("res://corps/articulations.gd").new()
 var bras := true
+var coude_visible := false
 var vitesse := Vector3.ZERO
 var virage := 0.0
 var phase := 0.0
@@ -66,6 +67,7 @@ func tramer(fondu: float, ombre: float = _ombre) -> void:
 func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 	maille = surface
 	articulations.preparer(s,maille)
+	coude_visible = maille.mesh.get_meta(&"coude_visible",false)
 	phase = decalage
 	if not _matiere:
 		_matiere = ShaderMaterial.new()
@@ -93,12 +95,14 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
-	if bras:
-		articulations.suivre(get_skeleton())
 	suivre(get_skeleton(), delta, portee_complete)
 
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
+	# La manche courte découvre les deux coudes, y compris en prière
+	# et aux niveaux où le squelette est avancé manuellement.
+	if bras or coude_visible:
+		articulations.suivre(s)
 	# Les écarts des lèvres, paupières et poils suivent la tête après le regard.
 	if vise or clignement != 0.0 or mimique != Vector4.ZERO:
 		var tete := s.get_bone_global_pose(_attaches[3]).basis
