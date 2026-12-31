@@ -12,11 +12,13 @@ var existe := false
 var repere := Vector2.INF
 
 
-func lire() -> void:
+func lire(fichier := FICHIER) -> void:
 	var f := ConfigFile.new()
-	if f.load(FICHIER) != OK:
+	if f.load(fichier) != OK:
 		return
 	position = f.get_value("voyage", "position", Monde.DEPART)
+	if position.is_finite():
+		position = preload("res://heros/secours.gd").new().relire(position)
 	angle = f.get_value("voyage", "angle", angle)
 	heure = f.get_value("voyage", "heure", heure)
 	jour = f.get_value("voyage", "jour", jour)
@@ -28,11 +30,11 @@ func lire() -> void:
 	existe = position.is_finite() and maxf(absf(position.x), absf(position.z)) <= Monde.DEMI_MONDE
 
 
-func garder(h: Heros, decouverts: Dictionary[StringName, bool], but := Vector2.INF) -> void:
+func garder(h: Heros, decouverts: Dictionary[StringName, bool], but := Vector2.INF, fichier := FICHIER) -> void:
 	if not h:
 		return
 	var f := ConfigFile.new()
-	f.set_value("voyage", "position", h.global_position)
+	f.set_value("voyage", "position", h.secours.dernier)
 	f.set_value("voyage", "angle", h.camera.lacet)
 	f.set_value("voyage", "heure", Heure.heure)
 	f.set_value("voyage", "jour", Heure.jour)
@@ -40,5 +42,5 @@ func garder(h: Heros, decouverts: Dictionary[StringName, bool], but := Vector2.I
 		f.set_value("voyage", "repere", but)
 	for nom: StringName in decouverts:
 		f.set_value("lieux", nom, true)
-	if f.save(FICHIER) != OK:
+	if f.save(fichier) != OK:
 		push_warning("Impossible de garder le point de reprise.")

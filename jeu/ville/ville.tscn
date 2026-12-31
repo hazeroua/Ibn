@@ -4,3 +4,5 @@
 
 [node name="Ville" type="Node3D"]
 script = ExtResource("1")
+nappe_rues = Vector2(352, 312)
+demi_emprise = Vector2(174.6, 154.6)

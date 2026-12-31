@@ -18,9 +18,22 @@ var _dit: Dictionary
 
 
 func _init() -> void:
-	var dossier := ProjectSettings.globalize_path("res://").path_join("../.moteur/export/").simplify_path() + "/"
-	_bin = FileAccess.open(dossier + "tunis.bin", FileAccess.READ)
-	_dit = JSON.parse_string(FileAccess.get_file_as_string(dossier + "tunis.json"))
+	if "--grille" in OS.get_cmdline_user_args():
+		var carte := preload("res://ville/assemblage.gd").new()
+		var base := "res://ville/.banc/"
+		carte.grille = PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string(base+"grille.json")))
+		carte.retours = FileAccess.get_file_as_bytes(base+"retours.bin")
+		if carte.retours.size()!=int(carte.grille[2])*int(carte.grille[3])*4:
+			quit(1)
+			return
+		print("Plan de retour ",carte.grille)
+		quit(ResourceSaver.save(carte,"res://ville/assemblage.res",ResourceSaver.FLAG_COMPRESS))
+		return
+	if "--assembler" in OS.get_cmdline_user_args():
+		_assembler()
+		return
+	var lieu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://ville/lieux/tunis.json"))
+	_ouvrir(lieu.source)
 	DirAccess.make_dir_recursive_absolute(OU)
 	_garder(_quartiers(), "quartiers")
 	_garder(_series(), "series")
@@ -31,14 +44,73 @@ func _init() -> void:
 	quit()
 
 
-func _garder(racine: Node3D, nom: String) -> void:
+func _ouvrir(source: String) -> void:
+	var base := ProjectSettings.globalize_path("res://").path_join("..").path_join(source).simplify_path()
+	_bin = FileAccess.open(base+".bin", FileAccess.READ)
+	_dit = JSON.parse_string(FileAccess.get_file_as_string(base+".json"))
+
+
+func _assembler() -> void:
+	var dossier := "res://ville/.banc/"
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dossier+"liaisons.json"))
+	if d:
+		_ouvrir(d.source)
+	if not d or not _dit or d.nombre != _dit.solides.size():
+		push_error("Supports périmés")
+		quit(1)
+		return
+	var plan := preload("res://ville/assemblage.gd").new()
+	for chemin: String in d.changements:
+		plan.changements[chemin] = {}
+		for j: String in d.changements[chemin]:
+			var f: Dictionary = d.changements[chemin][j]
+			plan.changements[chemin][j] = {"n":int(f.n),"copies":PackedInt32Array(f.get("copies",[])),"indices":PackedInt32Array(f.get("indices",[])),"modifs":PackedFloat32Array(f.modifs),"blocs":PackedFloat32Array(f.blocs)}
+	for id: String in d.partages:
+		plan.partages[id] = PackedFloat32Array(d.partages[id])
+	for chemin: String in d.affectations:
+		plan.affectations[chemin] = str(int(d.affectations[chemin]))
+	for chemin: String in d.poses:
+		plan.poses[chemin] = PackedFloat32Array(d.poses[chemin])
+	# Cuisiner une fois. Le joueur ne décompresse et ne reconstruit aucun sommet.
+	var atelier := Node3D.new()
+	var quartiers := _quartiers()
+	var decors := _decors()
+	quartiers.name = "Quartiers"
+	decors.name = "Decors"
+	atelier.add_child(quartiers)
+	atelier.add_child(decors)
+	plan.poser(atelier)
+	atelier.remove_child(quartiers)
+	atelier.remove_child(decors)
+	atelier.free()
+	_garder(quartiers,"quartiers","res://ville/quartiers_lies.scn")
+	_garder(decors,"decors","res://ville/decors_lies.scn")
+	plan.changements.clear()
+	plan.poses.clear()
+	plan.partages.clear()
+	plan.affectations.clear()
+	_dit.solides = d.solides
+	_degres = d.degres
+	if not ResourceLoader.exists("res://ville/assemblage.res") and ResourceSaver.save(plan,"res://ville/assemblage.res",ResourceSaver.FLAG_COMPRESS)!=OK:
+		quit(1)
+		return
+	_garder(_solides(),"solides","res://ville/assises.scn")
+	quit()
+
+
+var _degres: Dictionary = {}
+
+
+func _garder(racine: Node3D, nom: String, cible := "") -> void:
 	racine.name = nom.capitalize()
 	for n in racine.find_children("*", "", true, false):
 		n.owner = racine
 	var s := PackedScene.new()
 	s.pack(racine)
-	var erreur := ResourceSaver.save(s, OU + nom + ".scn", ResourceSaver.FLAG_COMPRESS)
-	print("%s : %d nœuds, %.1f Mo, erreur %d" % [nom, racine.get_child_count(), FileAccess.get_file_as_bytes(OU + nom + ".scn").size() / 1e6, erreur])
+	if cible.is_empty():
+		cible = OU + nom + ".scn"
+	var erreur := ResourceSaver.save(s, cible, ResourceSaver.FLAG_COMPRESS)
+	print("%s : %d nœuds, %.1f Mo, erreur %d" % [nom, racine.get_child_count(), FileAccess.get_file_as_bytes(cible).size() / 1e6, erreur])
 	racine.free()
 
 
@@ -283,7 +355,7 @@ func _solides() -> Node3D:
 		c.shape = boites[t]
 		c.transform = Transform3D(Basis(Vector3.UP, float(s[6])), Vector3(s[0], float(s[1]) + float(s[4]) * 0.5, s[2]))
 		corps.add_child(c)
-	var rampes: Array[PackedVector3Array] = load("res://ville/outils/three/rampes.gd").new().calculer(_dit["solides"], _dit["sol"])
+	var rampes: Array[PackedVector3Array] = load("res://ville/outils/three/rampes.gd").new().calculer(_dit["solides"], _dit["sol"], _degres)
 	for r in rampes:
 		var f := ConvexPolygonShape3D.new()
 		f.points = r

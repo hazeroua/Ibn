@@ -2,10 +2,11 @@ extends Node3D
 ## Tunis dans ses murs, celle de la version Three.js. Tout est fabriqué d'avance dans res://fabrique/ (ville/outils/three) ;
 ## ici on pose les matières, le sol des rues, et on suit la distance d'affichage choisie par le joueur.
 
+const LIES := {"solides":"assises","quartiers":"quartiers_lies","decors":"decors_lies"}
 const MORCEAUX: Array[String] = ["quartiers", "series", "decors", "mosquees", "solides", "ecrans", "reperes"]
 ## Emprise des rues et de leur collision.
-const RUES := Vector2(352.0, 312.0)
-const DEMI := Vector2(174.6, 154.6)
+@export var nappe_rues: Vector2
+@export var demi_emprise: Vector2
 
 var _portees: Array[Vector2] = []
 var _lointains: Array[GeometryInstance3D] = []
@@ -15,8 +16,27 @@ var _simple: ShaderMaterial
 
 
 func _ready() -> void:
+	var corriger: bool = not get_meta(&"temoin",false) and ResourceLoader.exists("res://ville/assemblage.res")
+	for fichier: String in LIES.values():
+		corriger = corriger and ResourceLoader.exists("res://ville/"+fichier+".scn")
+	# Lire et décompresser en parallèle. Instancier dans l'ordre initial, sur le fil principal.
+	var en_cours := {}
+	var planches := {}
+	if corriger:
+		for nom in MORCEAUX:
+			var fichier := "res://ville/"+str(LIES[nom])+".scn" if LIES.has(nom) else Ambiance.FABRIQUE+nom+".scn"
+			if ResourceLoader.load_threaded_request(fichier, "PackedScene") == OK:
+				en_cours[fichier] = true
+		# La décompression des planches se recouvre avec l'instanciation des rues.
+		for nom: String in ["pierres","reliefs","mosquee_couleurs","mosquee_reliefs","matieres_couleurs","matieres_reliefs","scans_reliefs","scans_couleurs"]:
+			var chemin := ("res://ville/" if nom in ["pierres","reliefs"] else Ambiance.FABRIQUE)+nom+".res"
+			if ResourceLoader.load_threaded_request(chemin) == OK:
+				planches[chemin] = null
 	for nom in MORCEAUX:
-		var scene := load(Ambiance.FABRIQUE + nom + ".scn") as PackedScene
+		var chemin := Ambiance.FABRIQUE + nom + ".scn"
+		if corriger and LIES.has(nom):
+			chemin = "res://ville/"+str(LIES[nom])+".scn"
+		var scene := (ResourceLoader.load_threaded_get(chemin) if en_cours.has(chemin) else load(chemin)) as PackedScene
 		if scene:
 			var morceau := scene.instantiate()
 			if nom == "reperes":
@@ -30,6 +50,8 @@ func _ready() -> void:
 	for table in etals.get_children():
 		if table is StaticBody3D:
 			table.add_to_group(&"petit_etal")
+	for chemin: String in planches:
+		planches[chemin] = ResourceLoader.load_threaded_get(chemin)
 	Ambiance.habiller(self)
 	_preparer_series()
 	var debris := preload("res://ville/debris.gd").new()
@@ -37,6 +59,7 @@ func _ready() -> void:
 	$Decors.add_child(debris)
 	var ressources := load("res://ville/reliefs.res") as Planches
 	preload("res://ville/grimpantes.gd").planter(self, ressources)
+	planches.clear()
 	_poser_rues(ressources.images[0])
 	# chantier.js : shadowSide = DoubleSide. Les pans de mur et certains toits ne sont
 	# qu'une face. Pour la passe d'ombre seule, inutile de charger la matière du crépi.
@@ -149,16 +172,16 @@ func _poser_rues(nappe: Image) -> void:
 		i.name = "Rues%d" % niveau
 		if niveau == 4:
 			var fond := PlaneMesh.new()
-			fond.size = RUES
-			fond.subdivide_width = 87
-			fond.subdivide_depth = 77
+			fond.size = nappe_rues
+			fond.subdivide_width = roundi(nappe_rues.x/4)-1
+			fond.subdivide_depth = roundi(nappe_rues.y/4)-1
 			fond.material = mat
 			i.mesh = fond
 		else:
 			i.mesh = plaque if niveau == 0 else couronne
 		i.set_instance_shader_parameter(&"niveau", float(niveau))
 		i.position.y = Monde.SOL_TUNIS
-		i.custom_aabb = AABB(Vector3(-176, -4, -156), Vector3(352, 5, 312))
+		i.custom_aabb = AABB(Vector3(-nappe_rues.x/2, -4, -nappe_rues.y/2), Vector3(nappe_rues.x, 5, nappe_rues.y))
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(i)
 	var corps := StaticBody3D.new()
@@ -167,7 +190,7 @@ func _poser_rues(nappe: Image) -> void:
 	corps.collision_mask = 0
 	# Même relief sous les pieds, sans la hauteur de l'eau.
 	const PAS := 0.125
-	var marge := roundi((RUES.x * 0.5 - DEMI.x) / PAS)
+	var marge := roundi((nappe_rues.x * 0.5 - demi_emprise.x) / PAS)
 	var fond := nappe.get_region(Rect2(marge, marge, nappe.get_width() - 2 * marge, nappe.get_height() - 2 * marge))
 	fond.convert(Image.FORMAT_RF)
 	# Jolt conserve une carte de hauteurs compacte si elle est carrée.

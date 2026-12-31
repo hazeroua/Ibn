@@ -17,6 +17,10 @@ var monture: CharacterBody3D
 var corps: Node3D
 var salle: PriereFoule
 
+var secours := preload("res://heros/secours.gd").new()
+var _pas := KinematicCollision3D.new()
+var _rebord := false
+var franchissement := true
 var _pivot := false
 var _retard := 0.0
 var _direction := Vector3.ZERO
@@ -31,6 +35,7 @@ var _saut_demande := 1.0
 func _ready() -> void:
 	add_to_group(&"heros")
 	Monde.heros = self
+	secours.installer(self)
 	# Après la monture : la selle est déjà à sa place pour ce pas.
 	process_physics_priority = 10
 	corps = _habiller()
@@ -49,6 +54,7 @@ func _physics_process(delta: float) -> void:
 	match etat:
 		Etat.A_PIED:
 			_marcher(delta)
+			secours.suivre(self,_direction,delta)
 		Etat.EN_SELLE:
 			_chevaucher()
 		Etat.ASSIS:
@@ -88,7 +94,7 @@ func _remonter() -> void:
 func _marcher(delta: float) -> void:
 	var d := _direction_monde()
 	var allure := COURSE if Input.is_action_pressed(&"courir") else MARCHE
-	var au_sol := is_on_floor()
+	var au_sol := is_on_floor() or _rebord
 	var cap := atan2(-d.x,-d.z)
 	var angle := absf(angle_difference(rotation.y,cap))
 	var horizontal := Vector3(velocity.x,0,velocity.z)
@@ -116,7 +122,11 @@ func _marcher(delta: float) -> void:
 		_en_l_air = INDULGENCE
 		_saut_demande = INDULGENCE
 	velocity = Vector3(plan.x, chute, plan.z)
+	_rebord = false
+	var avant := global_transform
 	move_and_slide()
+	if franchissement and chute <= 0.0 and plan.length_squared() > 0.001 and is_on_wall() and (au_sol or is_on_floor()):
+		_franchir(avant, plan * delta)
 	if corps is CorpsAnime:
 		(corps as CorpsAnime).equilibre.contacts(corps,self,plan)
 	if d.length_squared() > 0.01 and _retard<=0 and (not _pivot or plan.length()<0.65):
@@ -129,6 +139,51 @@ func _marcher(delta: float) -> void:
 		_chercher_monture()
 	elif Input.is_action_just_pressed(&"asseoir") and au_sol:
 		_changer(Etat.ASSIS)
+
+
+## La capsule accroche un nez avant que son axe ne passe dessus. Éprouver le
+## dégagement, l'avancée et la redescente avec la forme du joueur, sans saut.
+func _franchir(avant: Transform3D, pas: Vector3) -> void:
+	var direction := pas.normalized()
+	var gain := (global_position - avant.origin).dot(direction)
+	if gain >= pas.length()*0.95:
+		return
+	var lever := Vector3.UP*0.46
+	# Dégager la marge au contact du nez, puis balayer le retour vers l'avant.
+	var recul := direction*0.006
+	if test_move(avant,-recul,_pas):
+		recul = Vector3.ZERO
+	var base := avant.translated(-recul)
+	if test_move(base,lever,_pas):
+		lever = _pas.get_travel()
+	if lever.y < 0.04:
+		return
+	var haut := base.translated(lever)
+	if test_move(haut,pas+recul,_pas):
+		return
+	var suivant := haut.translated(pas+recul)
+	# À la tangence exacte du nez, la première verticale peut raser le bord.
+	# Éprouver alors 3 cm plus loin, sans allonger le déplacement horizontal.
+	var touche := test_move(suivant,-lever,_pas)
+	if not touche or _pas.get_travel().y+lever.y<0.0001:
+		if test_move(suivant,direction*.03,_pas):
+			return
+		if not test_move(suivant.translated(direction*.03),-lever,_pas):
+			return
+	var appui := suivant.origin + _pas.get_travel()
+	if appui.y < avant.origin.y+0.0001:
+		return
+	var objet := _pas.get_collider()
+	if not objet is StaticBody3D or not (objet.collision_layer & Monde.COUCHE_DECOR):
+		return
+	# Un contact oblique sur un coin ne suffit pas. Le dessus doit être accessible.
+	if _pas.get_normal().y < 0.64:
+		var sonde := haut.translated(direction * 0.185)
+		if test_move(haut,direction*0.185,_pas) or not test_move(sonde,-lever,_pas) or _pas.get_normal().y<0.42:
+			return
+	global_position = appui
+	velocity = pas / get_physics_process_delta_time()
+	_rebord = true
 
 
 func _rester_assis() -> void:
@@ -232,11 +287,19 @@ func _changer(nouvel_etat: Etat) -> void:
 
 ## Pose le héros quelque part, d'un coup, sur le sol.
 func placer(p: Vector3, angle := rotation.y) -> void:
-	p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
+	if secours.case_de(p)>=0 and secours.sur(p):
+		p.y = Monde.sol_sous(p,0.35)+0.06
+	else:
+		p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
 	global_transform = Transform3D(Basis(Vector3.UP, angle), p)
+	secours.effort = 0.0
+	secours.depart = p
+	if secours.sur(p):
+		secours.dernier = p
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	camera.rejoindre(angle)
+	_rebord = false
 	_pivot = false
 	_direction = Vector3.ZERO
 	if corps is CorpsAnime:

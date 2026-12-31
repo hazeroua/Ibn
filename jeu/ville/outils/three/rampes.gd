@@ -9,12 +9,15 @@ const HAUT := 0.36
 const LONGUEUR := 1.75
 
 var _boites: Array = []
+var _marches := {}
 var _cases: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
 ## Rend des listes de six points : l'arête du haut, celle du bas, et le dessous. `solides` : x, y, z, tailles, angle.
-func calculer(solides: Array, sol: float) -> Array[PackedVector3Array]:
+func calculer(solides: Array, sol: float, degres := {}) -> Array[PackedVector3Array]:
 	_boites = solides
+	_marches = degres
+	_cases.clear()
 	for i in solides.size():
 		var s: Array = solides[i]
 		var r := Vector2(s[3], s[5]).length() * 0.5
@@ -24,7 +27,10 @@ func calculer(solides: Array, sol: float) -> Array[PackedVector3Array]:
 				l.append(i)
 				_cases[Vector2i(a, b)] = l
 	var rampes: Array[PackedVector3Array] = []
-	for s: Array in solides:
+	for i in solides.size():
+		if degres.has(str(i)):
+			continue
+		var s: Array = solides[i]
 		if minf(s[3], s[5]) < 0.12:
 			continue
 		var dessus: float = float(s[1]) + float(s[4])
@@ -72,5 +78,8 @@ func _hauteur(p: Vector3, dessus: float, sol: float) -> float:
 			if float(s[1]) < dessus + 1.6:
 				return INF
 			continue
+		# Un palier ne doit pas engendrer de pente transversale sur une volée.
+		if _marches.has(str(i)) and dessus-t <= HAUT:
+			return INF
 		h = maxf(h, t)
 	return h

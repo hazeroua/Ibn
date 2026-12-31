@@ -2,6 +2,7 @@
  * Godot sans fenêtre, pour vérifier le jeu sans rien ouvrir sur l'ordinateur de l'auteur.
  *
  *   node outils/godot.mjs importer                          prépare les ressources
+ *   node outils/integrite.mjs                              contrôle long des villes après fabrication
  *   node outils/godot.mjs verifier                          importe, puis charge tous les scripts et toutes les scènes
  *   node outils/godot.mjs lancer [res://scene.tscn] [s]     joue s secondes de jeu, aussi vite que possible
  *   node outils/godot.mjs script res://outils/x.gd [...]    lance un script d'outil
@@ -52,6 +53,29 @@ if (/display-driver|rendering-driver|--editor|^-e$/.test(reste.join(' '))) { con
 prendre(); let code = 0;
 try {
   if (quoi === 'importer') { const r = godot(['--path', JEU, '--import']); console.log(mauvaises(r.lignes).slice(0, 60).join('\n') || 'import : aucune erreur'); code = mauvaises(r.lignes).length ? 1 : 0; }
+  else if (quoi === 'integrite') {
+    // Une seule réservation pour l'import, la marche et le relevé.
+    const commandes = [];
+    if (reste.includes('--grille')) commandes.push(['-s','res://ville/outils/three/importer_three.gd','--','--grille']);
+    if (reste.includes('--secours')) commandes.push(['res://ville/outils/integrite/essai_secours.tscn','--fixed-fps','60','--quit-after','90']);
+    if (reste.includes('--charge')) for(const temoin of [true,false,false,true])
+      commandes.push(['res://ville/outils/integrite/releve.tscn','--','--charge',...(temoin?['--avant']:[])]);
+    if (reste.includes('--assembler')) commandes.push(['-s','res://ville/outils/three/importer_three.gd','--','--assembler']);
+    if (!reste.includes('--seul')) commandes.push(['res://ville/outils/integrite/releve.tscn','--fixed-fps','60','--quit-after','20','--',...reste]);
+    if (reste.includes('--trajets')) commandes.push(['res://ville/outils/essai_ville.tscn','--fixed-fps','30','--quit-after','4500']);
+    if (reste.includes('--photos')) commandes.push(['res://ville/outils/photos_integrite.tscn','--fixed-fps','30','--quit-after','2700']);
+    for (const args of commandes) {
+      const debut=Date.now();
+      const r=godot(['--path',JEU,...args],args[0].includes('photos')?90:args[0].includes('essai_ville')?180:60);
+      console.log(regrouper(r.lignes).slice(-45).join('\n'));
+      const erreurs=mauvaises(r.lignes.filter(l=>!/Failed to read the root certificate store|at: get_system_ca_certificates/.test(l)));
+      console.log('Durée moteur, arrêt compris',args[0],Date.now()-debut,'ms');
+      if(args[0].includes('essai_ville')&&!r.lignes.some(l=>l.includes('essai ville : tout passe'))){code=1;break;}
+      if(args[0].includes('photos')&&(!r.lignes.some(l=>l.includes('Huit vues en'))||r.lignes.filter(l=>/^int-[1-8]\.jpg /.test(l)).length!==8)){code=1;break;}
+      if(args[0].includes('essai_secours')&&!r.lignes.some(l=>l.includes('Secours validé'))) {code=1;break;}
+      if (erreurs.length||r.code!==0||args[0].includes('releve')&&!r.lignes.some(l=>l.startsWith(reste.includes('--charge')?'Montage ':reste.includes('--marche')?'Marches ':'Relevé '))) {code=1;break;}
+    }
+  }
   else if (quoi === 'verifier') { const a = godot(['--path', JEU, '--import']), b = godot(['--path', JEU, '-s', 'res://outils/verifier.gd']), m = [...mauvaises(a.lignes), ...mauvaises(b.lignes)]; console.log([...m.slice(0, 60), ...b.lignes.filter((l) => /^verifier/.test(l)), `erreurs : ${m.length}`].join('\n')); code = m.length ? 1 : 0; }
   else if (quoi === 'lancer') { const scene = reste.find((x) => x.startsWith('res://')), s = Number(reste.find((x) => /^\d+$/.test(x)) ?? 20), r = godot(['--path', JEU, ...(scene ? [scene] : []), '--fixed-fps', '30', '--quit-after', String(s * 30), '--', ...reste.filter((x) => x.startsWith('--'))]); if (reste.includes('--essai') && !r.lignes.some((l) => l.startsWith('essai : '))) r.lignes.push('ERREUR : essai coupé avant son verdict, donner plus de secondes'); if (scene?.includes('/essais/') && !r.lignes.some((l) => l.startsWith('VERDICT'))) r.lignes.push('ERREUR : essai sans verdict, donner plus de secondes'); const L = regrouper(r.lignes); console.log(L.slice(0, 40).concat(L.length > 90 ? ['…', ...L.slice(-50)] : L.slice(40)).join('\n')); console.log('erreurs :', mauvaises(r.lignes).length, '| sortie', r.code); code = r.code || (mauvaises(r.lignes).length ? 1 : 0); }
   else if (quoi === 'script') { const r = godot(['--path', JEU, '-s', ...reste]); console.log(r.lignes.slice(-200).join('\n')); code = r.code ?? 1; }

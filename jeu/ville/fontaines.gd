@@ -1,4 +1,4 @@
-extends RefCounted
+﻿extends RefCounted
 const PLAN := preload("res://ville/tunis_fontaines.gd")
 const TOUR := preload("res://ville/taille.gd")
 const PIERRE := preload("res://ville/pierre.gdshader")
@@ -15,7 +15,9 @@ func _retirer(quartiers: Node, numero: int, plages: Array) -> bool:
 		if not lot or lot.mesh.get_surface_count() != (2 if lots.size() == 1 else 1):
 			return false
 		for j in lot.mesh.get_surface_count():
-			if lot.mesh.surface_get_array_index_len(j) != plages[lots.size()+j][0]:
+			# Les raccords de maçonnerie sont ajoutés en queue de surface.
+			var ajout: int = lot.mesh.surface_get_array_index_len(j) - int(plages[lots.size()+j][0])
+			if ajout < 0 or ajout % 30 != 0:
 				return false
 		lots.append(lot)
 	for i in lots.size():
