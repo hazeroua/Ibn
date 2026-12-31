@@ -23,6 +23,7 @@ const BOUTONS: Dictionary[StringName, JoyButton] = {
 	&"asseoir": JOY_BUTTON_B,
 	&"regarder": JOY_BUTTON_LEFT_SHOULDER,
 	&"pause": JOY_BUTTON_START,
+	&"carte": JOY_BUTTON_BACK,
 }
 ## Action, axe, sens.
 const AXES: Array[Array] = [
@@ -35,6 +36,10 @@ const AXES: Array[Array] = [
 
 
 func _ready() -> void:
+	# La lettre M change de place entre AZERTY et QWERTY.
+	var lettre := InputEventKey.new()
+	lettre.keycode = KEY_M
+	_ajouter(&"carte", lettre)
 	for action: StringName in TOUCHES:
 		for touche: Key in TOUCHES[action]:
 			var e := InputEventKey.new()

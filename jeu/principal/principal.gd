@@ -8,12 +8,14 @@ const NOMS: Dictionary[StringName, String] = {
 	&"cheval": "Barq", &"foule": "Les gens", &"sons": "Les bruits",
 }
 
+var reportage := false
 var _sans_fenetre := DisplayServer.get_name() == "headless"
 
 @onready var _menu: Menu = $Menu
 
 
 func _ready() -> void:
+	_menu.demonstration = reportage
 	get_tree().paused = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var presents := PackedStringArray()
@@ -26,6 +28,7 @@ func _ready() -> void:
 		else:
 			_remplacer(nom)
 	print("modules présents : ", ", ".join(presents))
+	_menu.avancer("Tunis", 1.0)
 	var heros := (load("res://heros/heros.tscn") as PackedScene).instantiate() as Heros
 	_ajouter(heros)
 	# Les collisions n'existent pour les requêtes qu'après un pas de physique, arrêté pendant la pause.
@@ -40,7 +43,9 @@ func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if "--essai" in arguments:
 		_ajouter((load("res://outils/essai.gd") as GDScript).new() as Node)
-	if _sans_fenetre or "--jouer" in arguments:
+	if reportage:
+		_menu.ouvrir()
+	elif _sans_fenetre or "--jouer" in arguments:
 		_menu.jouer()
 	else:
 		_menu.ouvrir()
