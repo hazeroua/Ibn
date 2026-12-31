@@ -324,7 +324,6 @@ func _occuper(pl: PlaceFoule) -> bool:
 		pl.postes[i] = q
 	for i in l.size():
 		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
-		l[i].corps.decaler()
 		pl.gens.append(l[i])
 		apparu.emit(l[i])
 	if not pl.vendeur and not _dedans.has(pl):

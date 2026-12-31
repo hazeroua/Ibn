@@ -134,6 +134,11 @@ func converser(delta: float) -> void:
 	_tic -= delta
 	if spectateur or gens.size() < 2 or _tic > 0.0:
 		return
+	for g in gens:
+		if g.geste.importance>0:
+			_tic = maxf(.12,g.geste.duree-g.geste.temps+.1)
+			return
+	var precedent := _parleur
 	_tours += 1
 	_tic = randf_range(1.86, 4.12)
 	if _invite and _tours >= _depart and not _invite.appele:
@@ -150,7 +155,7 @@ func converser(delta: float) -> void:
 			enfant = g
 		if g.geste._charge == &"panier":
 			porteur = g
-		if g.profil == &"ancien" and _theme != 5 and randf() < 0.46:
+		if i!=precedent and g.profil == &"ancien" and _theme != 5 and randf() < 0.46:
 			_parleur = i
 	var parle := gens[_parleur]
 	if parle.protege() or parle.corps.equilibre._impact>0 or parle.s_ecarte() or parle.lien.occupation > 0:
@@ -162,9 +167,10 @@ func converser(delta: float) -> void:
 	elif parle.profil == &"ancien":
 		_theme = 5
 		_tic += 1.15
-	elif porteur and _theme != 6 and randf() < 0.31:
+	elif porteur and gens.find(porteur)!=precedent and _theme != 6 and randf() < 0.31:
 		_theme = 6
 		parle = porteur
+		_parleur = gens.find(parle)
 		autre = gens[(gens.find(parle)+1) % n]
 	elif enfant and parle != enfant and _theme != 4 and randf() < 0.31:
 		_theme = 4
@@ -191,10 +197,10 @@ func converser(delta: float) -> void:
 			reponse = &"rire"
 		3:
 			voix = &"offre"
-			reponse = &"refuse" if randf() < 0.4 else &"oui"
+			reponse = &"oui"
 		4:
 			voix = &"appel"
-			reponse = &"bonjour"
+			reponse = &"oui"
 		5:
 			voix = &"offre"
 		6:

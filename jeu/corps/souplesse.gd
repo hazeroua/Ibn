@@ -17,20 +17,50 @@ var geste := &""
 var vente := false
 var _offre := 0.0
 var _appui := 0.0
+var appui_prefere := 0.0
 var _bras := 0.0
 var _retard := 0.0
 var _os := PackedInt32Array()
-var _index_d: int
-var _majeur_d: int
-var _petit_d: int
 var _pieds: PiedsAuSol
+var passant: CorpsAnime
+var _plat := false
+var _sonde := 0
+var decalage_sonde := 0.0
+var _origine := Vector3.INF
+var _stable := 0.0
+
+# Les cycles sont déjà posés sur le plan des semelles. Vérifier le terrain
+# avant de réutiliser cet appui, y compris devant le prochain pas.
+func _sur_plan(s: Skeleton3D, delta: float) -> bool:
+	var position := s.global_position
+	# Dans le rayon d'une rencontre, garder les ancres monde dès l'approche.
+	var proche := Monde.heros and position.distance_squared_to(Monde.heros.global_position)<6.25
+	if proche or not _pieds.active or _pieds.recuperation>=0 or choc>0 or passant.equilibre._reprise>0 or epaule!=0 or absf(virage)>.025 or absf(elan)>.04 or absf(_pieds.cote)>.01 or depart>0:
+		_plat = false
+		_stable = 0
+		_sonde = 0
+		return false
+	_stable += delta
+	if _stable<.58+decalage_sonde:
+		return false
+	_sonde -= 1
+	if _pieds.sonder and (_sonde<=0 or absf(position.y-_origine.y)>.005 or position.distance_squared_to(_origine)>.04):
+		_origine = position
+		_sonde = 8 if marche>.01 else 19
+		_plat = true
+		var rayon := _pieds._rayon
+		for i in (3 if marche>.01 else 2):
+			var ici := position+s.global_basis*(Vector3(.1 if i==0 else -.1,0,0) if i<2 else Vector3(0,0,-.43))
+			rayon.global_position = ici+Vector3.UP*.58
+			rayon.force_raycast_update()
+			if rayon.is_colliding() and (absf(rayon.get_collision_point().y-position.y)>.009 or rayon.get_collision_normal().y<.999):
+				_plat = false
+				break
+	return _plat and absf(position.y-_origine.y)<.01
 
 
 func preparer(s: Skeleton3D, pieds: PiedsAuSol) -> void:
 	_pieds = pieds
-	_index_d = s.find_bone("index1D")
-	_majeur_d = s.find_bone("majeur3D")
-	_petit_d = s.find_bone("auriculaire3D")
 	for nom: String in ["piedG", "piedD", "ventre", "torse", "cou", "tete", "brasG", "brasD", "avantBrasG", "avantBrasD", "mainG", "mainD"]:
 		_os.append(s.find_bone(nom))
 	s.add_child(self)
@@ -44,13 +74,19 @@ func _tourner(s: Skeleton3D, i: int, x: float, y: float, z: float) -> void:
 
 func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
+	if passant and _sur_plan(s,delta):
+		if _pieds._pose[0] or _pieds._pose[1]:
+			_pieds.oublier()
+		_pieds.active = false
+		passant._jambes.active = false
+		passant._redresser.active = false
 	var g := s.get_bone_global_pose(_os[0]).origin
 	var d := s.get_bone_global_pose(_os[1]).origin
 	var libre := geste == &"sol"
 	var pas := marche if libre else 0.0
 	var arret := 1.0 - pas
 	var respire := sin(temps * 1.86 + 0.27 * sin(temps * 0.61))
-	var repos := tanh(3.2 * sin(temps * 0.53 + 0.42 * sin(temps * 0.39)))
+	var repos := tanh(appui_prefere + (2.45 if passant else 3.2) * sin(temps * 0.53 + 0.42 * sin(temps * 0.39)))
 	var avance := clampf((d.z - g.z) * 1.75, -1.0, 1.0) * pas
 	# Le droit monte : tout le poids passe à gauche (abscisse négative).
 	var cible := clampf((g.y - d.y) * 16.0, -1.0, 1.0) * pas + repos * arret
@@ -86,18 +122,11 @@ func _process_modification_with_delta(delta: float) -> void:
 			_tourner(s, 10 + i, 0.14 * retour - avant * (0.09 - 0.24 * retour), -0.075 * sens * avant, 0.02 * balancier * souffle)
 	else:
 		# Laisser les mains sur l'outil. Les gestes de parole ponctuent le souffle.
-		if geste == &"marteler":
-			# La pose du film est un poing fermé. Réserver le diamètre du
-			# manche sans défaire l'opposition du pouce à l'index.
-			for i in range(_index_d, _petit_d + 1):
-				var pli := 0.655 if i <= _majeur_d else 0.56
-				var rotation := s.get_bone_pose_rotation(i)
-				s.set_bone_pose_rotation(i, Quaternion.IDENTITY.slerp(rotation, pli))
-		if _offre > 0.0 and geste == &"assis":
+		if bras and _offre > 0.0 and geste == &"assis":
 			_vendre(s)
 		var parole := geste == &"parler" or geste == &"vendre"
 		var accent := pow(maxf(0.0, sin(temps * 2.4 + sin(temps))), 4.0)
-		if parole:
+		if parole and bras:
 			_tourner(s, 9, 0.15 * accent * amplitude, -0.065 * accent, 0.0)
 			_tourner(s, 11, -0.11 * accent, 0.12 * accent, 0.0)
 		if parole or geste == &"ecouter" or geste == &"attendre":

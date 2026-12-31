@@ -16,12 +16,23 @@ var but := Vector3.INF
 var serie := 0
 var applique := 0
 var _objet := MeshInstance3D.new()
+var pincee: MeshInstance3D
+var _transfert := false
+var _plein := true
 var _corps: CorpsAnime
 var _p: PassantFoule
 var _poids := 0.0
 var _torse: int
 var _tete: int
-var _pas: int
+var _oeil_g: int
+var _oeil_d: int
+var _veille := false
+var _ecoule := 0.0
+var _deux := false
+var _accessoire := false
+var _trajet := Vector3.ZERO
+var _accent := 0.0
+var _inclinaison := 0.0
 var _charge := &""
 var _outil := &""
 var _repos := 0.0
@@ -30,17 +41,20 @@ var _sens := 1.0
 func installer(p: PassantFoule) -> void:
 	_p = p
 	_corps = p.corps
+	_corps._souplesse.passant = _corps
+	_corps._souplesse.decalage_sonde = (p.numero%8)/30.0
 	var s := _corps.squelette
 	_torse = s.find_bone("torse")
 	_tete = s.find_bone("tete")
-	style.tirer(p)
+	_oeil_g = s.find_bone("oeilG")
+	_oeil_d = s.find_bone("oeilD")
 	fixe.reperer(s,1)
 	libre.reperer(s,-1)
-	_pas = s.find_bone("piedD" if style.cote > 0 else "piedG")
+	style.tirer(p)
 	s.add_child(self)
 	s.move_child(self, _corps._drape.get_index())
 	# Au loin Corps ne passe pas par les modificateurs du squelette.
-	_corps.arbre.mixer_applied.connect(_loin)
+	_corps.arbre.mixer_applied.connect(_apres_clip)
 	Objets.preparer()
 	_objet.visible = false
 	_objet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -53,20 +67,56 @@ func equiper(metier := &"") -> void:
 	_charge = _outil if metier != &"" else style.objet
 	if _charge == &"petrir":
 		_charge = &""
+	_transfert = false
+	_plein = true
+	if _charge==&"peser" and not pincee:
+		pincee = MeshInstance3D.new()
+		pincee.mesh = Objets.pincee
+		pincee.visibility_range_end = 8
+		pincee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_objet.add_child(pincee)
+	if pincee:
+		pincee.visible = _charge==&"peser"
 	_objet.mesh = Objets.formes.get(_charge)
-	_objet.visible = _objet.mesh != null
+	_accessoire = _objet.mesh != null
+	_objet.visible = _accessoire
 	_sens = 1 if _charge == &"marteler" else style.cote
 	var s := _corps.squelette
 	if fixe.cote != _sens:
 		var echange := fixe
 		fixe = libre
 		libre = echange
-	fixe.preparer(style,style.fixe,_charge)
-	libre.preparer(style,style.libre,&"")
+	_trajet = Vector3.ZERO
+	_deux = _charge==&"panier" or _charge==&"enfant" or _charge==&"plier"
+	if pincee:
+		pincee.position = _plateau()
+	fixe.equiper(_charge)
+	libre.equiper(_charge if _deux else &"")
 	if _objet.visible:
-		_placer(s.get_bone_global_pose(_torse) * Transform3D(Basis(fixe.paume),fixe.repos))
+		var centre := fixe.ancre(_charge)
+		if _deux:
+			centre.x = 0
+		_objet.transform = s.get_bone_global_pose(_torse).translated_local(centre)
+
+## Échantillonner le nouvel état avant la première image même si le
+## corps sort ensuite de la portée de mise à jour des squelettes.
+func amorcer() -> void:
+	_corps.arbre.advance(0)
+	_corps.arbre.advance(.29)
+	_corps.arbre.advance(_corps.phase)
+	if _objet.visible and _corps._niveau==0:
+		_animer(false,.3)
+
+func _plateau() -> Vector3:
+	return Vector3(-_sens*.18,-.226,0)
 
 func effacer() -> void:
+	if nom==&"peser" and pincee:
+		if _transfert:
+			_plein = not _plein
+		pincee.position = _plateau()
+		pincee.visible = _plein
+		_transfert = false
 	_corps.exprimer()
 	nom = &""
 	importance = 0
@@ -88,13 +138,23 @@ func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.I
 		return false
 	if importance >= priorite or (_repos > 0 and priorite < 4):
 		return false
-	var longueur := secondes * (style.lenteur if priorite == 2 else 1.0)
-	var attente := delai + .109*style.ampleur
+	var longueur := maxf(1.05,secondes * (style.lenteur if priorite == 2 else 1.0))
+	if geste in [&"offre",&"montre",&"refuse",&"compte",&"coeur",&"bonjour",&"appel",&"proteste",&"vendre"]:
+		longueur = clampf(longueur+.26,1.52,2.44)
+	elif geste==&"oui":
+		longueur = .71
+	elif geste==&"peser":
+		longueur = maxf(longueur,1.62)
+	var attente := delai + .108 + .068*style.ampleur
 	if _occupe(geste,longueur+attente):
 		return false
+	if nom==&"peser":
+		effacer()
 	nom = geste
 	dernier = geste
 	but = cible
+	if cible.is_finite():
+		_p.voir(cible,attente+longueur*.71)
 	duree = longueur
 	temps = -attente
 	importance = priorite
@@ -102,6 +162,9 @@ func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.I
 	return true
 
 func avancer(delta: float) -> void:
+	_repos -= delta
+	if importance==0 and active and not _accessoire and not libre._suivi and _accent==0 and _inclinaison==0:
+		return
 	if _p.protege():
 		if active:
 			effacer()
@@ -109,7 +172,7 @@ func avancer(delta: float) -> void:
 		return
 	if not active:
 		active = true
-	_repos -= delta
+	_ecoule = minf(.2,_ecoule+delta)
 	if importance == 0:
 		return
 	var debut := temps <= 0.0
@@ -118,7 +181,7 @@ func avancer(delta: float) -> void:
 		match nom:
 			&"rire", &"bonjour", &"sourire", &"coeur", &"caresse":
 				_corps.exprimer(&"sourire", .95 if nom == &"rire" else .64)
-			&"proteste", &"appel", &"refuse", &"compte":
+			&"proteste", &"appel", &"refuse", &"compte", &"offre", &"montre", &"vendre":
 				_corps.exprimer(&"parole")
 			&"surpris", &"ecoute":
 				_corps.exprimer(&"surprise", .89 if nom == &"surpris" else .41)
@@ -130,144 +193,129 @@ func avancer(delta: float) -> void:
 		_repos = 2.8 * (1.0 - style.frequence)
 		effacer()
 
-func _loin() -> void:
-	if _corps._niveau == 0 or not active or not _p.visible:
-		return
-	if importance == 0 and _corps._marche == 0 and not fixe.mobile and not libre.mobile and not _objet.visible and _corps.pose != &"priere" and _p.etat != PassantFoule.Etat.RANG:
-		fixe.poser()
-		libre.poser()
-	else:
-		_animer(false)
+func _apres_clip() -> void:
+	if _corps._niveau==0 and _corps._visage:
+		_veille = active and _corps._regard==0 and not _corps._vise and _corps._intention==Vector3.ZERO and not _p.protege()
+		if _corps._tete.active==_veille:
+			_corps._tete.active = not _veille
+			_corps._yeux[0].active = not _veille
+			_corps._yeux[1].active = not _veille
+	if _corps._niveau>0 and active and _p.visible and not _corps._hors_champ:
+		_animer(false,_ecoule)
 
-func _process_modification_with_delta(_delta: float) -> void:
-	_animer(true)
+# Sans cible, les deux yeux suivent la même fixation lointaine. Garder les
+# trois visées indépendantes pour un interlocuteur et les retours du regard.
+func _regard_libre() -> void:
+	var s := _corps.squelette
+	var tete := s.get_bone_global_pose(_tete)
+	var axe := tete.basis.transposed()*(_corps._oeil.position/_corps.echelle-tete.origin)
+	var h := atan2(-axe.x,-axe.z)
+	var v := atan2(axe.y,sqrt(axe.x*axe.x+axe.z*axe.z))
+	var part := _corps._tete.influence
+	if part>0:
+		var q := Quaternion.from_euler(Vector3(v*part,h*part,0))
+		s.set_bone_pose_rotation(_tete,s.get_bone_pose_rotation(_tete)*q)
+	var yeux := Quaternion.from_euler(Vector3(clampf(v*(1-part),-.157,.157),clampf(h*(1-part),-.262,.262),0))
+	s.set_bone_pose_rotation(_oeil_g,yeux)
+	s.set_bone_pose_rotation(_oeil_d,yeux)
 
-func _animer(pres: bool) -> void:
-	if _p.protege():
+func _process_modification_with_delta(delta: float) -> void:
+	if _veille and _corps._visage:
+		_regard_libre()
+	_animer(true,delta)
+
+func _animer(pres: bool, delta: float) -> void:
+	# Les demi-rotations sont déjà dans le clip hors superposition.
+	var manuel := _corps._etat==&"marteler" or _corps._etat==&"petrir" or _corps._etat==&"balayer"
+	if not manuel and not importance and not _accessoire and not libre._suivi and _accent==0 and _inclinaison==0 and _corps.equilibre.torsion==0 and _corps.equilibre.choc==0:
+		if pres:
+			_corps._drape.bras = false
 		return
+	if _p.protege() or _corps._hors_champ:
+		return
+	var dt := maxf(.001,maxf(delta,_ecoule))
+	_ecoule = 0
 	applique = serie
 	var s := _corps.squelette
-	var t := clampf(temps/duree,0,1) if importance else 0.0
-	_poids = smoothstep(0,.32,t) * (1.0-smoothstep(.57,1,t))
-	var thorax := s.get_bone_global_pose(_torse)
-	if _charge==&"panier":
-		var centre := Vector3(0,-0.132+0.124*sin(PI*t)*_poids,-0.34+0.02*clampf(-_corps._elan/0.75,0,1))
-		_objet.transform = thorax.translated_local(centre)
-		fixe.saisir(centre,pres)
-		libre.saisir(centre,pres)
-		return
-	var sens := -_sens
-	var action := Vector3.ZERO
-	var doigts := Vector3(0,0,-1)
-	var tour := 0.0
-	var ouverts := -1
-	var poids := _poids
-	var effort := sin(t*PI)
-	var accent := sin(TAU*t)*style.ampleur
-	var tete := 0.0
-	var prise := fixe.repos
-	var portage := _charge == &"enfant"
-	if _poids > 0:
-		match nom:
-			&"coeur":
-				action = Vector3(.068,.063,-.206)
-				doigts = Vector3(-.84,.49,0)
-				tour = -1.35
-				ouverts = 4
-				tete = -.13
-			&"compte":
-				action = Vector3(.191,.035+.046*accent,-.357)
-				doigts = Vector3(-.25,.84,-.43)
-				tour = 1.12
-				ouverts = clampi(int(t*5),1,3)
-			&"montre", &"caresse", &"aider":
-				action = Vector3(.22,.067,-.47)
-				if but.is_finite():
-					var vers := thorax.affine_inverse() * s.to_local(but)
-					vers.x *= sens
-					action = Vector3(clampf(vers.x,-.14,.42),clampf(vers.y,-.17,.29),clampf(vers.z,-.47,-.32))
-					doigts = (vers-action).normalized()
-					doigts.z = minf(-.42,doigts.z)
-				ouverts = 1 if nom == &"montre" else 4
-			&"offre", &"vendre", &"bonjour":
-				action = Vector3(.207,-.065+.06*accent,-.294-.119*style.ampleur)
-				tour = 1.36
-				ouverts = 4
-				if nom == &"bonjour":
-					action.y = .142
-					doigts = Vector3(.1,.94,-.4)
-					tour = -1.41
-			&"refuse", &"proteste", &"surpris", &"appel":
-				action = Vector3(.253+.086*accent,.043,-.27)
-				doigts = Vector3(.05,.97,-.38)
-				tour = -1.48
-				ouverts = 4
-				tete = .084 if nom == &"surpris" else -.065
-			&"front", &"soleil":
-				action = Vector3(.12,.32,-.232)
-				doigts = Vector3(-1,.03,.15)
-				ouverts = 4
-			&"fraicheur", &"puiser":
-				action = Vector3(.14,-.207+.39*effort,-.32)
-				tour = .94
-			&"peser":
-				prise.y += .167*effort
-				prise.z -= .047*effort
-				action = Vector3(.197,-.168+.041*accent,-.327)
-				tour = 1.24
-			&"tisser":
-				prise.x += _sens*.112*accent
-				action = Vector3(.101,-.053,-.366)
-				tour = -.79
-			&"plier":
-				prise.x -= _sens*.096*effort
-				prise.y += .058*accent
-				action = Vector3(.125,-.09,-.383)
-			&"charger":
-				prise.y += .124*effort
-				tete = -.14
-			&"oui", &"rire", &"ecoute", &"sourire":
-				tete = -.19 if nom == &"oui" else .091
-	if tete and pres:
-		s.set_bone_pose_rotation(_tete,Quaternion(Vector3.RIGHT,tete*effort)*s.get_bone_pose_rotation(_tete))
-	var marche := _corps._marche
-	var pas := clampf(s.get_bone_global_pose(_pas).origin.z-thorax.origin.z,-.39,.39)*marche*style.ampleur if marche > 0 else 0.0
-	if _charge == &"marteler" and _corps._etat == &"marteler" and nom == &"marteler":
-		return
-	if _corps._etat == &"petrir" and nom == &"petrir":
-		# La transition du film passe par le ventre. Garder la poussée sur le plan de travail.
-		var presse := clampf((thorax.affine_inverse() * s.get_bone_global_pose(fixe.main).origin).z,-.427,-.298)
-		prise = Vector3(_sens*.129,-.183,presse)
-		action = Vector3(.131,-.189,presse)
-		doigts = Vector3(0,-.86,-.45)
-		poids = 1.0
+	var loin := _corps.distance>20
+	var doigts := pres and _corps.distance<6
+	var t := clampf(temps/duree,0,1) if importance and not loin else 0.0
+	_poids = smoothstep(0,.25,t)*(1-smoothstep(.58,1,t))
+	var effort := sin(PI*t)*_poids
 	var choc := _corps.equilibre.choc
-	if choc>0 and _charge==&"":
-		prise = prise.lerp(Vector3(_sens*0.38,-0.10,-0.22),minf(choc,1))
-	fixe.appliquer(prise,fixe.paume,1.0 if prise != fixe.repos else 0.0,-pas*.26 if style.fixe <= Style.SOUPLE and _charge == &"" else 0.0,pres,-1)
-	if portage:
-		action = Vector3(.137,-.094,-.328)
-		doigts = Vector3(-1,.21,0)
-		tour = .98
-		poids = 1
-	elif action == Vector3.ZERO:
-		poids = 0
-	action.x *= sens
-	doigts.x *= sens
-	var angle := Quaternion(Vector3.DOWN,doigts.normalized())*Quaternion(Vector3.UP,sens*tour) if poids else libre.paume
 	var retrait := _corps.equilibre._epaule
-	if absf(retrait)>0.01 and not portage and nom!=&"aider":
-		var part := absf(retrait)
-		action = libre.repos.lerp(action,poids).lerp(Vector3(sens*(0.244+0.125*choc),-0.218+0.18*choc,-0.17-0.09*choc),part)
-		angle = libre.paume.slerp(angle,poids).slerp(libre.paume,part)
-		poids = 1.0
-	libre.appliquer(action,angle,poids,pas*.42 if style.libre <= Style.SOUPLE else pas*.094,pres,ouverts)
-	if _objet.visible:
-		_placer(s.get_bone_global_pose(fixe.main))
+	var porte := _objet.visible
+	# La tête accompagne aussi les réponses sans mouvement des mains.
+	var reponse := nom==&"oui" or nom==&"rire" or nom==&"ecoute" or nom==&"sourire"
+	var signe := -.16 if nom==&"oui" or nom==&"coeur" else (.087 if reponse or nom==&"surpris" else -.064)
+	_accent = move_toward(_accent,signe*effort,dt*1.6)
+	if nom==&"oui":
+		_accent = -.18*smoothstep(.07,.38,t)*(1-smoothstep(.38,.93,t))
+	var charge := .052 if _deux else (.024 if porte else 0.0)
+	_inclinaison = move_toward(_inclinaison,charge-.073*style.ampleur*_poids,dt*.81)
+	if _inclinaison!=0 or _accent!=0:
+		var tourne := _sens*.072*style.ampleur*_poids
+		s.set_bone_pose_rotation(_torse,Quaternion.from_euler(Vector3(_inclinaison,-tourne,-_sens*charge*.39))*s.get_bone_pose_rotation(_torse))
+		s.set_bone_pose_rotation(_tete,Quaternion(Vector3.RIGHT,_accent)*s.get_bone_pose_rotation(_tete))
+	if manuel:
+		# L'interpolation du changement d'outil peut dépasser le bras tendu.
+		# Rester du bon côté de la charnière, même entre deux clés valides.
+		for i in 2:
+			var os := libre.avant if i==0 else fixe.avant
+			var q := s.get_bone_pose_rotation(os)
+			if q.x*q.w<0:
+				s.set_bone_pose_rotation(os,Quaternion.IDENTITY)
+		return
+	if porte:
+		var deplacement := Vector3.ZERO
+		match _charge:
+			&"panier":
+				deplacement = Vector3(0,.117*effort,.018*clampf(-_corps._elan,0,1))
+			&"peser":
+				if nom==&"peser":
+					deplacement = Vector3(-_sens*.076,.112,.053)*effort
+			&"plier":
+				if nom==&"plier":
+					deplacement = Vector3(-_sens*.064*effort,.076*effort,0)
+			&"tisser":
+				if nom==&"tisser":
+					deplacement.x = _sens*.121*style.ampleur*sin(TAU*t)*_poids
+		_trajet = _trajet.move_toward(deplacement,.81*dt)
+		fixe.porter(_charge,_trajet)
+		var objet := fixe.attache()
+		if _deux:
+			libre.porter(_charge,_trajet)
+			objet.origin = objet.origin.lerp(libre.attache().origin,.5)
+		_objet.transform = objet
+		if _deux:
+			return
+	var ponctuation := t>0 and not reponse and nom!=&"charger" and nom!=&"marteler" and nom!=&"petrir"
+	if nom==&"peser" and _charge==&"peser" and t>0:
+		libre.doser(fixe.ancre(_charge)+_trajet+_plateau(),t,dt,doigts)
+		if t>=.5:
+			_transfert = true
+		var en_main := _plein==_transfert
+		pincee.visible = not en_main or (t>.14 and t<.86)
+		if en_main:
+			pincee.global_position = s.to_global(libre.attache().origin)
+		else:
+			pincee.position = _plateau()
+	elif ponctuation:
+		var vers := Vector3.INF
+		if but.is_finite() and (nom==&"montre" or nom==&"caresse" or nom==&"aider"):
+			vers = s.get_bone_global_pose(_torse).affine_inverse()*s.to_local(but)
+		libre.ponctuer(nom,vers,t,style.ampleur,dt,duree,doigts)
+	else:
+		libre.retour(dt)
+	if choc>0 or retrait!=0:
+		if not porte:
+			_proteger(fixe,choc,absf(retrait))
+		if nom!=&"aider":
+			_proteger(libre,choc,absf(retrait))
 
-func _placer(main: Transform3D) -> void:
-	var centre := main * Vector3(-.031*_sens,-.076,0)
-	if _charge == &"enfant":
-		centre = centre.lerp(_corps.squelette.get_bone_global_pose(libre.main).origin,.5)
-		centre.y += .071
-	_objet.transform = Transform3D(Basis.IDENTITY,centre)
+func _proteger(a: Bras, choc: float, retrait: float) -> void:
+	var s := _corps.squelette
+	var poids := maxf(choc,retrait)
+	var q := Quaternion.from_euler(Vector3(.22*choc,0,a.cote*(.31*choc-.053*retrait)))
+	s.set_bone_pose_rotation(a.bras,q*s.get_bone_pose_rotation(a.bras))
+	s.set_bone_pose_rotation(a.avant,Quaternion(Vector3.RIGHT,.38*poids)*s.get_bone_pose_rotation(a.avant))

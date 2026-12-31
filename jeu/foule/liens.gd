@@ -122,11 +122,18 @@ func preter_attention(p: PassantFoule, autre: PassantFoule, parler: bool, geste 
 	if autre:
 		p.voir(autre.tete(), attente + 0.36)
 	if geste != &"":
-		geste = p.geste.style.dire(geste, p.geste.dernier, parler)
+		if not parler and geste==&"oui":
+			geste = &"oui" if p.geste.dernier!=&"oui" else &"ecoute"
+		elif partenaire and scene != Rencontre.AIDER:
+			if geste==p.geste.dernier or geste==autre.geste.dernier:
+				geste = p.geste.style.autre if p.geste.style.mot in [p.geste.dernier,autre.geste.dernier] else p.geste.style.mot
+		else:
+			geste = p.geste.style.dire(geste, p.geste.dernier, parler)
 		var cible := autre.tete() if autre else Vector3.INF
 		if geste == &"aider":
 			cible = p.tete().lerp(cible,0.5) - Vector3.UP * 0.42
-		p.geste.jouer(geste, randf_range(0.98, 1.72), 2, cible, attente)
+		var priorite := 4 if partenaire and scene!=Rencontre.AIDER else 2
+		p.geste.jouer(geste,randf_range(1.28,1.71)*p.geste.style.lenteur if priorite==4 else 1.45,priorite,cible,attente)
 
 func suivre_du_regard(q: Vector3, retard: float) -> void:
 	vise = q
@@ -182,7 +189,12 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 	prochain -= dt
 	if prochain > 0:
 		return
-	prochain = randf_range(1.15, 2.28)
+	# Ne passer la parole qu'après le retour des deux mains. L'écoute
+	# et son hochement sont décalés à l'intérieur de cette réplique.
+	if p.geste.importance or partenaire.geste.importance:
+		prochain = .09
+		return
+	prochain = randf_range(1.66,2.14)
 	var g := partenaire
 	var marchand := g.etat == PassantFoule.Etat.VENDEUR
 	var porteur := scene==Rencontre.AIDER
@@ -195,10 +207,10 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 	match phase:
 		0:
 			preter_attention(p, g, true, SALUT[randi()%SALUT.size()])
-			g.lien.preter_attention(g, p, false, &"oui", 0.34)
+			g.lien.preter_attention(g, p, false, &"oui", 0.56)
 		1:
 			g.lien.preter_attention(g, p, true, &"offre" if marchand else (&"montre" if scene==Rencontre.MONTRER else &"compte"))
-			preter_attention(p, g, false)
+			preter_attention(p, g, false, &"oui", .55)
 			g.geste.but = sujet
 			g.lien.suivre_du_regard(sujet, 0.46)
 			suivre_du_regard(sujet, 0.74)
@@ -210,7 +222,7 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 				g.lien.suivre_du_regard(sujet, 0.42)
 			else:
 				preter_attention(p, g, true, &"refuse" if marchand else (&"rire" if scene==Rencontre.RIRE else &"oui"))
-				g.lien.preter_attention(g, p, false, &"proteste" if marchand else (&"rire" if scene==Rencontre.RIRE else &"offre"), 0.56)
+				g.lien.preter_attention(g, p, false, &"oui", .63)
 		3:
 			g.lien.preter_attention(g, p, true, &"offre" if marchand else &"coeur")
 			preter_attention(p, g, false, &"oui", 0.39)

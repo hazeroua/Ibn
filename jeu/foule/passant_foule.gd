@@ -75,6 +75,7 @@ func preparer(n: int, options: Dictionary) -> void:
 	numero = n
 	metier = options.get("metier", &"")
 	corps = Corps.passant(n, options) as CorpsAnime
+	preload("res://foule/gestes/donnees/foulee.gd").installer(corps)
 	add_child(corps)
 	# Les voisins d'un même groupe échantillonnent leur pose sur des pas différents.
 	corps._tour = n
@@ -200,6 +201,7 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
 		poser(&"assis" if assis else &"ecouter")
 	else:
 		_reprendre_pose()
+	geste.amorcer()
 
 func _reprendre_pose() -> void:
 	if assis:
@@ -241,6 +243,8 @@ func recueillir() -> void:
 	geste.effacer()
 	geste.active = false
 	geste._objet.visible = false
+	geste.fixe.equiper(&"")
+	geste.libre.equiper(&"")
 	corps.reinitialiser()
 	tramer(0)
 

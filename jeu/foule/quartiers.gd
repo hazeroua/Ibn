@@ -97,7 +97,6 @@ func actualiser(f: Foule, ouverture: bool) -> void:
 			if p.etat != PassantFoule.Etat.RESERVE:
 				continue
 			p.tenir(pl, pl.postes[k], pl.caps[k], pl.assis[k])
-			p.corps.decaler()
 			pl.gens.append(p)
 			f.apparu.emit(p)
 	elif not dehors and not pl.gens.is_empty():

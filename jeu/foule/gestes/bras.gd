@@ -1,158 +1,281 @@
 extends RefCounted
-## Solution locale au thorax. Le repos est résolu une seule fois.
-const Style := preload("res://foule/gestes/maintien.gd")
+## Masque d'un seul bras. Sans intention ni charge, aucun remplacement des
+## rotations du film. Seule la prise rigide demande de résoudre une position.
 var s: Skeleton3D
 var cote: float
 var main: int
 var epaule: int
 var bras: int
 var avant: int
-var radius: int
-var origine: Vector3
-var axe_bras: Quaternion
-var axe_avant: Quaternion
-var a: float
-var b: float
-var repos: Vector3
-var paume: Quaternion
-var clavicule: Quaternion
-var haut: Quaternion
-var bas: Quaternion
-var poignet: Quaternion
-var torsion: Quaternion
-var _doigts := PackedInt32Array()
-var _pli: float
-var mobile := false
+var _origine: Vector3
+var _a: float
+var _b: float
+var _axe_bras: Quaternion
+var _axe_avant: Quaternion
+var _os := PackedInt32Array()
+var _precedent: Array[Quaternion] = []
+var _limite := 0.0
+var _seuil := 0.0
+var _suivi := false
+var _doigts := false
+var _raccord := false
+var _actif := false
+var _haut: Quaternion
+var _bas: Quaternion
+var _poignet: Quaternion
+var _clavicule: Quaternion
+var _ferme: Array[Quaternion] = []
+var _ouvert: Array[Quaternion] = []
+var _repos: Array[Quaternion] = []
+var _prise := Vector3.ZERO
+var _repere := Basis.IDENTITY
 
 func reperer(squelette: Skeleton3D, sens: int) -> void:
 	s = squelette
 	cote = sens
-	var suffixe := "D" if sens > 0 else "G"
-	epaule = s.find_bone("epaule" + suffixe)
-	bras = s.find_bone("bras" + suffixe)
-	avant = s.find_bone("avantBras" + suffixe)
-	radius = s.find_bone("radius" + suffixe)
-	main = s.find_bone("main" + suffixe)
-	a = s.get_bone_rest(avant).origin.length()
-	b = s.get_bone_rest(main).origin.length()
-	axe_bras = Quaternion(s.get_bone_rest(avant).origin.normalized(),Vector3.DOWN)
-	axe_avant = Quaternion(s.get_bone_rest(main).origin.normalized(),Vector3.DOWN)
-	for doigt: String in ["index","majeur","annulaire","auriculaire"]:
-		for i in 3:
-			_doigts.append(s.find_bone(doigt + str(i+1) + suffixe))
+	var c := "D" if sens>0 else "G"
+	epaule = s.find_bone("epaule"+c)
+	bras = s.find_bone("bras"+c)
+	avant = s.find_bone("avantBras"+c)
+	main = s.find_bone("main"+c)
+	_os.append_array(PackedInt32Array([epaule,bras,avant,main]))
+	var u := s.get_bone_rest(avant).origin
+	var v := s.get_bone_rest(main).origin
+	_a = u.length()
+	_b = v.length()
+	_axe_bras = Quaternion(u/_a,Vector3.DOWN)
+	_axe_avant = Quaternion(v/_b,Vector3.DOWN)
+	var doigt := -1
+	for nom: String in ["pouce","index","majeur","annulaire","auriculaire"]:
+		doigt+=1
+		for j in 3:
+			_os.append(s.find_bone(nom+str(j+1)+c))
+			if nom=="pouce":
+				_repos.append(Quaternion.from_euler(Vector3(float([-.56,-.22,-.13][j]),cote*.12,cote*.15)))
+				_ferme.append(Quaternion.from_euler(Vector3(-.32,cote*.24,cote*.12)))
+				_ouvert.append(Quaternion(Vector3.RIGHT,-.08))
+			else:
+				# Les phalanges de repos divergent déjà sur le patron. Ramener
+				# leurs axes vers celui du majeur avant d'enrouler les bouts.
+				var joint := float([0,-.238,.075,.198,.39][doigt]) if j==0 else 0.0
+				var courbe := (.29+.094*doigt)*float([.75,1.0,.48][j])
+				_repos.append(Quaternion(Vector3.RIGHT,joint)*Quaternion(Vector3.BACK,-cote*courbe))
+				var pli := float([1.13,1.31,.76][j])
+				_ferme.append(Quaternion(Vector3.BACK,-cote*pli))
+				_ouvert.append(Quaternion(Vector3.BACK,-cote*.095))
+	_precedent.resize(_os.size())
 
-func preparer(style: Style, pose: int, accessoire: StringName) -> void:
-	clavicule = Quaternion(Vector3.BACK, style.epaule * style.cote)
-	origine = s.get_bone_rest(epaule).origin + clavicule * s.get_bone_rest(bras).origin
-	var direction: Vector3 = Style.DOIGTS[pose]
-	var tour: float = Style.TOURS[pose] + style.poignet
-	if cote == style.cote and pose <= Style.HAUT:
-		# La main d’appui distingue aussi deux façons de porter le bras libre.
-		var ouverture := .72 if pose <= Style.REPLI else .36
-		tour += ouverture if style.libre % 2 else -ouverture
-	repos = Style.POINTS[pose]
-	var prise := accessoire != &""
-	if prise:
-		direction = Vector3(0,-.6,-.8)
-		tour = style.poignet
-		match accessoire:
-			&"panier": repos = Vector3(.335,-.226,-.169)
-			&"baton": repos = Vector3(.31,-.012,-.31)
-			&"livre": repos = Vector3(.237,-.163,-.222)
-			&"sacoche": repos = Vector3(.308,-.108,-.09)
-			&"chapelet": repos = Vector3(.191,-.038,-.274)
-			&"enfant":
-				direction = Vector3(-1,.11,0)
-				tour = .84
-			_: repos = style.prise if style.prise != Vector3.ZERO else Vector3(.21,-.105,-.32)
-	repos.x *= cote
-	direction.x *= cote
-	paume = Quaternion(Vector3.DOWN, direction.normalized()) * Quaternion(Vector3.UP, cote*tour)
-	_pli = .88 if prise and accessoire != &"enfant" else style.pli
-	resoudre(repos, paume)
+func oublier() -> void:
+	_suivi = false
+	_raccord = false
+	_actif = false
 
-func resoudre(point: Vector3, orientation: Quaternion) -> void:
-	# Repousser le segment poignet-bout des doigts, y compris au raccord.
-	# Le burnous descend plus large que le buste. Sur le flanc, garder
-	# aussi le bout des doigts à l'extérieur de l'étoffe en balancement.
-	if point.y < -0.13 and absf(point.z)<0.205 and absf(point.x)>0.18:
-		var marge := smoothstep(0.205,0.07,absf(point.z))*smoothstep(-0.13,-0.24,point.y)
-		var doigts := orientation*Vector3(0,-0.15,0)
-		var bord := 0.334-minf(0,doigts.x*cote)
-		point.x = cote*lerpf(absf(point.x),maxf(absf(point.x),bord),marge)
-	point = degager(point,orientation)
-	var vecteur := point - origine
-	var distance := clampf(vecteur.length(), .085, a+b-.002)
-	var axe := vecteur.normalized()
-	var x := (a*a + distance*distance - b*b) / (2*distance)
-	var pole := Vector3(.84*cote,-1,.44 if point.z < 0 else -.24).slide(axe).normalized()
-	var coude := axe*x + pole*sqrt(maxf(0,a*a-x*x))
-	var u := coude.normalized()
-	var v := (axe*distance-coude).normalized()
-	var lateral := u.cross(v).normalized()
-	var q := Basis(lateral,-u,lateral.cross(-u)).get_rotation_quaternion()
-	var r := Basis(lateral,-v,lateral.cross(-v)).get_rotation_quaternion()
-	q *= axe_bras
-	r *= axe_avant
-	haut = clavicule.inverse() * q
-	bas = q.inverse() * r
-	poignet = r.inverse() * orientation
-	torsion = Quaternion(Vector3.UP, wrapf(2*atan2(poignet.y,poignet.w),-PI,PI)*.60)
+## Ne garder un historique que pendant l'action et son raccord de sortie.
+func _debut(dt: float, actif: bool) -> void:
+	_limite = minf(PI,dt*11.4)
+	_seuil = cos(.5*_limite)
+	_raccord = false
+	_actif = actif
 
-func appliquer(point: Vector3, angle: Quaternion, poids: float, balancement: float, pres: bool, ouverts: int) -> void:
-	if poids > 0 or balancement != 0:
-		var but := repos
-		# En contournant la taille, le poignet passe à l'extérieur de la manche.
-		but.z += balancement
-		if poids > 0:
-			but = but.lerp(point,poids)
-			but.x += cote * (.27 if repos.z > .1 else .091) * sin(PI*poids)
-		resoudre(but,paume.slerp(angle,poids))
-		mobile = true
-	elif mobile:
-		resoudre(repos,paume)
-		mobile = false
-	poser()
-	if not pres:
+func _poser(i: int, q: Quaternion) -> void:
+	if _suivi:
+		var dernier := _precedent[i]
+		var d := absf(dernier.dot(q))
+		if d<_seuil:
+			q = dernier.slerp(q,_limite/(2*acos(d)))
+			_raccord = true
+	_precedent[i] = q
+	s.set_bone_pose_rotation(_os[i],q)
+
+func _fondre(i: int, q: Quaternion, poids: float) -> void:
+	_poser(i,s.get_bone_pose_rotation(_os[i]).slerp(q,poids))
+
+func _fin() -> void:
+	_suivi = _actif or _raccord
+
+func retour(dt: float) -> void:
+	if not _suivi:
 		return
-	_fermer(ouverts,poids)
+	_debut(dt,false)
+	for i in (_os.size() if _doigts else 4):
+		_poser(i,s.get_bone_pose_rotation(_os[i]))
+	_fin()
 
-func poser() -> void:
-	s.set_bone_pose_rotation(epaule,clavicule)
-	s.set_bone_pose_rotation(bras,haut)
-	s.set_bone_pose_rotation(avant,bas)
-	s.set_bone_pose_rotation(radius,torsion)
-	s.set_bone_pose_rotation(main,poignet)
+## Clés locales, coude fléchi vers l'avant (+X). Les quatre poids se
+## chevauchent sur la même durée et s'annulent avant la fin du geste.
+func ponctuer(nom: StringName, vers: Vector3, t: float, amplitude: float, dt: float, duree: float, doigts: bool) -> void:
+	var depart := clampf(duree*.295,.421,.45)
+	var tenue := clampf(duree*.33,.32,.94)
+	var retour := maxf(.54,minf(duree*.52,duree-depart-tenue))
+	var passe := t*duree
+	var preparation := smoothstep(0,.11,passe)*(1-smoothstep(.11,.29,passe))
+	var e := enveloppe(passe,depart,retour,duree,0)
+	var h := enveloppe(passe,depart,retour,duree,.04)
+	var b := enveloppe(passe,depart,retour,duree,.079)
+	var m := enveloppe(passe,depart,retour,duree,.109)
+	var f := enveloppe(passe,depart,retour,duree,.137)
+	var battement := sin((passe-depart)*12.8)*smoothstep(depart-.06,depart+.09,passe)*(1-smoothstep(duree-retour-.09,duree-retour+.07,passe))
+	var accent := amplitude*(.48*sin(TAU*(t-.18))+.24*battement)
+	var haut := .37+.23*amplitude
+	var coude := 1.07
+	var dedans := .24
+	var ecart := .24
+	var poignet := -.13
+	var tour := -.92
+	var ouverts := 4
+	match nom:
+		&"coeur":
+			haut = .18
+			coude = 1.92
+			dedans = .77
+			ecart = .14
+			tour = -.28
+			poignet = .15
+		&"compte":
+			haut = .36
+			coude = 1.62+.14*accent
+			tour = -.51
+			ouverts = 1
+		&"montre",&"caresse",&"aider":
+			haut = 1.02
+			coude = .51
+			if vers.is_finite():
+				dedans = clampf(atan2(.21-cote*vers.x,maxf(.32,-vers.z)),-.36,.82)
+				haut += clampf(atan2(vers.y-.14,maxf(.34,-vers.z)),-.59,.48)
+			ecart = .18
+			tour = .21
+			poignet = .04
+			ouverts = 1 if nom==&"montre" else 4
+		&"bonjour",&"refuse",&"proteste",&"surpris",&"appel":
+			haut = .63 if nom==&"bonjour" else .42
+			coude = 1.59
+			dedans = .12
+			ecart = .29+.13*accent
+			tour = .97
+			poignet = .46
+		&"front",&"soleil":
+			haut = 1.09
+			coude = 1.46
+			dedans = .54
+			ecart = .21
+			tour = .59
+			poignet = -.05
+		&"fraicheur",&"puiser":
+			haut = .34-.36*accent
+			coude = 1.16-.46*accent
+		&"tisser":
+			dedans = .49
+			tour = .68
+	var avance := .08+.075*amplitude
+	_debut(dt,true)
+	_fondre(0,Quaternion.from_euler(Vector3(0,cote*avance,cote*.11)),e)
+	var lever := Quaternion.from_euler(Vector3(haut+.096*accent,cote*dedans,cote*ecart))
+	_poser(1,Quaternion(Vector3.RIGHT,-.095*preparation)*s.get_bone_pose_rotation(bras).slerp(lever,h))
+	_fondre(2,Quaternion(Vector3.RIGHT,coude+.094*accent),b)
+	_fondre(3,Quaternion.from_euler(Vector3(poignet+.091*battement,cote*(tour+.061*battement),-.071*cote)),m)
+	_doigts = doigts
+	for i in (15 if doigts else 0):
+		var q := _ouvert[i] if i<3*(ouverts+1) else _ferme[i]
+		if nom==&"compte" and i>=6 and i<12:
+			var debut := .32 if i<9 else .47
+			q = q.slerp(_ouvert[i],smoothstep(debut,debut+.18,t))
+		_poser(4+i,_repos[i].slerp(q,f))
+	_fin()
 
-func _fermer(ouverts: int, poids: float) -> void:
-	for i in 4:
-		var k := lerpf(_pli, .04 if i < ouverts else .92, poids) if ouverts >= 0 else _pli
-		var pli := (.09 + k * .91 + .038*i) * cote
-		s.set_bone_pose_rotation(_doigts[3*i],Quaternion(Vector3.BACK,-pli))
-		s.set_bone_pose_rotation(_doigts[3*i+1],Quaternion(Vector3.BACK,-pli*.97))
-		s.set_bone_pose_rotation(_doigts[3*i+2],Quaternion(Vector3.BACK,-pli*.47))
+static func enveloppe(t: float, depart: float, retour: float, duree: float, retard: float) -> float:
+	var monte := smoothstep(retard,depart+.32*retard,t)
+	return monte*(1-smoothstep(duree-retour-.06+.42*retard,duree-.08+.56*retard,t))
 
-## Ellipse du buste habillé, avec marge pour la paume.
-static func degager(v: Vector3, rotation: Quaternion) -> Vector3:
-	var doigt := rotation * Vector3(0,-.157,0)
-	var base := Vector2(v.x/.252,v.z/.2)
-	var axe := Vector2(doigt.x/.252,doigt.z/.2)
-	var court := base + axe * clampf(-base.dot(axe)/maxf(.0001,axe.length_squared()),0,1)
-	var d := court.length()
-	if d < 1:
-		var correction := court * (1.0/maxf(.001,d)-1.0)
-		v.x += .252*correction.x
-		v.z += .2*correction.y
-	return v
+## Le pouce et l'index entourent le même repère que le maillage. Une
+## charge simple est fille de la main. À deux, résoudre les deux prises
+## dans un repère commun de charge, sans filtre temporel entre elles.
+func equiper(nom: StringName) -> void:
+	oublier()
+	_clavicule = Quaternion(Vector3.BACK,-.047*cote)
+	_origine = s.get_bone_rest(epaule).origin+_clavicule*s.get_bone_rest(bras).origin
+	_prise = Vector3(-.031*cote,-.076,0)
+	var angle := 1.49
+	var tour := .042
+	match nom:
+		&"panier":
+			_prise.x = -.014*cote
+		&"enfant":
+			_prise.x = -.014*cote
+			tour = .23
+			angle = 1.28
+		&"plier":
+			_prise.x = -.014*cote
+		&"sacoche",&"chapelet":
+			angle = 1.19
+	_repere = Basis.from_euler(Vector3(angle,cote*tour,0))
+	if nom==&"tisser":
+		_repere *= Basis(Vector3.UP,cote*1.3)
+	for i in 15:
+		var q := _repos[i]
+		if nom!=&"" and nom!=&"petrir":
+			q = _ouvert[i].slerp(_ferme[i],.32) if nom==&"enfant" or nom==&"livre" else _ferme[i]
+		s.set_bone_pose_rotation(_os[i+4],q)
+	if nom!=&"":
+		_resoudre(ancre(nom))
 
-## L'origine de l'objet est entre les deux prises. Déduire le poignet
-## du point au milieu des doigts repliés, dans le repère du thorax.
-func saisir(centre: Vector3, pres: bool) -> void:
-	var q := Quaternion(Vector3.DOWN,Vector3(-cote*0.48,-0.42,-0.77).normalized())
-	var cible := centre+Vector3.RIGHT*(0.17*cote)-q*Vector3(0,-0.076,0)
-	if pres or not mobile:
-		resoudre(cible,q)
-		mobile = true
-	poser()
-	if pres:
-		_fermer(0,1.0)
+func ancre(nom: StringName) -> Vector3:
+	match nom:
+		&"panier": return Vector3(cote*.17,-.135,-.365)
+		&"enfant": return Vector3(cote*.112,-.022,-.34)
+		&"plier": return Vector3(cote*.18,-.147,-.37)
+		&"tisser": return Vector3(cote*.145,-.113,-.405)
+		&"peser": return Vector3(cote*.186,-.017,-.451)
+		&"baton": return Vector3(cote*.34,-.063,-.33)
+		&"livre": return Vector3(cote*.242,-.162,-.317)
+		&"chapelet": return Vector3(cote*.238,-.074,-.312)
+		_: return Vector3(cote*.326,-.192,-.209)
+
+func _resoudre(point: Vector3) -> void:
+	var cible := point-_repere*_prise-_origine
+	var d := clampf(cible.length(),.094,_a+_b-.003)
+	var axe := cible.normalized()
+	var x := (_a*_a+d*d-_b*_b)/(2*d)
+	# Le pôle reste en arrière, même quand le poignet passe la verticale.
+	var pole := Vector3(.41*cote,-1,.72).slide(axe).normalized()
+	var coude := axe*x+pole*sqrt(maxf(0,_a*_a-x*x))
+	var u := coude.normalized()
+	var v := (axe*d-coude).normalized()
+	var lateral := u.cross(v).normalized()
+	var q := Basis(lateral,-u,lateral.cross(-u)).get_rotation_quaternion()*_axe_bras
+	var r := Basis(lateral,-v,lateral.cross(-v)).get_rotation_quaternion()*_axe_avant
+	_haut = _clavicule.inverse()*q
+	_bas = q.inverse()*r
+	_poignet = r.inverse()*_repere.get_rotation_quaternion()
+
+func porter(nom: StringName, decalage: Vector3) -> void:
+	if decalage!=Vector3.ZERO or _actif:
+		_resoudre(ancre(nom)+decalage)
+		_actif = decalage!=Vector3.ZERO
+	s.set_bone_pose_rotation(epaule,_clavicule)
+	s.set_bone_pose_rotation(bras,_haut)
+	s.set_bone_pose_rotation(avant,_bas)
+	s.set_bone_pose_rotation(main,_poignet)
+
+# Prendre la pincée sur le côté ouvert du plateau, puis la ramener à soi.
+# L'index et le pouce viennent au contact ensemble, le poignet reste au-dessus.
+func doser(point: Vector3, t: float, dt: float, doigts: bool) -> void:
+	var approche := smoothstep(.015,.425,t)*(1-smoothstep(.57,.987,t))
+	var pince := smoothstep(.36,.5,t)*(1-smoothstep(.75,.97,t))
+	_repere = Basis.from_euler(Vector3(1.11,cote*.36,cote*.10))
+	_prise = Vector3(-.028*cote,-.133,0)
+	_resoudre(point+Vector3(cote*.052,.063,.045)*(1-approche))
+	_debut(dt,true)
+	_fondre(0,_clavicule,approche)
+	_fondre(1,_haut,approche)
+	_fondre(2,_bas,approche)
+	_fondre(3,_poignet,approche)
+	_doigts = doigts
+	if doigts:
+		for i in 15:
+			var cible := _ouvert[i].slerp(_ferme[i],pince*(.32 if i<6 else .51))
+			_poser(i+4,_repos[i].slerp(cible,approche))
+	_fin()
+
+func attache() -> Transform3D:
+	var paume := s.get_bone_global_pose(main)
+	return Transform3D(paume.basis*_repere.transposed(),paume*_prise)

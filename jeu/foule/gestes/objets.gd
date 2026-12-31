@@ -6,6 +6,7 @@ const OR := Color("e4b75f")
 const LIN := Color("edcf99")
 const BLEU := Color("31566a")
 const LAINE := Color("a53f2c")
+static var pincee: ArrayMesh
 static var formes: Dictionary[StringName, ArrayMesh] = {}
 
 static func preparer() -> void:
@@ -15,6 +16,12 @@ static func preparer() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.62
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var grain := SurfaceTool.new()
+	grain.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tour(grain,Vector3.ZERO,-.015,.014,.032,.016,Color("d49136"))
+	grain.generate_normals()
+	grain.set_material(mat)
+	pincee = grain.commit()
 	for nom: StringName in [&"peser", &"tisser", &"plier", &"panier", &"livre", &"baton", &"chapelet", &"sacoche", &"enfant"]:
 		var s := SurfaceTool.new()
 		s.begin(Mesh.PRIMITIVE_TRIANGLES)

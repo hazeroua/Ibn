@@ -1,11 +1,13 @@
 extends "res://foule/outils/marche_essai.gd"
-## node outils/godot.mjs lancer res://foule/outils/mains.tscn 200 [--souk]
+## node outils/godot.mjs lancer res://foule/outils/mains.tscn 200 [--souk] [--contacts]
+## --contacts conserve les mêmes contrôles et réserve le journal aux traversées.
 ## Deux poignets à moins de 6 cm et orientations des deux mains à moins de 30°.
 ## Comparaison dans le repère du thorax, après les modificateurs, sans numéro de pose.
 const SOUK := preload("res://foule/outils/essai_foule.gd").SOUK
 const N := 40
 const PAS := 30 * 180
 var foule: Foule
+var contacts := "--contacts" in OS.get_cmdline_user_args()
 var groupe: Array[Trace] = []
 var cout := PackedInt32Array()
 var nb := 0
@@ -19,6 +21,7 @@ var communs := 0
 var traverses := 0
 var signales := {}
 var paires := {}
+var repos := 0
 var repetitions := 0
 var synchrones := 0
 var accord := PackedInt32Array()
@@ -92,6 +95,7 @@ func jouer() -> void:
 			instant()
 	cout.sort()
 	print("Traversées ", traverses)
+	print("Doubles au repos ",repos)
 	print("Paires-pas ", proches, ", doubles ", doubles, ", gestes communs ", communs, ", répétitions ", repetitions, ", apparus ", surgis, ", disparus ", disparus, ", pic triangles/appels accessoires ", pic, "/", appels, ", médiane/p95 µs ", cout[PAS/2], "/", cout[PAS*95/100])
 	voir("aucun double ni répétition", proches > PAS and doubles + communs + repetitions == 0, doubles)
 	voir("foulées en phase pendant une demi-seconde", synchrones == 0, synchrones)
@@ -122,6 +126,8 @@ func mesurer(debut: bool) -> void:
 			if not signales.has(p.numero):
 				signales[p.numero] = true
 				print("Proximité ",description(p), t.g.origin,t.d.origin)
+				if contacts:
+					print("Distance ",p.corps.distance," m, partage ",p.corps.partage," lot ",p.corps.en_lot," hors champ ",p.corps._hors_champ)
 		var outil := p.geste._objet
 		var m := outil.mesh if outil.visible else null
 		if p.corps._marteau and p.corps._marteau.visible:
@@ -130,6 +136,10 @@ func mesurer(debut: bool) -> void:
 			outils += 1
 			@warning_ignore("integer_division")
 			triangles += (m as ArrayMesh).surface_get_array_len(0) / 3
+		var grain := p.geste.pincee
+		if grain and grain.is_visible_in_tree():
+			outils+=1
+			triangles+=int((grain.mesh as ArrayMesh).surface_get_array_len(0)/3.0)
 		if t.present and m != t.objet:
 			surgis += int(m != null)
 			disparus += int(t.objet != null)
@@ -167,8 +177,10 @@ func mesurer(debut: bool) -> void:
 				accord[indice] = 0
 			if t.meme(u):
 				doubles += 1
+				if p.corps._marche==0 and u.p.corps._marche==0 and t.geste==&"" and u.geste==&"":
+					repos += 1
 				var paire := Vector2i(p.numero,u.p.numero)
-				if not paires.has(paire):
+				if not contacts and not paires.has(paire):
 					paires[paire] = true
 					print(description(p), description(u.p))
 					print("Paire ", p.numero, " ", u.p.numero, " ", t.g.origin, t.d.origin, " ", u.g.origin, u.d.origin)
@@ -189,7 +201,7 @@ func instant() -> void:
 		var partage := false
 		for u in groupe:
 			if t != u and u.present and t.meme(u):
-				if t.p.numero < u.p.numero:
+				if not contacts and t.p.numero < u.p.numero:
 					print("Même pose à distance ",description(t.p),description(u.p))
 				partage = true
 				break
@@ -206,7 +218,7 @@ func instant() -> void:
 
 func description(p: PassantFoule) -> Array:
 	var g := p.geste
-	return [p.numero,p.corps._niveau,p.corps._etat,g.nom,g.fixe.repos,g.libre.repos,g._charge,g._poids]
+	return [p.numero,p.corps._niveau,p.corps._etat,g.nom,g.style.ampleur,g.style.lenteur,g._charge,g._poids]
 
 func traverse(main: Transform3D) -> bool:
 	var bout := main * Vector3(0,-.157,0)
