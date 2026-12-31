@@ -14,6 +14,7 @@ const ETATS: Dictionary[StringName, StringName] = {
 ## Passants : distances (m) où l'on passe au niveau suivant, et nombre de pas de physique entre deux poses.
 const NIVEAUX: Array[float] = [12.0, 24.0, 45.0]
 const CADENCES: Array[int] = [1, 2, 3, 6]
+const PORTEES_TISSU: Array[float] = [3.0, 5.0, 9.0, 12.0]
 const P_ETAT := &"parameters/etat/transition_request"
 const P_VITESSE := &"parameters/allures/blend_position"
 const P_CADENCE := &"parameters/cadence/scale"
@@ -49,6 +50,9 @@ var _vise := false
 var _lacet := 0.0
 var _place := Vector3.ZERO
 var _niveau := 0
+var _repos_a_distance := false
+var _abrite := false
+var _sonde_mur := PhysicsRayQueryParameters3D.new()
 var _tour := 0
 var _attente := 0.0
 var _immobile := 0.0
@@ -111,6 +115,7 @@ func _ready() -> void:
 		# Sans pose nouvelle, ni appuis, ni regard, ni étoffe : un corps en réserve ne coûte rien
 		squelette.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 		_pieds.pas_sonde = 4
+		_sonde_mur.collision_mask = Monde.COUCHE_DECOR
 	_tour = int(phase * 60.0)
 	if phase > 0.0:
 		# Activer le cycle pendant l'amorçage, sinon le mélange au repos
@@ -133,6 +138,21 @@ func partager_appuis(habit: MeshInstance3D) -> void:
 
 ## vitesse_locale : dans le repère du corps, -Z devant.
 func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
+	if sobre:
+		_attente += delta
+		_tour += 1
+		if _tour % 8 == 0:
+			_mesurer()
+		# Un geste sur place peut être échantillonné moins souvent au loin.
+		var cadence := CADENCES[_niveau]
+		if _niveau == 0 and _repos_a_distance and pose != &"debout" and pose != &"priere":
+			cadence = 2
+		if _niveau >= 2 and pose != &"debout":
+			cadence *= 2
+		if _tour % cadence != 0:
+			return
+		delta = _attente
+		_attente = 0.0
 	var v := Vector2(vitesse_locale.x, vitesse_locale.z).length() / echelle
 	var transport := global_position.distance_squared_to(_place) > 1.0
 	var cap := global_rotation.y
@@ -163,19 +183,6 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 		_pieds.oublier()
 		_drape.neuf = true
 	_place = global_position
-	if sobre:
-		_attente += delta
-		_tour += 1
-		if _tour % 16 == 0:
-			_mesurer()
-		# Un geste sur place peut être échantillonné moins souvent au loin.
-		var cadence := CADENCES[_niveau]
-		if _niveau >= 2 and pose != &"debout":
-			cadence *= 2
-		if _tour % cadence != 0:
-			return
-		delta = _attente
-		_attente = 0.0
 	var debout := pose == &"debout" and _etat == &"sol" and _niveau == 0
 	if sobre and debout:
 		# Les appuis restent actifs, mais la dalle immobile est déjà connue.
@@ -260,11 +267,20 @@ func _mesurer() -> void:
 		return
 	var vers := global_position - cam.global_position
 	var d := vers.length()
+	_repos_a_distance = d > 2.5
+	_drape.portee_complete = d <= PORTEES_TISSU[Reglages.qualite]
 	var n := 0
 	while n < 3 and d > NIVEAUX[n]:
 		n += 1
-	if d > 4.0 and vers.dot(cam.global_basis.z) > 0.0:
-		n = maxi(n, 2)
+	if d > 3.0 and -vers.dot(cam.global_basis.z) < 0.48 * d:
+		n = 3
+	if n <= 1 and d > 3.0 and pose != &"priere":
+		if _tour % 24 == 0:
+			_abrite = _derriere_mur(cam)
+		if _abrite:
+			n = 2
+	else:
+		_abrite = false
 	if n == _niveau:
 		return
 	var change := (n == 0) != (_niveau == 0)
@@ -276,6 +292,16 @@ func _mesurer() -> void:
 	_yeux[0].active = n == 0
 	_yeux[1].active = n == 0
 	_etoffe.active = traine and n == 0 and not _drape.active
+
+func _derriere_mur(cam: Camera3D) -> bool:
+	var espace := cam.get_world_3d().direct_space_state
+	_sonde_mur.from = cam.global_position
+	for i in range(-1, 2):
+		var h := 0.35 if i == 0 else 1.8 * echelle
+		_sonde_mur.to = global_position + Vector3.UP * h + cam.global_basis.x * (0.4 * i)
+		if espace.intersect_ray(_sonde_mur).is_empty():
+			return false
+	return true
 
 
 func _changer(etat: StringName) -> void:

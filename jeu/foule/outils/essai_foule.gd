@@ -28,8 +28,10 @@ func jouer() -> void:
 	_foule.apparu.connect(_juger)
 	_foule.disparu.connect(_juger)
 	get_tree().physics_frame.connect(_mesurer)
-	if "--ouest" in OS.get_cmdline_user_args():
-		await _ouest()
+	if "--ouest" in OS.get_cmdline_user_args() or "--panorama" in OS.get_cmdline_user_args():
+		await _panorama()
+	elif "--souk" in OS.get_cmdline_user_args():
+		await _souk()
 	elif "--place" in OS.get_cmdline_user_args():
 		await _place()
 	elif "--promenade" in OS.get_cmdline_user_args():
@@ -40,9 +42,9 @@ func jouer() -> void:
 		await _prier()
 	_couts.sort()
 	@warning_ignore("integer_division")
-	voir("temps des scripts, %d corps" % Foule.RESERVE, _couts[_couts.size() / 2] < 3000, "milieu %d µs, 99 sur 100 sous %d µs, pire %d µs" % [_couts[_couts.size() / 2], _couts[_couts.size() * 99 / 100], _couts[-1]])
+	voir("temps des scripts, %d corps" % _foule.gens.size(), _couts[_couts.size() / 2] < 3000, "milieu %d µs, 99 sur 100 sous %d µs, pire %d µs" % [_couts[_couts.size() / 2], _couts[_couts.size() * 99 / 100], _couts[-1]])
 	print("  pires travaux (µs), peupler, retirer, buts, regards, trier, prière, corps : ", _foule.pires)
-	voir("apparitions sous les yeux", _pire_vue > 90.0, "%d sur %d, la plus proche à %.0f m" % [_vues, _poses, _pire_vue])
+	voir("apparitions sous les yeux", _vues == 0, "%d sur %d, la plus proche à %.0f m" % [_vues, _poses, _pire_vue])
 
 
 ## Juge indépendant de `Foule.vu` : le vrai champ de la caméra, et neuf points du corps.
@@ -264,26 +266,70 @@ func _promener() -> void:
 	voir("personnes autour à la fin", _la().size() > 20, _la().size())
 
 
-func _ouest() -> void:
+## Trois hauteurs permettent de voir par-dessus une caisse ou à côté d'une épaule.
+func _silhouette(cam: Camera3D, buste: Vector3, masque: int, sauf: Array[RID]) -> bool:
+	for decalage: Vector3 in [Vector3.UP * 0.22, cam.global_basis.x * 0.17, -cam.global_basis.x * 0.17, Vector3.DOWN * 0.55]:
+		var q := buste + decalage
+		if cam.is_position_in_frustum(q) and espace().intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, q, masque, sauf)).is_empty():
+			return true
+	return false
+
+## Un mur peut occuper tout le champ à 120,0. Distinguer une façade d'une voie vide.
+func _sol_visible(origine: Vector3, cam: Camera3D, masque: int) -> bool:
+	for r: float in [2.4, 3.8, 5.3]:
+		for i in 24:
+			var a := i * TAU / 24
+			var q := _foule._au_sol(origine + Vector3(cos(a), 0, sin(a)) * r)
+			if q.is_finite() and absf(q.y - origine.y) < 0.5 and _foule._tient(q) and _silhouette(cam, q + Vector3.UP * 1.35, masque, []):
+				return true
+	return false
+
+func _panorama() -> void:
 	var h := Monde.heros as Heros
-	Heure.regler(10.0)
-	h.placer(Vector3(60, 12, 0), PI / 2)
-	await secondes(3.0)
-	var cam := get_viewport().get_camera_3d()
-	var proches := 0
-	var visibles := 0
-	var premier_plan := 0
 	var masque := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES | Monde.COUCHE_PASSANTS
-	for p in _la():
-		var d := p.global_position.distance_to(h.global_position)
-		if d >= 20.0 or not p.corps.get_node(^"Squelette/Chair").is_visible_in_tree():
-			continue
-		proches += 1
-		var buste := p.global_position + Vector3.UP * (0.65 if p.assis else 1.15)
-		var requete := PhysicsRayQueryParameters3D.create(cam.global_position, buste, masque, [p.get_rid()])
-		if cam.is_position_in_frustum(buste) and espace().intersect_ray(requete).is_empty():
-			visibles += 1
-			if d < 10.0:
-				premier_plan += 1
-	print("ouest ", Reglages.niveau()["nom"], " à 3 s, proches ", proches, ", visibles ", visibles, ", à moins de 10 m ", premier_plan)
-	voir("ouest, foule dans le champ", visibles >= roundi(9 * float(Reglages.niveau()["foule"])) and premier_plan >= 2, visibles)
+	for origine: Vector3 in [Vector3(60,12,0), Vector3(24,12,-6), Vector3(30,12,60), Vector3(120,12,0)]:
+		Heure.regler(17.0 if origine.x == 24 else 10.0)
+		h.placer(origine, PI / 2)
+		await secondes(3.0)
+		var champs: Array[int] = []
+		var proches: Array[int] = []
+		var murs: Array[int] = []
+		var assez := true
+		for secteur in 8:
+			h.camera.lacet = PI / 2 + secteur * TAU / 8
+			await pas(4)
+			var n := 0
+			var pres := 0
+			for p in _la():
+				var d := a_plat(p.global_position, h.global_position)
+				if d > 25 or not p.corps.get_node(^"Squelette/Chair").is_visible_in_tree():
+					continue
+				var buste := p.tete() - Vector3.UP * 0.22
+				var couches := masque & ~Monde.COUCHE_HEROS if h.camera.corps_en_retrait else masque
+				if _silhouette(h.camera, buste, couches, [p.get_rid()]):
+					n += 1
+					if d >= 2 and d <= 6:
+						pres += 1
+			champs.append(n)
+			proches.append(pres)
+			if pres == 0 or n < 2:
+				var couches := masque & ~(Monde.COUCHE_PASSANTS | (Monde.COUCHE_HEROS if h.camera.corps_en_retrait else 0))
+				if _sol_visible(origine, h.camera, couches):
+					assez = false
+				else:
+					murs.append(secteur)
+		if origine.x == 60:
+			voir("entrée ouest, densité du marché", champs[0] >= roundi(9 * float(Reglages.niveau()["foule"])), champs[0])
+		voir("panorama %s (champ / 2–6 m / directions murées)" % origine, assez and murs.size() < 8, [champs, proches, murs])
+	var triangles := 0
+	var surfaces := 0
+	for p in _foule.gens:
+		for m: MeshInstance3D in p.corps.squelette.find_children("*", "MeshInstance3D", true, false):
+			if m.visible and m.mesh:
+				var mesh := m.mesh as ArrayMesh
+				for i in mesh.get_surface_count():
+					var indices := mesh.surface_get_array_index_len(i)
+					@warning_ignore("integer_division")
+					triangles += (indices if indices > 0 else mesh.surface_get_array_len(i)) / 3
+					surfaces += 1
+	print("Réserve complète, LOD0 hors ombres : ", triangles, " triangles, ", surfaces, " surfaces. Qualité ", Reglages.qualite)

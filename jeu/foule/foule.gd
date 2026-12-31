@@ -18,9 +18,6 @@ const SOSIES := 14.0
 ## Un marchand reste, un passant avance : même visage, ils finiraient par se croiser.
 const SOSIES_EN_MARCHE := 45.0
 const OUBLI := 74.0
-## Au-delà, une silhouette peut paraître même en vue.
-const TRES_LOIN := 110.0
-const HAUTEURS: Array[float] = [1.75, 1.0, 0.2]
 ## Part des hommes proches qui répondent à l'appel, et distance d'où ils y vont.
 const PART_PRIERE := 0.7
 const CHEMIN_PRIERE := 115.0
@@ -33,6 +30,7 @@ const RYTHME: Array[Vector2] = [Vector2(0, 0.1), Vector2(4.8, 0.1), Vector2(6.5,
 var gens: Array[PassantFoule] = []
 var places: Array[PlaceFoule] = []
 var priere: PriereFoule
+var _quartiers := preload("res://foule/quartiers.gd").new()
 var _garde := 0
 ## Temps du dernier pas, en microsecondes.
 var cout_us := 0
@@ -64,7 +62,7 @@ var _pret := false
 var _partants: Array[PassantFoule] = []
 var _sol := PhysicsRayQueryParameters3D.new()
 var _volume := PhysicsShapeQueryParameters3D.new()
-var _regard := PhysicsRayQueryParameters3D.new()
+var _visibilite := preload("res://foule/visibilite_foule.gd").new()
 var _obstacle_heros: NavigationObstacle3D
 var _obstacle_barq: NavigationObstacle3D
 
@@ -90,6 +88,7 @@ func _ready() -> void:
 		_buts.append((n as Node3D).global_position - (n as Node3D).global_basis.z * 1.8)
 	PlaceFoule.peupler_place(places, _passages)
 	_buts.append_array(_passages)
+	PlaceFoule.ajouter_passages(_buts)
 	var variantes := {}
 	for i in RESERVE:
 		var p := PassantFoule.new()
@@ -103,13 +102,13 @@ func _ready() -> void:
 			options["metier"] = METIERS[i]
 		p.preparer(i, options)
 		gens.append(p)
+	_quartiers.preparer(self)
 	priere = PriereFoule.new()
 	priere.name = "Priere"
 	add_child(priere)
 	priere.preparer(self)
 	_obstacle_heros = _obstacle(0.5)
 	_obstacle_barq = _obstacle(1.2)
-	_regard.collision_mask = Monde.COUCHE_DECOR
 	_sol.collision_mask = Monde.COUCHE_DECOR
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.24
@@ -131,6 +130,14 @@ func _obstacle(rayon: float) -> NavigationObstacle3D:
 ## Encore derrière le menu : la ville se remplit d'un coup.
 func _ouvrir() -> void:
 	_pret = true
+	_trier()
+	for pl in places:
+		if pl.distance > RAYON:
+			break
+		if pl.vendeur and pl.assis[0] and _compter(VENDRE) < _quota(VENDRE):
+			_occuper(pl)
+	for i in _quartiers.foyers.size():
+		_quartiers.actualiser(self, true)
 	# Les deux bouts du marché sont en vue dès l'ouverture. Garder des clients côté porte.
 	var cible := roundi(9.0 * part_dehors() * float(Reglages.niveau()["foule"]))
 	for pl in places:
@@ -158,6 +165,9 @@ func _physics_process(delta: float) -> void:
 				var t := priere.rang_de(p)
 				p.aller_au_rang(t.origin, t.basis.get_euler().y)
 		p.vivre(delta)
+	for pl in _quartiers.foyers:
+		if not pl.gens.is_empty() and pl.centre.distance_squared_to(Monde.heros.global_position) < 1600.0:
+			pl.converser(delta)
 	for pl in _dedans:
 		pl.converser(delta)
 	var milieu := Time.get_ticks_usec()
@@ -168,6 +178,7 @@ func _physics_process(delta: float) -> void:
 			_peupler(false)
 		1:
 			_retirer()
+			_quartiers.actualiser(self, false)
 		2:
 			_donner_un_but()
 		3:
@@ -206,19 +217,16 @@ const MARCHER: Array[PassantFoule.Etat] = [PassantFoule.Etat.MARCHE, PassantFoul
 
 func _compter(etats: Array[PassantFoule.Etat]) -> int:
 	var n := 0
-	for p in gens:
-		if etats.has(p.etat):
+	for i in RESERVE:
+		if etats.has(gens[i].etat):
 			n += 1
 	return n
-
-func _plus_pres(a: PlaceFoule, b: PlaceFoule) -> bool:
-	return a.distance < b.distance
 
 func _trier() -> void:
 	var h := Monde.heros.global_position
 	for pl in places:
 		pl.distance = pl.centre.distance_to(h)
-	places.sort_custom(_plus_pres)
+	places.sort_custom(func(a: PlaceFoule, b: PlaceFoule) -> bool: return a.distance < b.distance)
 	_curseurs.fill(0)
 	_dedans.clear()
 	for pl in places:
@@ -250,16 +258,21 @@ func _peupler(libre: bool) -> void:
 			if (libre or not _place_vue(pl)) and _occuper(pl):
 				return
 			if regardees >= 3 and not libre:
-				return
+				break
 	if _compter(MARCHER) < _quota(MARCHER) and not _proches.is_empty():
 		var local := _sur_place()
 		var voies := _passages if local and _compter(MARCHER) < 6 else _proches
 		var b := voies[_hasard.randi() % voies.size()]
+		if not local:
+			for essai in 5:
+				if b.distance_squared_to(Monde.heros.global_position) < 784.0:
+					break
+				b = voies[_hasard.randi() % voies.size()]
 		if libre and local and _passage_initial < 3:
 			b = _passages[_passage_initial]
 			_passage_initial += 1
 		var p := _libre(false, b, _aucun, &"", true)
-		if p and b.distance_to(Monde.heros.global_position) > 6.0 and _degage(b, 1.0) and _tient(b) and (libre or not vu(b)):
+		if p and b.distance_to(Monde.heros.global_position) > 6.0 and _degage(b, 1.0) and _tient(b) and (libre or not protege(b)):
 			b = _au_sol(b)
 			if b == Vector3.INF:
 				return
@@ -272,7 +285,7 @@ func _peupler(libre: bool) -> void:
 
 func _place_vue(pl: PlaceFoule) -> bool:
 	for q in pl.postes:
-		if vu(q):
+		if protege(q):
 			return true
 	return false
 
@@ -305,10 +318,10 @@ func _occuper(pl: PlaceFoule) -> bool:
 func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &"", marche := false) -> PassantFoule:
 	var bon: PassantFoule = null
 	var note := -1
-	var depart := _hasard.randi() % gens.size()
-	for i in gens.size():
-		var p := gens[(depart + i) % gens.size()]
-		if not marche and p.corps.get_meta(&"personne") == &"porteur":
+	var depart := _hasard.randi() % RESERVE
+	for i in RESERVE:
+		var p := gens[(depart + i) % RESERVE]
+		if not marche and p.profil == &"porteur":
 			continue
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
 			continue
@@ -316,7 +329,7 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 		if _sosie_pres(p, ou, pris, SOSIES):
 			continue
 		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _sosie_pres(p, ou, pris, SOSIES_EN_MARCHE) else 2)
-		if marche and p.corps.get_meta(&"personne") == &"porteur":
+		if marche and p.profil == &"porteur":
 			return p
 		if n == 3 and not marche:
 			return p
@@ -326,10 +339,10 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 	return bon
 
 func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule], rayon: float) -> bool:
-	var qui: StringName = p.corps.get_meta(&"personne")
+	var qui: StringName = p.profil
 	for g in gens:
 		var loin := SOSIES if (g.metier == &"") == (p.metier == &"") else rayon
-		if g != p and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_to(ou) < loin)) and g.corps.get_meta(&"personne") == qui:
+		if g != p and g.profil == qui and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_squared_to(ou) < loin * loin)):
 			return true
 	return false
 
@@ -358,12 +371,13 @@ func _degage(p: Vector3, rayon: float) -> bool:
 func _retirer() -> void:
 	@warning_ignore("integer_division")
 	var p := gens[(_tour / 6) % gens.size()]
-	if p.etat == PassantFoule.Etat.RESERVE or p.appele or p.etat == PassantFoule.Etat.RANG:
+	if p.etat == PassantFoule.Etat.RESERVE or p.appele or p.etat == PassantFoule.Etat.RANG or (p.numero >= RESERVE and p.place != null):
 		return
 	var d := p.global_position.distance_to(Monde.heros.global_position)
 	var etats := VENDRE if p.etat == PassantFoule.Etat.VENDEUR else (FLANER if p.etat == PassantFoule.Etat.FLANEUR else MARCHER)
-	if d < OUBLI and p.bloque < 3 and _compter(etats) <= _quota(etats) and p.global_position.y > -20.0:
-		return
+	if not p.rentre and p.numero < RESERVE and d < OUBLI and p.bloque < 3 and _compter(etats) <= _quota(etats) and p.global_position.y > -20.0:
+		if d < 32.0 or not p.place or (p.place.vendeur and p.assis) or not _place_proche_libre(p.place.vendeur):
+			return
 	# Un groupe s'en va d'un bloc : jamais quelqu'un qui parle à personne.
 	var partants := _partants
 	partants.clear()
@@ -371,36 +385,29 @@ func _retirer() -> void:
 	if p.etat == PassantFoule.Etat.FLANEUR and p.place:
 		partants.assign(p.place.gens)
 	for g in partants:
-		if vu(g.global_position):
+		if protege(g.global_position):
+			if part_dehors() < 0.3:
+				for voisin in partants:
+					_quartiers.rentrer(self, voisin)
 			return
 	for g in partants:
 		disparu.emit(g)
 		g.ranger()
 
-
-## Le joueur peut-il voir quelqu'un debout ici ? Champ large, puis quatre rayons contre les murs.
-func vu(p: Vector3) -> bool:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return false
-	var o := cam.global_position
-	var d := p + Vector3.UP - o
-	var l := d.length()
-	if l < 5.0:
-		return true
-	if l > TRES_LOIN or -cam.global_basis.z.dot(d) < 0.3 * l:
-		return false
-	var cote := Vector3(-d.z, 0.0, d.x).normalized() * 0.4
-	for haut: float in HAUTEURS:
-		var q := p + Vector3.UP * haut
-		if _perce(o, q) or _perce(o, q + cote) or _perce(o, q - cote):
+func _place_proche_libre(vendeur: bool) -> bool:
+	for pl in places:
+		if pl.distance > 18.0:
+			break
+		if pl.vendeur == vendeur and not pl.refusee and pl.gens.is_empty():
 			return true
 	return false
 
-func _perce(de: Vector3, a: Vector3) -> bool:
-	_regard.from = de
-	_regard.to = a
-	return get_world_3d().direct_space_state.intersect_ray(_regard).is_empty()
+
+func vu(p: Vector3) -> bool:
+	return _visibilite.vu(get_viewport().get_camera_3d(), p)
+
+func protege(p: Vector3) -> bool:
+	return _visibilite.protege(get_viewport().get_camera_3d(), p)
 
 
 # ——— Où aller, quoi regarder ———
@@ -433,9 +440,9 @@ func _eviter_un_sosie() -> void:
 			return
 
 func _sosie_devant(p: PassantFoule) -> PassantFoule:
-	var qui: StringName = p.corps.get_meta(&"personne")
+	var qui: StringName = p.profil
 	for g in gens:
-		if g == p or g.etat == PassantFoule.Etat.RESERVE or g.corps.get_meta(&"personne") != qui:
+		if g == p or g.etat == PassantFoule.Etat.RESERVE or g.profil != qui:
 			continue
 		var vers := g.global_position - p.global_position
 		if vers.length() < SOSIES and vers.dot(-p.global_basis.z) > 0.0:
@@ -443,7 +450,7 @@ func _sosie_devant(p: PassantFoule) -> PassantFoule:
 	return null
 
 func _fuir(p: PassantFoule, vers: Vector3) -> void:
-	if not vu(p.global_position):
+	if not protege(p.global_position):
 		disparu.emit(p)
 		p.ranger()
 		return
@@ -460,7 +467,7 @@ func _sur_place() -> bool:
 
 func _but_pour(p: PassantFoule) -> Vector3:
 	var bon := Vector3.INF
-	var voies := _passages if p.corps.get_meta(&"personne") == &"porteur" and _sur_place() else _proches
+	var voies := _passages if p.profil == &"porteur" and _sur_place() else _proches
 	for essai in 8:
 		if voies.is_empty():
 			break

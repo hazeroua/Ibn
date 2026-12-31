@@ -132,3 +132,9 @@ static func _halte(places: Array[PlaceFoule], q: Vector3, angle: float, assis_pa
 	p.au_sol = assis_par_terre
 	p._ajouter(q, angle, assis_par_terre)
 	places.append(p)
+
+
+## Allées entre les boutiques et débouchés de la rue, reliés aux étals par la navigation.
+static func ajouter_passages(buts: Array[Vector3]) -> void:
+	for q: Vector2 in [Vector2(29, 42), Vector2(30.8, 53), Vector2(29.3, 66), Vector2(30, 82), Vector2(105, -2), Vector2(114, -1.5), Vector2(125, -2.5), Vector2(134, -3)]:
+		buts.append(Vector3(q.x, Monde.SOL_TUNIS, q.y))

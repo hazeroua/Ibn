@@ -14,6 +14,9 @@ var _pivot := Vector3.ZERO
 var _repos := 0.0
 var _sphere := SphereShape3D.new()
 var _requete := PhysicsShapeQueryParameters3D.new()
+var corps_en_retrait := false
+var _ombres: Dictionary[GeometryInstance3D, int] = {}
+var _fondu := 0.0
 
 @onready var _sujet: Heros = get_parent()
 
@@ -66,6 +69,17 @@ func _process(delta: float) -> void:
 	var libre := bras.length() * _part_libre(bras)
 	_recul = minf(libre, lerpf(_recul, libre, 1.0 - exp(-5.0 * delta)))
 	global_transform = Transform3D(orientation, _pivot + bras.normalized() * _recul)
+	# Quand le mur ramène la caméra dans le crâne, garder l'ombre du héros au sol.
+	var fondu := 0.0 if en_selle else 1.0 - smoothstep(0.9, 1.35, _recul)
+	if not is_equal_approx(fondu, _fondu) and _sujet.corps:
+		_fondu = fondu
+		corps_en_retrait = is_equal_approx(fondu, 1.0)
+		if _ombres.is_empty():
+			for m: MeshInstance3D in _sujet.corps.find_children("*", "MeshInstance3D", true, false):
+				_ombres[m] = m.cast_shadow
+		for m in _ombres:
+			m.transparency = 0.0 if corps_en_retrait else fondu
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if corps_en_retrait else _ombres[m]
 
 
 func _part_libre(bras: Vector3) -> float:

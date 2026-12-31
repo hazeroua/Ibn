@@ -13,6 +13,7 @@ const PATIENCE := 2.5
 
 var etat := Etat.RESERVE
 var corps: CorpsAnime
+var profil: StringName
 var agent: NavigationAgent3D
 var numero := 0
 ## Vendeur : il a le tablier et les gestes d'un métier.
@@ -31,6 +32,7 @@ var siege := false
 var sans_but := false
 var bloque := 0
 var appele := false
+var rentre := false
 ## Temps avant de partir (vers la mosquée, ou après une pause).
 var attente := 0.0
 
@@ -55,6 +57,9 @@ func preparer(n: int, options: Dictionary) -> void:
 	metier = options.get("metier", &"")
 	corps = Corps.passant(n, options) as CorpsAnime
 	add_child(corps)
+	# Les voisins d'un même groupe échantillonnent leur pose sur des pas différents.
+	corps._tour = n
+	profil = corps.get_meta(&"personne")
 	homme = not bool(corps.get_meta(&"femme")) and corps.echelle > 0.86
 	allure = randf_range(1.0, 1.6) if corps.echelle > 0.86 else randf_range(1.2, 1.7)
 	allure *= clampf(corps.rythme, 0.83, 1.1)
@@ -99,6 +104,8 @@ func ranger() -> void:
 	collision_layer = 0
 	agent.avoidance_enabled = false
 	appele = false
+	rentre = false
+	sans_but = false
 	velocity = Vector3.ZERO
 	remove_from_group(&"passant")
 	global_position = LOIN_SOUS_TERRE + Vector3(numero * 2.0, 0.0, 0.0)
@@ -171,7 +178,7 @@ func aller_au_rang(p: Vector3, angle: float) -> void:
 
 func _partir(p: Vector3) -> void:
 	agent.avoidance_enabled = true
-	agent.avoidance_priority = 0.4 + 0.01 * numero
+	agent.avoidance_priority = 0.4 + 0.01 * (numero % Foule.RESERVE)
 	agent.target_position = p
 	_repere = global_position
 	_depuis = 0.0

@@ -12,6 +12,7 @@ var vitesse := Vector3.ZERO
 var virage := 0.0
 var phase := 0.0
 var sol := true
+var portee_complete := true
 var neuf := true
 var _part := 0.0
 var _axes := PackedVector2Array()
@@ -63,7 +64,7 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
-	suivre(get_skeleton(), delta, true)
+	suivre(get_skeleton(), delta, portee_complete)
 
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
@@ -126,16 +127,28 @@ func _tendre(dt: float, air: Vector2, g: Vector2, d: Vector2, pg: Vector2, pd: V
 			_rayons[N + i] = maxf(cheville, OURLET + souffle)
 			_elans[i] = 0.0
 			_elans[N + i] = 0.0
+		# Intégrer dans les registres locaux. Une seule écriture par ressort,
+		# même quand une pose de 30 Hz demande deux pas de simulation.
+		var rm := _rayons[i]
+		var ro := _rayons[i + N]
+		var vm := _elans[i]
+		var vo := _elans[i + N]
 		for k in pas:
-			_avancer(i, h, milieu, genou, 18.0)
-			_avancer(i + N, h, OURLET + souffle + 0.56 * (_rayons[i] - RAYON), cheville, 12.5)
-
-
-func _avancer(i: int, h: float, cible: float, garde: float, pulsation: float) -> void:
-	var v := _elans[i] + h * pulsation * ((cible - _rayons[i]) * pulsation - 1.3 * _elans[i])
-	var r := _rayons[i] + h * v
-	_rayons[i] = maxf(garde, r)
-	_elans[i] = maxf(0.0, v) if r < garde else v
+			vm += h * 18.0 * (18.0 * (milieu - rm) - 1.3 * vm)
+			rm += h * vm
+			if rm < genou:
+				rm = genou
+				vm = maxf(vm, 0.0)
+			var cible := OURLET + souffle + 0.56 * (rm - RAYON)
+			vo += h * 12.5 * (12.5 * (cible - ro) - 1.3 * vo)
+			ro += h * vo
+			if ro < cheville:
+				ro = cheville
+				vo = maxf(vo, 0.0)
+		_rayons[i] = rm
+		_rayons[i + N] = ro
+		_elans[i] = vm
+		_elans[i + N] = vo
 
 
 func _suspendre(s: Skeleton3D, dt: float, air: Vector2, acceleration: Vector3) -> void:
