@@ -7,6 +7,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 #include "res://terre/commun.gdshaderinc"
 
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
 // 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré.
 uniform int sorte = 0;
 uniform float rayon = 30.0;
@@ -61,12 +62,14 @@ void vertex() {
 			float r = dot(xz, travers);
 			xz += travers * (round(r / pas_rang) * pas_rang - r + (h3 - 0.5) * 0.09);
 			present = c == BLE ? smoothstep(1.5, 2.2, bord) * (0.65 + 0.35 * bruit.g) : 0.0;
-			haut = 0.15 + 0.05 * bruit.g;
+			haut = 0.28 + 0.14 * h3;
 		} else if (bord > 1.5) {
 			if (c == BLE) {
 				// Touffes hautes par plaques entre les rangs de paille coupée.
-				present = 0.28 + 0.65 * smoothstep(0.35, 0.65, bruit.g);
-				haut = 0.22 + 0.22 * h3;
+				float masse = smoothstep(0.28, 0.68, bruit.g);
+				present = (0.50 + 0.48 * masse) * smoothstep(0.0, 0.85, piste);
+				haut = 0.30 + 0.16 * h3 + 0.04 * masse;
+				teinte = mix(vec3(0.25, 0.155, 0.062), vec3(0.59, 0.43, 0.19), h1);
 			} else if (c == FEVES || c == JARDIN) {
 				// En rang : la touffe glisse jusqu'au sillon le plus proche.
 				float pas_rang = c == JARDIN ? 3.2 : 1.25;
@@ -78,7 +81,7 @@ void vertex() {
 			} else if (c == LABOUR) {
 				present *= 0.06;
 			} else if (c == OLIVIERS) {
-				present *= 0.45;
+				present = max(present * 0.55, bruit.g * 0.72 * smoothstep(0.0, 1.0, piste));
 			} else if (c == JACHERE) {
 				haut *= 1.35;
 			}
@@ -86,13 +89,18 @@ void vertex() {
 			present = max(present, 0.85);
 			haut *= 1.4;
 		}
-		// Quelques coquelicots et chrysanthèmes sauvages : c'est le printemps.
-		haut *= 1.0 + 0.3 * step(0.93, h2);
+		if (bord < 1.5) haut *= 1.0 + 0.3 * step(0.93, h2);
 	} else if (sorte == 1) {
 		present = clamp(0.38 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
 		present *= mix(1.0, 0.25, smoothstep(-0.2, -1.0, piste));
-		haut = mix(0.22, 0.75, h3 * h3 * h3);
-		teinte = vec3(0.85 + 0.4 * h1);
+		haut = mix(0.41, 0.96, h3 * h3);
+		teinte = mix(vec3(0.47, 0.32, 0.20), vec3(1.25, 1.11, 0.94), h1);
+		vec2 travers;
+		if (bord > 1.5 && culture(xz, travers) == BLE) {
+			// Les formes les plus tassées sont des mottes de terre sombre.
+			present = max(present, 0.48 + 0.35 * bruit.g);
+			if (h1 < 0.40) teinte = vec3(0.43, 0.27, 0.16);
+		}
 	} else {
 		present = smoothstep(0.45, 0.8, milieu.b + (bruit.b - 0.5) * 0.7) * smoothstep(0.1, 1.0, piste) * (1.0 - smoothstep(1.0, 2.0, bord) * 0.75);
 		haut = mix(0.8, 1.7, h3);
@@ -100,7 +108,7 @@ void vertex() {
 	}
 	float y = hauteur_sol(xz);
 	present *= step(0.12, y);
-	float grandir = smoothstep(rayon, rayon * 0.78, loin) * smoothstep(debut * 0.72, debut + 0.001, loin);
+	float grandir = (1.0 - smoothstep(rayon * 0.78, rayon, loin)) * smoothstep(debut * 0.65, debut + 0.001, loin);
 	grandir *= dehors && present > 0.0 ? smoothstep(h2 - 0.04, h2 + 0.04, present * 1.04) : 0.0;
 
 	float a = h1 * 6.2831853;
@@ -120,17 +128,19 @@ void vertex() {
 		vec2 loin_pas = xz - pas.xz;
 		float dp = length(loin_pas);
 		float couche = (1.0 - smoothstep(pas.w * 0.3, pas.w, dp)) * step(abs(y - pas.y), 1.2) * t;
-		p.xz += loin_pas / max(dp, 0.05) * couche * haut * 0.7;
+		p.xz += loin_pas / max(dp, 0.05) * couche * haut * 0.7 * grandir;
 		p.y *= 1.0 - 0.65 * couche;
 		n = normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5));
 		// Du sol à la pointe : le pied reste sombre, la pointe prend le soleil.
-		v_teinte = teinte * mix(0.45, 1.35, t) * (0.85 + 0.3 * h2);
-		if (h2 > 0.93 && COLOR.r > 0.8 && t > 0.8 && bord < 1.5) {
-			v_teinte = h3 > 0.4 ? vec3(0.62, 0.045, 0.02) : vec3(0.75, 0.50, 0.03);
-		}
+		v_teinte = teinte * mix(0.23, 1.25, t) * (0.85 + 0.3 * h2);
 		v_planche = -1.0;
 	} else {
 		p = v * haut * taille * grandir;
+		if (sorte == 1) {
+			p.y *= 0.62 + 0.30 * h1;
+			p.y += 0.018 * (1.0 - smoothstep(9.0, 12.5, loin)) * grandir;
+			teinte *= mix(0.42, 1.0, smoothstep(0.0, 0.08, v.y));
+		}
 		float code = floor(COLOR.r * 255.0 + 0.5);
 		v_planche = code - floor(code / 16.0) * 16.0;
 		v_teinte = teinte;
@@ -149,7 +159,11 @@ void vertex() {
 
 void fragment() {
 	vec3 couleur = v_teinte;
-	if (v_planche >= 0.0) {
+	if (sorte == 0) {
+		vec2 brin = texture(pailles, UV).rg;
+		if (brin.r < 0.28) discard;
+		couleur *= 0.63 + 0.56 * brin.g / brin.r;
+	} else if (v_planche >= 0.0) {
 		vec4 c = texture(couleurs, vec3(UV, v_planche));
 		if (sorte == 2 && c.a < 0.45) {
 			discard;

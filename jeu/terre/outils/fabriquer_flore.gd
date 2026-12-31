@@ -16,6 +16,7 @@ const ARBRES: Array[StringName] = [
 ]
 ## Bouquets gardés (un sur k), leur agrandissement, triangles de bois.
 const NIVEAUX: Array[Vector3] = [Vector3(1, 1.0, 320), Vector3(4, 1.75, 70), Vector3(20, 3.4, 16)]
+const FEUILLUS: Array[Vector3] = [Vector3(1, 1.0, 460), Vector3(4, 1.92, 190), Vector3(20, 3.85, 65)]
 ## Pour les seuls arbres, au-delà de 74 m : quelques grands bouquets et un fût.
 const LOINTAIN := Vector3(170, 8.6, 16)
 const PALMES: Array[Vector3] = [Vector3(1, 1.0, 320), Vector3(1, 1.0, 60), Vector3(2, 1.25, 16)]
@@ -99,8 +100,12 @@ func _formes() -> void:
 	var r := DonneesFlore.new()
 	for nom in ARBRES:
 		var brut := _lire(tete["formes"][nom][1], debuts[nom][1])
+		var niveaux := PALMES if nom.begins_with("palmier") else NIVEAUX
+		if nom in [&"olivier_a", &"olivier_b", &"pistachier"]:
+			_etoffer(brut, nom == &"pistachier")
+			niveaux = FEUILLUS
 		var liste := [_maille(brut)]
-		for n: Vector3 in PALMES if nom.begins_with("palmier") else NIVEAUX:
+		for n: Vector3 in niveaux:
 			liste.append(_maille(_alleger(brut, int(n.x), n.y, int(n.z))))
 		if nom in ARBRES.slice(0, 7):
 			liste.append(_maille(_alleger(brut, int(LOINTAIN.x), LOINTAIN.y, int(LOINTAIN.z))))
@@ -122,6 +127,47 @@ func _formes() -> void:
 			t.append(str(m.surface_get_array_index_len(0) / 3))
 		print("  %s : %s triangles, %s" % [nom, " / ".join(t), r.formes[nom][0].get_aabb().size])
 	print("formes : ", error_string(ResourceSaver.save(r, "res://terre/donnees/flore.res", ResourceSaver.FLAG_COMPRESS)))
+
+
+## Même déformation avant réduction pour garder les fourches en place entre niveaux.
+func _etoffer(a: Array, pistachier: bool) -> void:
+	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var normales: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var couleurs: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var haut := 0.79 if pistachier else 0.88
+	for i in points.size():
+		var p := points[i]
+		var y := p.y
+		var pied := 1.0 - smoothstep(0.1, 1.65, y)
+		var n := normales[i]
+		if couleurs[i].r8 < 16:
+			# Nervures hélicoïdales et empattement des vieilles souches.
+			var angle := atan2(p.z, p.x)
+			var cote := 0.065 + 0.035 * sin(5.0 * angle + 3.0 * y) + 0.035 * pied
+			p += Vector3(p.x, 0, p.z).normalized() * cote * pied
+		p.x += 0.115 * sin(y * 3.8) * pied
+		p.z += 0.085 * sin(y * 5.2) * pied
+		points[i] = p * Vector3(1.13, haut, 1.13)
+		normales[i] = (n / Vector3(1.13, haut, 1.13)).normalized()
+	# Élargir chaque rameau autour de son centre, sans écarter les branches.
+	var chef := PackedInt32Array(range(points.size()))
+	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in range(0, indices.size(), 3):
+		if couleurs[indices[i]].r8 >= 16:
+			var racine := _racine(chef, indices[i])
+			chef[_racine(chef, indices[i + 1])] = racine
+			chef[_racine(chef, indices[i + 2])] = racine
+	var centres := {}
+	for i in points.size():
+		if couleurs[i].r8 >= 16:
+			var r := _racine(chef, i)
+			centres[r] = centres.get(r, Vector4.ZERO) + Vector4(points[i].x, points[i].y, points[i].z, 1)
+	for i in points.size():
+		if couleurs[i].r8 >= 16:
+			var c: Vector4 = centres[_racine(chef, i)]
+			points[i] += (points[i] - Vector3(c.x, c.y, c.z) / c.w) * (0.48 if pistachier else 0.32)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_NORMAL] = normales
 
 
 func _lire(t: Dictionary, o: int) -> Array:

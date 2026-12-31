@@ -89,6 +89,44 @@ func _contient_ble(x: float, z: float) -> bool:
 	return false
 
 
+## Deux éventails croisés, partagés par les touffes proches et lointaines.
+static func eventails() -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for axe: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		for i: int in [0, 1, 2, 1, 3, 2]:
+			var uv := Vector2(i % 2, i / 2)
+			s.set_uv(uv)
+			s.set_normal(axe.cross(Vector3.UP))
+			s.add_vertex(axe * (uv.x - 0.5) * 0.66 + Vector3.UP * uv.y)
+	s.index()
+	return s.commit()
+
+
+## Rouge : couverture filtrable, vert : luminosité de chaque paille.
+static func pailles() -> ImageTexture:
+	var img := Image.create_empty(256, 256, false, Image.FORMAT_RG8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 713
+	for i in 38:
+		var pied := r.randf_range(-0.95, 0.95)
+		var courbe := pied * 53.0 + r.randf_range(-29.0, 29.0)
+		var h := r.randi_range(130, 252) - int(absf(courbe) * 0.65)
+		var ton := r.randf_range(0.35, 1.0)
+		for y in h:
+			var t := float(y) / h
+			var x := 128.0 + pied * 37.0 + courbe * t * t
+			var demi := 2.3 - 1.85 * t
+			if i % 7 == 0:
+				demi += 1.8 * smoothstep(0.8, 0.86, t) * (1.0 - smoothstep(0.95, 1.0, t))
+			for j in range(floori(x - demi), ceili(x + demi) + 1):
+				var opacite := clampf(demi + 0.5 - absf(x - j), 0.0, 1.0)
+				if opacite > img.get_pixel(j, y).r:
+					img.set_pixel(j, y, Color(opacite, ton, 0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 ## Une touffe de brins : crans segments par brin, en éventail. Rouge de sommet : tirage du brin.
 static func touffe(brins: int, crans: int, large: float, etalement: float, graine: int, courbure := 1.0) -> ArrayMesh:
 	var r := RandomNumberGenerator.new()

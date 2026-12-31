@@ -4,13 +4,13 @@ extends Node3D
 ## tourne, avec seulement ce qui est devant elle. Le nuanceur fond les niveaux l'un dans l'autre, plante par plante.
 
 ## Côtés des trois quadrillages, du proche au lointain, et la plus grande portée servie par chacun.
-const COTES: Array[float] = [24.0, 32.0, 128.0]
+const COTES: Array[float] = [16.0, 32.0, 64.0]
 const PORTEE_MAX: Array[float] = [80.0, 300.0, 740.0]
 ## Cosinus du demi-angle gardé devant la caméra : plus large que l'image, pour tourner sans trou.
 const CONE := 0.45
 const FONDU := 5.0
 ## Avance prise sur le mouvement, pour que rien n'entre dans une portée avant d'être dans un lot.
-const AVANCE := 4.0
+const AVANCE := 2.75
 ## Portée de chaque niveau de détail, en mètres ; la dernière est celle où la plante disparaît.
 const ARBRE: Array[float] = [5.0, 12.0, 30.0, 74.0, 740.0]
 const PALMIER: Array[float] = [9.0, 27.0, 74.0, 740.0]
@@ -176,7 +176,8 @@ func _refaire(lointains: bool, oeil: Vector2, regard: Vector2) -> void:
 func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
 	var cote := COTES[g]
 	var coin := cote * 0.71
-	var porte := Vector2.ONE * (PORTEE_MAX[g] * _facteur + AVANCE)
+	var avance := 16.0 if g == 2 else AVANCE
+	var porte := Vector2.ONE * (PORTEE_MAX[g] * _facteur + avance)
 	var a := Vector2i(((oeil - porte) / cote).floor())
 	var large := Vector2i(((oeil + porte) / cote).floor()) - a + Vector2i.ONE
 	for rang_case in large.x * large.y:
@@ -185,10 +186,10 @@ func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
 			continue
 		var v := (Vector2(c) + Vector2(0.5, 0.5)) * cote - oeil
 		var d := v.length()
-		if d > PORTEE_MAX[g] * _facteur + coin + AVANCE:
+		if d > PORTEE_MAX[g] * _facteur + coin + avance:
 			continue
 		var vue := v.dot(regard) > d * CONE - coin
-		var ombre := g == 0 and d < OMBRE + coin
+		var ombre := g == 0 and d < OMBRE * _facteur + coin + AVANCE
 		if not vue and not ombre:
 			continue
 		var ici: Dictionary = _cases[g][c]
@@ -196,14 +197,20 @@ func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
 			var e := _especes[rang]
 			var plantes: PackedFloat32Array = ici[rang]
 			if ombre:
-				e.tampons[e.portees.size()].append_array(plantes)
+				var ombres := e.portees.size()
+				var limite := OMBRE * _facteur + AVANCE
+				if d + coin <= limite:
+					e.tampons[ombres].append_array(plantes)
+				elif d - coin < limite:
+					for i in range(0, plantes.size(), 12):
+						var pied := Vector2(plantes[i + 3], plantes[i + 11])
+						if pied.distance_squared_to(oeil) <= limite * limite:
+							e.tampons[ombres].append_array(plantes.slice(i, i + 12))
 			if not vue:
 				continue
 			for k: int in e.etages[g]:
-				var bas := (e.portees[k - 1] * _facteur - FONDU if k else 0.0) - AVANCE
-				if g == 2:
-					bas -= 16.0
-				var haut := e.portees[k] * _facteur + AVANCE
+				var bas := (e.portees[k - 1] * _facteur - FONDU if k else 0.0) - avance
+				var haut := e.portees[k] * _facteur + avance
 				if d - coin > haut or d + coin < bas:
 					continue
 				if g or (d + coin < haut and d - coin > bas):

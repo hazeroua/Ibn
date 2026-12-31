@@ -118,6 +118,7 @@ void fragment() {
 	// Cultures.
 	float bord = sols.g * 17.0 - 4.0;
 	float champ = smoothstep(1.4, 2.2, bord);
+	float ble = 0.0;
 	vec2 bosse = vec2(0.0);
 	if (champ > 0.0) {
 		vec2 travers;
@@ -135,12 +136,17 @@ void fragment() {
 			couvert = 0.0;
 			bosse = travers * pente_rang * 0.55;
 		} else if (c == BLE) {
-			// Même phase pour la crête claire et la pente de 2 cm de microDehors.
-			float crete = 0.5 - 0.5 * pente_rang;
-			float paille_coupee = mix(0.55, crete, 0.75) + (petit.b - 0.5) * 0.35;
-			fond = mix(vec3(0.345, 0.255, 0.145), vec3(0.62, 0.475, 0.245), clamp(paille_coupee, 0.0, 1.0));
-			fond *= mix(vec3(1.0), t1 / 0.6, 0.45);
-			bosse = travers * onde * (0.020 * 6.2831853 / PAS_CHAUME) * champ;
+			// Les sillons s'interrompent sous les mottes et les amas de paille.
+			ble = champ;
+			float amas = smoothstep(0.25, 0.72, petit.b * 0.65 + grand.g * 0.35);
+			// Le canal vert linéaire de la terre est centré sur 0,60.
+			float motte = smoothstep(0.47, 0.73, t1.g * 0.78 + t2.g * 0.22);
+			float rang = mix(0.16, 0.82, amas);
+			fond = mix(vec3(0.115, 0.068, 0.039), terre_brune, motte);
+			fond = mix(fond, paille, clamp(0.37 * amas - 0.16 * pente_rang * rang, 0.0, 0.55));
+			fond *= clamp(0.57 + 0.64 * grain + 0.25 * (petit.r - 0.5), 0.42, 1.45);
+			relief *= 1.0 + champ * 0.85;
+			bosse = travers * onde * 0.16 * rang * champ;
 			couvert = 0.0;
 		} else if (c == FEVES || c == JARDIN) {
 			// Terre sèche entre les fèves, terre humifère dans les jardins irrigués.
@@ -170,7 +176,7 @@ void fragment() {
 	relief *= 1.0 - 0.45 * plaque;
 
 	// Sable des plages et des dunes, ridé par le vent.
-	float sable = smoothstep(0.35, 0.65, milieu.r + (petit.b - 0.5) * 0.35);
+	float sable = smoothstep(0.35, 0.65, milieu.r + (petit.b - 0.5) * 0.35) * (1.0 - ble);
 	if (sable > 0.0) {
 		vec3 s = texture(sable_couleur, xz / 1.6).rgb / 0.6;
 		vec2 sr = texture(sable_relief, xz / 1.6).rg * 2.0 - 1.0;

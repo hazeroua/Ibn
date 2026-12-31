@@ -69,7 +69,9 @@ void fragment() {
 			vec2 dx = dFdx(UV) * 1024.0;
 			vec2 dy = dFdy(UV) * 1024.0;
 			float cran = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-			if (c.a * (1.0 + cran * 0.12) < 0.45) {
+			// Les fines feuilles d'olivier et de pistachier se perdent dès les premiers mipmaps.
+			bool menu = v_quoi.x == 4.0 || v_quoi.x == 5.0;
+			if (c.a * (1.0 + cran * (menu ? 0.19 : 0.12)) < (menu ? 0.36 : 0.45)) {
 				discard;
 			}
 			couleur *= (1.0 + nuance * 0.35) * mix(vec3(1.0), vec3(1.22, 1.1, 0.72), clamp(nuance, 0.0, 0.5));
