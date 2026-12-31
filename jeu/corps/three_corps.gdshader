@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-#include "res://ambiance/ambiance.gdshaderinc"
+#include "res://ambiance/surface.gdshaderinc"
 
 // UV = matière, pièce. UV2 = abscisse sur le patron, étoffe + usure.
 // CUSTOM0 = coordonnées avant habillage par les os, liberté du bord.
@@ -94,6 +94,8 @@ vec3 draper(vec3 p, vec3 r, float piece, vec2 vent, float temps) {
 
 void vertex() {
 	patron = CUSTOM0.xyz;
+	v_reflet = UV.x == 19.0 || UV.x == 3.0 ? 1.0 : (UV.x == 16.0 ? 0.39 : 0.25);
+	v_lustre = 0.0;
 	float libre = CUSTOM0.w;
 	float piece = round(UV.y);
 	float y = patron.y;
@@ -226,5 +228,6 @@ void fragment() {
 		float ras = 1.0 - clamp(dot(n, VIEW), 0.0, 1.0);
 		ALBEDO += (sqrt(ALBEDO) * 0.11 + 0.013) * ras * ras * (0.45 + laine);
 	}
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

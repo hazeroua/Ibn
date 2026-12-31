@@ -34,6 +34,8 @@ func jouer() -> void:
 		await _panorama()
 	elif "--souk" in OS.get_cmdline_user_args():
 		await _souk()
+	elif "--est" in OS.get_cmdline_user_args():
+		await _marche_est()
 	elif "--place" in OS.get_cmdline_user_args():
 		await _place()
 	elif "--promenade" in OS.get_cmdline_user_args():
@@ -76,7 +78,7 @@ func _la() -> Array[PassantFoule]:
 ## --champ : une rotation de caméra surprend un passant en pleine pause.
 func _champ() -> void:
 	var h := Monde.heros as Heros
-	h.placer(Vector3(30, 12, 0), 0.0)
+	h.placer(SOUK, 0.0)
 	await pas(60)
 	var champ := _foule._visibilite
 	var axe := (h.camera.global_position - h.global_position) * Vector3(1, 0, 1)
@@ -91,6 +93,8 @@ func _champ() -> void:
 	await pas(4)
 	var masque := p.corps._drape._effacement
 	voir("tramage dans l'axe", masque > 0.95 and p.corps._ombre, masque)
+	var bord := champ.ecart(h.global_position + axe * 0.9 + champ.travers() * 1.2)
+	voir("dégagement à 1,20 m de côté près de la caméra", bord.length() < PassantFoule.MARGE, bord)
 	var devant := champ.ecart(h.global_position - axe * 0.3)
 	voir("devant le héros, hors du couloir", devant == Vector3.INF, devant)
 	var partiel := false
@@ -99,9 +103,31 @@ func _champ() -> void:
 		masque = p.corps._drape._effacement
 		partiel = partiel or (masque > 0.05 and masque < 0.95)
 	var ecart := champ.ecart(p.global_position).length()
-	voir("sortie sans arrêt et retour progressif", partiel and ecart > 0.8 and masque == 0.0 and p.etat != PassantFoule.Etat.RESERVE, ecart)
+	voir("sortie sans arrêt et retour progressif", partiel and ecart > 0.8 and masque == 0.0 and p.etat != PassantFoule.Etat.RESERVE, [ecart, partiel, masque, p.etat])
 	_foule.gens.erase(p)
 	p.queue_free()
+
+
+## --est : suivre les marcheurs dans les allées, sans compter les arrivées par placement.
+func _marche_est() -> void:
+	var etals := get_tree().get_nodes_in_group(&"petit_etal").size()
+	voir("comptoirs du marché chargés", etals > 3, etals)
+	Heure.regler(10.0)
+	(Monde.heros as Heros).placer(Vector3(43, 12, 0), -PI / 2)
+	await secondes(3.0)
+	var departs := {}
+	var passages := {}
+	for i in 60:
+		for p in _foule.gens:
+			var q := Vector2(p.global_position.x, p.global_position.z)
+			if p.etat != PassantFoule.Etat.MARCHE or not Rect2(44, -9, 14, 18).has_point(q):
+				departs.erase(p)
+			elif not departs.has(p):
+				departs[p] = q
+			elif q.distance_squared_to(departs[p]) >= 16.0:
+				passages[p] = true
+		await pas(30)
+	voir("marché est, marcheurs ayant parcouru au moins 4 m", passages.size() >= 2, passages.size())
 
 
 ## --place : compter dès l'ouverture puis toutes les deux secondes, sans déplacer le héros.

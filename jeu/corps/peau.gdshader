@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-#include "res://ambiance/ambiance.gdshaderinc"
+#include "res://ambiance/surface.gdshaderinc"
 // La chair : peau, yeux, barbe et cheveux dans une seule surface. UV et UV2.x : place sur le visage de référence, en mètres.
 // COLOR : creux, densité de barbe, hauteur du brin, nature. CUSTOM0 à 3 : écarts des expressions, en centimètres, repère du sommet.
 
@@ -27,6 +27,8 @@ float clin(float graine) {
 void vertex() {
 	repos = vec3(UV, UV2.x);
 	nature = floor(COLOR.a * 255.0 / 64.0 + 0.5);
+	v_reflet = nature == 1.0 ? 1.0 : 0.7;
+	v_lustre = 0.0;
 	if (nature != 1.0) {
 		float b = clamp(expression.x + clin(signes.z), 0.0, 1.0);
 		vec3 d = CUSTOM0.xyz * b + CUSTOM1.xyz * expression.y + CUSTOM2.xyz * expression.z + CUSTOM3.xyz * expression.w;
@@ -119,5 +121,6 @@ void fragment() {
 		AO_LIGHT_AFFECT = 0.35;
 		BACKLIGHT = teint * vec3(0.30, 0.09, 0.05);
 	}
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-#include "res://ambiance/ambiance.gdshaderinc"
+#include "res://ambiance/surface.gdshaderinc"
 // Les habits d'une personne dans une seule surface. UV et UV2.x : point de l'étoffe au repos, en mètres.
 // COLOR : creux, zone (par pas de 32), ourlet, force des plis.
 
@@ -22,6 +22,8 @@ varying flat float zone;
 void vertex() {
 	repos = vec3(UV, UV2.x);
 	zone = floor(COLOR.g * 255.0 / 32.0 + 0.5);
+	v_reflet = 0.25;
+	v_lustre = 0.0;
 }
 
 void fragment() {
@@ -66,5 +68,6 @@ void fragment() {
 	RIM_TINT = 0.7;
 	AO = COLOR.r * mix(1.0, 0.7 + 0.3 * plis, COLOR.a);
 	AO_LIGHT_AFFECT = 0.25;
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

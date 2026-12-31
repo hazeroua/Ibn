@@ -27,7 +27,8 @@ func _process(_delta: float) -> void:
 			var e := ecart(q)
 			if e != Vector3.INF:
 				fondu = 1.0 - smoothstep(0.32, 0.81, e.length())
-		p.tramer(fondu)
+		if fondu != p.corps._drape._effacement:
+			p.tramer(fondu)
 
 
 ## Segment réel, y compris le décalage d'épaule et le recul réduit par un mur.
@@ -44,19 +45,20 @@ func cadrer(cam: Camera3D, sujet: Vector3) -> void:
 		_axe /= _longueur
 
 
-## Vecteur de dégagement horizontal. La zone s'arrête aux épaules du héros.
+## Distance ramenée à la largeur du couloir, plus large près de l’objectif.
 func ecart(p: Vector3) -> Vector3:
 	if _longueur < 0.35:
 		return Vector3.INF
 	var r := p - _origine
 	var u := r.dot(_axe)
-	if u < 0.04 or u > _longueur + 1.4:
+	if u < 0.04 or u > _longueur + 2.0:
 		return Vector3.INF
-	var t := minf(u / _longueur, 1.0)
+	var t := clampf(u / _longueur, 0.0, 1.0)
 	if r.y + 2.35 < lerpf(0.15, _hauteur, t) or r.y > lerpf(1.95, _hauteur, t) + 0.35:
 		return Vector3.INF
 	r.y = 0.0
-	return r - _axe * minf(u, _longueur)
+	var ecart_axe := r - _axe * (t * _longueur)
+	return ecart_axe / (1.0 + 0.85 * smoothstep(0.25, 0.85, t))
 
 
 func travers() -> Vector3:

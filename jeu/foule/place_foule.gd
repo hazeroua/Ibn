@@ -121,7 +121,7 @@ static func peupler_place(places: Array[PlaceFoule], chemins: Array[Vector3]) ->
 	for q: Vector2 in [Vector2(33.6, 8.5), Vector2(35.1, 7), Vector2(36.6, 7.4), Vector2(40.2, 6.4), Vector2(41.9, 8.4)]:
 		_halte(places, Vector3(q.x, 12, q.y), atan2(q.x - 38, q.y - 12), true)
 	# Les trois premiers passages alimentent la voie centrale dès l’ouverture.
-	for q: Vector2 in [Vector2(52, 0), Vector2(53.6, -2), Vector2(46, -1), Vector2(40, -2), Vector2(28.4, -3), Vector2(21.4, -2.2), Vector2(16.8, -1.6), Vector2(16.4, -18), Vector2(30, -26), Vector2(26.4, -17.4), Vector2(26, -12.6), Vector2(27.4, -8), Vector2(33.6, -7.4), Vector2(43.8, -8.6), Vector2(28.6, 7), Vector2(30.6, 19.4), Vector2(43.2, 17.8)]:
+	for q: Vector2 in [Vector2(52, 0), Vector2(53.6, -2), Vector2(55, -0.5), Vector2(46, -1), Vector2(40, -2), Vector2(28.4, -3), Vector2(21.4, -2.2), Vector2(16.8, -1.6), Vector2(16.4, -18), Vector2(30, -26), Vector2(26.4, -17.4), Vector2(26, -12.6), Vector2(27.4, -8), Vector2(33.6, -7.4), Vector2(43.8, -8.6), Vector2(28.6, 7), Vector2(30.6, 19.4), Vector2(43.2, 17.8)]:
 		chemins.append(Vector3(q.x, Monde.SOL_TUNIS, q.y))
 
 

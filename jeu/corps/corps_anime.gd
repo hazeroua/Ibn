@@ -52,7 +52,7 @@ var _vise := false
 var _lacet := 0.0
 var _place := Vector3.ZERO
 var _niveau := 0
-var _repos_a_distance := false
+var _cadence_repos := 1
 var _hors_champ := false
 var _visage := true
 var _ombre := true
@@ -171,8 +171,8 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 			_mesurer()
 		# Un geste sur place peut être échantillonné moins souvent au loin.
 		var cadence := CADENCES[_niveau]
-		if _niveau == 0 and _repos_a_distance and pose != &"debout" and pose != &"priere":
-			cadence = 2
+		if _niveau <= 1 and pose != &"debout" and pose != &"priere":
+			cadence = maxi(cadence, _cadence_repos)
 		if _niveau >= 2 and pose != &"debout":
 			cadence *= 2
 		if pose != &"priere":
@@ -311,7 +311,7 @@ func _mesurer() -> void:
 	if ombre != _ombre:
 		_ombre = ombre
 		_drape.maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_repos_a_distance = d > 2.5
+	_cadence_repos = 3 if d > 6.5 else (2 if d > 2.5 else 1)
 	_drape.portee_complete = d <= PORTEES_TISSU[qualite]
 	var n := 0
 	while n < 3 and d > NIVEAUX[n]:

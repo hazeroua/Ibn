@@ -43,7 +43,8 @@ func partager(habit: MeshInstance3D) -> void:
 
 
 func tramer(fondu: float, ombre: float = _ombre) -> void:
-	if not is_equal_approx(fondu, _effacement) or not is_equal_approx(ombre, _ombre):
+	# Atteindre exactement zéro pour désactiver le tramage en fin de fondu.
+	if fondu != _effacement or ombre != _ombre:
 		_effacement = fondu
 		_ombre = ombre
 		maille.set_instance_shader_parameter(&"effacement", Vector2(fondu, ombre))

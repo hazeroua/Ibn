@@ -50,12 +50,11 @@ const PROFILS := [
 const ORDRE := [true, false]
 var _choisis: Array[PassantFoule] = []
 var _aucun: Array[PassantFoule] = []
-var _passages: Array[Vector3] = []
+var _circulation := preload("res://foule/circulation.gd").new()
 var _buts: Array[Vector3] = []
 var _proches: Array[Vector3] = []
 var _dedans: Array[PlaceFoule] = []
 var _hasard := RandomNumberGenerator.new()
-var _passage_initial := 0
 var _tour := 0
 var _curseurs: Array[int] = [0, 0]
 var _pret := false
@@ -87,8 +86,8 @@ func _ready() -> void:
 			continue
 		places.append(PlaceFoule.groupe(n as Node3D, _hasard))
 		_buts.append((n as Node3D).global_position - (n as Node3D).global_basis.z * 1.8)
-	PlaceFoule.peupler_place(places, _passages)
-	_buts.append_array(_passages)
+	PlaceFoule.peupler_place(places, _circulation.passages)
+	_buts.append_array(_circulation.passages)
 	PlaceFoule.ajouter_passages(_buts)
 	var variantes := {}
 	for i in RESERVE:
@@ -139,6 +138,7 @@ func _ouvrir() -> void:
 			_occuper(pl)
 	for i in _quartiers.foyers.size():
 		_quartiers.actualiser(self, true)
+	_circulation.ouvrir(self)
 	# Les deux bouts du marché sont en vue dès l'ouverture. Garder des clients côté porte.
 	var cible := roundi(9.0 * part_dehors() * float(Reglages.niveau()["foule"]))
 	for pl in places:
@@ -147,7 +147,6 @@ func _ouvrir() -> void:
 		if pl.entree and pl.postes.size() <= cible and pl.centre.distance_to(Monde.heros.global_position) < RAYON:
 			_occuper(pl)
 	_trier()
-	_passage_initial = 0
 	for i in 80:
 		_peupler(true)
 
@@ -260,29 +259,7 @@ func _peupler(libre: bool) -> void:
 				return
 			if regardees >= 3 and not libre:
 				break
-	if _compter(MARCHER) < _quota(MARCHER) and not _proches.is_empty():
-		var local := _sur_place()
-		var voies := _passages if local and _compter(MARCHER) < 6 else _proches
-		var b := voies[_hasard.randi() % voies.size()]
-		if not local:
-			for essai in 5:
-				if b.distance_squared_to(Monde.heros.global_position) < 784.0:
-					break
-				b = voies[_hasard.randi() % voies.size()]
-		if libre and local and _passage_initial < 3:
-			b = _passages[_passage_initial]
-			_passage_initial += 1
-		var p := _libre(false, b, _aucun, &"", true)
-		if p and b.distance_to(Monde.heros.global_position) > 6.0 and _degage(b, 1.0) and _tient(b) and (libre or not protege(b)):
-			b = _au_sol(b)
-			if b == Vector3.INF:
-				return
-			p.paraitre(b, _hasard.randf() * TAU)
-			p.etat = PassantFoule.Etat.PAUSE
-			p.attente = 0.0
-			p.poser(&"debout")
-			p.sans_but = true
-			apparu.emit(p)
+	_circulation.ajouter(self, libre)
 
 func _place_vue(pl: PlaceFoule) -> bool:
 	for q in pl.postes:
@@ -422,7 +399,7 @@ func _donner_un_but() -> void:
 		if not p.sans_but:
 			continue
 		p.sans_but = false
-		var but := _but_pour(p)
+		var but := _circulation.but_pour(self, p)
 		if but != Vector3.INF:
 			p.marcher_vers(but)
 		return
@@ -462,24 +439,6 @@ func _fuir(p: PassantFoule, vers: Vector3) -> void:
 			bon = b
 	if bon != Vector3.INF:
 		p.marcher_vers(bon)
-
-func _sur_place() -> bool:
-	return Monde.heros.global_position.distance_squared_to(Vector3(32, 12, -3)) < 1024.0
-
-func _but_pour(p: PassantFoule) -> Vector3:
-	var bon := Vector3.INF
-	var voies := _passages if p.profil == &"porteur" and _sur_place() else _proches
-	for essai in 8:
-		if voies.is_empty():
-			break
-		var b := voies[_hasard.randi() % voies.size()]
-		var d := b.distance_to(p.global_position)
-		if d > 14.0 and _visibilite.ecart(b).length_squared() > 3.24:
-			bon = b
-			if d < 60.0 and not _sosie_pres(p, b, _aucun, SOSIES_EN_MARCHE):
-				break
-	return bon
-
 
 ## Les yeux se posent sur quelqu'un ou quelque chose : le joueur s'il passe près, un voisin, un étal.
 func _attirer_les_regards() -> void:
@@ -536,8 +495,10 @@ func _surveiller_le_joueur() -> void:
 		if p.etat == PassantFoule.Etat.RESERVE:
 			continue
 		var q := p.global_position
-		p.eviter_champ(_visibilite)
-		if not en_selle and q.distance_squared_to(hp) < 30.0:
+		var distance_heros := q.distance_squared_to(hp)
+		if distance_heros <= 81.0 or p.contourne or p._poste_masque:
+			p.eviter_champ(_visibilite)
+		if not en_selle and distance_heros < 30.0:
 			# Arrêté contre quelqu'un, il ne va plus nulle part : son intention suffit.
 			var v := hv if hv.length() > 0.8 or not pousse or q.distance_squared_to(hp) > 1.2 else -h.global_basis.z * 1.5
 			p.menacer(hp, v, 0.78, 0.8, 1.7 if v.length() < 3.0 else 2.6)
@@ -596,5 +557,5 @@ func _relever(p: PassantFoule) -> void:
 	await get_tree().create_timer(p.attente, false, true).timeout
 	if p.etat != PassantFoule.Etat.RANG:
 		return
-	var but := _but_pour(p)
+	var but := _circulation.but_pour(self, p)
 	p.quitter_le_rang(but if but != Vector3.INF else _buts[_hasard.randi() % _buts.size()])
