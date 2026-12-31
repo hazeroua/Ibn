@@ -2,6 +2,8 @@ extends Node3D
 ## Tout ce qui est hors les murs. Donne `Monde.hauteur_terrain` dès `_ready`, sur les triangles mêmes de la collision.
 
 const DONNEES := "res://terre/donnees/"
+const Nappes := preload("res://terre/nappes.gd")
+const Estive := preload("res://terre/estive.gd")
 const LIMITE := 1940.0
 const RALENTIR := 1860.0
 
@@ -10,9 +12,10 @@ var _matieres: Array[ShaderMaterial] = []
 var _tuiles: TuilesSol
 var _proche: ReliefProche
 var _semis: SemisTerre
+var _pres: Array[Nappes] = []
 var _tapis: Array[TapisTerre] = []
-var _herbe: ShaderMaterial
-var _chaume: Array[ShaderMaterial] = []
+var _estive: Estive
+var _tiges: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -38,6 +41,11 @@ func _ready() -> void:
 	var fin := sol.duplicate() as ShaderMaterial
 	fin.set_shader_parameter(&"relief_fin", true)
 	_matieres.append(fin)
+	var regler_sol := func() -> void:
+		sol.set_shader_parameter(&"qualite_sol", Reglages.qualite)
+		fin.set_shader_parameter(&"qualite_sol", Reglages.qualite)
+	regler_sol.call()
+	Reglages.change.connect(regler_sol)
 	_proche = ReliefProche.new()
 	_proche.matiere = fin
 	add_child(_proche)
@@ -46,6 +54,10 @@ func _ready() -> void:
 	_poser_silhouettes(cartes)
 	_poser_flore(cartes)
 	_poser_lieux(cartes)
+	_estive = Estive.new()
+	_estive.name = "Estive"
+	_estive.bruit = cartes[&"carte_bruit"]
+	add_child(_estive)
 	add_child((load(DONNEES + "navigation.scn") as PackedScene).instantiate())
 	_suivre(Monde.DEPART, Vector3.LEFT)
 
@@ -68,12 +80,23 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 		m.set_shader_parameter(&"cible", cible)
 	for t in _tapis:
 		t.suivre(p)
-	if h:
-		var en_selle := is_instance_valid(h.get(&"monture"))
-		var pas := Vector4(h.global_position.x, Monde.hauteur(h.global_position.x, h.global_position.z), h.global_position.z, 1.4 if en_selle else 0.7)
-		_herbe.set_shader_parameter(&"pas", pas)
-		for m in _chaume:
-			m.set_shader_parameter(&"pas", pas)
+	for pre in _pres:
+		pre.suivre(p, avant)
+	var pas := Vector4(0, -999, 0, 0.72)
+	var sabots := Vector4(0, -999, 0, 1.38)
+	if is_instance_valid(h) and not is_instance_valid(h.get(&"monture")):
+		var pied := h.global_position
+		pas = Vector4(pied.x, pied.y, pied.z, 0.78)
+	var cheval := Monde.barq
+	if is_instance_valid(h) and is_instance_valid(h.get(&"monture")):
+		cheval = h.get(&"monture") as CharacterBody3D
+	if is_instance_valid(cheval):
+		var pied := cheval.global_position
+		sabots = Vector4(pied.x, pied.y, pied.z, 1.42)
+	_estive.suivre(p, h.global_position if is_instance_valid(h) else Vector3(0, -500, 0))
+	for m in _tiges:
+		m.set_shader_parameter(&"pas", pas)
+		m.set_shader_parameter(&"sabots", sabots)
 
 
 func _poser_flore(cartes: Dictionary) -> void:
@@ -84,26 +107,25 @@ func _poser_flore(cartes: Dictionary) -> void:
 	_semis.semis = load(DONNEES + "semis.res") as DonneesSemis
 	add_child(_semis)
 	_matieres.append_array(_semis.matieres)
-	var proche := 6.0
-	var touffe := TapisTerre.touffe(13, 2, 0.0065, 0.097, 83, 1.02)
 	# Une seule paire de planches pour toutes les variantes du même nuanceur.
 	cartes = cartes.duplicate()
 	cartes[&"pailles"] = TapisTerre.pailles()
 	cartes[&"chaumes"] = TapisTerre.chaumes()
-	# Environ 100 tiges en volume et 130 pailles sur éventails par m²
+	# Environ 70 tiges en volume et 80 pailles sur éventails par m²
 	# avant éclaircies. Seuls les éventails se prolongent au loin.
 	var tiges := TapisTerre.touffe(7, 1, 0.0048, 0.105, 17, 0.23)
-	_chaume.append(_etendre(cartes, tiges, 3, 4.0, 8.0, 14.0))
-	var rangs := _etendre(cartes, TapisTerre.eventails(), 5, 9.0, 24.0, 3.1)
+	_tiges.append(_etendre(cartes, tiges, 3, 4.0, 7.5, 10.5))
+	var rangs := _etendre(cartes, TapisTerre.eventails(), 5, 9.0, 23.0, 2.7)
 	rangs.set_shader_parameter(&"taille", 0.75)
-	_chaume.append(rangs)
-	_herbe = _etendre(cartes, touffe, 4, 3.0, proche, 4.0)
-	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 46.0, 0.78)
-	large.set_shader_parameter(&"debut", proche)
-	large.set_shader_parameter(&"taille", 1.02)
-	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 7.0, 14.0, 1.0)
-	_etendre(cartes, flore.formes[&"fleur_b"][0], 2, 12.0, 12.0, 0.06)
-	_etendre(cartes, flore.formes[&"rosette_a"][0], 2, 12.0, 12.0, 0.06)
+	_tiges.append(rangs)
+	# 4 pieds × 10 brins en relief et 4 pieds × 96 brins découpés.
+	# La planche la plus lointaine se tourne vers l'œil, sans doubler le remplissage.
+	_tiges.append(_etendre(cartes, TapisTerre.graminees(), 4, 2.0, 6.4, 4.0))
+	_tiges.append(_etendre(cartes, TapisTerre.eventails(), 6, 5.0, 17.0, 4.0))
+	_tiges.append(_etendre(cartes, TapisTerre.eventails(true), 0, 14.0, 58.0, 0.65))
+	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 7.0, 12.0, 0.70)
+	_etendre(cartes, flore.formes[&"fleur_b"][0], 2, 8.0, 8.0, 0.03)
+	_etendre(cartes, flore.formes[&"rosette_a"][0], 2, 8.0, 8.0, 0.03)
 
 
 ## Aqueduc, village, marabout... Chaque surface porte le nom de sa matière commune.
@@ -136,6 +158,16 @@ func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayo
 	var m := _matiere("res://terre/tapis.gdshader", cartes)
 	m.set_shader_parameter(&"sorte", sorte)
 	m.set_shader_parameter(&"couleurs", load("res://terre/flore/couleurs.webp"))
+	if sorte == 0 or sorte == 4 or sorte == 6:
+		var pre := Nappes.new()
+		pre.matiere = m
+		pre.carreau = carreau
+		pre.rayon = rayon
+		pre.sorte = sorte
+		add_child(pre)
+		pre.preparer(maille, densite)
+		_pres.append(pre)
+		return m
 	var t := TapisTerre.new()
 	t.relief = relief
 	t.matiere = m
@@ -154,6 +186,9 @@ func compter(vue: Callable) -> Dictionary[String, Vector2i]:
 	var r: Dictionary[String, Vector2i] = {"relief": _tuiles.compter(vue), "relief_fin": _proche.compter(vue), "semis": _semis.compter(vue), "ombres": _semis.compter(vue, true), "tapis": Vector2i.ZERO}
 	for t in _tapis:
 		r["tapis"] += t.compter(vue)
+	for pre in _pres:
+		r["tapis"] += pre.compter()
+	r["estive"] = _estive.compter(vue)
 	r["lieux"] = Vector2i.ZERO
 	for n in get_node(^"Lieux").find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D

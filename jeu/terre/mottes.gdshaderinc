@@ -1,6 +1,7 @@
 // Premier plan de src/monde/sol_dehors.js. Hauteur, identité du caillou,
 // grain et fentes de retrait sont précalculés par outils/mottes.mjs.
 uniform sampler2D carte_mottes : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform int qualite_sol = 2;
 const float EPAISSEUR = 0.055;
 
 float tirage_sol(vec2 p) {
@@ -40,7 +41,7 @@ float niveau_motte(vec2 uv, float niveau, float densite) {
 vec2 percer(vec2 uv, mat2 axes, vec3 vue, float niveau, float densite, float pres, float loin, out float ombre) {
 	vec2 avance = -vue.xz / max(vue.y, 0.16) * (EPAISSEUR * pres);
 	vec2 rayon = axes * avance;
-	int pas = loin < 4.0 ? 7 : 5;
+	int pas = qualite_sol == 1 ? 4 : (loin < 4.0 ? 7 : 5);
 	float t = 0.0;
 	float ecart = 1.0 - niveau_motte(uv, niveau, densite);
 	for (int i = 1; i <= pas; i++) {
@@ -54,7 +55,7 @@ vec2 percer(vec2 uv, mat2 axes, vec3 vue, float niveau, float densite, float pre
 		t = u;
 	}
 	ombre = 1.0;
-	if (am_soleil.y > 0.02 && t > 0.015) {
+	if (qualite_sol >= 2 && am_soleil.y > 0.02 && t > 0.015) {
 		vec2 lumiere = axes * am_soleil.xz * (EPAISSEUR / max(am_soleil.y, 0.2));
 		float obstacle = 0.0;
 		for (int i = 1; i <= 5; i++) {
@@ -70,7 +71,9 @@ vec2 percer(vec2 uv, mat2 axes, vec3 vue, float niveau, float densite, float pre
 vec2 surface_mottes(vec2 p, vec2 dx, vec2 dy, vec3 vue, float loin, float poids, float use,
 		out vec4 matiere, out vec2 pente, out float ombre) {
 	vec2 decalage;
-	mat2 axes = orientation_sol(p + (textureGrad(carte_bruit, p * 0.11, dx * 0.11, dy * 0.11).rg - 0.5) * 3.0, decalage);
+	mat2 axes = mat2(vec2(0.2, 0.0), vec2(0.0, 0.2));
+	decalage = vec2(0.0);
+	if (qualite_sol > 0) axes = orientation_sol(p + (textureGrad(carte_bruit, p * 0.11, dx * 0.11, dy * 0.11).rg - 0.5) * 3.0, decalage);
 	vec2 uv = axes * p + decalage;
 	vec2 gx = axes * dx, gy = axes * dy;
 	float niveau = max(0.0, 0.25 * log2(max(dot(gx, gx) * dot(gy, gy), 1e-24)) + 11.0);
@@ -79,7 +82,7 @@ vec2 surface_mottes(vec2 p, vec2 dx, vec2 dy, vec3 vue, float loin, float poids,
 	float pres = (1.0 - smoothstep(4.5, 7.5, loin)) * poids;
 	ombre = 1.0;
 	vec2 dec = vec2(0.0);
-	if (pres > 0.01) {
+	if (qualite_sol > 0 && pres > 0.01) {
 		dec = percer(uv, axes, vue, niveau, densite, pres, loin, ombre);
 		uv += axes * dec;
 	}

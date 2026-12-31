@@ -137,6 +137,10 @@ func _rassembler() -> void:
 			var y := c.shape as CylinderShape3D
 			_boite(c.transform, Vector3(y.radius * 1.9, y.height, y.radius * 1.9))
 	lieux.free()
+	var camp := (load(DONNEES + "camp.scn") as PackedScene).instantiate() as StaticBody3D
+	for c: CollisionShape3D in camp.find_children("*", "CollisionShape3D", true, false):
+		_boite(camp.transform * c.transform, (c.shape as BoxShape3D).size)
+	camp.free()
 	# Les tours et contreforts du rempart débordent sur la campagne.
 	var ville := (load("res://fabrique/solides.scn") as PackedScene).instantiate()
 	for c: CollisionShape3D in ville.find_children("*", "CollisionShape3D", true, false):

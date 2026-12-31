@@ -5,6 +5,8 @@ render_mode skip_vertex_transform, cull_back, diffuse_burley, specular_schlick_g
 // exactement la forme de la tuile deux fois plus grosse qui la suit.
 
 #include "res://terre/commun.gdshaderinc"
+#include "res://terre/couvert.gdshaderinc"
+#include "res://terre/poussiere.gdshaderinc"
 
 uniform sampler2D carte_normales : filter_linear_mipmap_anisotropic, repeat_disable;
 #include "res://terre/paysage.gdshaderinc"
@@ -233,6 +235,16 @@ void fragment() {
 		couleur = mix(couleur, cultures_lointaines(xz, couleur, grand, pas_image), 0.89 * plaine);
 	}
 
+	if (loin < 185.0 && nu > 0.0) {
+		int c = int(texelFetch(carte_sols, clamp(ivec2(round((xz + DEMI) / PAS)), ivec2(0), ivec2(2048)), 0).b * 255.0 + 0.5) / 32;
+		float pre = couvert_du_pre(xz, sols, milieu, monde.y, length(nc), c);
+		float lointain = smoothstep(4.0, 39.0, loin);
+		vec3 lit = ton_du_pre(milieu, textureLod(carte_bruit, xz / 9.7, 0.0).r, 0.5);
+		lit *= mix(0.63, 0.98, lointain) * (0.78 + 0.44 * petit.r);
+		float poids_pre = pre * mix(0.43, 0.84, repousse(xz)) * (1.0 - smoothstep(105.0, 185.0, loin));
+		couleur = mix(couleur, lit, poids_pre);
+		relief *= 1.0 - 0.75 * poids_pre;
+	}
 	// Dunes et plages. Le lac garde des fonds de vase, riches en herbe.
 	sable *= 1.0 - ble;
 	if (sable > 0.0) {
@@ -299,5 +311,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.38;
 	NORMAL = mat3(VIEW_MATRIX) * n;
 	AM_LUMIERE(NORMAL, ROUGHNESS)
-	FOG = air_du_pays(FOG, loin);
+	FOG = air_du_pays(poussiere_doree(FOG, mat3(INV_VIEW_MATRIX) * (-VIEW), loin, xz), loin);
 }

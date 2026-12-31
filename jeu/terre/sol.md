@@ -15,5 +15,23 @@
 
 ## Régénération
 
-Les modifications de relief demandent les outils Godot dans l’ordre `fabriquer_relief`, `fabriquer_bords`, `fabriquer_semis`, `fabriquer_lieux`, `fabriquer_navigation`.
+Les modifications de relief demandent les outils Godot dans l’ordre `fabriquer_relief`, `fabriquer_bords`, `fabriquer_semis`, `fabriquer_lieux`, `fabriquer_camp`, `fabriquer_navigation`.
 Le motif des mottes est indépendant du relief. Pour le refaire depuis la racine du projet, lancer `node jeu/terre/outils/mottes.mjs` puis `node outils/godot.mjs script res://terre/outils/mottes.gd`.
+
+## Prairies et pâtures
+
+Le camp est à l’ouest de la route de l’oasis en (620, 936). Les moutons broutent entre les tentes et la piste en (641, 940). Le second troupeau se trouve au sud du débouché de la piste du lac en (397, 96). La repousse de `couvert.gdshaderinc` passe de 23 % de la hauteur normale à la pleine hauteur entre 7,5 et 14 m autour de chaque groupe.
+
+Le sol partage le masque et la palette des graminées. Les cultures gardent leurs rangs. En qualité Belle, avant les trouées, on compte 40 brins en relief et 384 tiges sur éventails par mètre carré. Une gerbe croisée moyenne fait 80 cm de large. Les brins s’effacent au plus tard à 6,4 m, les gerbes croisées à 17 m et les gerbes simples à 58 m. Chaque pied commence son fondu à une distance différente. La qualité Légère garde deux quarts de tour opposés par carreau et porte à 36 m. Le sol reprend progressivement la couleur de la nappe.
+
+L’ancien éclairage ajoutait à la projection du soleil une transmission indépendante de cette projection. Sur terrain plat à 17 h, à la pointe d’une gerbe, regard horizontal vers le soleil, le coefficient vert passait de 0,217 à 0,961. À 9 h 30 dans les mêmes conditions, il passait de 0,667 à 1,038. Même dos au soleil le terme constant ajoutait 0,072. Les trois lots partagent désormais la normale du pré et la diffusion de Lambert. Le masque R8 filtre uniquement la silhouette. Le voile atmosphérique reste celui du sol.
+
+Les trois poses des animaux proviennent des squelettes de `src/personnages/animaux.js` et `campagne_betes.js`. Le jeu interpole les poses par sommet, avec une phase propre à chaque animal. Les lots restent à leur pâture. Pour refaire `estive.res`, lancer `node jeu/terre/outils/estive.mjs` puis `node outils/godot.mjs script res://terre/outils/estive.gd`. Le fichier intermédiaire `outils/estive.bin` peut ensuite être supprimé.
+
+## Contrôle sans fenêtre
+
+`node outils/godot.mjs lancer res://terre/outils/essai_prairie.tscn 10` parcourt sept vues. Le banc compte les triangles et les lots de `Terre.compter` tous les 30° et mesure le suivi de caméra pendant 120 pas de 10 cm par vue. Il indique les appels de la vue qui demande le plus de triangles. Le temps processeur est la médiane des sept médianes de suivi, hors physique, animation du berger et rendu. Les nombres de lots estiment les soumissions, sans compter les passes internes du moteur. Les ombres des animaux et du camp comptent une fois en plus à courte distance.
+
+L’essai contrôle aussi les lignes de vue vers les troupeaux depuis les deux points de référence et les pistes. Il lit les poses fournies aux lots, car sans rendu le moteur renvoie des transformations identiques à la relecture. Le calcul de couleur reprend les expressions de teinte et de lumière de `tapis.gdshader`. Il compare les trois lots tous les mètres de 5 à 150 m, même hors portée, à 7, 10, 13, 17, 18 et 22 h. Il sépare la lumière réfléchie de celle de l’air, avant exposition et effets d’écran.
+
+Les textures propres au terrain représentent environ 103,2 Mio avec leurs niveaux réduits, contre 103,3 auparavant. Le masque des gerbes de 256 × 256 passe de RG8 à R8 et économise 87 381 octets. Les photos communes, les matières des passants et les tampons de rendu sont exclus. Les pâtures, les toiles et le pelage réutilisent ces ressources.

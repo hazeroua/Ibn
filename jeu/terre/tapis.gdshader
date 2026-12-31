@@ -6,6 +6,9 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 
 #include "res://terre/commun.gdshaderinc"
 
+#include "res://terre/couvert.gdshaderinc"
+#include "res://terre/poussiere.gdshaderinc"
+
 uniform sampler2D carte_normales : filter_linear, repeat_disable;
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D chaumes : filter_linear_mipmap, repeat_disable;
@@ -13,8 +16,10 @@ uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
 // 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches ; 5 : chaume sur éventails.
 uniform int sorte = 0;
 uniform float rayon = 30.0;
-// Le tapis large commence où finit le tapis serré.
-uniform float debut = 0.0;
+// 6 : graminées intermédiaires, deux gerbes croisées.
+uniform float echelle = 1.0;
+uniform float largeur_relative = 1.0;
+uniform vec4 sabots = vec4(0.0, -999.0, 0.0, 1.4);
 uniform float taille = 1.0;
 uniform float ecart = 0.7;
 // Les pieds du héros ou les sabots de sa monture : position et rayon.
@@ -30,8 +35,18 @@ float alea(vec2 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
+vec3 ecarter(vec2 pied, float y, vec4 corps) {
+	vec2 v = pied - corps.xz;
+	float d = length(v);
+	float force = (1.0 - smoothstep(corps.w * 0.25, corps.w, d)) * step(abs(y - corps.y), 1.4);
+	return vec3(v.x / max(d, 0.05), -0.62, v.y / max(d, 0.05)) * force * 0.85;
+}
+
 void vertex() {
 	vec3 origine = MODEL_MATRIX[3].xyz;
+	if (sorte == 0 || sorte == 4 || sorte == 6) {
+		origine += mat3(MODEL_MATRIX) * vec3(UV2.x, 0.0, UV2.y);
+	}
 	vec2 graine = floor(origine.xz * 8.0 + 0.5);
 	float h1 = alea(graine);
 	float h2 = alea(graine + 17.3);
@@ -53,7 +68,12 @@ void vertex() {
 
 	bool chaume = sorte == 3 || sorte == 5;
 	bool ble = false;
-	bool brins = sorte == 0 || sorte == 4 || chaume;
+	bool brins = sorte == 0 || sorte == 4 || sorte == 6 || chaume;
+	bool pre = false;
+	float nappe = 0.0;
+	float y = hauteur_sol(xz);
+	vec2 pente = textureLod(carte_normales, uv_carte(xz), 0.0).rg * (255.0 / 127.0) - 1.0;
+	pente *= abs(pente);
 	if (brins) {
 		float plaque = smoothstep(0.42, 0.72, milieu.b * 0.6 + bruit.r * 0.25 + bruit.g * 0.25);
 		present = plaque * smoothstep(0.2, 1.4, piste + (h3 - 0.5) * 0.6) * (1.0 - sols.a);
@@ -80,7 +100,7 @@ void vertex() {
 				haut = mix(0.062, 0.14, h3) * (0.86 + 0.29 * banc);
 			}
 			teinte = mix(vec3(0.29, 0.166, 0.066), vec3(0.71, 0.545, 0.285), 0.6 * h2 + 0.4 * bruit.b);
-		} else if (bord > 1.5) {
+		} else if (bord > 1.5 && c != JACHERE) {
 			if (c == BLE) {
 				// Quelques tiges hautes par plaques dans les rangs de chaume.
 				float masse = smoothstep(0.28, 0.68, bruit.g);
@@ -99,14 +119,20 @@ void vertex() {
 				present *= 0.06;
 			} else if (c == OLIVIERS) {
 				present = max(present * 0.55, bruit.g * 0.72 * smoothstep(0.0, 1.0, piste));
-			} else if (c == JACHERE) {
-				haut *= 1.35;
 			}
-		} else if (bord > -1.0) {
-			present = max(present, 0.85);
-			haut *= 1.4;
+			if (sorte == 6) present *= 0.24;
+		} else {
+			pre = true;
+			nappe = couvert_du_pre(xz, sols, milieu, y, length(pente), c);
+			float touffe = smoothstep(0.24, 0.70, bruit.g);
+			float talus = smoothstep(0.0, 2.4, piste);
+			float reprise = repousse(xz);
+			present = nappe * (0.90 + 0.26 * touffe) * mix(0.56, 1.0, reprise);
+			haut = (0.38 + 0.23 * nappe + 0.10 * touffe) * (0.79 + 0.40 * h3) * mix(0.55, 1.0, talus);
+			haut *= mix(0.23, 1.0, reprise);
+			if (c == JACHERE) haut *= 1.08;
+			teinte = ton_du_pre(milieu, bruit.r, h1);
 		}
-		if (bord < 1.5) haut *= 1.0 + 0.3 * step(0.93, h2);
 	} else if (sorte == 1) {
 		present = clamp(0.38 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
 		present *= mix(1.0, 0.25, smoothstep(-0.2, -1.0, piste));
@@ -123,12 +149,16 @@ void vertex() {
 		haut = mix(0.8, 1.7, h3);
 		teinte = vec3(0.9 + 0.3 * h1);
 	}
-	float y = hauteur_sol(xz);
+	if (ble || (!pre && brins)) y = hauteur_sol(xz);
 	if (loin < 8.5) {
 		y += (0.018 + petit_relief(xz)) * (1.0 - smoothstep(5.5, 8.0, distance(xz, oeil.xz)));
 	}
 	present *= step(0.12, y);
-	float grandir = (1.0 - smoothstep(rayon * 0.78, rayon, loin)) * smoothstep(debut * 0.65, debut + 0.001, loin);
+	// Décaler le fondu pied par pied. Les grandes gerbes montent avant
+	// que les gerbes croisées ne se couchent, même en qualité légère.
+	float fin = pre ? rayon * (0.80 + 0.20 * alea(graine + 12.6)) : rayon;
+	float grandir = 1.0 - smoothstep(fin * (pre ? 0.67 : 0.78), fin, loin);
+	if (sorte == 0) grandir *= smoothstep(6.0 + largeur * 2.0, 12.5 + largeur * 2.0, loin / echelle);
 	grandir *= dehors && present > 0.0 ? smoothstep(tirage - 0.04, tirage + 0.04, present * 1.04) : 0.0;
 
 	float a = (ble ? alea(graine + 88.5) : h1) * 6.2831853;
@@ -140,7 +170,7 @@ void vertex() {
 	vec3 p;
 	if (brins) {
 		float t = UV.y;
-		if (ble && (sorte == 5 || sorte == 0)) {
+		if (ble && (sorte == 5 || sorte == 0 || sorte == 6)) {
 			float case_paille = floor(alea(graine + 27.1 + 8.0 * abs(NORMAL.x)) * 8.0);
 			UV = (UV + vec2(mod(case_paille, 4.0), floor(case_paille / 4.0))) * vec2(0.25, 0.5);
 		}
@@ -157,29 +187,52 @@ void vertex() {
 			v.xz += n.xz * (0.10 + 0.11 * h3) * t;
 			v.y *= 0.29;
 		}
+		float epi = 0.0;
 		if (sorte == 4) {
-			// Chaque brin garde sa graine du pied à la pointe.
 			float brin = alea(graine + COLOR.r * 21.0);
-			v.y *= mix(0.52, 1.28, brin);
-			teinte *= mix(0.69, 1.16, brin);
+			epi = COLOR.g;
+			float large = COLOR.b;
+			float courbe = (0.25 + 0.75 * brin * brin) * (1.36 - 0.89 * epi) + large * 0.6;
+			float co = courbe * t * t;
+			float h = haut * (0.46 + 0.68 * brin) * (1.0 + epi * 0.50 - large * 0.37);
+			float fuseau = smoothstep(0.68, 0.79, t) * (1.0 - smoothstep(0.88, 1.0, t));
+			float profil = mix(1.0 - t * t * 0.92, 0.49 + 2.6 * fuseau, epi);
+			float demi = max(mix(0.0025, 0.0045, large) * (0.75 + 0.7 * brin), loin * 0.00042);
+			vec2 transversal = vec2(-n.z, n.x);
+			vec2 face = INV_VIEW_MATRIX[0].xz;
+			transversal = normalize(transversal + face * (dot(transversal, face) < 0.0 ? -0.8 : 0.8));
+			if (pre) v.xz *= 1.75;
+			v.xz += n.xz * (co * h * 0.75) + transversal * (demi * largeur_relative * profil * (2.0 * UV.x - 1.0));
+			v.y = h * t * inversesqrt(1.0 + co * co * 0.9);
+			teinte *= mix(0.88, 1.12, brin);
+			teinte = mix(teinte, vec3(0.67, 0.49, 0.235), epi * fuseau * 0.60);
+			p = v * grandir;
+		} else {
+			if (sorte == 0) {
+				v.xz = INV_VIEW_MATRIX[0].xz * (VERTEX.x * (pre ? 2.05 : 1.38));
+			}
+			if (pre) {
+				ampleur *= largeur_relative * 1.42;
+				haut *= 1.08;
+			}
+			p = vec3(v.x * ampleur, v.y * haut, v.z * ampleur) * grandir;
 		}
-		p = vec3(v.x * ampleur, v.y * haut, v.z * ampleur) * grandir;
-		float onde = dot(xz, vec2(0.8, 0.6)) * 0.12 - TIME * 1.3;
-		float souffle = (0.45 + 0.45 * sin(onde) + 0.2 * sin(TIME * (3.6 + h2 * 2.0) + h3 * 40.0)) * 0.24 * haut * t * t;
-		p.xz += vec2(0.8, 0.6) * souffle * grandir * (chaume ? 0.15 : 1.0);
-		// L'herbe se couche autour des pieds.
-		vec2 loin_pas = xz - pas.xz;
-		float dp = length(loin_pas);
-		float couche = (1.0 - smoothstep(pas.w * 0.3, pas.w, dp)) * step(abs(y - pas.y), 1.2) * t;
-		p.xz += loin_pas / max(dp, 0.05) * couche * haut * 0.7 * grandir;
-		p.y *= 1.0 - 0.65 * couche;
+		float temps = am_vent.z;
+		float onde = dot(xz, am_vent.xy) * 0.055 - temps * 1.15;
+		float rafale = 0.45 + 0.45 * sin(onde) + 0.25 * sin(onde * 2.7 + xz.x * 0.1);
+		float fremir = 0.28 * sin(temps * (4.3 + h2 * 2.6) + dot(xz, vec2(1.7, 2.3)) + h2 * 40.0);
+		float souffle = (rafale + fremir) * am_vent.w * p.y * t * (chaume ? 0.06 : 0.42);
+		p.xz += am_vent.xy * souffle;
+		p.y -= 0.18 * souffle * souffle;
+		vec3 pli = ecarter(xz, y, pas) + ecarter(xz, y, sabots);
+		p += pli * (p.y / max(1.0, -pli.y * 1.5));
 		// Deux faces éclairées vers le ciel, avec la pente du terrain.
-		vec2 pente = textureLod(carte_normales, uv_carte(xz), 0.0).rg * (255.0 / 127.0) - 1.0;
-		n.xz = n.xz * 0.27 + pente * abs(pente);
+		n.xz = pre ? pente : n.xz * 0.34 + pente;
 		n.y = 1.0;
 		n = normalize(n);
 		// Du sol à la pointe : le pied reste sombre, la pointe prend le soleil.
-		v_teinte = teinte * mix(0.54, 1.21, sqrt(t)) * (0.85 + 0.3 * h2);
+		vec3 racine = pre ? mix(teinte, HERBE_VIVE, 0.37) : teinte;
+		v_teinte = mix(racine * 0.55, teinte * 1.14, t) * (0.90 + 0.20 * h2);
 		v_planche = ble ? -2.0 : -1.0;
 	} else {
 		p = v * haut * taille * grandir;
@@ -205,10 +258,16 @@ void vertex() {
 
 void fragment() {
 	vec3 couleur = v_teinte;
-	if (sorte == 0 || sorte == 5) {
-		vec2 brin = v_planche < -1.5 ? texture(chaumes, UV).rg : texture(pailles, UV).rg;
-		if (brin.r < 0.18) discard;
-		couleur *= 0.63 + 0.56 * brin.g / brin.r;
+	if (sorte == 0 || sorte == 5 || sorte == 6) {
+		if (v_planche < -1.5) {
+			vec2 brin = texture(chaumes, UV).rg;
+			if (brin.r < 0.18) discard;
+			couleur *= 0.63 + 0.56 * brin.g / brin.r;
+		} else {
+			// Le filtrage ne décide que de la silhouette, jamais de la lumière.
+			float seuil = mix(0.32, 0.17, smoothstep(4.0, 32.0, -VERTEX.z));
+			if (texture(pailles, UV).r < seuil) discard;
+		}
 	} else if (v_planche >= 0.0) {
 		vec4 c = texture(couleurs, vec3(UV, v_planche));
 		if (sorte == 2 && c.a < 0.45) {
@@ -226,7 +285,14 @@ void fragment() {
 	ALBEDO = couleur;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.2;
-	BACKLIGHT = sorte == 1 ? vec3(0.0) : couleur * vec3(0.55, 0.6, 0.25);
 	NORMAL = normalize(v_normale);
 	AM_LUMIERE(NORMAL, ROUGHNESS)
+	vec3 dir = mat3(INV_VIEW_MATRIX) * (-VIEW);
+	FOG = poussiere_doree(FOG, dir, length(VERTEX), oeil.xz + dir.xz * length(VERTEX));
+}
+
+// Les deux faces partagent la lumière reçue par le pré. Pas de second
+// soleil vers l'œil, même en lumière rasante ou au clair de lune.
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(NORMAL, LIGHT), 0.0) / PI);
 }

@@ -11,6 +11,10 @@ var rayon := 30.0
 var densite := 1.5
 var chaume := false
 
+var _portee := 0.0
+var _lot: MultiMesh
+var _derniere := Vector3.INF
+
 var _n := 0
 var _noeuds: Array[MultiMeshInstance3D] = []
 var _places: Array[Vector2i] = []
@@ -21,17 +25,31 @@ var _debord := 0.0
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_n = ceili(rayon * 2.0 / carreau) + 1
-	var mm := _semer()
+	_lot = _semer()
+	_regler()
+	Reglages.change.connect(_regler)
 	_utiles.resize(_n * _n)
-	matiere.set_shader_parameter(&"rayon", rayon)
 	for k in _n * _n:
 		var i := MultiMeshInstance3D.new()
-		i.multimesh = mm
+		i.multimesh = _lot
 		i.material_override = matiere
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(i)
 		_noeuds.append(i)
 		_places.append(Vector2i(1 << 20, 0))
+
+
+## Un seul tampon par famille. Les premiers échantillons couvrent déjà tout le carreau.
+func _regler() -> void:
+	var q := Reglages.qualite
+	var distance: float = [0.62, 0.82, 1.0, 1.0][q]
+	var part: float = [0.41, 0.70, 0.90, 1.0][q]
+	_portee = rayon * distance
+	_lot.visible_instance_count = ceili(_lot.instance_count * part)
+	matiere.set_shader_parameter(&"rayon", _portee)
+	matiere.set_shader_parameter(&"echelle", distance)
+	matiere.set_shader_parameter(&"largeur_relative", 1.0 / sqrt(part))
+	_derniere = Vector3.INF
 
 
 ## Des places tirées dans une grille : ni rangs visibles, ni paquets.
@@ -42,9 +60,16 @@ func _semer() -> MultiMesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
 	var t := PackedFloat32Array()
-	for j in cote:
-		for i in cote:
-			t.append_array([1.0, 0.0, 0.0, (i + r.randf()) * pas, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, (j + r.randf()) * pas])
+	var ordre := PackedInt32Array()
+	for k in cote * cote:
+		var q := r.randi_range(0, k)
+		ordre.append(k)
+		ordre[k] = ordre[q]
+		ordre[q] = k
+	for k in ordre:
+		var i := k % cote
+		var j := k / cote
+		t.append_array([1.0, 0.0, 0.0, (i + r.randf()) * pas, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, (j + r.randf()) * pas])
 	matiere.set_shader_parameter(&"ecart", pas)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -55,6 +80,9 @@ func _semer() -> MultiMesh:
 
 
 func suivre(p: Vector3) -> void:
+	if p.distance_squared_to(_derniere) < 0.0225:
+		return
+	_derniere = p
 	for k in _noeuds.size():
 		var a := k % _n
 		var b := k / _n
@@ -66,7 +94,7 @@ func suivre(p: Vector3) -> void:
 		# de marge couvre le décalage aléatoire du pied avant le test de distance.
 		var dx := maxf(maxf(x - p.x, p.x - x - carreau) - _debord, 0.0)
 		var dz := maxf(maxf(z - p.z, p.z - z - carreau) - _debord, 0.0)
-		var dedans := dx * dx + dz * dz < rayon * rayon
+		var dedans := dx * dx + dz * dz < (_portee + 0.16) * (_portee + 0.16)
 		if c == _places[k]:
 			var visible_ici := dedans and _utiles[k] != 0
 			if n.visible != visible_ici:
@@ -86,7 +114,7 @@ func suivre(p: Vector3) -> void:
 			var h := relief.hauteur(x + (e % 3) * carreau * 0.5, z + (e / 3) * carreau * 0.5)
 			bas = minf(bas, h)
 			haut = maxf(haut, h)
-		var marge := 1.0 + carreau * 0.08
+		var marge := 1.55 + carreau * 0.08
 		n.custom_aabb = AABB(Vector3(-1.0, bas - marge, -1.0), Vector3(carreau + 2.0, haut - bas + marge * 2.0, carreau + 2.0))
 
 
@@ -102,7 +130,7 @@ func _contient_ble(x: float, z: float) -> bool:
 
 
 ## Deux éventails croisés, pour les touffes lointaines.
-static func eventails() -> ArrayMesh:
+static func eventails(simple := false) -> ArrayMesh:
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for axe: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
@@ -112,6 +140,31 @@ static func eventails() -> ArrayMesh:
 			s.set_color(Color.WHITE)
 			s.set_normal(axe.cross(Vector3.UP))
 			s.add_vertex(axe * (uv.x - 0.5) * 0.66 + Vector3.UP * uv.y)
+		if simple:
+			break
+	s.index()
+	return s.commit()
+
+
+## Huit feuilles et deux hampes. Le sommet s'élargit en fuseau juste sous les barbes.
+static func graminees() -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var epi := i % 5 == 0
+		var large := i == 3
+		var angle := i * 2.4
+		var axe := Vector3(cos(angle), 0, sin(angle))
+		var pied := axe * (0.03 + 0.07 * sin(i * 5.3))
+		var niveaux: Array = [0.0, 0.44, 0.69, 0.79, 0.89, 1.0] if epi else [0.0, 0.52, 1.0]
+		for k in niveaux.size() - 1:
+			var dernier := k == niveaux.size() - 2
+			for j: int in ([0, 1, 2] if dernier else [0, 1, 2, 1, 3, 2]):
+				var t: float = niveaux[k + j / 2]
+				s.set_normal(axe)
+				s.set_color(Color(i * 0.1, float(epi), float(large)))
+				s.set_uv(Vector2(0.5 if t == 1.0 else float(j % 2), t))
+				s.add_vertex(pied + Vector3.UP * t)
 	s.index()
 	return s.commit()
 
@@ -180,26 +233,29 @@ static func chaumes() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Rouge : couverture filtrable, vert : luminosité de chaque paille.
+## Masque seul, avec des pieds étalés sur les deux tiers de la gerbe.
 static func pailles() -> ImageTexture:
-	var img := Image.create_empty(256, 256, false, Image.FORMAT_RG8)
+	var img := Image.create_empty(256, 256, false, Image.FORMAT_R8)
 	var r := RandomNumberGenerator.new()
 	r.seed = 713
-	for i in 21:
+	for i in 48:
 		var pied := r.randf_range(-0.95, 0.95)
-		var courbe := pied * 53.0 + r.randf_range(-29.0, 29.0)
-		var h := r.randi_range(130, 252) - int(absf(courbe) * 0.65)
-		var ton := r.randf_range(0.35, 1.0)
+		var courbe := pied * 25.0 + r.randf_range(-26.0, 26.0)
+		var epi := i % 5 == 0
+		var h := r.randi_range(208, 250) if epi else r.randi_range(84, 210) - int(absf(courbe) * 0.51)
+		if epi:
+			courbe *= 0.62
 		for y in h:
 			var t := float(y) / h
-			var x := 128.0 + pied * 37.0 + courbe * t * t
-			var demi := 1.74 - 1.25 * t
-			if i % 7 == 0:
-				demi += 1.8 * smoothstep(0.8, 0.86, t) * (1.0 - smoothstep(0.95, 1.0, t))
+			var x := 128.0 + pied * 79.0 + courbe * t * t
+			var demi := 1.35 - 0.97 * t
+			if epi:
+				var grain := smoothstep(0.69, 0.77, t) * (1.0 - smoothstep(0.87, 1.0, t))
+				demi = 0.75 + (1.72 + 0.65 * sin(y * 1.4)) * grain
 			for j in range(floori(x - demi), ceili(x + demi) + 1):
 				var opacite := clampf(demi + 0.5 - absf(x - j), 0.0, 1.0)
 				if opacite > img.get_pixel(j, y).r:
-					img.set_pixel(j, y, Color(opacite, ton * opacite, 0))
+					img.set_pixel(j, y, Color(opacite, 0, 0))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -294,5 +350,5 @@ func compter(vue: Callable) -> Vector2i:
 	var r := Vector2i.ZERO
 	for n in _noeuds:
 		if n.visible and vue.call(AABB(n.position + n.custom_aabb.position, n.custom_aabb.size)):
-			r += Vector2i(n.multimesh.instance_count * maille.surface_get_array_index_len(0) / 3, 1)
+			r += Vector2i(n.multimesh.visible_instance_count * maille.surface_get_array_index_len(0) / 3, 1)
 	return r
