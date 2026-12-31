@@ -118,6 +118,12 @@ static func passant(graine: int, options: Dictionary = {}) -> Node3D:
 	c.sobre = true
 	c.traine = t["cape"]
 	c.phase = r.randf() * 4.0
+	var ans := int(g["ans"])
+	var lourd: bool = g["maintien"] == "ventre" or g["maintien"] == "large"
+	var variation := sin(c.phase * 9.41)
+	c.rythme = (0.84 if ans >= 55 else (1.13 if ans < 18 else (0.94 if lourd else 1.0))) + 0.065 * variation
+	c.longueur = (0.83 if ans >= 55 else (0.93 if lourd or ans < 18 else 1.0)) + 0.037 * variation
+	c.amplitude = (0.73 if ans >= 55 else (1.2 if ans < 18 else (0.89 if lourd else 1.0))) + 0.09 * variation
 	c.travail = GESTES.get(metier, &"vendre") if metier != &"" else &"marteler"
 	c.set_meta(&"personne", g["nom"])
 	c.set_meta(&"tenue", t["nom"])

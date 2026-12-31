@@ -1,0 +1,163 @@
+extends SkeletonModifier3D
+## Deux couronnes de huit ressorts. La collision lit les jambes APRÈS les appuis.
+## Les déplacements sont mesurés dans le plan horizontal autour du bassin.
+## Les quatre autres ressorts suivent poignets, nuque et tête dans le repère du corps.
+
+const N := 8
+const RAYON := 0.19
+const OURLET := 0.228
+static var _matiere: ShaderMaterial
+var maille: MeshInstance3D
+var vitesse := Vector3.ZERO
+var virage := 0.0
+var phase := 0.0
+var sol := true
+var neuf := true
+var _part := 0.0
+var _axes := PackedVector2Array()
+var _rayons := PackedFloat32Array()
+var _elans := PackedFloat32Array()
+var _attaches := PackedInt32Array()
+var _origine := PackedVector3Array()
+var _ecart := PackedVector3Array()
+var _elan := PackedVector3Array()
+var _bassin: int
+var _genou_g: int
+var _genou_d: int
+var _pied_g: int
+var _pied_d: int
+var _avant := Vector3.ZERO
+var _temps := 0.0
+var _rang: Array[MeshInstance3D] = []
+
+
+## Les orants de même carrure partagent leur squelette et ses appuis.
+func partager(habit: MeshInstance3D) -> void:
+	habit.material_override = _matiere
+	_rang.append(habit)
+
+
+func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
+	maille = surface
+	phase = decalage
+	if not _matiere:
+		_matiere = ShaderMaterial.new()
+		_matiere.shader = load("res://corps/three_corps.gdshader")
+		_matiere.set_shader_parameter(&"tissages", (load("res://corps/donnees/tissages.res") as Planches).couches())
+	maille.material_override = _matiere
+	_bassin = s.find_bone("bassin")
+	_genou_g = s.find_bone("tibiaG")
+	_genou_d = s.find_bone("tibiaD")
+	_pied_g = s.find_bone("piedG")
+	_pied_d = s.find_bone("piedD")
+	for nom: String in ["mainG", "mainD", "cou", "tete"]:
+		_attaches.append(s.find_bone(nom))
+	for i in N:
+		_axes.append(Vector2.from_angle(i * TAU / N))
+	_rayons.resize(2 * N)
+	_elans.resize(2 * N)
+	_origine.resize(4)
+	_ecart.resize(4)
+	_elan.resize(4)
+	s.add_child(self)
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	suivre(get_skeleton(), delta, true)
+
+
+func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
+	var b := s.get_bone_global_pose(_bassin).origin
+	var g := s.get_bone_global_pose(_genou_g).origin
+	var d := s.get_bone_global_pose(_genou_d).origin
+	var pg := s.get_bone_global_pose(_pied_g).origin
+	var pd := s.get_bone_global_pose(_pied_d).origin
+	var allure := minf(6.0, Vector2(vitesse.x, vitesse.z).length())
+	_part = move_toward(_part, 1.0 if proche else 0.0, delta * 5.0)
+	maille.set_instance_shader_parameter(&"taille", Vector4(b.x, b.y, b.z, _part))
+	maille.set_instance_shader_parameter(&"genou_g", Vector4(g.x, g.y, g.z, phase))
+	maille.set_instance_shader_parameter(&"genou_d", Vector4(d.x, d.y, d.z, allure))
+	maille.set_instance_shader_parameter(&"pied_g", Vector4(pg.x, pg.y, pg.z, virage))
+	maille.set_instance_shader_parameter(&"pied_d", Vector4(pd.x, pd.y, pd.z, float(sol)))
+	for i in _rang.size():
+		var m := _rang[i]
+		m.set_instance_shader_parameter(&"taille", Vector4(b.x, b.y, b.z, 0.0))
+		m.set_instance_shader_parameter(&"genou_g", Vector4(g.x, g.y, g.z, float(i)))
+		m.set_instance_shader_parameter(&"genou_d", Vector4(d.x, d.y, d.z, 0.0))
+		m.set_instance_shader_parameter(&"pied_g", Vector4(pg.x, pg.y, pg.z, 0.0))
+		m.set_instance_shader_parameter(&"pied_d", Vector4(pd.x, pd.y, pd.z, 1.0))
+	if not proche:
+		neuf = true
+		return
+	var dt := clampf(delta, 0.001, 0.066)
+	_temps += dt
+	var acceleration := Vector3.ZERO if neuf else ((vitesse - _avant) / dt).limit_length(18.0)
+	_avant = vitesse
+	var air := Vector2(-vitesse.x, -vitesse.z) * 0.013 - Vector2(acceleration.x, acceleration.z) * 0.002
+	air.x += virage * 0.027 + 0.005 * sin(phase + _temps * 2.7)
+	var centre := Vector2(b.x, b.z)
+	_tendre(dt, air, Vector2(g.x, g.z) - centre, Vector2(d.x, d.z) - centre,
+			Vector2(pg.x, pg.z) - centre, Vector2(pd.x, pd.z) - centre)
+	maille.set_instance_shader_parameter(&"milieu_a", _quatre(0, RAYON))
+	maille.set_instance_shader_parameter(&"milieu_b", _quatre(4, RAYON))
+	maille.set_instance_shader_parameter(&"ourlet_a", _quatre(8, OURLET))
+	maille.set_instance_shader_parameter(&"ourlet_b", _quatre(12, OURLET))
+	_suspendre(s, dt, air, acceleration)
+	neuf = false
+
+
+func _quatre(i: int, rayon: float) -> Vector4:
+	return Vector4(_rayons[i], _rayons[i + 1], _rayons[i + 2], _rayons[i + 3]) - Vector4.ONE * rayon
+
+
+## Chaque brin cède devant la plus avancée des deux jambes. La vitesse normale
+## entrante est annulée au contact. En quittant la jambe, il garde son élan.
+func _tendre(dt: float, air: Vector2, g: Vector2, d: Vector2, pg: Vector2, pd: Vector2) -> void:
+	var pas := maxi(1, ceili(dt * 60.0 - 0.00001))
+	var h := dt / pas
+	for i in N:
+		var axe := _axes[i]
+		var genou := maxf(g.dot(axe), d.dot(axe)) + 0.092
+		var cheville := maxf(pg.dot(axe), pd.dot(axe)) + 0.081
+		var souffle := air.dot(axe)
+		var milieu := RAYON + 0.44 * souffle
+		if neuf:
+			_rayons[i] = maxf(genou, milieu)
+			_rayons[N + i] = maxf(cheville, OURLET + souffle)
+			_elans[i] = 0.0
+			_elans[N + i] = 0.0
+		for k in pas:
+			_avancer(i, h, milieu, genou, 18.0)
+			_avancer(i + N, h, OURLET + souffle + 0.56 * (_rayons[i] - RAYON), cheville, 12.5)
+
+
+func _avancer(i: int, h: float, cible: float, garde: float, pulsation: float) -> void:
+	var v := _elans[i] + h * pulsation * ((cible - _rayons[i]) * pulsation - 1.3 * _elans[i])
+	var r := _rayons[i] + h * v
+	_rayons[i] = maxf(garde, r)
+	_elans[i] = maxf(0.0, v) if r < garde else v
+
+
+func _suspendre(s: Skeleton3D, dt: float, air: Vector2, acceleration: Vector3) -> void:
+	for i in 4:
+		var t := s.get_bone_global_pose(_attaches[i])
+		var point := t.origin
+		if i >= 2:
+			point += t.basis.z * 0.14
+		if neuf:
+			_origine[i] = point
+			_ecart[i] = Vector3.ZERO
+			_elan[i] = Vector3.ZERO
+		var tirage := Vector3(air.x, -0.001 * acceleration.y, air.y) * (0.32 if i < 3 else 0.85)
+		tirage -= (point - _origine[i]) * (0.018 / dt)
+		_origine[i] = point
+		var w := 23.0 if i < 2 else (16.0 if i == 2 else 11.0)
+		var v := (_elan[i] + dt * w * w * (tirage - _ecart[i])) / (1.0 + dt * w * (1.2 + dt * w))
+		var e := (_ecart[i] + dt * v).limit_length(0.033 if i < 3 else 0.085)
+		if i >= 2:
+			e.z = maxf(-0.006, e.z)
+		_ecart[i] = e
+		_elan[i] = v
+	maille.set_instance_shader_parameter(&"manches", Vector4(_ecart[0].x, _ecart[0].z, _ecart[1].x, _ecart[1].z))
+	maille.set_instance_shader_parameter(&"nuque", Vector4(_ecart[2].x, _ecart[2].z, _ecart[3].x, _ecart[3].z))
+	maille.set_instance_shader_parameter(&"retombee", Vector4(_ecart[0].y, _ecart[1].y, _ecart[2].y, _ecart[3].y))

@@ -1,0 +1,92 @@
+extends SkeletonModifier3D
+## Le film donne le geste principal. Les écarts suivent les pieds effectivement
+## animés, y compris au raccord entre deux allures et quand on recule.
+
+var marche := 0.0
+var virage := 0.0
+var elan := 0.0
+var temps := 0.0
+var amplitude := 1.0
+var geste := &""
+var vente := false
+var _offre := 0.0
+var _appui := 0.0
+var _bras := 0.0
+var _retard := 0.0
+var _os := PackedInt32Array()
+var _pieds: PiedsAuSol
+
+
+func preparer(s: Skeleton3D, pieds: PiedsAuSol) -> void:
+	_pieds = pieds
+	for nom: String in ["piedG", "piedD", "ventre", "torse", "cou", "tete", "brasG", "brasD", "avantBrasG", "avantBrasD", "mainG", "mainD"]:
+		_os.append(s.find_bone(nom))
+	s.add_child(self)
+	s.move_child(self, pieds.get_index())
+
+
+func _tourner(s: Skeleton3D, i: int, x: float, y: float, z: float) -> void:
+	var os := _os[i]
+	s.set_bone_pose_rotation(os, Quaternion.from_euler(Vector3(x, y, z)) * s.get_bone_pose_rotation(os))
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var s := get_skeleton()
+	var g := s.get_bone_global_pose(_os[0]).origin
+	var d := s.get_bone_global_pose(_os[1]).origin
+	var libre := geste == &"sol"
+	var pas := marche if libre else 0.0
+	var arret := 1.0 - pas
+	var respire := sin(temps * 1.86 + 0.27 * sin(temps * 0.61))
+	var repos := tanh(3.2 * sin(temps * 0.53 + 0.42 * sin(temps * 0.39)))
+	var avance := clampf((d.z - g.z) * 1.75, -1.0, 1.0) * pas
+	# Le droit monte : tout le poids passe à gauche (abscisse négative).
+	var cible := clampf((g.y - d.y) * 16.0, -1.0, 1.0) * pas + repos * arret
+	_appui = lerpf(_appui, cible, 1.0 - exp(-13.0 * delta))
+	_bras = lerpf(_bras, avance, 1.0 - exp(-15.0 * delta))
+	_retard = lerpf(_retard, _bras, 1.0 - exp(-10.0 * delta))
+	var incline := _appui * amplitude
+	var souffle := arret * respire
+	var torsion := 0.052 * avance * amplitude
+	var anticipation := 0.0
+	_offre = move_toward(_offre, 1.0 if vente else 0.0, delta * 3.2)
+	if libre:
+		_pieds.poids = Vector3(0.018 * incline, -0.008 * absf(elan) - 0.004 * absf(incline), -0.019 * elan)
+		_pieds.roulis = -0.028 * incline
+		anticipation = 0.10 * virage
+		_tourner(s, 2, -0.046 * elan, torsion * 0.45, 0.018 * incline)
+		_tourner(s, 3, -0.016 * souffle - 0.03 * elan, torsion + anticipation, 0.035 * incline + virage * 0.054)
+		for i in 2:
+			var sens := 1.0 if i == 0 else -1.0
+			var balancier := sens * amplitude
+			_tourner(s, 6 + i, -0.095 * balancier * _bras, 0.0, -0.012 * balancier * souffle)
+			_tourner(s, 8 + i, -0.08 * balancier * _retard + 0.035 * pas, 0.0, 0.0)
+			_tourner(s, 10 + i, 0.14 * balancier * (_bras - _retard), 0.0, 0.02 * balancier * souffle)
+	else:
+		# Laisser les mains sur l'outil. Les gestes de parole ponctuent le souffle.
+		if _offre > 0.0 and geste == &"assis":
+			_vendre(s)
+		var parole := geste == &"parler" or geste == &"vendre"
+		var accent := pow(maxf(0.0, sin(temps * 2.4 + sin(temps))), 4.0)
+		if parole:
+			_tourner(s, 9, 0.15 * accent * amplitude, -0.065 * accent, 0.0)
+			_tourner(s, 11, -0.11 * accent, 0.12 * accent, 0.0)
+		if parole or geste == &"ecouter" or geste == &"attendre":
+			_tourner(s, 3, -0.013 * souffle, 0.037 * repos, 0.018 * incline)
+			_tourner(s, 5, -0.061 * accent, 0.0, -0.022 * incline)
+	_tourner(s, 4, 0.011 * souffle, anticipation - torsion * 0.55, -0.012 * incline)
+	_tourner(s, 5, 0.033 * elan, anticipation - torsion * 0.45, -0.02 * incline)
+
+
+## Sous le parasol, se pencher vers le panier, présenter une poignée,
+## puis ramener la paume sur les genoux. L'assise reste celle du film.
+func _vendre(s: Skeleton3D) -> void:
+	var cycle := fposmod(temps + 0.37 * sin(temps * 0.53), 6.7)
+	var prendre := smoothstep(0.0, 0.95, cycle) * (1.0 - smoothstep(1.05, 2.1, cycle)) * _offre
+	var montrer := smoothstep(1.2, 2.3, cycle) * (1.0 - smoothstep(3.2, 4.3, cycle)) * _offre
+	_tourner(s, 2, -0.19 * prendre, -0.11 * prendre, -0.055 * prendre)
+	_tourner(s, 3, -0.12 * prendre, 0.18 * montrer, 0.0)
+	_tourner(s, 5, -0.21 * prendre + 0.08 * montrer, -0.18 * prendre, 0.0)
+	_tourner(s, 7, 0.21 * prendre + 0.43 * montrer, -0.12 * prendre, 0.13 * prendre)
+	_tourner(s, 9, -0.22 * prendre + 0.29 * montrer, 0.0, 0.0)
+	_tourner(s, 11, -0.25 * montrer, 0.16 * montrer, -0.51 * montrer)

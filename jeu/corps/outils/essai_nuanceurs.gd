@@ -4,7 +4,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	for nom: String in ["peau", "etoffe"]:
+	for nom: String in ["peau", "etoffe", "three_corps"]:
 		var bon := load("res://corps/" + nom + ".gdshader") as Shader
 		var casse := Shader.new()
 		casse.code = bon.code.replace("void fragment() {", "void fragment() {\n\tfloat temoin = vec3(1.0);")

@@ -22,9 +22,11 @@ const CAP_MAX := 0.75
 ## Réglés par le corps : le sol n'est cherché que lorsque les pieds y sont.
 var actif_sol := false
 var chercher_sol := true
-var exclus: Array[RID] = []
 ## Le sol se cherche un pas sur `pas_sonde` ; entre deux, la dernière réponse sert.
 var pas_sonde := 1
+var poids := Vector3.ZERO
+var roulis := 0.0
+var vitesse := 0.0
 
 var _pieds: Array[int] = []
 var _cuisses: Array[int] = []
@@ -45,18 +47,34 @@ var _pente: Array[Vector3] = [Vector3.UP, Vector3.UP]
 var _voulue: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 var _sur_talon: Array[bool] = [false, false]
 var _descente := 0.0
-var _rayon := PhysicsRayQueryParameters3D.new()
+var _rayon: RayCast3D
+var _pas := -1
+var _progression := 0.0
+var _depart := Vector3.ZERO
+var _angle_depart := 0.0
+var _buts: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _viser: PiedsAuSol
 
 
 func _ready() -> void:
+	_reperer(get_skeleton())
+	if role == Role.REDRESSER:
+		_viser = get_node(autre) as PiedsAuSol
+		return
+	_rayon = RayCast3D.new()
+	_rayon.enabled = false
 	_rayon.collision_mask = 1
+	_rayon.top_level = true
+	_rayon.target_position = Vector3.DOWN * 0.85
+	add_child(_rayon)
 	for p in cibles:
 		_nc.append(get_node(p) as Node3D)
 	for p in poles:
 		_np.append(get_node(p) as Node3D)
-	if role == Role.REDRESSER:
-		_viser = get_node(autre) as PiedsAuSol
+
+
+func exclure(corps: CollisionObject3D) -> void:
+	_rayon.add_exception(corps)
 
 
 func _reperer(s: Skeleton3D) -> void:
@@ -69,6 +87,7 @@ func _reperer(s: Skeleton3D) -> void:
 
 ## Après un transport : les pieds oublient où ils étaient.
 func oublier() -> void:
+	_pas = -1
 	for i in 2:
 		_pose[i] = false
 		_ecart[i] = Vector3.ZERO
@@ -82,8 +101,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
 	if s == null:
 		return
-	if _bassin < 0:
-		_reperer(s)
 	if role == Role.VISER:
 		_chercher(s, delta)
 	else:
@@ -108,7 +125,24 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		var porte := t if t.y < p.y else p
 		var tenu := actif_sol and porte.y < CONTACT
 		var cheville := monde * g.origin
-		if tenu:
+		# En pivot ou en fin de marche, ramener les pieds un à un. Le second
+		# reste ancré tant que le premier n'a pas fini son petit arc.
+		var leve := 0.0
+		if _pas < 0 and tenu and vitesse < 0.24 and (absf(_cap[i]) > 0.38 or _ecart[i].length() > 0.075):
+			_pas = i
+			_progression = 0.0
+			_depart = cheville + _ecart[i]
+			_angle_depart = lacet + _cap[i]
+		if _pas == i:
+			_progression = minf(1.0, _progression + delta * 4.8)
+			leve = 0.048 * sin(PI * _progression)
+			var retour := smoothstep(0.0, 1.0, _progression)
+			_ecart[i] = ((_depart - cheville) * Vector3(1, 0, 1)).limit_length(LACHE) * (1.0 - retour)
+			_cap[i] = clampf(angle_difference(lacet, _angle_depart), -CAP_MAX, CAP_MAX) * (1.0 - retour)
+			tenu = false
+			if _progression >= 1.0:
+				_pas = -1
+		elif tenu:
 			# Le corps tourne, la semelle non
 			_cap[i] = clampf(_cap[i] - tourne, -CAP_MAX, CAP_MAX)
 			var vire := Basis(Vector3.UP, _cap[i])
@@ -127,22 +161,22 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		_sur_talon[i] = t.y < p.y
 		_sonder(i, monde, ici + _ecart[i], doux)
 		bas = minf(bas, _haut[i] * inverse.basis.y.length())
+		_buts[i] = g.origin + inverse.basis * _ecart[i] + Vector3.UP * (_haut[i] * inverse.basis.y.length() + leve)
+		var incline := Basis(Quaternion(Vector3.UP, (inverse.basis * _pente[i]).normalized()))
+		_voulue[i] = incline * Basis(Vector3.UP, _cap[i]) * g.basis
 	_descente = lerpf(_descente, bas, doux)
-	if absf(_descente) > 0.0005:
-		s.set_bone_pose_position(_bassin, s.get_bone_pose_position(_bassin) + Vector3(0.0, _descente, 0.0))
+	# Les cibles sont déjà mémorisées. Déplacer le bassin ne les entraîne plus.
+	s.set_bone_pose_position(_bassin, s.get_bone_pose_position(_bassin) + poids + Vector3.UP * _descente)
+	s.set_bone_pose_rotation(_bassin, Quaternion(Vector3.BACK, roulis) * s.get_bone_pose_rotation(_bassin))
 	for i in 2:
 		var g := s.get_bone_global_pose(_pieds[i])
-		g.origin.y -= _descente
 		var hanche := s.get_bone_global_pose(_cuisses[i]).origin
 		var genou := s.get_bone_global_pose(_tibias[i])
-		var vers := genou.origin - (hanche + g.origin + Vector3(0.0, _descente, 0.0)) * 0.5
+		var vers := genou.origin - (hanche + g.origin) * 0.5
 		if vers.length() < 0.02:
 			vers = -s.get_bone_global_pose(_cuisses[i]).basis.z
 		_np[i].transform = Transform3D(Basis.IDENTITY, genou.origin + vers.normalized() * 0.6)
-		var but := g.origin + inverse.basis * _ecart[i] + Vector3(0.0, _haut[i] * inverse.basis.y.length(), 0.0)
-		_nc[i].transform = Transform3D(Basis.IDENTITY, but)
-		var incline := Basis(Quaternion(Vector3.UP, (inverse.basis * _pente[i]).normalized()))
-		_voulue[i] = incline * Basis(Vector3.UP, _cap[i]) * g.basis
+		_nc[i].transform = Transform3D(Basis.IDENTITY, _buts[i])
 
 
 ## Rien à corriger : le sol est plat sous lui, les pieds sont là où le geste les met.
@@ -158,14 +192,12 @@ func _sonder(i: int, monde: Transform3D, ici: Vector3, doux: float) -> void:
 		h = _sol[i]
 		n = _normale[i]
 	elif actif_sol and chercher_sol:
-		_rayon.from = Vector3(ici.x, monde.origin.y + 0.45, ici.z)
-		_rayon.to = Vector3(ici.x, monde.origin.y - 0.4, ici.z)
-		_rayon.exclude = exclus
-		var r := get_world_3d().direct_space_state.intersect_ray(_rayon)
-		if not r.is_empty():
-			var y: float = (r["position"] as Vector3).y
+		_rayon.global_position = Vector3(ici.x, monde.origin.y + 0.45, ici.z)
+		_rayon.force_raycast_update()
+		if _rayon.is_colliding():
+			var y := _rayon.get_collision_point().y
 			h = clampf(y - monde.origin.y, -0.28, 0.32)
-			n = r["normal"]
+			n = _rayon.get_collision_normal()
 			if n.y < 0.75:
 				n = Vector3.UP
 		_sol[i] = h

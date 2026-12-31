@@ -86,6 +86,8 @@ func _fabriquer(i: int) -> void:
 			m.scale = Vector3.ONE * c.echelle
 			o.add_child(m)
 			m.skeleton = m.get_path_to(os)
+			if nom == ^"Squelette/Chair" and not c.get_node(^"Squelette/Habit").visible:
+				_clef[qui].partager_appuis(m)
 		c.free()
 	else:
 		c.phase = 0.0

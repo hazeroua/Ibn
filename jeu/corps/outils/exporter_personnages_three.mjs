@@ -24,11 +24,15 @@ globalThis.OffscreenCanvas = class { constructor(w, h) { Object.assign(this, toi
 const { modeler } = await import(pathToFileURL(racine + '/src/personnages/humain.js').href);
 const { composer } = await import(pathToFileURL(racine + '/src/personnages/corps/tenues.js').href);
 const { PLAN } = await import(pathToFileURL(racine + '/src/personnages/corps/squelette.js').href);
+const { PIECE, etoffesPretes, uniformesEtoffes } = await import(pathToFileURL(racine + '/src/personnages/corps/etoffes.js').href);
+await etoffesPretes;
+writeFileSync(fileURLToPath(new URL('sortie/tissages.bin', import.meta.url)), uniformesEtoffes.tissages.value.image.data);
 const { OS } = await import('./squelette.mjs');
 const { GENS } = await import('./gens.mjs');
 const os = new Map(OS.map(([nom], i) => [nom, i]));
 const rabattre = (nom) => {
   if (os.has(nom)) return nom;
+  if (/^(pouce|index|majeur|annulaire|auriculaire)[GD]$/.test(nom)) return nom.slice(0, -1) + '1' + nom.at(-1);
   if (/^(m|o)\d+$/.test(nom)) return 'bassin';
   if (/^manche/.test(nom)) return nom.replace('manche', 'avantBras');
   if (/^deltoide/.test(nom)) return nom.replace('deltoide', 'bras');
@@ -79,25 +83,47 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
   const p = Float32Array.from(a.position.array), no = Float32Array.from(a.normal.array);
   const couleurs = Float32Array.from(a.color.array), osJeu = new Int32Array(n * 4);
   const poids = Float32Array.from(a.skinWeight.array), matieres = Float32Array.from(a.aMat.array);
-  const index = Int32Array.from(g.index.array);
+  // La seconde liste de triangles de Three est son substitut pour les ombres.
+  // Superposée à la première, elle perçait de taches les plis du burnous.
+  const index = Int32Array.from(g.index.array.subarray(0, g.userData.visibles ?? g.index.count));
+  const repos = new Float32Array(4 * n), couture = new Float32Array(3 * n);
+  const pan = PLAN.findIndex(([nom]) => nom === 'pan');
+  const saturer = x => Math.min(1, Math.max(0, x));
   for (let i = 0; i < n; i++) {
     p[3 * i] *= -1; p[3 * i + 2] *= -1;
     no[3 * i] *= -1; no[3 * i + 2] *= -1;
     for (let k = 0; k < 4; k++) osJeu[4 * i + k] = correspondance[a.skinIndex.array[4 * i + k]] ?? 0;
-    // L'étoffe du dos retrouve les trois brins animés par Godot, sans modifier la robe devant.
-    if (nom === 'heros' && couleurs[3 * i + 2] > couleurs[3 * i] * 1.15 && p[3 * i + 2] > 0.02 && p[3 * i + 1] < 1.38) {
-      const x = p[3 * i], y = p[3 * i + 1];
-      const colonne = x < -0.06 ? 0 : x > 0.06 ? 2 : 1;
-      const rang = y > 1.14 ? 0 : y > 0.83 ? 1 : 2;
-      const part = Math.min(0.65, Math.max(0, (1.38 - y) * 1.1));
-      poids[4 * i] = 1 - part; poids[4 * i + 1] = part;
-      poids[4 * i + 2] = poids[4 * i + 3] = 0;
-      osJeu[4 * i + 1] = os.get(`cape${colonne}${rang}`);
+    // Garder les coutures et les vraies pièces, indépendamment de leur teinture.
+    const h = g.userData.habits[i], f = a.aTissu.array;
+    const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2];
+    // Three classe le tablier parmi les accessoires. Son pan sous la ceinture
+    // porte pourtant les poids de la jupe et doit accompagner les cuisses.
+    const tablier = personnage.tablier && !h && y < 1.1 && z < -0.035 &&
+      (matieres[i] === 5 || matieres[i] === 6) && (osJeu[4 * i] === os.get('bassin') || osJeu[4 * i] === os.get('ventre'));
+    const piece = tablier ? 10 : h & 15;
+    let libre = Math.abs(f[4 * i + 1]), bord = h & 16 ? 0.35 : 0;
+    if (piece === PIECE.coiffe) {
+      libre = 0;
+      for (let k = 0; k < 4; k++) if (a.skinIndex.array[4 * i + k] === pan) libre += poids[4 * i + k];
+      bord = Math.max(bord, saturer((libre - 0.92) * 14));
     }
+    if (piece === PIECE.burnous || piece === PIECE.robe) {
+      const bas = piece === PIECE.robe ? personnage.robe.bas ?? 0.13 : personnage.burnous.bas ?? 0.26;
+      bord = Math.max(bord, saturer(1 - Math.abs(y - bas) / 0.035));
+      // La poche de la capuche est cousue au torse, libre sous la nuque.
+      if (piece === PIECE.burnous && y > 1.15 && z > 0.09 && Math.floor(a.aRide.array[4 * i + 2]) === 4 &&
+          osJeu[4 * i] === os.get('torse') && poids[4 * i] > 0.999)
+        libre = -saturer((1.44 - y) / 0.26);
+    }
+    if (piece === PIECE.manche) bord = Math.max(bord, saturer((0.955 - y) * 18));
+    repos.set([x, y, z, libre], 4 * i);
+    const u = tablier || piece === PIECE.voile || piece === PIECE.ceinture || piece === PIECE.jambes
+      ? x + 0.72 * z : f[4 * i + 2];
+    couture.set([piece, u, (tablier ? 6 : f[4 * i] & 15) + 0.5 * bord], 3 * i);
   }
   for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
   const donnees = {}, blocs = []; let debut = 0;
-  for (const [cle, tableau] of Object.entries({ p, no, couleurs, osJeu, poids, matieres, index })) {
+  for (const [cle, tableau] of Object.entries({ p, no, couleurs, osJeu, poids, matieres, index, repos, couture })) {
     const b = Buffer.from(tableau.buffer, tableau.byteOffset, tableau.byteLength);
     donnees[cle] = [debut, b.length]; blocs.push(b); debut += b.length;
   }

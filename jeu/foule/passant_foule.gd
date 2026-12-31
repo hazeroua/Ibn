@@ -57,6 +57,7 @@ func preparer(n: int, options: Dictionary) -> void:
 	add_child(corps)
 	homme = not bool(corps.get_meta(&"femme")) and corps.echelle > 0.86
 	allure = randf_range(1.0, 1.6) if corps.echelle > 0.86 else randf_range(1.2, 1.7)
+	allure *= clampf(corps.rythme, 0.83, 1.1)
 	_fuite_cote = 1.0 if n % 2 else -1.0
 	collision_mask = DECOR
 	floor_snap_length = 0.4
@@ -111,6 +112,7 @@ func paraitre(p: Vector3, angle: float) -> void:
 	visible = true
 	assis = false
 	siege = false
+	corps.vente_assise = false
 	sans_but = false
 	collision_layer = Monde.COUCHE_PASSANTS
 	add_to_group(&"passant")
@@ -137,6 +139,7 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
 	agent.avoidance_priority = 1.0
 	if pl.vendeur:
 		corps.travail = Corps.GESTES.get(pl.metier, &"vendre")
+		corps.vente_assise = assis
 		poser(&"assis" if assis else &"travail")
 	else:
 		_reprendre_pose()
@@ -291,7 +294,8 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
 	move_and_slide()
 	if tourner and plan.length_squared() > 0.04:
-		rotation.y = lerp_angle(rotation.y, atan2(-plan.x, -plan.z), 1.0 - exp(-6.0 * delta))
+		var but := atan2(-plan.x, -plan.z)
+		rotation.y = rotate_toward(rotation.y, but, minf(6.5 * delta, absf(angle_difference(rotation.y, but)) * (1.0 - exp(-7.5 * delta))))
 	var vraie := get_real_velocity()
 	vraie.y = 0.0
 	corps.animer(global_basis.inverse() * vraie, true, delta)

@@ -63,7 +63,8 @@ func _physics_process(delta: float) -> void:
 		Monde.remous.emit(global_position, 0.3, &"siffler")
 		Monde.barq.call(&"venir", self)
 	if corps.has_method(&"animer"):
-		corps.call(&"animer", global_basis.inverse() * velocity, etat == Etat.EN_SELLE or is_on_floor(), delta)
+		var vraie := get_real_velocity() if etat == Etat.A_PIED and _descente >= 1.0 else velocity
+		corps.call(&"animer", global_basis.inverse() * vraie, etat == Etat.EN_SELLE or is_on_floor(), delta)
 	if global_position.y < Monde.hauteur(global_position.x, global_position.z) - 15.0:
 		_remonter()
 
@@ -97,7 +98,11 @@ func _marcher(delta: float) -> void:
 	velocity = Vector3(plan.x, chute, plan.z)
 	move_and_slide()
 	if d.length_squared() > 0.01:
-		rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-11.0 * delta))
+		# Au demi-tour le corps freine avant de pivoter, puis amortit les derniers degrés.
+		var but := atan2(-d.x, -d.z)
+		var ecart := absf(angle_difference(rotation.y, but))
+		var limite := lerpf(10.0, 5.0, smoothstep(1.9, COURSE, plan.length()))
+		rotation.y = rotate_toward(rotation.y, but, minf(limite * delta, ecart * (1.0 - exp(-13.0 * delta))))
 	if Input.is_action_just_pressed(&"monter"):
 		_chercher_monture()
 	elif Input.is_action_just_pressed(&"asseoir") and au_sol:

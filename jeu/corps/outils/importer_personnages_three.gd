@@ -7,6 +7,20 @@ const DESTINATION := "res://corps/donnees/"
 
 
 func _initialize() -> void:
+	var fils := Planches.new()
+	var pixels := FileAccess.get_file_as_bytes(SOURCE + "tissages.bin")
+	const TAILLE := 512 * 512 * 4
+	if pixels.size() != 8 * TAILLE:
+		printerr("Tissages absents ou incomplets")
+		quit(1)
+		return
+	for i in 8:
+		var image := Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, pixels.slice(i * TAILLE, (i + 1) * TAILLE))
+		image.generate_mipmaps()
+		fils.images.append(image)
+	if ResourceSaver.save(fils, DESTINATION + "tissages.res", ResourceSaver.FLAG_COMPRESS) != OK:
+		quit(1)
+		return
 	var matiere := ShaderMaterial.new()
 	matiere.shader = load("res://corps/three_corps.gdshader")
 	var variantes: Array[String] = ["heros"]
@@ -29,6 +43,8 @@ func _initialize() -> void:
 		var normales := _flottants(brut, debut, tranches["no"])
 		var couleurs := _flottants(brut, debut, tranches["couleurs"])
 		var materiaux := _flottants(brut, debut, tranches["matieres"])
+		var couture := _flottants(brut, debut, tranches["couture"])
+		var tissus := PackedVector2Array()
 		var sommets := PackedVector3Array()
 		var directions := PackedVector3Array()
 		var teintes := PackedColorArray()
@@ -38,22 +54,27 @@ func _initialize() -> void:
 		directions.resize(n)
 		teintes.resize(n)
 		plans.resize(n)
+		tissus.resize(n)
 		for i in n:
 			sommets[i] = Vector3(p[3 * i], p[3 * i + 1], p[3 * i + 2])
 			directions[i] = Vector3(normales[3 * i], normales[3 * i + 1], normales[3 * i + 2])
 			teintes[i] = Color(couleurs[3 * i], couleurs[3 * i + 1], couleurs[3 * i + 2])
-			plans[i] = Vector2(materiaux[i], 0.0)
+			plans[i] = Vector2(materiaux[i], couture[3 * i])
+			tissus[i] = Vector2(couture[3 * i + 1], couture[3 * i + 2])
 		var tableaux := []
 		tableaux.resize(Mesh.ARRAY_MAX)
 		tableaux[Mesh.ARRAY_VERTEX] = sommets
 		tableaux[Mesh.ARRAY_NORMAL] = directions
 		tableaux[Mesh.ARRAY_COLOR] = teintes
 		tableaux[Mesh.ARRAY_TEX_UV] = plans
+		tableaux[Mesh.ARRAY_TEX_UV2] = tissus
+		tableaux[Mesh.ARRAY_CUSTOM0] = _flottants(brut, debut, tranches["repos"])
 		tableaux[Mesh.ARRAY_BONES] = _octets(brut, debut, tranches["osJeu"]).to_int32_array()
 		tableaux[Mesh.ARRAY_WEIGHTS] = _flottants(brut, debut, tranches["poids"])
 		tableaux[Mesh.ARRAY_INDEX] = _octets(brut, debut, tranches["index"]).to_int32_array()
 		var maille := ArrayMesh.new()
-		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+		var format := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux, [], {}, format)
 		maille.surface_set_material(0, matiere)
 		maille.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 2.8, 2.4))
 		var sortie := DESTINATION + "three_" + nom + ".res"
