@@ -1,0 +1,160 @@
+extends "res://corps/outils/controle.gd"
+## Contrôle des passants dans le vrai moteur : node outils/godot.mjs lancer res://corps/outils/controle_passants.tscn 50
+## Glissement, étoffe et peau pendant la marche, triangles par niveau, ressemblance entre 40. Le temps : controle_temps.tscn.
+
+const NOMBRE := 40
+
+
+func _ready() -> void:
+	_dalle(Vector3(300.0, -0.5, 300.0), Vector3.ZERO)
+	_faire.call_deferred()
+
+
+func _faire() -> void:
+	await get_tree().physics_frame
+	_options()
+	_niveaux()
+	var foule := _foule()
+	_ressemblance(foule)
+	for k in [0, 3, 8, 11]:
+		await _un(foule[k])
+	for c in foule:
+		c.queue_free()
+	print("contrôle des passants : ", "tout passe" if _fautes == 0 else "%d défaut(s)" % _fautes)
+	get_tree().quit(1 if _fautes else 0)
+
+
+func _foule() -> Array[CorpsAnime]:
+	var l: Array[CorpsAnime] = []
+	for i in NOMBRE:
+		l.append(Corps.passant(i) as CorpsAnime)
+	return l
+
+
+func _options() -> void:
+	var faux := 0
+	for k in 12:
+		var essais: Array[Node3D] = [Corps.passant(k, {"femme": true}), Corps.passant(k, {"age": &"enfant"}), Corps.passant(k, {"metier": &"pain"}), Corps.passant(k, {"tenue": &"burnous"}), Corps.passant(k, {"metier": &"epices", "age": 60})]
+		var attendu: Array[bool] = [
+			essais[0].get_meta(&"tenue") in [&"haik", &"foulard", &"robe"], essais[1].get_meta(&"personne") in [&"garcon", &"fillette"],
+			essais[2].get_meta(&"tenue") == &"tablier" and (essais[2] as CorpsAnime).travail == &"petrir", essais[3].get_meta(&"tenue") == &"burnous",
+			essais[4].get_meta(&"personne") in [&"ancien", &"lettre", &"mere", &"boulanger"]]
+		faux += attendu.count(false)
+		for e in essais:
+			e.free()
+	_voir("options de la fabrique", faux == 0, "%d demande(s) mal servie(s) sur 60" % faux)
+
+
+func _niveaux() -> void:
+	var pire := [0, 0, 0]
+	var ouverts := 0
+	for g: Dictionary in (load("res://corps/donnees/gens.res") as CatalogueGensCorps).gens:
+		var chair := load("res://corps/donnees/gens/%s_chair.res" % g["nom"]) as ArrayMesh
+		var t := chair.surface_get_arrays(0)
+		ouverts += _trous(t)
+		var a := _compter(chair)
+		for x: Dictionary in g["tenues"]:
+			var b := _compter(load("res://corps/donnees/gens/%s_%s.res" % [g["nom"], x["nom"]]) as ArrayMesh)
+			for i in 3:
+				pire[i] = maxi(pire[i], a[i] + b[i])
+	_voir("triangles par niveau, au plus", pire[0] <= 9000 and pire[1] <= 2520 and pire[2] <= 620, "%d près, %d à 15 m, %d au loin, 2 surfaces" % pire)
+	_voir("raccords au poignet et au cou", ouverts == 0, "%d bord ouvert" % ouverts)
+
+
+static func _compter(m: ArrayMesh) -> Array[int]:
+	var l: Array[int] = [m.surface_get_array_index_len(0) / 3]
+	var s := RenderingServer.mesh_get_surface(m.get_rid(), 0)
+	for n: Dictionary in s.get("lods", []):
+		var octets: PackedByteArray = n["index_data"]
+		l.append(octets.size() / (6 if m.surface_get_array_len(0) <= 65535 else 12))
+	while l.size() < 3:
+		l.append(l[l.size() - 1])
+	return l
+
+
+## Bords ouverts de la peau entre l'avant-bras et la main (la coupe sous la manche et celle du col sont voulues).
+func _trous(t: Array) -> int:
+	var ix: PackedInt32Array = t[Mesh.ARRAY_INDEX]
+	var p: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = t[Mesh.ARRAY_COLOR]
+	var bords := {}
+	for k in range(0, ix.size(), 3):
+		if c[ix[k]].a > 0.1:
+			continue
+		for j in 3:
+			var cle := Vector2i(mini(ix[k + j], ix[k + (j + 1) % 3]), maxi(ix[k + j], ix[k + (j + 1) % 3]))
+			bords[cle] = int(bords.get(cle, 0)) + 1
+	var n := 0
+	for e: Vector2i in bords:
+		var q := p[e.x]
+		if bords[e] == 1 and ((absf(q.x) > 0.12 and q.y > 0.6 and q.y < 0.92) or (absf(q.x) < 0.07 and q.y > 1.47 and q.y < 1.55 and q.z < -0.1)):
+			n += 1
+	return n
+
+
+## Part des paires qui se ressemblent : même personne, même tenue et robe de teinte proche ; et les voisins.
+func _ressemblance(foule: Array[CorpsAnime]) -> void:
+	var gens := {}
+	var paires := 0
+	var pareils := 0
+	var voisins := 0
+	for i in foule.size():
+		gens[foule[i].get_meta(&"personne")] = true
+		if i and foule[i].get_meta(&"personne") == foule[i - 1].get_meta(&"personne"):
+			voisins += 1
+		for j in i:
+			paires += 1
+			if foule[i].get_meta(&"personne") == foule[j].get_meta(&"personne") and foule[i].get_meta(&"tenue") == foule[j].get_meta(&"tenue") and _robe(foule[i]).distance_to(_robe(foule[j])) < 0.12:
+				pareils += 1
+	_voir("ressemblance entre %d" % foule.size(), voisins == 0 and pareils * 50 < paires, "%d visages de base, %d paire(s) semblable(s) sur %d, %d voisin(s) de même visage" % [gens.size(), pareils, paires, voisins])
+
+
+static func _robe(c: CorpsAnime) -> Vector3:
+	return (c.get_node(^"Squelette/Habit") as MeshInstance3D).get_instance_shader_parameter(&"robe")
+
+
+func _un(c: CorpsAnime) -> void:
+	add_child(c)
+	_corps = c
+	_s = c.squelette
+	_s.skeleton_updated.connect(_lire)
+	print("— ", c.get_meta(&"personne"), ", ", c.get_meta(&"tenue"), ", %.2f m" % (1.77 * c.echelle))
+	await _marcher(1.3)
+	_s.skeleton_updated.disconnect(_lire)
+
+
+## Temps d'un pas de physique avec 40 corps qui marchent, moins le même pas sans eux.
+func _temps(foule: Array[CorpsAnime]) -> void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_position = DEPART + Vector3(0.0, 1.7, 0.0)
+	cam.make_current()
+	for i in foule.size():
+		add_child(foule[i])
+		# Douze à moins de quinze mètres, les autres jusqu'à cinquante
+		var d := 4.0 + i * 0.8 if i < 12 else 15.0 + (i - 12) * 1.25
+		foule[i].global_position = DEPART + Vector3(sin(i * 2.4) * d, 0.0, cos(i * 2.4) * d)
+	var scripts := 0
+	for k in 150:
+		var t := Time.get_ticks_usec()
+		for c in foule:
+			c.animer(Vector3(0.0, 0.0, -1.3), true, 1.0 / 60.0)
+		t = Time.get_ticks_usec() - t
+		await get_tree().physics_frame
+		if k >= 50:
+			scripts += t
+	var avec := await _pas_entier(foule)
+	for c in foule:
+		remove_child(c)
+	var sans := await _pas_entier([])
+	_voir("temps pour %d" % foule.size(), scripts / 100000.0 < 3.0, "animer %.2f ms par pas ; pas de physique entier %.2f ms, %.2f sans eux" % [scripts / 100000.0, avec, sans])
+
+
+## Temps moyen d'un pas de physique, tout compris, en ms : sans fenêtre, le moteur tourne aussi vite qu'il peut.
+func _pas_entier(foule: Array[CorpsAnime]) -> float:
+	var debut := Time.get_ticks_usec()
+	for k in 300:
+		for c in foule:
+			c.animer(Vector3(0.0, 0.0, -1.3), true, 1.0 / 60.0)
+		await get_tree().physics_frame
+	return (Time.get_ticks_usec() - debut) / 300000.0
