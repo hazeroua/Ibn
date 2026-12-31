@@ -9,6 +9,12 @@
 - Claude est chef de projet : il découpe, choisit le modèle, critique sur captures et vidéos, enregistre, fait les rapports.
 - Codex développe. Le modèle le plus fort pour l'image et les problèmes difficiles, un moins fort pour le reste.
 
+## Méthode, pour chaque chantier
+1. Regarder comment deux à quatre bons jeux règlent le problème, avec des sources lues. Un gros sujet a son étude dans `Docs/` (`VISAGES.md`, `PHYSIQUE-HUMAINE.md`).
+2. Comparer avec l'état réel de notre jeu.
+3. Choisir une seule façon de faire, à la mesure de nos moyens, et l'appliquer en remplaçant l'ancien.
+4. Vérifier en image ou en vidéo dans le vrai jeu avant de le dire réussi.
+
 ## Étapes
 | | Étape | Finie quand |
 |---|---|---|
