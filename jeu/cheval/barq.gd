@@ -164,6 +164,8 @@ func _contourner(delta: float) -> void:
 			_biais = _ouverture(8, 2.6)
 			if _biais == 0.0 and _isole():
 				_biais = _ouverture(14, 2.6)
+			if _biais == 0.0:
+				_biais = _coin()
 			_detour = 0.8 + absf(_biais) if _biais != 0.0 else 0.0
 	_coup_d_oeil -= delta
 	if _barre and _detour < 0.2 and _coup_d_oeil <= 0.0 and _allure > 0.3:
@@ -190,6 +192,26 @@ func _ouverture(essais: int, longueur: float) -> float:
 			note = l - absf(a) * 2.0
 			meilleur = a
 	return meilleur
+
+
+## Face à l'angle d'une maison : l'écart le plus court d'où la route voulue se rouvre après un ou deux mètres.
+## Devant un mur plat il n'y en a pas, et Barq reste arrêté.
+func _coin() -> float:
+	var route := _ordre.normalized()
+	var assez := maxf(2.4, _libre_vers(global_position, route) + 1.0)
+	for i in 14:
+		var a := deg_to_rad(12.0 * floorf(i / 2.0 + 1.0)) * (1.0 if i % 2 else -1.0)
+		var axe := route.rotated(Vector3.UP, a)
+		var l := _libre_vers(global_position, axe)
+		for d: float in [1.2, 2.2]:
+			if l >= d + 0.4 and _libre_vers(global_position + axe * d, route) >= assez:
+				return a
+	return 0.0
+
+
+func _libre_vers(p: Vector3, axe: Vector3) -> float:
+	var l := minf(_voir(p + Vector3.UP * 0.48, axe, 5.0, 0.36), _voir(p + Vector3.UP * 1.05, axe, 5.0, 0.38))
+	return l if _coiffe.disabled else minf(l, _voir(p + Vector3.UP * 2.2, axe, 5.0, 0.3))
 
 
 ## Un banc, un bac, un arbre : on voit par-dessus ou à côté. Un mur, lui, bouche tout.
