@@ -138,6 +138,12 @@ func poser(nom: StringName) -> void:
 		_changer(travail if nom == &"travail" else ETATS[nom])
 
 
+## Décale son geste, pour que deux voisins posés au même instant ne bougent pas ensemble. À faire hors de vue : le geste saute.
+func decaler() -> void:
+	arbre.advance(0.0)
+	arbre.advance(phase)
+
+
 ## Suite de la prière, à `depuis` secondes de son début (un tour dure 40 s et recommence) : debout, incliné, debout, prosterné,
 ## assis, prosterné. Donner à tous la même horloge ; qui arrive en retard rejoint le rang au bon moment.
 func prier(depuis: float = 0.0) -> void:

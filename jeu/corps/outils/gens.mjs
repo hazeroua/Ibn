@@ -5,7 +5,7 @@ import { TETES } from '../../../outils/morphologies.mjs';
 
 const T = TETES, avec = (m, o) => ({ ...m, ...o, cibles: { ...m.cibles, ...(o.cibles || {}) } });
 // Tenues : ceinte (qamis noué), ample (longue robe droite, souvent rayée), burnous, tablier de métier
-const CEINTE = { nom: 'ceinte', ceinture: true }, AMPLE = { nom: 'ample', aisance: 0.05, manche: 0.095, evase: 0.13 }, BURNOUS = { nom: 'burnous', ceinture: true, manteau: true }, TABLIER = { nom: 'tablier', tablier: true };
+const CEINTE = { nom: 'ceinte', ceinture: true }, AMPLE = { nom: 'ample', aisance: 0.036, manche: 0.07, evase: 0.13 }, BURNOUS = { nom: 'burnous', ceinture: true, manteau: true }, TABLIER = { nom: 'tablier', tablier: true };
 const long = { ourlet: 0.2, poignet: 0.93 }, court = { ourlet: 0.44, poignet: 0.99 };
 
 export const GENS = {
@@ -18,7 +18,7 @@ export const GENS = {
   // Paysan des collines : grand et sec, peu à manger et beaucoup de marche
   paysan: { ans: 47, taille: 1.87, maintien: 'droit', m: avec(T.homme4, { muscle: 0.1, poids: -0.95, cibles: { 'measure/measure-waist-circ-decr': 0.3, 'measure/measure-neck-circ-decr': 0.3 } }), barbe: 'courte', coiffe: 'turban', ...court, tenues: [CEINTE, BURNOUS, TABLIER] },
   // Forgeron : trapu, court et épais, avant-bras lourds
-  forgeron: { ans: 36, taille: 1.61, maintien: 'large', m: avec(T.homme5, { muscle: 1, poids: 0.65, cibles: { 'torso/torso-scale-depth-incr': 1, 'measure/measure-waist-circ-incr': 0.7, 'measure/measure-upperarm-circ-incr': 0.8, 'measure/measure-shoulder-dist-incr': 0.5, 'measure/measure-neck-circ-incr': 0.9, 'measure/measure-wrist-circ-incr': 0.5 } }), barbe: 'courte', coiffe: 'turban', ourlet: 0.4, poignet: 1.0, tenues: [TABLIER, CEINTE, AMPLE] },
+  forgeron: { ans: 36, taille: 1.61, maintien: 'large', m: avec(T.homme5, { muscle: 1, poids: 0.65, cibles: { 'torso/torso-scale-depth-incr': 1, 'measure/measure-waist-circ-incr': 0.7, 'measure/measure-upperarm-circ-incr': 0.8, 'measure/measure-shoulder-dist-incr': 0.5, 'measure/measure-neck-circ-incr': 0.9, 'measure/measure-wrist-circ-incr': 0.5 } }), barbe: 'courte', coiffe: 'turban', ourlet: 0.3, poignet: 1.0, tenues: [TABLIER, CEINTE, AMPLE] },
   // Vieil homme digne, amaigri et voûté par l'âge
   ancien: { ans: 70, taille: 1.66, maintien: 'voute', m: avec(T.vieil_ibn, { muscle: -0.9, poids: -0.85, cibles: { 'measure/measure-shoulder-dist-decr': 0.4 } }), barbe: 'longue', coiffe: 'turban', ...long, tenues: [BURNOUS, AMPLE, CEINTE] },
   // Lettré : petit, épaules tombantes, le ventre mou de qui reste assis à lire
