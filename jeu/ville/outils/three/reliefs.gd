@@ -22,3 +22,20 @@ static func fabriquer(dossier: String) -> void:
 	var erreur := ResourceSaver.save(p, "res://ville/reliefs.res", ResourceSaver.FLAG_COMPRESS)
 	if erreur != OK:
 		push_error(error_string(erreur))
+
+
+## Les canaux sont indépendants. Une compression par blocs mélangeait la hauteur
+## et le tirage du calcaire, ce qui découpait les pierres en petites taches.
+static func fabriquer_pierres(dossier: String) -> void:
+	var p := Planches.new()
+	for nom: String in ["paves", "dalles"]:
+		var pixels := FileAccess.get_file_as_bytes(dossier.path_join(nom + ".bin"))
+		if pixels.size() != 2048 * 2048 * 4:
+			push_error("Carte de pierres invalide : " + nom)
+			return
+		var i := Image.create_from_data(2048, 2048, false, Image.FORMAT_RGBA8, pixels)
+		i.generate_mipmaps()
+		p.images.append(i)
+	var erreur := ResourceSaver.save(p, "res://ville/pierres.res", ResourceSaver.FLAG_COMPRESS)
+	if erreur != OK:
+		push_error(error_string(erreur))

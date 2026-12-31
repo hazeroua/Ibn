@@ -64,17 +64,18 @@ global uniform vec3 ciel_zenith;
 global uniform vec3 ciel_lumiere;
 global uniform vec4 ciel_reglage;
 
-vec3 miroir_rue(vec3 p, vec3 r) {
-	float l = max(length(r.xz), 1e-3), t = 0.0, d = 9.0;
+vec3 miroir_rue(vec3 p, vec3 r, float mur_proche) {
+	float l = max(length(r.xz), 1e-3), t = 0.0, d = mur_proche;
 	vec2 s = r.xz / l;
 	for (int i = 0; i < 12; i++) {
-		d = textureLod(carte, (p.xz + s * t - COIN) / LARGE, 0.0).r * 3.5 - 0.5;
 		if (d < 0.1) break;
 		t += max(d * 0.9, 0.12);
+		d = textureLod(carte, (p.xz + s * t - COIN) / LARGE, 0.0).r * PORTEE - 0.5;
 	}
 	float y = max(r.y, 0.0), c = max(dot(r, astre), 0.0);
 	vec3 k = mix(am_horizon, ciel_milieu, smoothstep(0.0, 0.26, pow(y, 0.8)));
 	k = mix(k, ciel_zenith, smoothstep(0.10, 0.85, y));
+	k *= 1.0 - 0.5 * clamp((am_brume.y - 0.4) / 3.0, 0.0, 1.0);
 	k += ciel_lumiere * min(ciel_reglage.w, 5.0) * (0.25 * pow(c, 24.0) + 1.6 * pow(c, 420.0));
 	y = p.y + t * r.y / l - 12.0;
 	float q = d < 0.4 ? 1.0 : 1.0 - smoothstep(2.5, 7.5, y);
@@ -83,7 +84,7 @@ vec3 miroir_rue(vec3 p, vec3 r) {
 		float h = 4.4 + 2.4 * fract(sin(dot(floor(w / 6.0), vec2(12.9, 78.2))) * 43758.5);
 		float tache = textureLod(mat_reliefs, vec3((w.x + w.y) * 0.21, y * 0.24, 0.0), 2.0).a;
 		vec3 mur = (ciel_lumiere * ciel_reglage.w * 0.012 + am_ciel * 0.13) * vec3(1.0, 0.86, 0.66);
-		mur *= (0.22 + 0.11 * y) * (0.35 + 1.1 * tache) * (0.8 + 0.4 * fract(h * 3.7));
+		mur *= max(0.0, 0.22 + 0.11 * y) * (0.35 + 1.1 * tache) * (0.8 + 0.4 * fract(h * 3.7));
 		k = mix(k, mix(mur, k, smoothstep(h - 0.35, h + 0.35, y)), q);
 	}
 	return mix(k, dot(k, vec3(0.30, 0.55, 0.15)) * vec3(1.06, 1.0, 0.84), 0.55);

@@ -1,17 +1,27 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled, cull_disabled;
-// Paille, gravier, noyaux, tessons… ce qui traîne dans les rues (src/monde/sol_menus.js). COLOR : couleurs rangées en racine.
-#include "res://ambiance/ambiance.gdshaderinc"
+render_mode diffuse_lambert, specular_disabled, cull_disabled, world_vertex_coords;
+// Même sol sous les deux faces des brins, jusque dans les joints.
+#define DEBRIS
+uniform float sol_tunis;
+varying vec3 teinte_menu;
+varying float dessus;
+#include "res://ambiance/pavage.gdshaderinc"
 
-// sol_menus.js : la poignée entière se résorbe entre 17 et 22 m.
 void vertex() {
-	VERTEX *= 1.0 - smoothstep(17.0, 22.0, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz));
-}
-
-void fragment() {
-	ALBEDO = COLOR.rgb * COLOR.rgb * 3.0;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
-	// Les deux faces d'un brin gardent la normale du dessus.
-	AM_LUMIERE(NORMAL, 1.0)
+	vec3 centre = MODEL_MATRIX[3].xyz;
+	float taille = 1.0 - smoothstep(17.0, 22.0, distance(centre.xz, CAMERA_POSITION_WORLD.xz));
+	vec3 ecart = (VERTEX - centre) * taille;
+	// Remplacer le plan tangent de l'ancien semis par la nappe actuelle.
+	// Retrouver la hauteur propre au brin avant de l'enfoncer de quelques mm.
+	float h = dot(ecart, normalize(MODEL_MATRIX[1].xyz));
+	vec2 p = centre.xz + ecart.xz;
+	dessus = h - mix(0.002, 0.006, smoothstep(0.004, 0.014, h));
+	v_p = vec3(p.x, sol_tunis + hauteur_rue(p), p.y);
+	VERTEX = v_p + vec3(0.0, dessus, 0.0);
+	// COLOR = racine(nuance / 3) du sommet × racine(teinte) de l'instance.
+	// Les deux facteurs sont linéaires. Décoder avant l'interpolation.
+	teinte_menu = mat_deplier(COLOR.rgb);
+	raccord_nappe = 0.0;
+	v_reflet = 0.0;
+	v_lustre = 0.0;
 }

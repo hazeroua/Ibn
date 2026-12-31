@@ -48,7 +48,11 @@ func _regler() -> void:
 
 func _poser_rues(nappe: Image) -> void:
 	var mat := Ambiance.matiere(&"rue")
-	mat.set_shader_parameter(&"nappe", ImageTexture.create_from_image(nappe))
+	var relief := ImageTexture.create_from_image(nappe)
+	mat.set_shader_parameter(&"nappe", relief)
+	var menus := Ambiance.matiere(&"menu")
+	menus.set_shader_parameter(&"nappe", relief)
+	menus.set_shader_parameter(&"sol_tunis", Monde.SOL_TUNIS)
 	# Les quatre grilles de sol_nappe.js suivent la caméra dans le nuanceur.
 	var plaque := PlaneMesh.new()
 	plaque.size = Vector2(192, 192)

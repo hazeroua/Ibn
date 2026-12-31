@@ -43,7 +43,17 @@ func _verifier() -> void:
 	var debut := Time.get_ticks_usec()
 	print("17 h ", soleil.direction, " ", soleil.jour.force, " ", soleil._mesurer())
 	print("Mesure en microsecondes ", Time.get_ticks_usec() - debut)
-	for nom in ["rue", "bati", "grimpantes"]:
+	var rue := Ambiance.matiere(&"rue")
+	var menus := Ambiance.matiere(&"menu")
+	for cle in [&"nappe", &"carte", &"pierres", &"mat_couleurs", &"mat_reliefs"]:
+		assert(rue.get_shader_parameter(cle) != null)
+		assert(rue.get_shader_parameter(cle) == menus.get_shader_parameter(cle))
+	var pierres := load("res://ville/pierres.res") as Planches
+	assert(pierres.images.size() == 2)
+	for i in pierres.images:
+		assert(i.get_size() == Vector2i(2048, 2048))
+		assert(i.get_format() == Image.FORMAT_RGBA8 and i.get_mipmap_count() == 11)
+	for nom in ["rue", "menu", "bati", "grimpantes"]:
 		var shader := load("res://ambiance/" + nom + ".gdshader") as Shader
 		print(nom, " ", shader.get_shader_uniform_list().size())
 	soleil._image.aller("jour", 1.0)

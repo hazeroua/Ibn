@@ -29,7 +29,7 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 		return _matieres[genre]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://ambiance/%s.gdshader" % genre) as Shader
-	if genre != &"lueur" and genre != &"menu":
+	if genre != &"lueur":
 		m.set_shader_parameter(&"mat_couleurs", couches("matieres_couleurs"))
 		m.set_shader_parameter(&"mat_reliefs", couches("matieres_reliefs"))
 	if genre == &"decor" or genre == &"plante":
@@ -37,8 +37,13 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 		m.set_shader_parameter(&"obj_reliefs", couches("scans_reliefs"))
 	if genre == &"rue":
 		var carte := planches("rues")
-		m.set_shader_parameter(&"pierres", couches("pierres"))
+		var pierres := load("res://ville/pierres.res") as Planches
+		m.set_shader_parameter(&"pierres", pierres.couches())
 		m.set_shader_parameter(&"carte", ImageTexture.create_from_image(carte.images[0]))
+	if genre == &"menu":
+		var rue := matiere(&"rue")
+		m.set_shader_parameter(&"pierres", rue.get_shader_parameter(&"pierres"))
+		m.set_shader_parameter(&"carte", rue.get_shader_parameter(&"carte"))
 	if String(genre).begins_with("mosquee"):
 		m.set_shader_parameter(&"mqCouleurs", couches("mosquee_couleurs"))
 		m.set_shader_parameter(&"mqReliefs", couches("mosquee_reliefs"))

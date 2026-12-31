@@ -124,11 +124,7 @@ func _sol() -> void:
 	var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_export + "lumiere.json"))
 	var c: Dictionary = infos["carte"]
 	_garder([Image.create_from_data(int(c["nx"]), int(c["nz"]), false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes(_export + "carte.bin"))], "rues", c)
-	var pierres: Array[Image] = []
-	for nom: String in ["paves", "dalles"]:
-		var i := Image.create_from_data(2048, 2048, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes(_export + nom + ".bin"))
-		pierres.append(_serrer(i))
-	_garder(pierres, "pierres")
+	preload("res://ville/outils/three/reliefs.gd").fabriquer_pierres(_export)
 
 
 func _tables() -> void:

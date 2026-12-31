@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 // Les murs et ce qui y tient. COLOR : couleur rangée en racine ; alpha : matière, plus 128 pour un mur qui vieillit.
 #include "res://ambiance/surface.gdshaderinc"
+#include "res://ambiance/rempart.gdshaderinc"
 
 varying vec3 v_teinte;
 varying vec3 v_p;
@@ -27,6 +28,11 @@ void fragment() {
 	mat_lire(v_p, v_n, a, c, fond, couleur, relief, delta, ombre);
 	vec3 teinte = mat_teindre(v_teinte, couleur, a, ombre);
 	vieillir(teinte, v_p, v_n, v_mur, a, c, couleur, relief, fond, delta, rude);
+	// Pisé de l'enceinte seulement. Conserver les portes, la frise et les maisons.
+	vec2 dehors = abs(v_p.xz) - vec2(170.0, 150.0);
+	if (v_mat == 23 && v_mur > 0.5 && max(dehors.x, dehors.y) > 2.0 && abs(v_n.y) < 0.6) {
+		patine_rempart(v_p, v_n, dehors, relief, teinte, delta, rude);
+	}
 	float r = min(1.0, mat_rugosite(relief, b, ombre) + rude);
 	// L'eau des bassins : tout vient du reflet
 	bool eau = b.x < 0.001 && abs(b.y - 0.07) < 0.002 && v_n.y > 0.9;

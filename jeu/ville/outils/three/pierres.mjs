@@ -1,8 +1,20 @@
 // Pavés et grandes dalles : src/monde/sol_pierres.js calculé ici par le processeur, dans plusieurs fils.
 import { parentPort, Worker, isMainThread, workerData } from 'node:worker_threads'; import { fileURLToPath } from 'node:url'; import { availableParallelism } from 'node:os';
 const T = 2048, fr = (x) => x - Math.floor(x), mod = (a, n) => a - n * Math.floor(a / n), mix = (a, b, t) => a + (b - a) * t, pas = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, borne = (x) => Math.min(1, Math.max(0, x));
-let hx = 0, hy = 0; const h2 = (x, y) => { x = fr(x * 0.1031 + 0.137); y = fr(y * 0.1030 + 0.137); const d = x * (y + 33.33) + y * (x + 33.33); x += d; y += d; hx = fr(fr((x + y) * x) * 7.13); hy = fr(fr((x + y) * y) * 7.13); return hx; };
-const h1 = (x, y) => h2(x + 17.7, y + 17.7);
+// Même précision que le nuanceur de sol_pierres.js. Prendre la partie fractionnaire
+// une seule fois après le facteur 7,13, sinon les rangées et le tirage changent.
+const f = Math.fround;
+let hx = 0, hy = 0;
+function h2(x, y) {
+  x = fr(f(f(x * f(0.1031)) + f(0.137)));
+  y = fr(f(f(y * f(0.1030)) + f(0.137)));
+  const d = f(f(x * f(y + f(33.33))) + f(y * f(x + f(33.33))));
+  x = f(x + d); y = f(y + d);
+  hx = fr(f(f(f(x + y) * x) * f(7.13)));
+  hy = fr(f(f(f(x + y) * y) * f(7.13)));
+  return hx;
+}
+const h1 = (x, y) => h2(f(x + f(17.7)), f(y + f(17.7)));
 function br(u, v, n) { const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = mod(i, n), b = mod(j, n), c = mod(i + 1, n), d = mod(j + 1, n); return mix(mix(h1(a, b), h1(c, b), f), mix(h1(a, d), h1(c, d), f), g); }
 const fb = (u, v, n) => br(u, v, n) * 0.5 + br(u + 0.37, v + 0.37, n * 2) * 0.27 + br(u + 0.71, v + 0.71, n * 4) * 0.15 + br(u + 0.13, v + 0.13, n * 8) * 0.08;
 const S = [0, 0, 0, 0];
