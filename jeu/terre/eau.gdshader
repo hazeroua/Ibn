@@ -65,8 +65,8 @@ void fragment() {
 	float fresnel = 0.035 + 0.72 * pow(1.0 - clamp(dot(n, vue), 0.0, 1.0), 4.0);
 	fresnel *= 0.84 + 0.29 * a.g;
 
-	vec3 vase = mix(peu_profond, vec3(0.104, 0.144, 0.071), calme * houle);
-	vec3 eau = mix(profond, vec3(0.023, 0.069, 0.058), calme * houle);
+	vec3 vase = mix(peu_profond, vec3(0.082, 0.148, 0.108), calme * houle);
+	vec3 eau = mix(profond, vec3(0.017, 0.066, 0.092), calme * houle);
 	float profondeur = max(0.0, fond + (g.g - 0.5) * 0.42);
 	vec3 couleur = mix(vase, eau, smoothstep(0.18, 3.2, profondeur)) * (0.75 + 0.44 * g.r + 0.10 * b.g);
 	float vague = sin(fond * 5.5 + t * 0.7 + g.g * 9.0);
