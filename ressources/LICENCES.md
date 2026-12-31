@@ -159,6 +159,8 @@ Le cyprès, le palmier, les chardons, les fenouils et l'herbe rase sont modelés
 | pluie | pluie_sol.mp3 | CC0 1.0 | Joseph SARDIN | https://bigsoundbank.com/rain-on-puddle-s1290.html |
 <!-- prises : fin -->
 
+**Copies pour Godot** : `jeu/sons/prises/` reprend, octet pour octet, les prises utiles de ce dossier (`appel_marrakech.mp3` est `adhan/marrakech.mp3`). `jeu/decors/images/` et `jeu/decors/modeles/` viennent de `objets/` et de `matieres/` ; le reste des décors est modelé par le jeu.
+
 **Appel à la prière** : `adhan/marrakech.mp3`, « Call Of Prayer - ADHAN - Marrakech » par Redalemage, freesound.org/s/583206, CC0 1.0. Volume monté, une seule voie, MP3 ; rien d'autre.
 
 ## Musiques : `musiques/`
