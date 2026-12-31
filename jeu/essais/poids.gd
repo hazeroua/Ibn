@@ -10,8 +10,8 @@ const ENDROITS: Dictionary[String, Vector3] = {
 }
 ## Triangles, objets dessinés.
 const BUDGET: Dictionary[String, Array] = {
-	"ville": [300000, 200], "terre": [300000, 150], "foule": [220000, 160], "corps": [220000, 160], "heros": [40000, 12],
-	"cheval": [60000, 25], "decors": [120000, 120], "total": [1000000, 650],
+	"fabrique": [420000, 320], "terre": [300000, 150], "foule": [220000, 160], "corps": [220000, 160], "heros": [40000, 12],
+	"cheval": [60000, 25], "total": [1000000, 650],
 }
 const MS_MAX := 5.0
 const CORPS_MAX := 40

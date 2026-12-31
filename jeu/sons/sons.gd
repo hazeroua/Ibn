@@ -343,15 +343,10 @@ func _preparer_appel() -> void:
 	appel.attenuation_filter_cutoff_hz = 20500.0
 	appel.finished.connect(_sur_fin_appel)
 	add_child(appel)
-	# Le minaret porte la plus haute lampe de la ville.
-	var haut := Monde.SOL_TUNIS + 20.0
 	appel.set_meta(&"minaret", false)
-	for n in get_tree().get_nodes_in_group(&"lampe"):
-		var l := n as Node3D
-		if l and l.global_position.y > haut:
-			haut = l.global_position.y
-			appel.global_position = l.global_position
-			appel.set_meta(&"minaret", true)
+	for n in get_tree().get_nodes_in_group(&"minaret"):
+		appel.global_position = (n as Node3D).global_position
+		appel.set_meta(&"minaret", true)
 
 
 func _sur_priere(_nom: StringName) -> void:

@@ -25,16 +25,23 @@ func jouer() -> void:
 	if reperes.size() < 2:
 		absent("rues de Tunis (aucun repère posé)")
 	else:
-		await _ville(h, reperes, false)
-		_bilan("à pied en ville")
-		if Monde.barq:
+		if _partie("pied"):
+			await _ville(h, reperes, false)
+			_bilan("à pied en ville")
+		if Monde.barq and _partie("galop"):
 			await _ville(h, reperes, true)
 			_bilan("au galop en ville")
-	await _champs(h, false)
-	_bilan("en courant dehors")
-	if Monde.barq:
-		await _champs(h, true)
-		_bilan("au galop dehors")
+	if _partie("dehors"):
+		await _champs(h, false)
+		_bilan("en courant dehors")
+		if Monde.barq:
+			await _champs(h, true)
+			_bilan("au galop dehors")
+
+
+## PARTIE=pied, galop ou dehors : un morceau à la fois, pour les lancer côte à côte. Sans rien, tout y passe.
+func _partie(nom: String) -> bool:
+	return OS.get_environment("PARTIE") in ["", nom]
 
 
 ## Fait passer le coureur à travers un mur, au-dessus du vide et dans quelqu'un, puis fige Barq : tout doit être vu.

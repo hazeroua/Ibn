@@ -2,9 +2,9 @@ extends Node3D
 ## Charge les modules un par un, pose le héros, puis laisse jouer. Un module absent ou cassé n'arrête pas les autres.
 
 ## Ordre de chargement. Le nom est celui du dossier et de sa scène : res://<nom>/<nom>.tscn.
-const MODULES: Array[StringName] = [&"lumiere", &"terre", &"ville", &"decors", &"cheval", &"foule", &"sons"]
+const MODULES: Array[StringName] = [&"lumiere", &"terre", &"ville", &"cheval", &"foule", &"sons"]
 const NOMS: Dictionary[StringName, String] = {
-	&"lumiere": "Le ciel", &"terre": "Les champs", &"ville": "Tunis", &"decors": "Les étals",
+	&"lumiere": "Le ciel", &"terre": "Les champs", &"ville": "Tunis",
 	&"cheval": "Barq", &"foule": "Les gens", &"sons": "Les bruits",
 }
 
@@ -32,9 +32,9 @@ func _ready() -> void:
 	get_tree().paused = false
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	heros.placer(Monde.DEPART, PI / 2.0)
+	heros.placer(Monde.DEPART, -PI / 2.0)
 	if Monde.barq:
-		_placer_barq(Monde.DEPART + Vector3(-3.0, 0.0, -5.0))
+		_placer_barq(Monde.DEPART + Vector3(5.0, 0.0, 2.5))
 	heros.camera.make_current()
 	Monde.pret.emit()
 	var arguments := OS.get_cmdline_user_args()

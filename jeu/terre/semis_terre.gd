@@ -58,8 +58,16 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_couleurs = load("res://terre/flore/couleurs.webp") as TextureLayered
 	_reliefs = load("res://terre/flore/reliefs.webp") as TextureLayered
+	# Les arbres des cours et des places viennent avec la ville.
+	var ville: DonneesSemis = null
+	if ResourceLoader.exists("res://fabrique/arbres.res"):
+		ville = load("res://fabrique/arbres.res")
 	for nom in semis.places:
-		_preparer(nom)
+		_preparer(nom, ville.places.get(nom, PackedFloat32Array()) if ville else PackedFloat32Array())
+	if ville:
+		for nom in ville.places:
+			if not semis.places.has(nom):
+				_preparer(nom, ville.places[nom])
 	_regler()
 	Reglages.change.connect(_regler)
 	_poser_troncs()
@@ -87,9 +95,10 @@ func _matiere(de: float, a: float) -> ShaderMaterial:
 	return _faites[cle]
 
 
-func _preparer(nom: StringName) -> void:
+func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
 	var formes: Array = flore.formes[nom]
-	var places := semis.places[nom]
+	var places: PackedFloat32Array = semis.places.get(nom, PackedFloat32Array())
+	places = places + en_plus
 	var e := Espece.new()
 	var rang := _especes.size()
 	e.portees.assign(FAMILLES.get(nom, ARBRE))

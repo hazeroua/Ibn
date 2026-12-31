@@ -44,8 +44,14 @@ func jouer() -> void:
 				pris += 100
 		voir("%s : il repart" % lieu, pris == 0, "%d côté(s) pris ; parcouru/libre en m :%s" % [pris, detail])
 	for x: Array in VIRAGES:
-		var p: Vector3 = x[0]
-		var but: Vector3 = x[2]
+		# Un étal a pu se poser là depuis : on part de l'endroit le plus proche où Barq tient, et l'on suit les angles.
+		var chemin := NavigationServer3D.map_get_path(b.get_world_3d().navigation_map, x[0], x[2], true, 2)
+		if chemin.size() < 2:
+			absent("virage en %s (aucun chemin pour Barq)" % x[0])
+			continue
+		var p := chemin[0]
+		var but := chemin[-1]
+		var angle := 1
 		p.y = Monde.sol_sous(p, 1.5, 3.0) + 0.1
 		b.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(x[1])), p)
 		b.velocity = Vector3.ZERO
@@ -56,7 +62,9 @@ func jouer() -> void:
 		Input.action_press(&"courir")
 		var duree := 0
 		while duree < 480 and a_plat(b.global_position, but) > 1.2:
-			viser(but)
+			if angle < chemin.size() - 1 and a_plat(b.global_position, chemin[angle]) < 1.5:
+				angle += 1
+			viser(chemin[angle])
 			await get_tree().physics_frame
 			duree += 1
 		lacher()

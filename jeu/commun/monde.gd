@@ -18,7 +18,7 @@ const COUCHE_ZONES := 32
 const SOL_TUNIS := 12.0
 const DEMI_MONDE := 2000.0
 ## Devant Bab el-Bhar, face à la porte.
-const DEPART := Vector3(200.0, SOL_TUNIS, 4.0)
+const DEPART := Vector3(22.0, SOL_TUNIS, -4.0)
 
 ## x, z et rayon en mètres : mêmes lieux que Docs/CONCEPTION.md, section 3.
 const LIEUX: Dictionary[StringName, Vector3] = {

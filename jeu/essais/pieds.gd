@@ -132,6 +132,10 @@ func _mesurer_barq(h: Heros, s: Skeleton3D) -> void:
 	if _pieds(s).is_empty():
 		voir("os des sabots reconnus", false, "aucun os nommé sabot ou hoof")
 		return
+	# En plein champ : le galop et ses virages demandent de la place.
+	Monde.barq.global_position = Vector3(260, Monde.hauteur(260, 40) + 0.1, 40)
+	Monde.barq.reset_physics_interpolation()
+	await pas(3)
 	h.placer(Monde.barq.global_position + Monde.barq.global_basis.x * 1.5)
 	await pas(3)
 	await appuyer(&"monter")

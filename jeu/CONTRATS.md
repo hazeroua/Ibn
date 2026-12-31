@@ -7,11 +7,13 @@ Chacun écrit dans son dossier, lit les autres, et demande au propriétaire quan
 | `commun/`, `principal/`, `heros/`, `matieres/`, `outils/` | GODOT | services, menu, héros et caméra, matières photographiées, vérification |
 | `lumiere/` | glumiere1 | soleil, ciel, nuit, brume, lampes, étalonnage |
 | `terre/` | gterre1 | relief, sols du dehors, végétation, lieux hors les murs, eau, navigation dehors |
-| `ville/` | gville1 | Tunis dans ses murs, sol compris, navigation, repères |
+| `ville/` | gville1 | Tunis dans ses murs, reprise de Three.js par `ville/outils/three/` : formes, objets, sol, collisions, navigation, repères |
+| `ambiance/` | gville1 | matières usées, carte de lumière et brume de Three.js, communes à tous les nuanceurs |
+| `fabrique/` | — | fichiers faits par `outils/fabriquer_ville.mjs`, hors du dépôt, jamais corrigés à la main |
 | `corps/` | gcorps1 | corps, visages, habits, animations (héros et passants) |
 | `cheval/` | gcheval1 | Barq, dromadaires, autres bêtes |
 | `foule/` | gfoule1 | passants, vendeurs, prière |
-| `decors/`, `sons/` | gdecors1 | objets ; puis vrais enregistrements |
+| `sons/` | gdecors1 | vrais enregistrements |
 | `essais/` | gcritique1 | essais automatiques, chasse aux bugs |
 
 Un outil de fabrication reste dans le dossier de son module : `<module>/outils/fabriquer_*.gd`.
@@ -33,22 +35,21 @@ Un outil de fabrication reste dans le dossier de son module : `<module>/outils/f
 Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le relief. **Un escalier est une rampe** ; aucune marche de collision de plus de 8 cm. Un passage du joueur fait 1,4 m de large au moins, 2,6 m de large et 3 m de haut (auvents et toiles compris) s'il est ouvert à Barq ; ailleurs, l'entrée lui est barrée.
 
 ## Groupes
-`heros` · `monture` · `bete` · `passant` · `feu`. Repères posés par `ville` et `terre`, tous des `Marker3D` tournés vers -Z, lus par `decors`, `foule`, `lumiere`, `sons` :
-`etal` (place d'un vendeur, méta `metier`) · `flanerie` (où l'on s'arrête) · `priere` (place d'un orant, tournée vers la qibla) · `ablution` · `lampe` · `fontaine` · `puits` · `coin` (place libre pour des objets, méta `taille`).
+`heros` · `monture` · `bete` · `passant` · `feu`. Repères posés par `ville` et `terre`, tous des `Marker3D` tournés vers -Z, lus par `foule`, `lumiere`, `sons` :
+`etal` (place d'un vendeur, méta `metier`) · `flanerie` (où l'on s'arrête) · `priere` (place d'un orant, tournée vers la qibla) · `ablution` · `lampe` (méta `portee`, mesurée à la fabrication) · `minaret` (d'où part l'appel) · `fontaine` · `puits` · `coin` (place libre pour des objets, méta `taille`).
 
 ## Interfaces
 - **Corps** (`corps/corps_heros.tscn`, et la fabrique des passants) : `animer(vitesse_locale, au_sol, delta)` à chaque pas de physique ; `poser(nom)` avec `debout`, `en_selle`, `assis`, `priere`, `travail` ; `regarder(point)`. En selle, l'origine du corps est celle de la `selle`.
 - **Monture** (groupe `monture`, `CharacterBody3D`) : `selle: Node3D`, `recevoir(heros)`, `liberer()`, `conduire(direction, courir, sauter)`, `venir(vers)`.
-- **Module** : `res://<nom>/<nom>.tscn`, chargé dans l'ordre lumiere, terre, ville, decors, cheval, foule, sons. `corps` est une bibliothèque. Au chargement, un module peut lire ceux d'avant. Ce qui a besoin du héros attend `Monde.pret`. Un module doit tourner même si les autres manquent.
+- **Module** : `res://<nom>/<nom>.tscn`, chargé dans l'ordre lumiere, terre, ville, cheval, foule, sons. `corps` est une bibliothèque. Au chargement, un module peut lire ceux d'avant. Ce qui a besoin du héros attend `Monde.pret`. Un module doit tourner même si les autres manquent.
 
 ## Budget, qualité « Belle », pire vue en ville
 | Module | Triangles visibles | Objets dessinés | Autre |
 |---|---|---|---|
-| ville | 300 000 | 200 | cachée par des `OccluderInstance3D` |
+| ville, objets compris | 420 000 | 320 | cachée par des `OccluderInstance3D` |
 | terre | 300 000 | 150 | végétation en `MultiMesh`, sans ombre pour les petites plantes |
 | foule et corps | 220 000 | 160 | 40 corps animés au plus, 12 à moins de 15 m ; héros 40 000 |
 | cheval et bêtes | 60 000 | 25 | 8 bêtes animées au plus |
-| decors | 120 000 | 120 | répétitions en `MultiMesh` |
 | lumiere | — | — | une seule lumière à ombres, 2 cascades ; 8 lampes sans ombre proches du joueur |
 | **Total** | **1 000 000** | **650** | 700 Mo de mémoire vidéo, physique et scripts sous 5 ms, chargement sous 20 s |
 

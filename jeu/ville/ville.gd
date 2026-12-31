@@ -1,22 +1,25 @@
 extends Node3D
-## Tunis dans ses murs. Tout est fabriqué d'avance (outils/fabriquer_ville.gd) ; ici on pose les matières communes
-## et on suit la distance d'affichage choisie par le joueur.
+## Tunis dans ses murs, celle de la version Three.js. Tout est fabriqué d'avance dans res://fabrique/ (ville/outils/three) ;
+## ici on pose les matières, le sol des rues, et on suit la distance d'affichage choisie par le joueur.
 
-const SOL := "res://ville/sol.gdshader"
+const MORCEAUX: Array[String] = ["quartiers", "series", "decors", "solides", "ecrans", "reperes"]
+## Le sol des rues, un cheveu au-dessus de la terre.
+const RUES := Vector2(352.0, 312.0)
+const DEMI := Vector2(174.6, 154.6)
 
-var _matieres: Dictionary[StringName, Material] = {}
 var _portees: Array[Vector2] = []
 var _lointains: Array[GeometryInstance3D] = []
 
 
 func _ready() -> void:
-	for n in find_children("*", "MeshInstance3D", true, false):
-		var i := n as MeshInstance3D
-		var maille := i.mesh as ArrayMesh
-		if maille == null:
-			continue
-		for k in maille.get_surface_count():
-			maille.surface_set_material(k, _matiere(maille.surface_get_name(k)))
+	for nom in MORCEAUX:
+		var scene := load(Ambiance.FABRIQUE + nom + ".scn") as PackedScene
+		if scene:
+			add_child(scene.instantiate())
+	Ambiance.habiller(self)
+	_poser_rues()
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		var i := n as GeometryInstance3D
 		if i.visibility_range_end > 0.0 or i.visibility_range_begin > 0.0:
 			_lointains.append(i)
 			_portees.append(Vector2(i.visibility_range_begin, i.visibility_range_end))
@@ -34,40 +37,26 @@ func _regler() -> void:
 		_lointains[k].visibility_range_end = _portees[k].y * f
 
 
-func _matiere(nom: StringName) -> Material:
-	if _matieres.has(nom):
-		return _matieres[nom]
-	var m: Material
-	match nom:
-		&"sol":
-			m = _sol()
-		&"etoffe":
-			# Vue de dessous, traversée par le soleil
-			var e := Matieres.creer(&"laine").duplicate() as StandardMaterial3D
-			e.cull_mode = BaseMaterial3D.CULL_DISABLED
-			e.backlight_enabled = true
-			e.backlight = Color(0.45, 0.4, 0.33)
-			m = e
-		&"eau":
-			var e := StandardMaterial3D.new()
-			e.vertex_color_use_as_albedo = true
-			e.vertex_color_is_srgb = true
-			e.roughness = 0.06
-			m = e
-		&"tuile":
-			m = Matieres.creer(&"chaux_lisse", Color.WHITE, 1.4)
-		_:
-			m = Matieres.creer(nom)
-	_matieres[nom] = m
-	return m
-
-
-func _sol() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load(SOL)
-	for nom: String in ["pave", "terre"]:
-		for image: String in ["couleur", "relief", "orm"]:
-			m.set_shader_parameter("%s_%s" % [nom, image], load("%s%s_%s.webp" % [Matieres.DOSSIER, nom, image]))
-		m.set_shader_parameter(nom + "_taille", Matieres.TAILLES[StringName(nom)])
-	m.set_shader_parameter("moyenne", Matieres.MOYENNE)
-	return m
+func _poser_rues() -> void:
+	var plaque := PlaneMesh.new()
+	plaque.size = RUES
+	plaque.subdivide_width = 21
+	plaque.subdivide_depth = 19
+	plaque.material = Ambiance.matiere(&"rue")
+	var i := MeshInstance3D.new()
+	i.name = "Rues"
+	i.mesh = plaque
+	i.position.y = Monde.SOL_TUNIS + 0.012
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(i)
+	var corps := StaticBody3D.new()
+	corps.name = "Sol"
+	corps.collision_layer = Monde.COUCHE_DECOR
+	corps.collision_mask = 0
+	var forme := BoxShape3D.new()
+	forme.size = Vector3(DEMI.x * 2.0, 1.0, DEMI.y * 2.0)
+	var c := CollisionShape3D.new()
+	c.shape = forme
+	c.position.y = Monde.SOL_TUNIS - 0.5
+	corps.add_child(c)
+	add_child(corps)

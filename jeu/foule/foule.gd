@@ -15,6 +15,8 @@ const FLANEURS := 13
 const RAYON := 60.0
 ## Deux personnes de même visage ne se tiennent jamais plus près.
 const SOSIES := 14.0
+## Un marchand reste, un passant avance : même visage, ils finiraient par se croiser.
+const SOSIES_EN_MARCHE := 45.0
 const OUBLI := 74.0
 ## Au-delà, une silhouette peut paraître même en vue.
 const TRES_LOIN := 110.0
@@ -31,6 +33,7 @@ const RYTHME: Array[Vector2] = [Vector2(0, 0.1), Vector2(4.8, 0.1), Vector2(6.5,
 var gens: Array[PassantFoule] = []
 var places: Array[PlaceFoule] = []
 var priere: PriereFoule
+var _garde := 0
 ## Temps du dernier pas, en microsecondes.
 var cout_us := 0
 ## Le pire de chaque travail d'intendance (0 à 5), puis des corps eux-mêmes (6).
@@ -260,7 +263,10 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule] = [], metier :
 		var p := gens[(depart + i) % gens.size()]
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
 			continue
-		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _sosie_pres(p, ou, pris) else 2)
+		# Jamais deux mêmes visages côte à côte : mieux vaut une place vide un moment.
+		if _sosie_pres(p, ou, pris, SOSIES):
+			continue
+		var n := (1 if not vendeur or p.metier == metier else 0) + (0 if _sosie_pres(p, ou, pris, SOSIES_EN_MARCHE) else 2)
 		if n == 3:
 			return p
 		if n > note:
@@ -269,10 +275,11 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule] = [], metier :
 	return bon
 
 
-func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule]) -> bool:
+func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule], rayon: float) -> bool:
 	var qui: StringName = p.corps.get_meta(&"personne")
 	for g in gens:
-		if g != p and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_to(ou) < SOSIES)) and g.corps.get_meta(&"personne") == qui:
+		var loin := SOSIES if (g.metier == &"") == (p.metier == &"") else rayon
+		if g != p and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_to(ou) < loin)) and g.corps.get_meta(&"personne") == qui:
 			return true
 	return false
 
@@ -355,6 +362,7 @@ func _perce(de: Vector3, a: Vector3) -> bool:
 # ——— Où aller, quoi regarder ———
 
 func _donner_un_but() -> void:
+	_eviter_un_sosie()
 	for p in gens:
 		if p.etat == PassantFoule.Etat.FLANEUR and p.place and p.place.gens.size() < 2 and not p.assis and not p.appele:
 			# Son compagnon est parti : il s'en va aussi, plutôt que de rester seul face au vide.
@@ -368,6 +376,44 @@ func _donner_un_but() -> void:
 		return
 
 
+## Un passant qui marche droit vers quelqu'un de même visage prend une autre rue avant de le croiser.
+func _eviter_un_sosie() -> void:
+	for k in 10:
+		_garde = (_garde + 1) % gens.size()
+		var p := gens[_garde]
+		if p.etat != PassantFoule.Etat.MARCHE or p.appele:
+			continue
+		var g := _sosie_devant(p)
+		if g:
+			_fuir(p, g.global_position - p.global_position)
+			return
+
+
+func _sosie_devant(p: PassantFoule) -> PassantFoule:
+	var qui: StringName = p.corps.get_meta(&"personne")
+	for g in gens:
+		if g == p or g.etat == PassantFoule.Etat.RESERVE or g.corps.get_meta(&"personne") != qui:
+			continue
+		var vers := g.global_position - p.global_position
+		if vers.length() < SOSIES and vers.dot(-p.global_basis.z) > 0.0:
+			return g
+	return null
+
+
+func _fuir(p: PassantFoule, vers: Vector3) -> void:
+	if not vu(p.global_position):
+		disparu.emit(p)
+		p.ranger()
+		return
+	var bon := Vector3.INF
+	for b in _proches:
+		var d := b - p.global_position
+		if d.length() > 12.0 and d.dot(vers) < 0.0 and (bon == Vector3.INF or _hasard.randf() < 0.3):
+			bon = b
+	if bon != Vector3.INF:
+		p.marcher_vers(bon)
+
+
 func _but_pour(p: PassantFoule) -> Vector3:
 	var bon := Vector3.INF
 	for essai in 8:
@@ -377,7 +423,7 @@ func _but_pour(p: PassantFoule) -> Vector3:
 		var d := b.distance_to(p.global_position)
 		if d > 14.0:
 			bon = b
-			if d < 60.0 and not _sosie_pres(p, b, []):
+			if d < 60.0 and not _sosie_pres(p, b, [], SOSIES_EN_MARCHE):
 				break
 	return bon
 

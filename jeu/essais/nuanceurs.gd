@@ -169,5 +169,8 @@ func _maison(m: ShaderMaterial, maille: Mesh, format: int, ou: String) -> void:
 	var etages := code.substr(maxi(code.find("void vertex"), 0))
 	for besoin: Array in [["\\bUV2\\b", Mesh.ARRAY_FORMAT_TEX_UV2, "UV2"], ["\\bUV\\b", Mesh.ARRAY_FORMAT_TEX_UV, "UV"],
 			["\\bCOLOR\\b", Mesh.ARRAY_FORMAT_COLOR, "couleur"], ["\\bNORMAL_MAP\\b", Mesh.ARRAY_FORMAT_TANGENT, "tangentes"]]:
+		# Un objet répété apporte sa couleur avec sa place.
+		if besoin[2] == "couleur" and code.contains("INSTANCE_CUSTOM"):
+			continue
 		if RegEx.create_from_string(besoin[0]).search(etages) and not format & int(besoin[1]):
 			_fautes["%s : le nuanceur lit %s, absent du maillage" % [ou, besoin[2]]] = true
