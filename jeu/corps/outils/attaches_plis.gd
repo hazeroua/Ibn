@@ -76,7 +76,7 @@ func _init(a: Array, f: PackedInt32Array) -> void:
 		if piece==1 and y<1.13:
 			for u in range(j,j+3):
 				var v := f[u]
-				if repos[4*v+3]>.999 and repos[4*v+2]<.02:
+				if (repos[4*v+3]>.999 or repos[4*v+3]<-1.999) and repos[4*v+2]<.02:
 					bord[v] = true
 			_robe.append(i)
 			_robe.append(f[j+1])

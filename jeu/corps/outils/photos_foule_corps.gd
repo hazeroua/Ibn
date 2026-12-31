@@ -78,9 +78,9 @@ func _commencer() -> void:
 	_heros.visible = false
 	_barq.visible = false
 	await _tailleur()
-	await _vendeur()
-	await _garcons()
-	await _priere()
+	await _trois_quarts()
+	await _profil_et_dos()
+	await _voisins()
 	await _banc()
 	await _selle()
 	print("Corps dans le jeu, %d/6 vues en %.2f s" % [_vues,(Time.get_ticks_msec()-_debut)*.001])
@@ -143,29 +143,29 @@ func _tailleur() -> void:
 	await _tirer(1)
 	_heros.visible = false
 
-func _vendeur() -> void:
-	_cadre(_rue+Vector3.UP*.475,Vector3(.58,.30,1),2.5,1.36)
-	var p := _passant(&"marchand",&"ceinte",_rue,PI-.12)
-	p.corps.vente_assise = true
+func _trois_quarts() -> void:
+	_cadre(_rue+Vector3.UP*.43,Vector3(.72,.49,1),2.5,1.18)
+	var p := _passant(&"apprenti",&"ceinte",_rue,PI-.12,2)
 	p.poser(&"assis")
 	_avancer(p,p.corps,0,39)
 	await _tirer(2)
 
-func _garcons() -> void:
-	_cadre(_rue+Vector3.UP*.46,Vector3(.09,.32,1),2.7,1.35)
-	for i in 2:
-		var p := _passant(&"apprenti" if i==0 else &"garcon",&"ceinte",_rue+Vector3((i-.5)*1.04,0,0),PI+(i-.5)*.51,2-i)
+func _profil_et_dos() -> void:
+	_cadre(_rue+Vector3.UP*.455,Vector3(0,.29,1),2.6,1.23)
+	var profil := _passant(&"apprenti",&"ceinte",_rue+Vector3.LEFT*.51,PI*.5,2)
+	var dos := _passant(&"marchand",&"ceinte",_rue+Vector3.RIGHT*.48,0,1)
+	for p in [profil,dos]:
 		p.poser(&"assis")
-		_avancer(p,p.corps,0,33+7*i)
+		_avancer(p,p.corps,0,36)
 	await _tirer(3)
 
-func _priere() -> void:
-	_cadre(_rue+Vector3.UP*.57,Vector3(.46,.26,1),3.0,1.59)
-	for i in 3:
-		var p := _passant([&"ancien",&"marchand",&"porteur"][i],[&"burnous",&"ample",&"ceinte"][i],_rue+Vector3((i-1)*.84,0,0),PI,i)
-		p.poser(&"priere")
-		p.corps.prier(28.1)
-		_avancer(p,p.corps,0,24)
+func _voisins() -> void:
+	_cadre(_rue+Vector3.UP*.475,Vector3(0,.34,1),2.0,1.24)
+	for i in 2:
+		var p := _passant(&"marchand" if i==0 else &"apprenti",&"ceinte",_rue+Vector3((i-.5)*.995,0,0),PI+(i-.5)*.43,2-i)
+		p.corps.vente_assise = i==0
+		p.poser(&"assis")
+		_avancer(p,p.corps,0,36)
 	await _tirer(4)
 
 func _banc() -> void:
@@ -186,18 +186,22 @@ func _banc() -> void:
 			if not appui.siege(centre+droite*.43,cap):
 				continue
 			var voisin := appui.niveau
-			var milieu := gauche.lerp(voisin,.5)+Vector3.UP*.76
-			for angle: float in [.36,-.36,.74,-.74]:
+			var milieu := gauche.lerp(voisin,.5)+Vector3.UP*.86+face*.26+droite*.29
+			for angle: float in [.42,.27,-.32,-.48]:
 				var direction := face.rotated(Vector3.UP,angle)+Vector3.UP*.20
 				var oeil := milieu+direction.normalized()*2.9
 				if not _foule.attention.libre(milieu,oeil) or not _foule.attention.libre(gauche+Vector3.UP*1.06,oeil) or not _foule.attention.libre(voisin+Vector3.UP*1.06,oeil):
 					continue
-				_cadre(milieu,direction,2.9,1.92)
+				_cadre(milieu,direction,2.9,2.1)
 				for i in 2:
 					var lieu := gauche if i==0 else voisin
 					var p := _passant([&"ancien",&"marchand"][i],[&"burnous",&"ceinte"][i],lieu,cap,i)
 					p.tenir(pl,lieu,cap,true)
 					_avancer(p,p.corps,0,27)
+				var orant := _passant(&"porteur",&"ceinte",voisin+face*.69+droite*.68,cap,2)
+				orant.poser(&"priere")
+				orant.corps.prier(28.1)
+				_avancer(orant,orant.corps,0,24)
 				await _tirer(5)
 				return
 	push_error("Aucun banc dégagé")

@@ -138,9 +138,9 @@ func dessiner(c: CorpsAnime, pose: Array) -> void:
 		var id := s.find_bone(nom)
 		var p := liens[id]*s.get_bone_global_rest(id).origin
 		_contact(Vector2(p.x,-p.y+0.084*c.echelle))
-	_preparer(c._source_proche,c._drape.mimique)
+	_preparer(_maille(c),c._drape.mimique)
 	_draper(c)
-	_facettes()
+	_facettes(c.pose==&"assis")
 	_tracer(true)
 	_ombre_sol(c)
 	_contact_ourlet(c)
@@ -155,7 +155,7 @@ func dessiner(c: CorpsAnime, pose: Array) -> void:
 
 # Le rendu sans carte n'a pas les dérivées du fragment. Reconstruire
 # la pente des plis à partir des faces après passage du patron.
-func _facettes() -> void:
+func _facettes(croise: bool) -> void:
 	var pentes := PackedVector3Array()
 	pentes.resize(points.size())
 	for j in range(0,indices.size(),3):
@@ -172,6 +172,12 @@ func _facettes() -> void:
 		if pentes[i].is_zero_approx():
 			continue
 		var n := pentes[i].normalized()
+		if croise and roundi(matieres[i].y)==1:
+			var forme := normales[i]
+			if n.dot(forme)<0:
+				n = -n
+			normales[i] = forme.lerp(n,.24).normalized()
+			continue
 		if n.z<0:
 			n = -n
 		var lisse := normales[i]
@@ -256,11 +262,17 @@ func _ombre_sol(c: CorpsAnime) -> void:
 
 ## Même enveloppe entre les appuis que dans three_corps, vue du serveur sans rendu.
 const Plis := preload("res://corps/outils/patron_plie.gd")
+func _maille(c: CorpsAnime) -> ArrayMesh:
+	if c.pose==&"assis":
+		var origine := c._source_proche
+		return preload("res://corps/tailleur.gd").preparer(origine.get_meta(&"assis",origine))
+	return c._source_proche
+
 func _draper(c: CorpsAnime) -> void:
 	var s := c.squelette
 	var t := objectif*s.global_transform
 	var repere := t.affine_inverse()
-	var a := c._source_proche.surface_get_arrays(0)
+	var a := _maille(c).surface_get_arrays(0)
 	var repos: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
 	var d := c._drape
 	var bassin := repere*(liens[d._bassin]*s.get_bone_global_rest(d._bassin).origin)
@@ -282,6 +294,9 @@ func _draper(c: CorpsAnime) -> void:
 				points[i] = t*origine.lerp(Plis.manche_pliee(origine,(repere.basis*normales[i]).normalized(),pr),part)
 			elif piece==9:
 				points[i] = t*origine.lerp(Plis.pied_plie(origine,pr,gauche,droite,pg,pd,roundf(matieres[i].x)),part)
+				var croisement := Plis.en_tailleur(bassin,gauche,droite,au_sol)
+				if croisement>0:
+					points[i] = t*Plis.dessous_tailleur(repere*points[i],croisement)
 			elif piece==6:
 				points[i] = t*origine.lerp(Plis.noeud_plie(origine,pr),part)
 		if piece!=1 and piece!=4 and piece!=5 and piece!=8 and piece!=10:
@@ -301,6 +316,10 @@ func _draper(c: CorpsAnime) -> void:
 			cible = t*Plis.pan_plie(repere*points[i],forme,bassin,gauche,droite,pg,pd,piece,repos[4*i+3],au_sol)
 			var dessus := smoothstep(.52,.65,y)*(1.0-smoothstep(.87,1.015,y))*smoothstep(-.02,.13,-r.y)
 			normales[i] = normales[i].lerp(t.basis*Vector3(0,1,-.16),.74*part*dessus).normalized()
+			var croise := Plis.en_tailleur(bassin,gauche,droite,au_sol)
+			if croise>0 and piece!=4:
+				var avant := (repere.basis*normales[i]).normalized()
+				normales[i] = (t.basis*Plis.normale_tailleur(avant,forme,bassin,gauche,droite,pg,pd,piece,repos[4*i+3],croise)).normalized()
 			if part>=1 or y>=.955:
 				points[i] = points[i].lerp(cible,part)
 				continue

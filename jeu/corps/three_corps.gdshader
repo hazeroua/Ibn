@@ -201,6 +201,10 @@ void vertex() {
 	float flexion_tissu = part_pliee(TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_D_POSE.w);
 	if (piece == 9.0 && flexion_tissu > 0.0) {
 		VERTEX = mix(VERTEX,pied_plie(VERTEX,patron,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_G_POSE.xyz,PIED_D_POSE.xyz,genre),flexion_tissu);
+		float jambes_croisees = en_tailleur(TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_D_POSE.w);
+		if (jambes_croisees > 0.0) {
+			VERTEX = dessous_tailleur(VERTEX,jambes_croisees);
+		}
 	}
 	if (piece > 0.0 && piece != 9.0) {
 		vec3 tissu_initial = VERTEX;
@@ -237,6 +241,10 @@ void vertex() {
 				VERTEX = mix(VERTEX,appui_tissu,flexion_tissu);
 				float dessus_tissu = smoothstep(0.52,0.65,y)*(1.0-smoothstep(0.87,1.015,y))*smoothstep(-0.02,0.13,-patron.z);
 				NORMAL = normalize(mix(NORMAL,vec3(0.0,1.0,-0.16),0.74*flexion_tissu*dessus_tissu));
+				float pli_croise = en_tailleur(TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_D_POSE.w);
+				if (pli_croise > 0.0 && piece != 4.0) {
+					NORMAL = normale_tailleur(NORMAL,patron,TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_G_POSE.xyz,PIED_D_POSE.xyz,piece,libre,pli_croise);
+				}
 			} else if (piece == 2.0 && y < 0.982) {
 				VERTEX = mix(VERTEX,manche_pliee(tissu_initial,NORMAL,patron),flexion_tissu);
 			} else if (piece == 6.0) {

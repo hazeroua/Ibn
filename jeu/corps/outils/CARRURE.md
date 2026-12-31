@@ -6,7 +6,7 @@ Les huit vues de 1 064 × 800 pixels présentent à gauche la ressource habillé
 
 La scène `photos_foule_corps.tscn` lance les modules du jeu, masque le menu et place les passants pour six prises de vue. Le banc est choisi sur deux appuis vérifiés. Sans fenêtre, le tirage logiciel de 960 × 540 projette les maillages animés, y compris Barq. La projection orthographique, les ombres, le pavage et la lumière sont approximatifs. Les lots de décor réservés au rendu graphique ne figurent pas sur ces tirages.
 
-[Héros en tailleur à 2,5 m](sortie/cor-1.jpg) · [Vendeur](sortie/cor-2.jpg) · [Garçons](sortie/cor-3.jpg) · [Orants](sortie/cor-4.jpg) · [Banc](sortie/cor-5.jpg) · [Barq de côté](sortie/cor-6.jpg)
+[Héros de face](sortie/cor-1.jpg) · [Rachid de trois quarts](sortie/cor-2.jpg) · [Profil et dos](sortie/cor-3.jpg) · [Deux voisins à 2 m](sortie/cor-4.jpg) · [Banc et prière à genoux](sortie/cor-5.jpg) · [Barq de côté](sortie/cor-6.jpg)
 
 [Patron des poses pliées et mesures du serment](ASSISE.md)
 

@@ -13,6 +13,7 @@ class Figure:
 	var rang := false
 	var mailles: Array[ArrayMesh] = []
 	var pliees: Array[ArrayMesh] = []
+	var tailleurs: Array[ArrayMesh] = []
 	var assis := false
 	var cout_debout := PackedInt32Array()
 	var cout_plie := PackedInt32Array()
@@ -114,10 +115,19 @@ func inscrire(c: CorpsAnime, chair: MeshInstance3D, source: ArrayMesh, rang: boo
 	var teinte := sin(c.phase*54.1)
 	f.couleur = Color(1.0+0.19*teinte,1.0,1.0-0.18*teinte,1.0)
 	figures.append(f)
+	if c.pose==&"assis":
+		preparer_tailleur(c)
 	ordre.resize(figures.size())
 	_candidats.resize(figures.size())
 	_sondes.resize(figures.size())
 	chair.tree_exiting.connect(_oublier.bind(f),CONNECT_ONE_SHOT)
+
+
+func preparer_tailleur(c: CorpsAnime) -> void:
+	for f in figures:
+		if f.corps==c and not f.rang and f.tailleurs.is_empty():
+			for m in f.pliees:
+				f.tailleurs.append(preload("res://corps/tailleur.gd").preparer(m))
 
 
 func _oublier(f: Figure) -> void:
@@ -280,6 +290,8 @@ func _process(_delta: float) -> void:
 		if visible:
 			appels += 1
 			var surface := f.pliees[k] if f.assis else f.mailles[k]
+			if f.corps.pose==&"assis" and not f.tailleurs.is_empty():
+				surface = f.tailleurs[k]
 			if f.chair.mesh != surface:
 				f.chair.mesh = surface
 		f.niveau = k

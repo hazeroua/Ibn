@@ -519,6 +519,7 @@ func _changer(etat: StringName) -> void:
 		_marteau.visible = etat == &"marteler"
 	_etat = etat
 	_paumes.posture(etat)
+	if etat==&"assis" and _distances: _distances.preparer_tailleur(self)
 	if etat == &"priere":
 		_souplesse.active = false
 		_pieds.active = false

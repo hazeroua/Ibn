@@ -111,7 +111,7 @@ func _pression(s: Skeleton3D, doigt: int, genou: Vector3) -> float:
 	var d := Vector2(paume.x-genou.x,paume.z-genou.z)
 	var poids := 1.0-smoothstep(.055,.135,d.length())
 	var inclinaison := smoothstep(-.018,0,poignet.y-paume.y)
-	return poids*inclinaison*clampf(genou.y+.126-paume.y,0,.056)
+	return 0.37*poids*inclinaison*clampf(genou.y+.126-paume.y,0,.056)
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
 	# La manche courte découvre les deux coudes, y compris en prière

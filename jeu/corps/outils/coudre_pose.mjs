@@ -18,8 +18,9 @@ for(let ligne of readFileSync(entree,'utf8').replaceAll('\r','').split('\n')){
   }
   if(ligne.startsWith('#'))ligne='//'+ligne.slice(1);
   else if(ligne.startsWith('if ')){ligne='if ('+ligne.slice(3,-1)+') {';profondeur++}
-  else ligne=ligne.replace(/^var (\w+) := /,ligne.includes('Vector3(')||ligne.includes('pg+(')||ligne.includes('pt+(')||ligne.includes('.cross(')||ligne.includes('.normalized()')?'vec3 $1 = ':'float $1 = ')+';';
-  texte.push('\t'.repeat(n)+ligne.replaceAll('Vector3(','vec3(').replaceAll(' or ',' || ').replaceAll('lerpf(','mix(').replaceAll('signf(','sign(').replaceAll(' and ',' && ').replace(/(vec3\([^)]+\)|plat)\.cross\((\w+)\)/g,'cross($1,$2)').replace(/= (.+)\.normalized\(\);/g,'= normalize($1);').replace(/(max|min|abs|clamp)f\(/g,'$1('));
+  else if(ligne==='else:'){ligne='else {';profondeur++}
+  else ligne=ligne.replace(/^var (\w+) := /,/^var (tgenou|tcheville|tposition|tcoord|tbut|tancien|tv|tcentre|tlat|trad|tpente|tdevant|tderriere) :=/.test(ligne)||ligne.includes('Vector3(')||ligne.includes('pg+(')||ligne.includes('pt+(')||ligne.includes('.cross(')||ligne.includes('.normalized()')?'vec3 $1 = ':'float $1 = ')+';';
+  texte.push('\t'.repeat(n)+ligne.replaceAll('Vector3(','vec3(').replaceAll(' or ',' || ').replaceAll('lerpf(','mix(').replaceAll('signf(','sign(').replaceAll(' and ',' && ').replace(/(vec3\([^)]+\)|plat|tlat)\.cross\((\w+)\)/g,'cross($1,$2)').replaceAll('tpente.dot(tpente)','dot(tpente,tpente)').replaceAll('tpente.normalized()','normalize(tpente)').replace(/return (.+)\.normalized\(\);/g,'return normalize($1);').replace(/= (.+)\.normalized\(\);/g,'= normalize($1);').replace(/(max|min|abs|clamp)f\(/g,'$1('));
 }
 while(profondeur>0)texte.push('\t'.repeat(--profondeur)+'}');
 writeFileSync(sortie,texte.join('\n')+'\n');

@@ -6,6 +6,8 @@ const Attaches := preload("res://corps/outils/attaches_plis.gd")
 const CAS := ["tailleur","siège","talons","prosternation","selle","accroupi","vente au sol"]
 const REPERES := [0.0,0.0,28.7,24.5,0.0,20.95,0.0]
 const RACINE := "res://corps/donnees/"
+var temoin := "--tambour" in OS.get_cmdline_user_args()
+var tailleur := "--tailleur" in OS.get_cmdline_user_args() or temoin
 var pacte := "--serment" in OS.get_cmdline_user_args()
 var avant := "--avant" in OS.get_cmdline_user_args()
 var court := "--court" in OS.get_cmdline_user_args()
@@ -14,6 +16,8 @@ var couper := "--couper" in OS.get_cmdline_user_args()
 var reprises: FileAccess
 const Indices := preload("res://corps/indices_plis.gd")
 var mesures: FileAccess
+var preparation_us := 0
+var prepares := 0
 var avant_faces := 0
 var apres_faces := 0
 var max_faces := 0.0
@@ -99,12 +103,14 @@ func _faire() -> void:
 		if opt.begins_with("--lot="):
 			lot = int(opt.get_slice("=",1))
 	var fichier := "plis_avant" if avant else "plis"
+	if tailleur:
+		fichier = "tambour" if temoin else "tailleur"
 	if pacte:
 		fichier = "plis_serment"
 	if lot>=0:
 		fichier += "_"+str(lot)
 	mesures = FileAccess.open(dossier.path_join(fichier+".csv"),FileAccess.WRITE)
-	mesures.store_line("tenue,pose,niveau,ecart_cuisse_mm,peau_visible,pied_min_mm,pieces_isolees,doigts_mm,ourlet_mm")
+	mesures.store_line("tenue,pose,niveau,ecart_cuisse_mm,peau_visible,pied_min_mm,pieces_isolees,doigts_mm,ourlet_mm,marge_mm,creux_mm,pente_deg,cassure_deg,ceinture_mm,brin_mm")
 	if couper:
 		reprises = FileAccess.open(dossier.path_join("reprises%d.txt" % lot),FileAccess.WRITE)
 	var profils: Dictionary = {"heros":["heros"]}
@@ -126,6 +132,7 @@ func _faire() -> void:
 		var c := preload("res://corps/corps_heros.tscn").instantiate() as CorpsAnime if nom=="heros" else Corps.passant(40,{"profil":StringName(nom),"variante":0}) as CorpsAnime
 		add_child(c)
 		c._manuel = true
+		c._paumes.temoin = temoin or avant
 		if pacte:
 			var geste := preload("res://recit/serment.gd").new()
 			geste.installer(c,nom=="apprenti")
@@ -133,7 +140,7 @@ func _faire() -> void:
 			geste.active = true
 
 		var poses: Array[Pose] = []
-		for k in CAS.size():
+		for k in (1 if tailleur or pacte else CAS.size()):
 			c.vente_assise = k==6
 			if REPERES[k]>0:
 				c.poser(&"debout")
@@ -166,6 +173,10 @@ func _faire() -> void:
 				continue
 			for fin in [true,false]:
 				var m := load(RACINE+("fins/" if fin else "")+"three_"+nom_tenue+".res") as ArrayMesh
+				if not avant and not temoin and not couper:
+					_tailleur(m,fin,poses,nom_tenue)
+					if tailleur or pacte:
+						continue
 				var a := m.surface_get_arrays(0)
 				var niveaux: Array[PackedInt32Array] = [a[Mesh.ARRAY_INDEX]]
 				if fin:
@@ -199,7 +210,9 @@ func _faire() -> void:
 				var attaches: Array[Attaches] = []
 				for f in niveaux:
 					attaches.append(Attaches.new(a,f))
-				for k in CAS.size():
+				for k in (1 if tailleur or pacte else CAS.size()):
+					if (k==0 or k==6) and not (temoin or avant or couper):
+						continue
 					var points := positions[k]
 					for niveau in niveaux.size():
 						_verifier(nom_tenue,k,niveau+(0 if fin else 6),attaches[niveau],points,poses[k])
@@ -209,8 +222,45 @@ func _faire() -> void:
 	if couper:
 		reprises.close()
 	print("Plis ",total," cas, ",echecs," échecs, cuisse ",pire," peau ",peau," sol ",pied," isolés ",isoles," en ",Time.get_ticks_msec()-debut," ms")
+	if prepares>0:
+		print("Préparation ",preparation_us," us pour ",prepares," mailles")
 	print("Triangles ",avant_faces," -> ",apres_faces," sur ",appels," surfaces, écart maximal ",max_faces*100,"%")
 	get_tree().quit(int(echecs>0 or not bornee or total==0))
+
+func _tailleur(m: ArrayMesh,fin: bool,poses: Array[Pose],nom: String) -> void:
+	var modeles: Array[ArrayMesh] = [m]
+	if fin:
+		modeles.append_array(m.get_meta(&"distances"))
+	var plies: Array = Indices.reserver(m,modeles) if fin else [Indices.leger(m)]
+	for i in modeles.size():
+		var depart := Time.get_ticks_usec()
+		var pan := preload("res://corps/tailleur.gd").preparer(plies[i],not fin)
+		preparation_us += Time.get_ticks_usec()-depart
+		prepares += 1
+		var a := pan.surface_get_arrays(0)
+		var niveaux: Array[PackedInt32Array] = [a[Mesh.ARRAY_INDEX]]
+		var anciens: Array[PackedInt32Array] = [modeles[i].surface_get_arrays(0)[Mesh.ARRAY_INDEX]]
+		if not fin:
+			niveaux.append_array(Indices.niveaux_legers(pan))
+			anciens.append_array(Indices.niveaux_legers(m))
+		for j in niveaux.size():
+			var f := niveaux[j]
+			var actuel := f.size()/3
+			var reference := anciens[j].size()/3
+			var variation := absf(float(actuel-reference)/reference)
+			if tailleur or pacte:
+				avant_faces += reference
+				apres_faces += actuel
+				appels += pan.get_surface_count()
+			max_faces = maxf(max_faces,variation)
+			var indices_plies: int = plies[i].surface_get_array_index_len(0) if j==0 else Indices.niveaux_legers(plies[i])[j-1].size()
+			if f.size()!=indices_plies or variation>.02 or pan.get_surface_count()!=1:
+				bornee = false
+				push_error("Budget dépassé "+nom)
+			var modele := Attaches.new(a,f)
+			_verifier(nom,0,i if fin else 6+j,modele,_placer(a,poses[0]),poses[0])
+			if poses.size()>1:
+				_verifier(nom,6,i if fin else 6+j,modele,_placer(a,poses[6]),poses[6])
 
 # Contrôler aussi les tableaux compacts effectivement envoyés au moteur.
 func _verifier_indices(m: ArrayMesh,a: Array,fin: bool, niveaux: Array[PackedInt32Array],anciens: PackedInt32Array) -> void:
@@ -281,10 +331,17 @@ func _placer(a: Array, pose: Pose) -> PackedVector3Array:
 			pr = Vector3(v.x,pr.y,v.y)
 		if piece in [1,4,5,8,10] and pr.y<1.015:
 			var ancien := pose.cylindre(q,pr,piece)
-			q = ancien if avant else ancien.lerp(Plis.pan_plie(q,pr,pose.b,appui_g,appui_d,pose.pg,pose.pd,piece,r[j+3],pose.sol),pose.part)
+			if avant:
+				q = ancien
+			elif temoin:
+				q = ancien.lerp(Plis.pan_initial(q,pr,pose.b,appui_g,appui_d,pose.pg,pose.pd,piece,r[j+3],pose.sol),pose.part)
+			else:
+				q = ancien.lerp(Plis.pan_plie(q,pr,pose.b,appui_g,appui_d,pose.pg,pose.pd,piece,r[j+3],pose.sol),pose.part)
 		elif not avant:
 			if piece==9:
 				q = q.lerp(Plis.pied_plie(q,pr,appui_g,appui_d,pose.pg,pose.pd,roundf(uv[i].x)),pose.part)
+				if not temoin:
+					q = Plis.dessous_tailleur(q,Plis.en_tailleur(pose.b,pose.g,pose.d,pose.sol))
 			if piece==2 and pr.y<.982:
 				q = q.lerp(Plis.manche_pliee(q,n.normalized(),pr),pose.part)
 			if piece==6:
@@ -326,8 +383,8 @@ func _verifier(nom: String,k: int,niveau: int,modele: Attaches,p: PackedVector3A
 	var doigts := 0.0
 	if k in [0,1,2,6] and niveau==0:
 		doigts = modele.mains(p)
-		if pacte:
-			print(nom," G ",modele.mains(p,-1.0)," D ",modele.mains(p,1.0))
+		if k==0 and (court or pacte):
+			print(nom," ",pose.pression," G ",modele.mains(p,-1.0)," D ",modele.mains(p,1.0))
 	total+=1
 	pire=maxf(pire,trou)
 	peau+=visible_peau
@@ -339,5 +396,11 @@ func _verifier(nom: String,k: int,niveau: int,modele: Attaches,p: PackedVector3A
 			ourlet = maxf(ourlet,p[i].y)
 	var faute := trou>.09 or visible_peau>0 or minimum<0 or (k!=4 and minimum>.015) or not is_finite(minimum) or not loin.is_empty()
 	faute = faute or doigts>0 or doigts<-.025 or ourlet>.05
+	var detail := ",,,,,,"
+	if (k==0 or k==6) and not couper:
+		var relief := preload("res://corps/outils/controle_tailleur.gd").new()
+		relief.mesurer(modele,p,pose)
+		faute = faute or relief.refus(niveau)
+		detail = relief.ligne()
 	echecs+=int(faute)
-	mesures.store_line("%s,%s,%d,%.2f,%d,%.2f,%s,%.2f,%.2f" % [nom,CAS[k],niveau,trou*1000,visible_peau,minimum*1000,loin,doigts*1000,ourlet*1000])
+	mesures.store_line("%s,%s,%d,%.2f,%d,%.2f,%s,%.2f,%.2f" % [nom,CAS[k],niveau,trou*1000,visible_peau,minimum*1000,loin,doigts*1000,ourlet*1000]+detail)
