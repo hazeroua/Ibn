@@ -122,7 +122,10 @@ static func passant(graine: int, options: Dictionary = {}) -> Node3D:
 	c.set_meta(&"personne", g["nom"])
 	c.set_meta(&"tenue", t["nom"])
 	c.set_meta(&"femme", g["femme"])
-	_habiller(c, g, t, r, options.get("variante", -1))
+	# Déterminer le visage avant tout tirage propre au vêtement.
+	c.set_meta(&"variante_imposee",options.has("variante"))
+	c.set_meta(&"identite",graine)
+	_habiller(c, g, t, r, options.get("variante", posmod(hash(Vector2i(79,graine)),4)))
 	return c
 
 

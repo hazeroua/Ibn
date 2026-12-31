@@ -14,6 +14,7 @@ func _faire() -> void:
 	await get_tree().physics_frame
 	_options()
 	_niveaux()
+	_outil()
 	var foule := _foule()
 	_ressemblance(foule)
 	for k in [0, 3, 8, 11]:
@@ -49,6 +50,7 @@ func _niveaux() -> void:
 	var pire := [0, 0, 0]
 	var ouverts := 0
 	var visible := 0
+	var ecarts := 0
 	for g: Dictionary in (load("res://corps/donnees/gens.res") as CatalogueGensCorps).gens:
 		var chair := load("res://corps/donnees/gens/%s_chair.res" % g["nom"]) as ArrayMesh
 		var t := chair.surface_get_arrays(0)
@@ -61,9 +63,50 @@ func _niveaux() -> void:
 			for i in 4:
 				var source := load("res://corps/donnees/three_%s_%s_%d.res" % [g["nom"], x["nom"], i]) as ArrayMesh
 				visible = maxi(visible, source.surface_get_array_index_len(0) / 3)
+				if not _teint_coherent(source):
+					ecarts += 1
 	_voir("triangles du secours, au plus", pire[0] <= 9000 and pire[1] <= 2520 and pire[2] <= 620, "%d près, %d à 15 m, %d au loin" % pire)
 	_voir("triangles Three.js visibles, au plus", visible <= 3500, "%d par passant" % visible)
 	_voir("raccords au poignet et au cou", ouverts == 0, "%d bord ouvert" % ouverts)
+	_voir("pigments des mains et du visage", ecarts == 0, "%d écart(s)" % ecarts)
+
+
+## Comparer la main médiane à la partie éclairée du visage, en excluant
+## sourcils, poils, yeux et vêtements. L'ombre peinte des orbites reste libre.
+static func _teint_coherent(m: ArrayMesh) -> bool:
+	var t := m.surface_get_arrays(0)
+	var p: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = t[Mesh.ARRAY_COLOR]
+	var uv: PackedVector2Array = t[Mesh.ARRAY_TEX_UV]
+	var mains := PackedFloat32Array()
+	var visage := PackedFloat32Array()
+	for i in p.size():
+		if uv[i].x != 16.0:
+			continue
+		if absf(p[i].x) > 0.1 and p[i].y > 0.63 and p[i].y < 1.17:
+			mains.append(c[i].r)
+		elif p[i].y > 1.55 and p[i].y < 1.70 and p[i].z < -0.07:
+			visage.append(c[i].r)
+	if mains.is_empty() or visage.is_empty():
+		return false
+	mains.sort()
+	visage.sort()
+	var peau := visage[floori(visage.size() * 0.93)]
+	var main := mains[mains.size() >> 1]
+	return peau > 0.0 and main >= peau * 0.8 and main <= peau * 1.35
+
+
+func _outil() -> void:
+	var c := Corps.passant(0, {"metier": &"cuivres"}) as CorpsAnime
+	add_child(c)
+	c.poser(&"travail")
+	var outil := c._marteau
+	var maille := (outil.get_child(0) as MeshInstance3D).mesh as ArrayMesh
+	var tenu := outil.visible and outil.bone_idx == c.squelette.find_bone("mainD")
+	c.poser(&"ecouter")
+	_voir("marteau en main au travail seulement", tenu and not outil.visible,
+		"%d triangles, %d surface" % [maille.surface_get_array_len(0) / 3, maille.get_surface_count()])
+	c.queue_free()
 
 
 static func _compter(m: ArrayMesh) -> Array[int]:

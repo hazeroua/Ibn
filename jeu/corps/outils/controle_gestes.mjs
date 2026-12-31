@@ -1,11 +1,32 @@
 // Contrôle chiffré des gestes, sans moteur : node jeu/corps/outils/controle_gestes.mjs
 // Glissement du pied d'appui, hauteur des pieds et du front, contacts de la prière.
 import { fileURLToPath } from 'node:url';
-import { APPUI, SELLE, fabriquerGestes, foulee, paume } from './gestes.mjs';
+import { APPUI, MAINTIENS, SELLE, fabriquerGestes, foulee, paume } from './gestes.mjs';
 import { deployer, RANG } from './squelette.mjs';
 import { courbe, plus, qVec } from './maths.mjs';
 
 const G = Object.fromEntries(fabriquerGestes(fileURLToPath(new URL('../../../ressources/gestes.bin', import.meta.url))).map((g) => [g.nom, g]));
+// Une main levée revient sous le coude entre les phrases, même dos voûté.
+for (const maintien of Object.keys(MAINTIENS)) {
+  const clips = fabriquerGestes(fileURLToPath(new URL('../../../ressources/gestes.bin', import.meta.url)), maintien);
+  for (const g of clips.filter(g => ['parler', 'vendre', 'marteler'].includes(g.nom))) {
+    let pli = 180, largeur = 0;
+    for (const pose of g.poses) {
+      const { p } = deployer(pose);
+      for (const c of ['G', 'D']) {
+        const q = pose.L[RANG['avantBras' + c]];
+        pli = Math.min(pli, Math.acos(Math.abs(q[3])) * 360 / Math.PI);
+        largeur = Math.max(largeur, Math.abs(p[RANG['main' + c]][0]));
+      }
+    }
+    if (pli < 40 || largeur > 0.45) throw Error(`${maintien} ${g.nom} : coude ${pli}°, main à ${largeur} m`);
+    if (g.nom !== 'marteler') {
+      const hauteurs = g.poses.map(x => deployer(x).p[RANG.mainD][1]);
+      if (Math.abs(hauteurs[0] - hauteurs.at(-2)) > 0.02 || Math.max(...hauteurs) - hauteurs[0] < 0.14)
+        throw Error('Geste incomplet : ' + maintien + ' ' + g.nom);
+    }
+  }
+}
 // Points de la semelle : talon, plante, bout, dans le repère de leur os
 const POINTS = [['pied', [0, -0.085, -0.055]], ['pied', [0, -0.085, 0.095]], ['orteils', [0, -0.025, 0.07]]];
 const semelle = (d, c) => POINTS.map(([o, l]) => plus(d.p[RANG[o + c]], qVec(d.q[RANG[o + c]], l)));

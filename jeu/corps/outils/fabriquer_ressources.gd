@@ -13,6 +13,13 @@ var _debut := 0
 
 
 func _initialize() -> void:
+	# Refaire les animations sans toucher aux scènes ni aux corps.
+	if "--gestes" in OS.get_cmdline_user_args():
+		for suffixe: String in ["", "_voute", "_ventre", "_large", "_frele"]:
+			_ouvrir("gestes" + suffixe)
+			_ranger(_gestes(), "gestes" + suffixe + ".res")
+		quit()
+		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DONNEES))
 	_ouvrir("gestes")
 	_ranger(_gestes(), "gestes.res")

@@ -123,10 +123,40 @@ function attitude(t, S = SUITE) {
   P[I.T] += 0.01 * Math.sin(t * 1.57); return resoudre(P, { G: melange(ma.G, mb.G, k), D: melange(ma.D, mb.D, k) });
 }
 
+// Le film garde les appuis, le regard et le rythme du buste. Ses poignets
+// sortaient de la portée des bras, surtout au début de la conversation.
+function ponctuer(P, t, vente) {
+  const accent = (a, b, c, d) => adoucir(a, b, t) * (1 - adoucir(c, d, t));
+  // La droite s'ouvre vers le voisin, la gauche répond vers soi.
+  // À l'étal on désigne d'abord la marchandise avant de l'offrir.
+  const offre = vente ? accent(0.85, 1.58, 2.26, 3.15) : accent(0.12, 0.72, 1.02, 1.85);
+  const rappel = vente ? accent(3.9, 4.42, 4.66, 5.41) : accent(4.62, 5.16, 5.54, 6.35);
+  const autre = vente ? accent(0.08, 0.52, 0.88, 1.54) : accent(2.07, 2.74, 3.16, 4.04);
+  const droit = offre + rappel;
+  const inflexion = Math.sin(t * 7.5) * droit;
+  P[I.EG] *= 0.26; P[I.ED] *= 0.26;
+  main(P, -1, 0.225 - 0.058 * offre + 0.044 * rappel, 0.94 + (vente ? 0.20 : 0.28) * offre + 0.32 * rappel + 0.026 * inflexion,
+    0.092 + (vente ? 0.25 : 0.20) * offre + 0.15 * rappel, 0.32, -0.85, -0.54, -0.09 * droit, 0.12 + 0.72 * offre, -0.14 * rappel, 0.39 - 0.28 * droit);
+  main(P, 1, 0.218 - 0.125 * autre, 0.95 + (vente ? 0.12 : 0.26) * autre,
+    0.10 + (vente ? 0.19 : 0.13) * autre, 0.38, -0.76, -0.48, -0.16 * autre, 0.13 - 0.44 * autre, 0.15 * autre, 0.38 - 0.18 * autre);
+  return P;
+}
+
 // ——— Les métiers ———
 const pencher = (P, k) => { P[I.BR] += 0.4 * k; P[I.V] += 0.35 * k; P[I.T] += 0.25 * k; P[I.B + 2] -= 0.12 * k; };
 /** Le marteau monte lentement, tombe vite, et rebondit. */
-function marteler(u) { const P = attendre(0, true), h = u < 0.62 ? adoucir(0, 0.62, u) : 1 - adoucir(0.62, 0.76, u) + 0.1 * Math.sin(Math.PI * borner((u - 0.76) / 0.16, 0, 1)); pencher(P, 0.5 - 0.15 * h); P[I.H] += 0.24; P[I.T + 1] += 0.1 * h; main(P, -1, 0.2 + 0.05 * h, 1.05 + 0.4 * h, 0.4 - 0.12 * h, 0.8, -0.5, -0.4, -0.5 * h, 0, 0, 0.95); main(P, 1, 0.1, 1.02, 0.4, 0.8, -0.5, -0.4, 0, 0, 0, 0.85); return P; }
+function marteler(u, maintien) {
+  const P = attendre(0, true);
+  const h = u < 0.62 ? adoucir(0, 0.62, u) : 1 - adoucir(0.62, 0.76, u) + 0.1 * Math.sin(Math.PI * borner((u - 0.76) / 0.16, 0, 1));
+  pencher(P, 0.36 - 0.16 * h);
+  P[I.H] += 0.24; P[I.T + 1] += 0.08 * h;
+  tenir(P, maintien, 'marteler');
+  // Le manche prolonge le pouce. La table reste à la même hauteur,
+  // même quand le dos se redresse. La gauche reste hors de la frappe.
+  main(P, -1, 0.15 + 0.06 * h, 1.09 + 0.25 * h, 0.33 - 0.07 * h, 0.34, -0.76, -0.7, 0, 0, 0, 0.95);
+  main(P, 1, 0.12, 1.03, 0.39, 0.36, -0.58, -0.5, 0, 0, 0, 0.53);
+  return resoudre(P, { D: qYXZ(-1.22 * h, 0.18, 0), G: qYXZ(-0.74, 0, 0) });
+}
 /** Pétrir : les deux paumes poussent, le dos suit. */
 function petrir(u) { const P = attendre(0, true), a = 0.5 - 0.5 * Math.cos(TAU * u), l = Math.sin(TAU * u); pencher(P, 0.65 + 0.22 * a); P[I.H] += 0.2; for (const s of [1, -1]) main(P, s, 0.09 + 0.015 * l * s, 1.0 - 0.02 * a, 0.36 + 0.09 * a, 0.8, -0.4, -0.5, -0.5, 0.15, 0, 0.3); return P; }
 /** Balayer, tirer l'eau, remuer la teinture : les deux mains sur un manche. */
@@ -155,12 +185,18 @@ function tenir(P, m, nom) {
 export function fabriquerGestes(fichier, maintien = 'droit') {
   const M = MAINTIENS[maintien], vieux = maintien === 'voute';
   ouvrirGestes(fichier); const S = [], clip = (nom, duree, n, f, boucle = true) => { const poses = []; for (let k = 0; k <= n; k++) { const x = f(boucle ? (k % n) / n : k / n); poses.push(x.L ? x : resoudre(tenir(x, M, nom))); } S.push({ nom, duree, boucle, n: n + 1, poses }); };
-  const filme = (nom, source) => { const s = CLIPS[source], d = (s.n - 1) / ips; clip(nom, d, Math.round(d * 15), (u) => film(source, u * d), !!s.boucle); };
+  const filme = (nom, source) => {
+    const s = CLIPS[source], d = (s.n - 1) / ips;
+    clip(nom, d, Math.round(d * 15), (u) => {
+      const P = film(source, u * d);
+      return nom === 'parler' || nom === 'vendre' ? ponctuer(P, u * d, nom === 'vendre') : P;
+    }, !!s.boucle);
+  };
   clip('repos', 9, 72, (u) => attendre(u));
   for (const [nom, v] of [['marche_lente', 0.8], ['marche', 1.4], ['marche_vive', 1.9]]) clip(nom, 1, 32, (u) => marcher(vieux && v < 1.5 ? 'marche_vieux' : 'marche_adulte', v, u));
   clip('marche_vieux', 1, 32, (u) => marcher('marche_vieux', 0.8, u)); clip('trot', 1, 32, (u) => courir(3.4, u)); clip('course', 1, 32, (u) => courir(5.4, u));
   clip('monter', 0.4, 2, () => sauter(1)); clip('tomber', 0.4, 2, () => sauter(0)); clip('assis', 9, 72, tailleur); clip('assis_siege', 9, 72, siege); clip('en_selle', 1, 24, (u) => monter(0, u)); clip('en_selle_galop', 1, 24, (u) => monter(1, u));
-  clip('priere', SUITE.at(-1)[0], 400, (u) => attitude(u * SUITE.at(-1)[0])); clip('marteler', 1.1, 28, marteler); clip('petrir', 1.7, 28, petrir); clip('balayer', 1.9, 28, balayer);
+  clip('priere', SUITE.at(-1)[0], 400, (u) => attitude(u * SUITE.at(-1)[0])); clip('marteler', 1.1, 28, u => marteler(u, M)); clip('petrir', 1.7, 28, petrir); clip('balayer', 1.9, 28, balayer);
   filme('parler', 'parler_vrai'); filme('ecouter', 'ecouter_vrai'); filme('attendre', 'attendre_hanche'); filme('vendre', 'parler_vif');
   return S;
 }

@@ -14,6 +14,10 @@ var phase := 0.0
 var sol := true
 var portee_complete := true
 var clignement := 0.0
+var regard := Vector2.ZERO
+var vise := false
+var mimique := Vector4.ZERO
+var gain := 1.0
 var _clin_precedent := 0.0
 var _effacement := 0.0
 var _ombre := 0.0
@@ -31,6 +35,8 @@ var _genou_g: int
 var _genou_d: int
 var _pied_g: int
 var _pied_d: int
+var _oeil_g: int
+var _oeil_d: int
 var _avant := Vector3.ZERO
 var _temps := 0.0
 var _rang: Array[MeshInstance3D] = []
@@ -47,7 +53,7 @@ func tramer(fondu: float, ombre: float = _ombre) -> void:
 	if fondu != _effacement or ombre != _ombre:
 		_effacement = fondu
 		_ombre = ombre
-		maille.set_instance_shader_parameter(&"effacement", Vector2(fondu, ombre))
+		maille.set_instance_shader_parameter(&"effacement", Vector4(fondu, ombre, regard.x, regard.y))
 
 
 func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
@@ -57,12 +63,15 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 		_matiere = ShaderMaterial.new()
 		_matiere.shader = load("res://corps/three_corps.gdshader")
 		_matiere.set_shader_parameter(&"tissages", (load("res://corps/donnees/tissages.res") as Planches).couches())
+		_matiere.set_shader_parameter(&"sillons", (load("res://corps/donnees/sillons.res") as Planches).couches())
 	maille.material_override = _matiere
 	_bassin = s.find_bone("bassin")
 	_genou_g = s.find_bone("tibiaG")
 	_genou_d = s.find_bone("tibiaD")
 	_pied_g = s.find_bone("piedG")
 	_pied_d = s.find_bone("piedD")
+	_oeil_g = s.find_bone("oeilG")
+	_oeil_d = s.find_bone("oeilD")
 	for nom: String in ["mainG", "mainD", "cou", "tete"]:
 		_attaches.append(s.find_bone(nom))
 	for i in N:
@@ -80,15 +89,26 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
-	# Dernier modificateur : la tête pointe déjà vers la cible. Deux envois
-	# seulement pendant la fermeture et la réouverture des paupières.
-	if clignement > 0.0:
+	# Les écarts des lèvres, paupières et poils suivent la tête après le regard.
+	if vise or clignement != 0.0 or mimique != Vector4.ZERO:
 		var tete := s.get_bone_global_pose(_attaches[3]).basis
-		maille.set_instance_shader_parameter(&"arriere", tete.z)
-		maille.set_instance_shader_parameter(&"paupiere", Vector4(tete.y.x, tete.y.y, tete.y.z, clignement))
+		var pli := clignement
+		if vise:
+			# Les paupières supérieures suivent l'élévation des deux globes
+			# dans le repère du crâne. Conserver la fermeture complète du clin.
+			var g := tete.transposed() * -s.get_bone_global_pose(_oeil_g).basis.z
+			var d := tete.transposed() * -s.get_bone_global_pose(_oeil_d).basis.z
+			regard = Vector2(_coder(g),_coder(d))
+			maille.set_instance_shader_parameter(&"effacement",Vector4(_effacement,_ombre,regard.x,regard.y))
+			pli -= (1.0 - pli) * clampf(0.5*(g.y+d.y),-0.156,0.156) * 0.64
+		maille.set_instance_shader_parameter(&"arriere", Vector4(tete.z.x, tete.z.y, tete.z.z, gain))
+		maille.set_instance_shader_parameter(&"paupiere", Vector4(tete.y.x, tete.y.y, tete.y.z, pli))
+		maille.set_instance_shader_parameter(&"mimique", mimique)
+		_clin_precedent = 1.0
 	elif _clin_precedent > 0.0:
 		maille.set_instance_shader_parameter(&"paupiere", Vector4.ZERO)
-	_clin_precedent = clignement
+		maille.set_instance_shader_parameter(&"mimique", Vector4.ZERO)
+		_clin_precedent = 0.0
 	var b := s.get_bone_global_pose(_bassin).origin
 	var g := s.get_bone_global_pose(_genou_g).origin
 	var d := s.get_bone_global_pose(_genou_d).origin
@@ -195,3 +215,8 @@ func _suspendre(s: Skeleton3D, dt: float, air: Vector2, acceleration: Vector3) -
 	maille.set_instance_shader_parameter(&"manches", Vector4(_ecart[0].x, _ecart[0].z, _ecart[1].x, _ecart[1].z))
 	maille.set_instance_shader_parameter(&"nuque", Vector4(_ecart[2].x, _ecart[2].z, _ecart[3].x, _ecart[3].z))
 	maille.set_instance_shader_parameter(&"retombee", Vector4(_ecart[0].y, _ecart[1].y, _ecart[2].y, _ecart[3].y))
+
+
+# Deux composantes par œil, dans les canaux libres du fondu.
+static func _coder(axe: Vector3) -> float:
+	return roundf(axe.x*2048.0) + roundf(axe.y*2048.0)*4096.0

@@ -15,11 +15,17 @@ var _appui := 0.0
 var _bras := 0.0
 var _retard := 0.0
 var _os := PackedInt32Array()
+var _index_d: int
+var _majeur_d: int
+var _petit_d: int
 var _pieds: PiedsAuSol
 
 
 func preparer(s: Skeleton3D, pieds: PiedsAuSol) -> void:
 	_pieds = pieds
+	_index_d = s.find_bone("index1D")
+	_majeur_d = s.find_bone("majeur3D")
+	_petit_d = s.find_bone("auriculaire3D")
 	for nom: String in ["piedG", "piedD", "ventre", "torse", "cou", "tete", "brasG", "brasD", "avantBrasG", "avantBrasD", "mainG", "mainD"]:
 		_os.append(s.find_bone(nom))
 	s.add_child(self)
@@ -71,6 +77,13 @@ func _process_modification_with_delta(delta: float) -> void:
 			_tourner(s, 10 + i, 0.14 * retour - avant * (0.09 - 0.24 * retour), -0.075 * sens * avant, 0.02 * balancier * souffle)
 	else:
 		# Laisser les mains sur l'outil. Les gestes de parole ponctuent le souffle.
+		if geste == &"marteler":
+			# La pose du film est un poing fermé. Réserver le diamètre du
+			# manche sans défaire l'opposition du pouce à l'index.
+			for i in range(_index_d, _petit_d + 1):
+				var pli := 0.655 if i <= _majeur_d else 0.56
+				var rotation := s.get_bone_pose_rotation(i)
+				s.set_bone_pose_rotation(i, Quaternion.IDENTITY.slerp(rotation, pli))
 		if _offre > 0.0 and geste == &"assis":
 			_vendre(s)
 		var parole := geste == &"parler" or geste == &"vendre"

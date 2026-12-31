@@ -1,0 +1,18 @@
+shader_type spatial;
+render_mode cull_disabled;
+#include "res://ambiance/surface.gdshaderinc"
+
+// À trente mètres, le pas se lit dans le balancement du bas de la robe.
+void vertex() {
+	float pas = sin(TIME*6.2+INSTANCE_CUSTOM.x*6.28)*INSTANCE_CUSTOM.y;
+	VERTEX.z += 0.21*pas*sign(VERTEX.x)*(1.0-smoothstep(0.0,0.93,VERTEX.y));
+	VERTEX.y += 0.018*pas*pas;
+	v_reflet = 0.14;
+	v_lustre = 0.0;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.84;
+	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+}
