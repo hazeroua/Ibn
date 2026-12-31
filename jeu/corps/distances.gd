@@ -12,6 +12,10 @@ class Figure:
 	var corps: CorpsAnime
 	var rang := false
 	var mailles: Array[ArrayMesh] = []
+	var pliees: Array[ArrayMesh] = []
+	var assis := false
+	var cout_debout := PackedInt32Array()
+	var cout_plie := PackedInt32Array()
 	var cout := PackedInt32Array()
 	var niveau := 0
 	var demande := 0
@@ -100,8 +104,11 @@ func inscrire(c: CorpsAnime, chair: MeshInstance3D, source: ArrayMesh, rang: boo
 	f.rang = rang
 	f.mailles.append(source)
 	f.mailles.append_array(source.get_meta(&"distances"))
-	for m in f.mailles:
-		f.cout.append(m.surface_get_array_index_len(0)/3)
+	f.pliees = preload("res://corps/indices_plis.gd").reserver(source,f.mailles)
+	for k in f.mailles.size():
+		f.cout_debout.append(f.mailles[k].surface_get_array_index_len(0)/3)
+		f.cout_plie.append(f.pliees[k].surface_get_array_index_len(0)/3)
+	f.cout = f.cout_debout
 	f.silhouette = int(c.get_meta(&"femme",false))*2 + int(c.traine)
 	f.largeur = source.get_meta(&"demi_largeur",0.0)
 	var teinte := sin(c.phase*54.1)
@@ -179,6 +186,8 @@ func _process(_delta: float) -> void:
 			k = 1
 		if c.sobre and d>3.0 and (p-origine).dot(arriere)>2.0:
 			k = maxi(k,3)
+		f.assis = c.pose==&"assis" or c.pose==&"assis_siege" or c.pose==&"priere" or c.pose==&"en_selle"
+		f.cout = f.cout_plie if f.assis else f.cout_debout
 		f.demande = k
 		f.distance = d if c.sobre else -1.0
 		f.cellule = Vector2i(floori(p.x/TAILLE_CELLULE),floori(p.z/TAILLE_CELLULE))
@@ -270,8 +279,9 @@ func _process(_delta: float) -> void:
 			f.chair.visible = visible
 		if visible:
 			appels += 1
-			if f.chair.mesh != f.mailles[k]:
-				f.chair.mesh = f.mailles[k]
+			var surface := f.pliees[k] if f.assis else f.mailles[k]
+			if f.chair.mesh != surface:
+				f.chair.mesh = surface
 		f.niveau = k
 	for l in lots:
 		if l.nombre > 0:

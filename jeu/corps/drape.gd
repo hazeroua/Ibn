@@ -36,6 +36,9 @@ var _origine := PackedVector3Array()
 var _ecart := PackedVector3Array()
 var _elan := PackedVector3Array()
 var _bassin: int
+var _jointure_g: int
+var _jointure_d: int
+var pression := Vector2.ZERO
 var _genou_g: int
 var _genou_d: int
 var _pied_g: int
@@ -76,6 +79,8 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 		_matiere.set_shader_parameter(&"sillons", (load("res://corps/donnees/sillons.res") as Planches).couches())
 	maille.material_override = _matiere
 	_bassin = s.find_bone("bassin")
+	_jointure_g = s.find_bone("majeur1G")
+	_jointure_d = s.find_bone("majeur1D")
 	_genou_g = s.find_bone("tibiaG")
 	_genou_d = s.find_bone("tibiaD")
 	_pied_g = s.find_bone("piedG")
@@ -97,6 +102,16 @@ func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
 func _process_modification_with_delta(delta: float) -> void:
 	suivre(get_skeleton(), delta, portee_complete)
 
+
+# Une main dirigée peut presser le pan étalé. Garder la prise intacte
+# et céder seulement au voisinage de la rotule, après le dernier geste.
+func _pression(s: Skeleton3D, doigt: int, genou: Vector3) -> float:
+	var paume := s.get_bone_global_pose(doigt).origin
+	var poignet := s.get_bone_global_pose(s.get_bone_parent(doigt)).origin
+	var d := Vector2(paume.x-genou.x,paume.z-genou.z)
+	var poids := 1.0-smoothstep(.055,.135,d.length())
+	var inclinaison := smoothstep(-.018,0,poignet.y-paume.y)
+	return poids*inclinaison*clampf(genou.y+.126-paume.y,0,.056)
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
 	# La manche courte découvre les deux coudes, y compris en prière
@@ -128,6 +143,12 @@ func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
 	var d := s.get_bone_global_pose(_genou_d).origin
 	var pg := s.get_bone_global_pose(_pied_g).origin
 	var pd := s.get_bone_global_pose(_pied_d).origin
+	pression = Vector2.ZERO
+	if b.y<.24 and absf(g.x-d.x)>.46:
+		pression.x = _pression(s,_jointure_g,g)
+		pression.y = _pression(s,_jointure_d,d)
+		g.y -= pression.x
+		d.y -= pression.y
 	var allure := minf(6.0, Vector2(vitesse.x, vitesse.z).length())
 	_part = move_toward(_part, 1.0 if proche else 0.0, delta * 5.0)
 	maille.set_instance_shader_parameter(&"taille", Vector4(b.x, b.y, b.z, _part))

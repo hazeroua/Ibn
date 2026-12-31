@@ -77,11 +77,11 @@ func _commencer() -> void:
 		return
 	_heros.visible = false
 	_barq.visible = false
-	await _souk()
-	await _porteur()
-	await _forgeron()
+	await _tailleur()
+	await _vendeur()
+	await _garcons()
+	await _priere()
 	await _banc()
-	await _marche()
 	await _selle()
 	print("Corps dans le jeu, %d/6 vues en %.2f s" % [_vues,(Time.get_ticks_msec()-_debut)*.001])
 	get_tree().quit(int(_vues != 6))
@@ -131,47 +131,42 @@ func _avancer(p: Node3D, c: CorpsAnime, allure: float, pas: int) -> void:
 		p.global_position = but+p.global_basis.z*(pas-1-i)*allure*DT
 		c.animer(Vector3.FORWARD*allure,true,DT)
 
-func _souk() -> void:
-	_cadre(_rue+Vector3.UP*.94,Vector3(.33,.145,1),3,2.23)
-	var a := _passant(&"marchand",&"ceinte",_rue,PI-.24)
-	var b := _passant(&"tisseuse",&"haik",_rue+Vector3(-.92,0,-.48),PI+.38)
-	var c := _passant(&"lettre",&"ample",_rue+Vector3(.95,0,-.28),PI-.45,1)
-	a.poser(&"debout")
-	b.poser(&"ecouter")
-	c.poser(&"debout")
-	for p in _passants:
-		_avancer(p,p.corps,0,20)
+func _tailleur() -> void:
+	_cadre(_rue+Vector3.UP*.455,Vector3(0,.33,1),2.5,1.29)
+	_heros.visible = true
+	_heros.global_transform = Transform3D(Basis(Vector3.UP,PI),_rue)
+	var c := _heros.corps as CorpsAnime
+	_sujets.append(c)
+	c._manuel = true
+	c.poser(&"assis")
+	_avancer(_heros,c,0,36)
 	await _tirer(1)
+	_heros.visible = false
 
-func _porteur() -> void:
-	_cadre(_rue+Vector3.UP*.96,Vector3(.47,.1,1),2.85,2.16)
-	var p := _passant(&"porteur",&"ceinte",_rue,PI-.23)
-	p.poser(&"debout")
-	_avancer(p,p.corps,1.48,24)
+func _vendeur() -> void:
+	_cadre(_rue+Vector3.UP*.475,Vector3(.58,.30,1),2.5,1.36)
+	var p := _passant(&"marchand",&"ceinte",_rue,PI-.12)
+	p.corps.vente_assise = true
+	p.poser(&"assis")
+	_avancer(p,p.corps,0,39)
 	await _tirer(2)
 
-func _forgeron() -> void:
-	var position_forge := _rue
-	var cap := PI+.29
-	for pl in _foule.places:
-		if not pl.vendeur or pl.metier not in [&"cuivres",&"forgeron"] or pl.postes.is_empty():
-			continue
-		var face := Vector3.FORWARD.rotated(Vector3.UP,pl.caps[0])
-		var centre := pl.postes[0]+Vector3.UP*1.05
-		if _foule.attention.libre(centre,centre+face*2.7+Vector3.UP*.45):
-			position_forge = pl.postes[0]
-			cap = pl.caps[0]
-			break
-	var axe := Vector3.FORWARD.rotated(Vector3.UP,cap-.34)
-	_cadre(position_forge+Vector3.UP*.94,axe+Vector3.UP*.18,2.55,2.05)
-	var p := _passant(&"forgeron",&"tablier",position_forge,cap)
-	p.poser(&"debout")
-	_avancer(p,p.corps,0,23)
-	# L'étal peut ouvrir à l'est ou à l'ouest. Éclairer l'épaule côté caméra.
-	var heure := Heure.heure
-	Heure.regler(15.7 if axe.x < 0 else 8.3)
+func _garcons() -> void:
+	_cadre(_rue+Vector3.UP*.46,Vector3(.09,.32,1),2.7,1.35)
+	for i in 2:
+		var p := _passant(&"apprenti" if i==0 else &"garcon",&"ceinte",_rue+Vector3((i-.5)*1.04,0,0),PI+(i-.5)*.51,2-i)
+		p.poser(&"assis")
+		_avancer(p,p.corps,0,33+7*i)
 	await _tirer(3)
-	Heure.regler(heure)
+
+func _priere() -> void:
+	_cadre(_rue+Vector3.UP*.57,Vector3(.46,.26,1),3.0,1.59)
+	for i in 3:
+		var p := _passant([&"ancien",&"marchand",&"porteur"][i],[&"burnous",&"ample",&"ceinte"][i],_rue+Vector3((i-1)*.84,0,0),PI,i)
+		p.poser(&"priere")
+		p.corps.prier(28.1)
+		_avancer(p,p.corps,0,24)
+	await _tirer(4)
 
 func _banc() -> void:
 	var appui := Appuis.new(_foule)
@@ -203,29 +198,20 @@ func _banc() -> void:
 					var p := _passant([&"ancien",&"marchand"][i],[&"burnous",&"ceinte"][i],lieu,cap,i)
 					p.tenir(pl,lieu,cap,true)
 					_avancer(p,p.corps,0,27)
-				await _tirer(4)
+				await _tirer(5)
 				return
 	push_error("Aucun banc dégagé")
-
-func _marche() -> void:
-	_cadre(_rue+Vector3.UP*.97,Vector3(-.42,.155,1),3.12,2.18)
-	_heros.visible = true
-	_heros.global_transform = Transform3D(Basis.IDENTITY,_rue)
-	var c := _heros.corps as CorpsAnime
-	_sujets.append(c)
-	c._manuel = true
-	_avancer(_heros,c,1.36,26)
-	await _tirer(5)
 
 func _selle() -> void:
 	var lieu := Monde.DEPART
 	lieu.y = Monde.sol_sous(Vector3(lieu.x,Monde.hauteur(lieu.x,lieu.z),lieu.z),3)
-	var cote := Vector3(.94,.155,.38)
+	var cote := Vector3(1,.11,.08)
 	if not _foule.attention.libre(lieu+Vector3.UP*1.5,lieu+Vector3.UP*1.5+cote*4.8):
 		lieu = _rue
-		cote = Vector3(.25,.12,1)
+		cote = Vector3(1,.12,.08)
 	_cadre(lieu+Vector3.UP*1.29,cote,4.7,3.04)
 	_barq.visible = true
+	_heros.visible = true
 	_barq._poser_a(lieu,0)
 	_heros.global_position = lieu+Vector3.LEFT
 	_heros.monture = _barq
@@ -249,15 +235,23 @@ func _tirer(i: int) -> void:
 	var vue: Image
 	if _tirage:
 		_tirage.installer(_jeu.get_node(^"Ville"),_camera,_centre)
+		_tirage.ombre = true
+		_tirage.palette.hemi *= 1.65
 		_tirage.commencer()
 		if i==6:
 			_tirage.monture(_barq.corps.os)
+		var poses: Array[Array] = []
 		for c in _sujets:
 			var pose := []
+			poses.append(pose)
 			var s := c.squelette
 			s.skeleton_updated.connect(_tirage._lier.bind(s,c._drape.maille.skin,pose),CONNECT_ONE_SHOT)
 			s.advance(DT)
-			_tirage.dessiner(c,pose)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for j in _sujets.size():
+			var c := _sujets[j]
+			_tirage.dessiner(c,poses[j])
 		vue = _tirage.image
 	else:
 		await RenderingServer.frame_post_draw

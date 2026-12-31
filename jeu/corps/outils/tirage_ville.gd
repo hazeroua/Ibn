@@ -140,8 +140,10 @@ func dessiner(c: CorpsAnime, pose: Array) -> void:
 		_contact(Vector2(p.x,-p.y+0.084*c.echelle))
 	_preparer(c._source_proche,c._drape.mimique)
 	_draper(c)
+	_facettes()
 	_tracer(true)
 	_ombre_sol(c)
+	_contact_ourlet(c)
 	_tracer(false)
 	if grille:
 		for nom: String in ["piedG","piedD","tibiaG","tibiaD","bassin","mainD","brasD","tete"]:
@@ -150,6 +152,84 @@ func dessiner(c: CorpsAnime, pose: Array) -> void:
 			var pixel := Vector2i(Vector2(largeur/2,hauteur/2)+Vector2(q.x,-q.y)*pas_pixel)
 			image.fill_rect(Rect2i(pixel-Vector2i(2,2),Vector2i(5,5)),Color("25353c"))
 			image.fill_rect(Rect2i(pixel-Vector2i.ONE,Vector2i(3,3)),Color("fbcc72"))
+
+# Le rendu sans carte n'a pas les dérivées du fragment. Reconstruire
+# la pente des plis à partir des faces après passage du patron.
+func _facettes() -> void:
+	var pentes := PackedVector3Array()
+	pentes.resize(points.size())
+	for j in range(0,indices.size(),3):
+		var a := indices[j]
+		if roundi(matieres[a].y) not in [1,4,5,8,10]:
+			continue
+		var b := indices[j+1]
+		var c := indices[j+2]
+		var pente := (points[c]-points[a]).cross(points[b]-points[a]).normalized()
+		pentes[a] += pente
+		pentes[b] += pente
+		pentes[c] += pente
+	for i in points.size():
+		if pentes[i].is_zero_approx():
+			continue
+		var n := pentes[i].normalized()
+		if n.z<0:
+			n = -n
+		var lisse := normales[i]
+		if n.dot(lisse)<0:
+			lisse = -lisse
+		normales[i] = lisse.lerp(n,.38).normalized()
+
+# Ombre diffuse courte à la jonction des bords et du sol. Le tampon
+# de profondeur évite de peindre sur le voisin ou le banc.
+func _contact_ourlet(c: CorpsAnime) -> void:
+	if not c._drape.sol:
+		return
+	var rayon := maxi(2,roundi(pas_pixel*.094))
+	var rr := float(rayon*rayon)
+	var masque := PackedFloat32Array()
+	masque.resize(largeur*hauteur)
+	var haut := angle.inverse()*Vector3.UP
+	var origine := objectif*c.global_position
+	var traces := {}
+	for j in range(0,indices.size(),3):
+		if roundi(matieres[indices[j]].y) not in [1,5,8,9]:
+			continue
+		for e in 3:
+			var ia := indices[j+e]
+			var ib := indices[j+(e+1)%3]
+			var pa := points[ia]
+			var pb := points[ib]
+			var a := haut.dot(pa-origine)
+			var b := haut.dot(pb-origine)
+			if maxf(a,b)>.056 or minf(a,b)<-.005:
+				continue
+			var cle := Vector2i(mini(ia,ib),maxi(ia,ib))
+			if traces.has(cle):
+				continue
+			traces[cle] = true
+			pa -= haut*a
+			pb -= haut*b
+			var u := Vector2(pa.x,-pa.y)*pas_pixel+Vector2(largeur,hauteur)*.5
+			var v := Vector2(pb.x,-pb.y)*pas_pixel+Vector2(largeur,hauteur)*.5
+			var force := .32*(1.0-smoothstep(.002,.065,.5*(a+b)))
+			var sx := maxi(0,floori(minf(u.x,v.x))-rayon)
+			var ex := mini(largeur,ceili(maxf(u.x,v.x))+rayon)
+			var sy := maxi(0,floori(minf(u.y,v.y))-rayon/2)
+			var ey := mini(hauteur,ceili(maxf(u.y,v.y))+rayon/2)
+			u.y *= 2.8
+			v.y *= 2.8
+			for y in range(sy,ey):
+				for x in range(sx,ex):
+					var k := x+y*largeur
+					if masque[k]>=force:
+						continue
+					var z := Vector2(x,y*2.8)
+					var d := z.distance_squared_to(Geometry2D.get_closest_point_to_segment(z,u,v))
+					var m := maxf(0,1.0-d/rr)
+					masque[k] = maxf(masque[k],force*m*m)
+	for k in masque.size():
+		if masque[k]>.001 and profondeur[k]==relief[k]:
+			image.set_pixel(k%largeur,k/largeur,image.get_pixel(k%largeur,k/largeur).darkened(masque[k]))
 
 func _ombre_sol(c: CorpsAnime) -> void:
 	var origine := objectif*c.global_position
@@ -175,6 +255,7 @@ func _ombre_sol(c: CorpsAnime) -> void:
 				image.set_pixel(x,y,fond.get_pixel(x,y)*Color(0.878,0.89,0.916).lerp(Color(0.62,0.67,0.72),masque/3.0))
 
 ## Même enveloppe entre les appuis que dans three_corps, vue du serveur sans rendu.
+const Plis := preload("res://corps/outils/patron_plie.gd")
 func _draper(c: CorpsAnime) -> void:
 	var s := c.squelette
 	var t := objectif*s.global_transform
@@ -187,9 +268,22 @@ func _draper(c: CorpsAnime) -> void:
 	var droite := repere*(liens[d._genou_d]*s.get_bone_global_rest(d._genou_d).origin)
 	var pg := repere*(liens[d._pied_g]*s.get_bone_global_rest(d._pied_g).origin)
 	var pd := repere*(liens[d._pied_d]*s.get_bone_global_rest(d._pied_d).origin)
+	gauche.y -= d.pression.x
+	droite.y -= d.pression.y
+	var au_sol := float(d.sol)
+	var part := Plis.part_pliee(bassin,gauche,droite,au_sol)
 	for i in points.size():
 		var y := repos[4*i+1]
 		var piece := roundi(matieres[i].y)
+		if part>0:
+			var pr := Vector3(repos[4*i],y,repos[4*i+2])
+			var origine := repere*points[i]
+			if piece==2 and y<.982:
+				points[i] = t*origine.lerp(Plis.manche_pliee(origine,(repere.basis*normales[i]).normalized(),pr),part)
+			elif piece==9:
+				points[i] = t*origine.lerp(Plis.pied_plie(origine,pr,gauche,droite,pg,pd,roundf(matieres[i].x)),part)
+			elif piece==6:
+				points[i] = t*origine.lerp(Plis.noeud_plie(origine,pr),part)
 		if piece!=1 and piece!=4 and piece!=5 and piece!=8 and piece!=10:
 			continue
 		var r := Vector2(repos[4*i],repos[4*i+2])
@@ -201,6 +295,15 @@ func _draper(c: CorpsAnime) -> void:
 			var epaule := 0.041*signf(pan.x)*smoothstep(0.14,0.25,absf(pan.x))*galbe
 			points[i] += t.basis*Vector3(pan.x-r.x+epaule,0,pan.y-r.y)
 			r = pan
+		var cible := points[i]
+		if part>0.0 and y<1.015:
+			var forme := Vector3(r.x,y,r.y)
+			cible = t*Plis.pan_plie(repere*points[i],forme,bassin,gauche,droite,pg,pd,piece,repos[4*i+3],au_sol)
+			var dessus := smoothstep(.52,.65,y)*(1.0-smoothstep(.87,1.015,y))*smoothstep(-.02,.13,-r.y)
+			normales[i] = normales[i].lerp(t.basis*Vector3(0,1,-.16),.74*part*dessus).normalized()
+			if part>=1 or y>=.955:
+				points[i] = points[i].lerp(cible,part)
+				continue
 		if y>=0.955:
 			continue
 		var axe := r.normalized()
@@ -225,7 +328,7 @@ func _draper(c: CorpsAnime) -> void:
 		var tour := axe*rayon+tangente*glisse
 		var h := y+lerpf(dr.y,g.y,cote)-lerpf(0.49,0.085,bas)+0.07*absf(g.z-dr.z)*bas+0.12*maxf(0,rayon-0.23)
 		var but := t*Vector3(bassin.x+tour.x,maxf(0.014,h),bassin.z+tour.y)
-		points[i] = points[i].lerp(but,clampf((0.955-y)/0.465,0,1))
+		points[i] = points[i].lerp(but,clampf((0.955-y)/0.465,0,1)).lerp(cible,part)
 
 ## Secondes et millièmes depuis le départ du plan, sans police ni fenêtre.
 const CHIFFRES := [0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf]

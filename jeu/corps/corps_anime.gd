@@ -29,6 +29,7 @@ var _intention := Vector3.ZERO
 var _fin_regard := 0.0
 var equilibre := preload("res://corps/equilibre.gd").new()
 var _manuel := false
+@onready var _paumes := preload("res://corps/appuis_plis.gd").new()
 var _dernier := -1
 var _appuis := PackedFloat32Array()
 const ALLURES := [&"marche_lente",&"marche",&"marche_vive",&"trot",&"course"]
@@ -164,12 +165,15 @@ func _ready() -> void:
 	_souplesse.heros = not sobre
 	_pieds.heros = not sobre
 	_souplesse.amplitude = amplitude
+	_paumes.installer(squelette,get_meta(&"personne",&"heros"))
 	_drape.preparer(squelette, $Squelette/Chair, phase)
 	if $Squelette/Habit.visible:
 		$Squelette/Chair.material_override = null
 		_drape.active = false
 	else:
 		_centrer_yeux(_drape.maille)
+		if not _fin:
+			_paumes.secours(_drape.maille)
 	_changer(&"sol")
 	var p := get_parent() as CollisionObject3D
 	if p:
@@ -388,6 +392,8 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 	if _manuel or (sobre and _niveau == 0 and not rang and pose!=&"priere"):
 		squelette.advance(delta)
 	elif (_niveau > 0 or rang or pose==&"priere") and _drape.active:
+		if _paumes.active:
+			_paumes.poser(squelette)
 		_drape.suivre(squelette, delta, false)
 
 func anticiper(direction: Vector3, delta: float) -> void:
@@ -512,6 +518,7 @@ func _changer(etat: StringName) -> void:
 	if _marteau:
 		_marteau.visible = etat == &"marteler"
 	_etat = etat
+	_paumes.posture(etat)
 	if etat == &"priere":
 		_souplesse.active = false
 		_pieds.active = false

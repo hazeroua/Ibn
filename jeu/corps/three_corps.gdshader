@@ -60,6 +60,8 @@ float couronne(vec4 a, vec4 b, float direction) {
 	return mix(rayon(a, b, i), rayon(a, b, (i + 1) % 8), fract(direction));
 }
 
+#include "res://corps/patron_plie.gdshaderinc"
+
 // Le tissu repose sur le segment joignant les jambes, arrondi à ses extrémités.
 // La contrainte s'applique aussi entre deux ressorts et au loin, après le vent.
 vec3 draper(vec3 p, vec3 r, float piece, vec2 vent, float temps) {
@@ -196,7 +198,12 @@ void vertex() {
 	if (piece == 5.0 && COLOR.b > 1.15 * COLOR.r) {
 		COLOR.rgb = max(COLOR.rgb, vec3(0.018, 0.029, 0.040)) * arriere.w;
 	}
+	float flexion_tissu = part_pliee(TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_D_POSE.w);
+	if (piece == 9.0 && flexion_tissu > 0.0) {
+		VERTEX = mix(VERTEX,pied_plie(VERTEX,patron,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_G_POSE.xyz,PIED_D_POSE.xyz,genre),flexion_tissu);
+	}
 	if (piece > 0.0 && piece != 9.0) {
+		vec3 tissu_initial = VERTEX;
 		float temps = am_vent.z + GENOU_G_POSE.w * 5.31;
 		vec2 souffle = (vec3(am_vent.x, 0.0, am_vent.y) * mat3(MODEL_MATRIX)).xz;
 		float brise = sin(temps * 3.2 + y * 5.0) + 0.45 * sin(temps * 5.3 - y * 8.0);
@@ -205,7 +212,7 @@ void vertex() {
 		float pas = GENOU_G_POSE.z - GENOU_D_POSE.z;
 		tension = pas * sign(patron.x) + 0.42 * PIED_G_POSE.w;
 		if (y < 0.955 && (piece == 1.0 || piece == 5.0 || piece == 8.0 || piece == 4.0 || piece == 10.0)) {
-			VERTEX = draper(VERTEX, patron, piece, vent, temps);
+			if (flexion_tissu < 1.0) { VERTEX = draper(VERTEX, patron, piece, vent, temps); }
 		} else if (piece == 2.0) {
 			float main = step(0.0, patron.x);
 			float manche = (1.0 - smoothstep(0.90, 1.37, y)) * (0.35 + min(0.65, libre * 3.0));
@@ -223,6 +230,18 @@ void vertex() {
 			VERTEX.y += (pres * mix(retombee.z, retombee.w, pan) + 0.9 * dot(vol, vol)) * poids;
 		} else {
 			VERTEX.xz += vent * libre;
+		}
+		if (flexion_tissu > 0.0) {
+			if (y < 1.015 && (piece == 1.0 || piece == 5.0 || piece == 8.0 || piece == 4.0 || piece == 10.0)) {
+				vec3 appui_tissu = pan_plie(tissu_initial,patron,TAILLE_POSE.xyz,GENOU_G_POSE.xyz,GENOU_D_POSE.xyz,PIED_G_POSE.xyz,PIED_D_POSE.xyz,piece,libre,PIED_D_POSE.w);
+				VERTEX = mix(VERTEX,appui_tissu,flexion_tissu);
+				float dessus_tissu = smoothstep(0.52,0.65,y)*(1.0-smoothstep(0.87,1.015,y))*smoothstep(-0.02,0.13,-patron.z);
+				NORMAL = normalize(mix(NORMAL,vec3(0.0,1.0,-0.16),0.74*flexion_tissu*dessus_tissu));
+			} else if (piece == 2.0 && y < 0.982) {
+				VERTEX = mix(VERTEX,manche_pliee(tissu_initial,NORMAL,patron),flexion_tissu);
+			} else if (piece == 6.0) {
+				VERTEX = mix(VERTEX,noeud_plie(tissu_initial,patron),flexion_tissu);
+			}
 		}
 	}
 }
