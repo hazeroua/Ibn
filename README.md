@@ -9,6 +9,11 @@ Jeu d'aventure en monde ouvert dans le Maghreb du XIVe siècle, qui suit la vie 
 Sous Windows, avec [Node.js](https://nodejs.org) installé : double-cliquer sur `Jouer.bat`. Le jeu s'ouvre dans le navigateur.
 Sur un autre système : `node serveur.mjs`.
 
+### Version Godot (en cours)
+
+`Jouer-Godot.bat`, avec Node.js et le moteur [Godot 4.8](https://godotengine.org) (version Windows standard) rangé dans `.moteur/`.
+Au premier lancement, Tunis est reconstruite à partir de la version Three.js, en une à deux minutes. Pour la refaire à la main : `node outils/fabriquer_ville.mjs`.
+
 ## Le projet
 
 - [`Docs/CONCEPTION.md`](Docs/CONCEPTION.md) : le premier jeu jouable (techno, direction artistique, géographie, architecture, missions).

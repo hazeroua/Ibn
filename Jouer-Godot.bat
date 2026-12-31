@@ -24,5 +24,17 @@ if errorlevel 1 (
   echo   Le jeu va quand même essayer de démarrer.
   pause
 )
+if not exist "jeu\fabrique\tables.res" (
+  echo.
+  echo   Construction de Tunis, une seule fois : une à deux minutes.
+  node outils\fabriquer_ville.mjs --manque
+  if errorlevel 1 (
+    echo.
+    echo   La construction s'est arrêtée. Il faut Node.js, voir README.
+    pause
+    exit /b 1
+  )
+)
+
 start "" "%MOTEUR%" --path jeu
 exit /b 0

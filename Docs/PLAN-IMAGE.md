@@ -1,7 +1,9 @@
 # Retrouver dans Godot l'image de la version Three.js
 
 Écrit le 31 décembre 2026, après la première vidéo de jeu de l'auteur (28 secondes). Planche : `Docs/comparaison-godot-threejs.jpg`.
-La cible est la version Three.js (branche `reboot/premier-jeu-web`), avec les remarques de l'auteur déjà faites sur elle.
+La cible est la version Three.js (branche `reboot/premier-jeu-web`). L'auteur, le 31 décembre : « le mood était parfait sur la version Three.js ».
+
+**Règle : on reprend de Three.js tout ce qui se voit** (formes, matières, lumière, couleurs, habits, places des objets). Godot ne garde que ce que son moteur fait mieux : physique, déplacements, chemins, ombres, allègement au loin, animation, son.
 
 ## Pourquoi c'est raté
 1. **La ville, les objets et les gens ont été refaits de zéro** au lieu de reprendre ce qui plaisait déjà.
@@ -32,9 +34,12 @@ Rien n'est « fait » sans une image prise dans Godot, posée à côté de la m�
 
 ## Les étapes
 
+**Au 31 décembre 2026.** Étapes 2, 3, 4 et 7 écrites et passées aux essais sans fenêtre, mais personne n'a encore vu l'image : elles ne sont pas « finies ».
+Restent l'étape 1 (les vues côte à côte, il faut ouvrir le jeu), puis 5, 6 et 8. Manquent aussi le lierre et les câpriers des murs.
+
 1. **Voir.** Un outil prend les huit vues dans Godot et les met à côté de la cible, avec chaleur, contraste et détail mesurés. *Fini quand* la planche sort en une commande.
 2. **La ville.** Exporter murs, portes, souk, mosquée et place, puis remplacer `jeu/ville`. Récrire pour Godot les matières usées. Rebrancher collisions, chemins des gens et lampes. *Fini quand* rue et porte ressemblent à la cible, sans pierre en l'air, et que l'essai des trajets passe.
-3. **La lumière.** Soleil chaud, ombres franches, blancs qui éclatent, gris bleuté enlevé. Un peu plus de couleur que Three.js, jugé fade par l'auteur. *Fini quand* les mesures de chaque vue sont proches de la cible.
+3. **La lumière.** Soleil chaud, ombres franches, blancs qui éclatent, gris bleuté enlevé. Mêmes réglages que Three.js, sans couleur ajoutée. *Fini quand* les mesures de chaque vue sont proches de la cible.
 4. **Les objets.** Reprendre jarres, paniers, étals, étoffes et plantes, à leurs places d'origine. *Fini quand* aucune rue n'est nue.
 5. **Les gens.** Reprendre corps, visages, habits et coiffes ; garder la marche au sol et l'absence de sosies. *Fini quand* cape, épaules et mains tiennent de près, à l'arrêt et en marche.
 6. **Les champs.** Sillons, chaume, oliviers, aqueduc ; pistes étroites. *Fini quand* la vue des champs ressemble à la cible.
