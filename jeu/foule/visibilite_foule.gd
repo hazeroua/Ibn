@@ -31,6 +31,8 @@ func _process(_delta: float) -> void:
 			var e := ecart(q)
 			if e != Vector3.INF:
 				fondu = 1.0 - smoothstep(0.32, 0.81, e.length())
+		if p.local:
+			fondu = maxf(fondu, smoothstep(81.0, 90.0, p.global_position.distance_to(h)))
 		if fondu != p.corps._drape._effacement:
 			p.tramer(fondu)
 

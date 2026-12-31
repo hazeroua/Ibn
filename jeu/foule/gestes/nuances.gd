@@ -62,11 +62,13 @@ func installer(p: PassantFoule) -> void:
 	equiper()
 
 ## Seulement à la sortie de réserve. Le même outil reste en main entre deux tâches.
-func equiper(metier := &"") -> void:
+func equiper(metier := &"", objet := &"") -> void:
 	_outil = preload("res://foule/attention.gd").OUTILS.get(metier,Corps.GESTES.get(metier,&""))
 	_charge = _outil if metier != &"" else style.objet
 	if _charge == &"petrir":
 		_charge = &""
+	if objet != &"":
+		_charge = &"panier" if objet == &"fagot" else objet
 	_transfert = false
 	_plein = true
 	if _charge==&"peser" and not pincee:
@@ -77,7 +79,7 @@ func equiper(metier := &"") -> void:
 		_objet.add_child(pincee)
 	if pincee:
 		pincee.visible = _charge==&"peser"
-	_objet.mesh = Objets.formes.get(_charge)
+	_objet.mesh = Objets.formes.get(objet if objet != &"" else _charge)
 	_accessoire = _objet.mesh != null
 	_objet.visible = _accessoire
 	_sens = 1 if _charge == &"marteler" else style.cote

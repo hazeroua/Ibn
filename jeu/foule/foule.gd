@@ -72,7 +72,7 @@ var _croisements: Dictionary[StringName, int] = {}
 var _choix := 0
 @onready var _visibilite := preload("res://foule/visibilite_foule.gd").new()
 var _obstacle_barq: NavigationObstacle3D
-
+var hameaux := preload("res://foule/hameaux.gd").new()
 func _ready() -> void:
 	add_child(_visibilite)
 	# Témoin pour les essais : le même jeu, sans personne.
@@ -139,16 +139,16 @@ func _ready() -> void:
 	Heure.priere.connect(_sur_priere)
 	Monde.remous.connect(_sur_remous)
 	Monde.pret.connect(_ouvrir)
-
+	hameaux.preparer(self)
 func _obstacle(rayon: float) -> NavigationObstacle3D:
 	var o := NavigationObstacle3D.new()
 	o.radius = rayon
 	o.height = 2.0
 	add_child(o)
 	return o
-
 func _ouvrir() -> void:
 	_pret = true
+	hameaux.ouvrir()
 	if Monde.heros is Heros:
 		(Monde.heros as Heros).salle = priere
 	_trier()
@@ -170,12 +170,12 @@ func _ouvrir() -> void:
 	_trier()
 	for i in 80:
 		_peupler(true)
-
 func _physics_process(delta: float) -> void:
 	if not _pret or Monde.heros == null:
 		return
 	var debut := Time.get_ticks_usec()
 	_tour += 1
+	var dehors := hameaux.suivre(delta, _tour)
 	_suivre_barq(delta)
 	_passages.prevoir(self,_tour)
 	for i in gens.size():
@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if _ecoules[i]>0 and not p._proche:
 			p.corps._tour += 5-p.corps._tour%6
-		if p.appele and p.etat != PassantFoule.Etat.VERS_RANG and p.etat != PassantFoule.Etat.RANG:
+		if not p.local and p.appele and p.etat != PassantFoule.Etat.VERS_RANG and p.etat != PassantFoule.Etat.RANG:
 			p.attente -= delta
 			if p.attente <= 0.0:
 				var t := priere.rang_de(p)
@@ -205,7 +205,7 @@ func _physics_process(delta: float) -> void:
 	var milieu := Time.get_ticks_usec()
 	pires[6] = maxi(pires[6], milieu - debut)
 	# Un seul travail d'intendance par pas, chacun à son tour.
-	match _tour % 6:
+	match _tour % 6 if not dehors or _tour % 6 == 3 else -1:
 		0:
 			_peupler(false)
 		1:
@@ -234,7 +234,6 @@ func part_dehors() -> float:
 		if h <= RYTHME[i].x:
 			return remap(h, RYTHME[i - 1].x, RYTHME[i].x, RYTHME[i - 1].y, RYTHME[i].y)
 	return RYTHME[0].y
-
 func _quota(etats: Array[PassantFoule.Etat]) -> int:
 	var k := part_dehors() * float(Reglages.niveau()["foule"])
 	if etats.has(PassantFoule.Etat.VENDEUR):
@@ -247,14 +246,12 @@ func _quota(etats: Array[PassantFoule.Etat]) -> int:
 const VENDRE: Array[PassantFoule.Etat] = [PassantFoule.Etat.VENDEUR]
 const FLANER: Array[PassantFoule.Etat] = [PassantFoule.Etat.FLANEUR]
 const MARCHER: Array[PassantFoule.Etat] = [PassantFoule.Etat.MARCHE, PassantFoule.Etat.PAUSE, PassantFoule.Etat.VERS_RANG, PassantFoule.Etat.RANG]
-
 func _compter(etats: Array[PassantFoule.Etat]) -> int:
 	var n := 0
 	for i in RESERVE:
 		if etats.has(gens[i].etat):
 			n += 1
 	return n
-
 func _trier() -> void:
 	var h := Monde.heros.global_position
 	for pl in places:
@@ -292,13 +289,11 @@ func _peupler(libre: bool) -> void:
 			if regardees >= 3 and not libre:
 				break
 	_circulation.ajouter(self, libre)
-
 func _place_vue(pl: PlaceFoule) -> bool:
 	for q in pl.postes:
 		if protege(q):
 			return true
 	return false
-
 func _occuper(pl: PlaceFoule) -> bool:
 	if not pl.vendeur and not rues.disponible(self, pl.centre, pl.postes.size(), pl):
 		return false
@@ -366,7 +361,6 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 			note = n
 			bon = p
 	return bon
-
 func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule], rayon: float) -> bool:
 	var qui: StringName = p.profil
 	for g in gens:
@@ -374,7 +368,6 @@ func _sosie_pres(p: PassantFoule, ou: Vector3, pris: Array[PassantFoule], rayon:
 		if g != p and g.profil == qui and (pris.has(g) or (g.etat != PassantFoule.Etat.RESERVE and g.global_position.distance_squared_to(ou) < loin * loin)):
 			return true
 	return false
-
 func _au_sol(p: Vector3) -> Vector3:
 	_sol.global_position = p + Vector3.UP * 1.2
 	_sol.force_raycast_update()
@@ -385,7 +378,6 @@ func _tient(p: Vector3) -> bool:
 	_volume.global_position = p + Vector3.UP * 1.05
 	_volume.force_shapecast_update()
 	return not _volume.is_colliding()
-
 func _libre_vendeur(q: Vector3) -> bool:
 	for p in gens:
 		if p.etat != PassantFoule.Etat.RESERVE and p.global_position.distance_squared_to(q) < 0.36:
@@ -502,7 +494,7 @@ func _attirer_les_regards() -> void:
 	var tranche := (_tour / 6) % 4
 	for i in range(tranche, gens.size(), 4):
 		var p := gens[i]
-		if p.etat != PassantFoule.Etat.RESERVE and not p.protege() and p.global_position.distance_squared_to(h) < 576:
+		if p.etat != PassantFoule.Etat.RESERVE and not p.local and not p.protege() and p.global_position.distance_squared_to(h) < 576:
 			attention.observer(self, p)
 
 ## Seul le cheval occupe la navigation. À pied, seul le contact compte.
@@ -539,7 +531,10 @@ func _suivre_barq(delta: float) -> void:
 		if q.distance_squared_to(bp)<64 or p.lien.suivi>0 or p.lien.cheval:
 			attention.barq(p, b, bv, delta)
 		if galop and q.distance_squared_to(bp) < 225:
-			p.contourner(bp,bv,1.35,0.65+0.035*(p.numero%5),2.85+0.14*(p.numero%5))
+			if p.local and not p.salle_locale:
+				p.contourner(bp, bv, 1.63, 1.60+0.06*(p.numero%5), 1.9)
+			else:
+				p.contourner(bp,bv,1.35,0.65+0.035*(p.numero%5),2.85+0.14*(p.numero%5))
 		elif lent and bv.length_squared()>0.4 and p.etat!=PassantFoule.Etat.MARCHE and q.distance_squared_to(bp)<12:
 			p.contourner(bp,bv,0.94,1.2,1.38)
 
@@ -554,6 +549,9 @@ func _sur_remous(ou: Vector3, force: float, _cause: StringName) -> void:
 # ——— La prière ———
 
 func _sur_priere(_nom: StringName) -> void:
+	if hameaux.actif:
+		hameaux.appel()
+		return
 	if not _pret or priere.salle == Vector3.INF or priere.temps != PriereFoule.Temps.RIEN:
 		return
 	var l: Array[PassantFoule] = []
@@ -583,6 +581,10 @@ func _suivre_la_priere() -> void:
 ## Fin de la prière : chacun repart à son heure.
 func liberer(l: Array[PassantFoule]) -> void:
 	for p in l:
+		if p.local:
+			if p.etat == PassantFoule.Etat.VERS_RANG:
+				p.etat = PassantFoule.Etat.MARCHE
+			continue
 		if p.etat == PassantFoule.Etat.RANG:
 			_relever(p)
 		elif p.etat == PassantFoule.Etat.VERS_RANG:

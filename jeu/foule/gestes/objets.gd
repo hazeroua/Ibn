@@ -22,7 +22,7 @@ static func preparer() -> void:
 	grain.generate_normals()
 	grain.set_material(mat)
 	pincee = grain.commit()
-	for nom: StringName in [&"peser", &"tisser", &"plier", &"panier", &"livre", &"baton", &"chapelet", &"sacoche", &"enfant"]:
+	for nom: StringName in [&"peser", &"tisser", &"plier", &"panier", &"livre", &"baton", &"chapelet", &"sacoche", &"enfant", &"fagot"]:
 		var s := SurfaceTool.new()
 		s.begin(Mesh.PRIMITIVE_TRIANGLES)
 		match nom:
@@ -53,6 +53,13 @@ static func preparer() -> void:
 					_tour(s,Vector3.ZERO,h,h+.012,.154-.015*k,.156-.015*k,BOIS)
 				for signe: float in [-1,1]:
 					_barre(s,Vector3(.17*signe,0,0),Vector3(.144*signe,-.14,0),.011,CUIVRE)
+			&"fagot":
+				for k in 13:
+					var a := Vector3(-0.3 - 0.06*cos(k*8), -0.07 + 0.04*sin(k*7), 0.035*cos(k*5))
+					var b := Vector3(-a.x, a.y + 0.05*cos(k*4), a.z + 0.027*sin(k*5))
+					_barre(s, a, b, 0.013 + 0.002*(k%4), BOIS.lightened(0.06*(k%5)))
+				for x: float in [-0.16, 0.16]:
+					_barre(s, Vector3(x,-0.085,0.008), Vector3(x+0.014,-0.084,0.008), 0.078, LIN, 0.44)
 			&"livre":
 				_barre(s,Vector3(0,-.015,0),Vector3(0,.15,0),.073,LIN,.34)
 				for signe: float in [-1,1]:

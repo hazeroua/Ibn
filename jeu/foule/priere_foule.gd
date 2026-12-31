@@ -80,7 +80,7 @@ func proteger(i: int, t: Transform3D) -> void:
 
 
 
-func preparer(f: Foule) -> void:
+func preparer(f: Foule, rangs: Array[Transform3D] = []) -> void:
 	foule = f
 	_reserve.size = Vector3(1.18,1.52,2.3)
 	_lieu.max_results = 48
@@ -89,6 +89,11 @@ func preparer(f: Foule) -> void:
 	_lieu.target_position = Vector3.ZERO
 	_lieu.enabled = false
 	add_child(_lieu)
+	if not rangs.is_empty():
+		places.assign(rangs)
+		salle = rangs[0].origin
+		_preparer_protections(places.size())
+		return
 	var l: Array[Node3D] = []
 	for n in get_tree().get_nodes_in_group(&"priere"):
 		l.append(n as Node3D)
@@ -108,7 +113,13 @@ func preparer(f: Foule) -> void:
 		var t := n.global_transform.rotated_local(Vector3.UP, randf_range(-0.03, 0.03))
 		places.append(t.translated(Vector3(randf_range(-0.04, 0.04), 0.0, randf_range(-0.06, 0.06))))
 	salle = places[mini(places.size() - 1, 40)].origin
-	for i in mini(ORANTS+Foule.RESERVE,places.size()):
+	_preparer_protections(mini(ORANTS+Foule.RESERVE,places.size()))
+	for i in mini(ORANTS, places.size()):
+		_fabriquer(i)
+
+
+func _preparer_protections(nombre: int) -> void:
+	for i in nombre:
 		var garde := StaticBody3D.new()
 		garde.collision_layer = 0
 		garde.collision_mask = 0
@@ -119,8 +130,6 @@ func preparer(f: Foule) -> void:
 		add_child(garde)
 		_protections.append(garde)
 		_limites.append(Transform3D.IDENTITY)
-	for i in mini(ORANTS, places.size()):
-		_fabriquer(i)
 
 
 ## Toujours par la fabrique : on garde la personne, et on lui prête le squelette d'un meneur de même carrure.
@@ -219,6 +228,8 @@ func rang_de(p: PassantFoule) -> Transform3D:
 
 
 func _emplir() -> void:
+	if orants.is_empty():
+		return
 	for essai in 3:
 		_suivant = (_suivant + 1) % orants.size()
 		var ou := _suivant + _decalage
@@ -280,16 +291,23 @@ func liberer_place(p: PassantFoule) -> void:
 		p.remove_collision_exception_with(garde)
 
 func _vider() -> void:
-	_suivant = (_suivant + 1) % orants.size()
-	var o := orants[_suivant]
-	if _poses[_suivant] and not foule.vu(o.global_position):
-		foule.disparu.emit(o)
-		o.visible = false
-		o.collision_layer = 0
-		_protections[_suivant+_decalage].collision_layer = 0
-		_poses[_suivant] = false
+	if not orants.is_empty():
+		_suivant = (_suivant + 1) % orants.size()
+		var o := orants[_suivant]
+		if _poses[_suivant] and not foule.vu(o.global_position):
+			foule.disparu.emit(o)
+			o.visible = false
+			o.collision_layer = 0
+			_protections[_suivant+_decalage].collision_layer = 0
+			_poses[_suivant] = false
 	if not _poses.has(true):
 		temps = Temps.RIEN
 		gens.clear()
 		for m in meneurs:
 			m.poser(&"debout")
+
+
+func retirer(p: PassantFoule) -> void:
+	if p in gens or p.etat == PassantFoule.Etat.RANG:
+		liberer_place(p)
+		gens.erase(p)

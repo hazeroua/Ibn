@@ -31,7 +31,7 @@ func libre(a: Vector3, b: Vector3) -> bool:
 	sonde.force_raycast_update()
 	return not sonde.is_colliding()
 
-func appel(p: PassantFoule, salle: Vector3) -> void:
+func appel(p: PassantFoule, salle: Vector3, voix := Vector3.INF) -> void:
 	if p.etat == Etat.RESERVE or p.etat == Etat.RANG:
 		return
 	p.lien.rompre()
@@ -39,7 +39,7 @@ func appel(p: PassantFoule, salle: Vector3) -> void:
 	p.lien.regard = 0
 	p.lien.suivi = 0
 	p.lien.occupation = randf_range(1.7, 3.2)
-	var vers := (minaret if minaret.is_finite() else salle + Vector3.UP * 22) - p.tete()
+	var vers := (voix if voix.is_finite() else (minaret if minaret.is_finite() else salle + Vector3.UP * 22)) - p.tete()
 	var local := p.global_basis.inverse() * vers.normalized()
 	local.z = minf(-0.75, local.z)
 	local.y = maxf(0.52, local.y)
@@ -144,7 +144,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 				pres = d.length_squared()
 	if voisin and not libre(p.tete(), voisin.tete()):
 		voisin = null
-	if voisin and voisin.etat == Etat.FLANEUR and p.etat == Etat.MARCHE and l.curiosite <= 0 and not p.s_ecarte() and not p.sans_but and p.numero < Foule.RESERVE:
+	if voisin and voisin.etat == Etat.FLANEUR and p.etat == Etat.MARCHE and not p.local and l.curiosite <= 0 and not p.s_ecarte() and not p.sans_but and p.numero < Foule.RESERVE:
 		if voisin.place.accueillir(p):
 			return
 	if voisin and voisin.geste._charge!=&"" and voisin.etat==Etat.MARCHE and l.delai<=0 and randf()<0.38:

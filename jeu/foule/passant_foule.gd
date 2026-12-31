@@ -14,6 +14,8 @@ var _rues: Rues
 var geste := preload("res://foule/gestes/nuances.gd").new()
 var lien := preload("res://foule/liens.gd").new()
 var enfant := false
+var local := false
+var salle_locale: PriereFoule
 var _dernier_ecart := 0.0
 var _cote_fixe := Vector3.ZERO
 var _cap_marche := 0.0
@@ -70,7 +72,6 @@ var _depuis := 0.0
 var _regarde := 0.0
 var lasse := 0.0
 var _pose := &""
-
 func preparer(n: int, options: Dictionary) -> void:
 	numero = n
 	metier = options.get("metier", &"")
@@ -119,13 +120,10 @@ func preparer(n: int, options: Dictionary) -> void:
 	_obstacle.avoidance_enabled = false
 	add_child(_obstacle)
 	ranger()
-
 func _sur_vitesse_sure(v: Vector3) -> void:
 	_sure = v
-
 func protege() -> bool:
 	return appele or etat==Etat.VERS_RANG or etat==Etat.RANG or corps.pose==&"priere" or is_in_group(&"orant")
-
 func ranger() -> void:
 	geste.effacer()
 	lien.oublier()
@@ -135,6 +133,11 @@ func ranger() -> void:
 		place.quitter(self)
 	place = null
 	etat = Etat.RESERVE
+	if local:
+		geste.equiper(metier)
+		local = false
+		salle_locale = null
+		agent.target_desired_distance = 0.9
 	visible = false
 	collision_layer = 0
 	agent.avoidance_enabled = false
@@ -145,7 +148,6 @@ func ranger() -> void:
 	remove_from_group(&"passant")
 	global_position = LOIN_SOUS_TERRE + Vector3(numero * 2.0, 0.0, 0.0)
 	reset_physics_interpolation()
-
 func paraitre(p: Vector3, angle: float) -> void:
 	corps.reinitialiser()
 	corps.rang = false
@@ -182,8 +184,12 @@ func paraitre(p: Vector3, angle: float) -> void:
 	corps.ne_plus_regarder()
 
 ## Tenir une place : vendeur derrière son étal, ou membre d'un groupe.
-func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
-	paraitre(p, angle)
+func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool, sur_place := false) -> void:
+	if not sur_place:
+		paraitre(p, angle)
+	else:
+		velocity = Vector3.ZERO
+		sans_but = false
 	place = pl
 	poste = p
 	cap = angle
@@ -202,13 +208,11 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool) -> void:
 	else:
 		_reprendre_pose()
 	geste.amorcer()
-
 func _reprendre_pose() -> void:
 	if assis:
 		poser(&"assis" if place.au_sol else &"assis_siege")
 	else:
 		poser(&"attendre" if place.spectateur else &"ecouter")
-
 func marcher_vers(p: Vector3) -> void:
 	lien.rompre()
 	lien.voisin = null
@@ -227,7 +231,6 @@ func marcher_vers(p: Vector3) -> void:
 	assis = false
 	sans_but = false
 	_partir(p)
-
 func recueillir() -> void:
 	_fuite_reste = 0
 	_retard = -1
@@ -247,14 +250,12 @@ func recueillir() -> void:
 	geste.libre.equiper(&"")
 	corps.reinitialiser()
 	tramer(0)
-
 func aller_au_rang(p: Vector3, angle: float) -> void:
 	recueillir()
 	marcher_vers(p)
 	etat = Etat.VERS_RANG
 	poste = p
 	cap = angle
-
 func _partir(p: Vector3) -> void:
 	agent.avoidance_enabled = _proche
 	agent.avoidance_priority = 0.4 + 0.01 * (numero % Foule.RESERVE)
@@ -267,7 +268,7 @@ func _partir(p: Vector3) -> void:
 	poser(&"debout")
 
 func se_mettre_en_rang() -> void:
-	var salle := (get_parent() as Foule).priere
+	var salle := salle_locale if local else (get_parent() as Foule).priere
 	if not salle.disponible(poste,cap,self):
 		return
 	salle.proteger(int(get_meta(&"rang")),Transform3D(Basis(Vector3.UP,cap),poste))
@@ -283,13 +284,13 @@ func se_mettre_en_rang() -> void:
 	remove_from_group(&"passant")
 
 func quitter_le_rang(p: Vector3) -> void:
-	(get_parent() as Foule).priere.liberer_place(self)
+	var salle := salle_locale if local else (get_parent() as Foule).priere
+	salle.liberer_place(self)
 	add_to_group(&"passant")
 	appele = false
 	corps.rang = false
 	geste.equiper(metier)
 	marcher_vers(p)
-
 func poser(nom: StringName) -> void:
 	if nom != _pose or corps.pose != nom:
 		_pose = nom
@@ -340,14 +341,12 @@ func vivre(delta: float) -> void:
 				_suivre_chemin(delta)
 		Etat.RANG:
 			_immobile(delta)
-
 func _immobile(delta: float) -> void:
 	if agent.avoidance_enabled and velocity.length_squared() > 0.0001:
 		agent.velocity = Vector3.ZERO
 	velocity = Vector3.ZERO
 	corps.anticiper(Vector3.ZERO,delta)
 	corps.animer(Vector3.ZERO, true, delta)
-
 func _tenir_place(delta: float) -> void:
 	var d := poste - global_position
 	d.y = 0.0
@@ -398,7 +397,6 @@ func proximite(distance2: float) -> void:
 	var fixe := _proche and not mobile
 	if _obstacle.avoidance_enabled!=fixe:
 		_obstacle.avoidance_enabled = fixe
-
 func _se_degager(delta: float) -> bool:
 	var avance := global_position - _ancrage
 	avance.y = 0
@@ -424,7 +422,6 @@ func _se_degager(delta: float) -> bool:
 	_bouger(_issue * 1.23, delta, true)
 	_cap_marche = rotation.y
 	return true
-
 func _suivre_chemin(delta: float) -> void:
 	if etat == Etat.MARCHE and not appele and _se_degager(delta):
 		return
@@ -437,13 +434,17 @@ func _suivre_chemin(delta: float) -> void:
 		if peu and etat == Etat.MARCHE:
 			sans_but = true
 	var reste := Vector2(agent.target_position.x - global_position.x, agent.target_position.z - global_position.z)
-	if etat == Etat.VERS_RANG and reste.length() < 2.2:
+	if etat == Etat.VERS_RANG and reste.length() < (2.9 if local else 2.2):
 		# Les derniers pas entre les rangs se font droit, sans que les voisins le repoussent.
 		agent.avoidance_enabled = false
 		if reste.length() < 0.12:
-			se_mettre_en_rang()
+			if not local or agent.target_position == poste:
+				se_mettre_en_rang()
 			return
 		_bouger(Vector3(reste.x, 0.0, reste.y).normalized() * minf(0.9, reste.length() * 4.0), delta, reste.length() > 0.4)
+		return
+	if local and etat == Etat.MARCHE and reste.length() < 1.25:
+		_bouger(Vector3(reste.x, 0, reste.y).limit_length(1.0), delta, reste.length() > 0.28)
 		return
 	if agent.is_navigation_finished():
 		if etat == Etat.MARCHE:
@@ -468,7 +469,6 @@ func _suivre_chemin(delta: float) -> void:
 		direction = Vector3.FORWARD.rotated(Vector3.UP, _cap_marche)
 		vitesse *= lerpf(1.0, 0.47, smoothstep(0.3, 1.9, angle))
 	_bouger(lien.accorder(self,direction*vitesse),delta,true)
-
 func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 	if not protege():
 		if _frein>0:
@@ -494,10 +494,12 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		agent.velocity = v
 		if _fuite_reste<=0 and not _dechu and etat!=Etat.PAUSE:
 			v = _sure if not _attendre or _frein<=0 else Vector3.ZERO
-	if _rues and not protege() and _degagement<=0 and _fuite_reste<=0 and etat==Etat.MARCHE:
+	if _rues and not local and not protege() and _degagement<=0 and _fuite_reste<=0 and etat==Etat.MARCHE:
 		v = _rues.longer(global_position,v,_fuite_cote)
 	if _rues and not protege():
-		v = (get_parent() as Foule).priere.freiner(global_position,v,6)
+		var salle := salle_locale if local else (get_parent() as Foule).priere
+		if salle:
+			v = salle.freiner(global_position,v,6)
 	var plan := horizontal.move_toward(v, (19.0 if _fuite_reste>0 else 7.0)*delta)
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
 	move_and_slide()
@@ -562,7 +564,6 @@ func contourner(p: Vector3, v: Vector3, large: float, horizon: float, vif: float
 	# Chacun son retard, mais plus personne n'attend quand c'est tout près.
 	_retard = minf(randf_range(0.055, 0.21), maxf(t - _fuite_reste - 0.12, 0.0))
 	voir(p + Vector3.UP * 1.6, randf_range(1.6, 3.0))
-
 func _s_ecarter(delta: float) -> bool:
 	if protege():
 		return false
@@ -591,9 +592,7 @@ func voir(point: Vector3, duree: float) -> void:
 		return
 	corps.regarder(point)
 	_regarde = duree
-
 func distrait() -> bool:
 	return _regarde <= 0.0
-
 func s_ecarte() -> bool:
 	return _fuite_reste > 0.0 or (_dechu and not retour_choc)

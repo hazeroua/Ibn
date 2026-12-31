@@ -1,0 +1,31 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+[ext_resource type="Script" path="res://foule/donnee_population.gd" id="1"]
+[ext_resource type="Resource" path="res://terre/donnees/lieux_ifriqiya.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+geographie = ExtResource("2")
+heures = PackedVector3Array(0, 0, 0, 5, 2, 4, 7, 10, 14, 11.5, 4, 6, 14.5, 10, 14, 18, 2, 4, 21, 1, 2, 23, 0, 0)
+seuils = PackedVector2Array(-13, 14.8, -8, 21.8, 1.8, 22.8, 12.5, 19.2, 17.5, 13.4, -12.8, -15.9, -5.2, -17.9, 3.2, -18.3, 12, -19.2, -24, -2.5, 20.5, -12, -24, 11.2)
+approche_priere = Vector2(-28.5, -5.15)
+abris = PackedVector4Array(-17.96, 7.59, 3.4, 1.96)
+postes = Array[Dictionary]([
+{&"nom": &"puits", &"points": PackedVector2Array(3.43, 7.72), &"cible": Vector2(5, 9.2), &"profils": [[&"porteuse", &"mere"]], &"travail": &"puiser", &"pause_geste": &"fraicheur", &"plages": PackedVector2Array(5, 11.5, 14.5, 18)},
+{&"nom": &"four", &"points": PackedVector2Array(-2.16, 9.2), &"cible": Vector2(-2.2, 11.6), &"profils": [[&"boulanger", &"mere", &"tisseuse"]], &"metier": &"pain", &"travail": &"petrir", &"pose": &"petrir", &"plages": PackedVector2Array(5, 11.5, 14.5, 18)},
+{&"nom": &"meules", &"points": PackedVector2Array(-16.5, 9.18), &"cible": Vector2(-17.7, 11), &"profils": [[&"paysan", &"forgeron", &"ancien"]], &"travail": &"charger", &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"banc", &"points": PackedVector2Array(-17.71, 7.08), &"cible": Vector2(-16.5, 3), &"profils": [[&"ancien"]], &"assis": true, &"plages": PackedVector2Array(7, 18)},
+{&"nom": &"conversation", &"points": PackedVector2Array(10.2, -8.1, 11.1, -7.1), &"profils": [[&"tisseuse", &"mere", &"porteuse"]], &"plages": PackedVector2Array(7, 18)},
+{&"nom": &"jeu", &"points": PackedVector2Array(-12, 3), &"marche": PackedVector2Array(-13.7, 4.8, -10.6, 6.2, -9.6, 3.4), &"boucle": true, &"profils": [[&"garcon", &"fillette"]], &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"champs", &"points": PackedVector2Array(22.5, 15.8), &"marche": PackedVector2Array(17.5, 8, 12.8, 2.8, 7, 4.7), &"halte": true, &"profils": [[&"paysan", &"porteur"]], &"objet": &"fagot", &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"voyageur", &"points": PackedVector2Array(32, -2), &"marche": PackedVector2Array(15, -1.7, -5.7, -0.5, -33, -0.8), &"profils": [[&"marchand", &"porteur", &"lettre"]], &"objet": &"sacoche", &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"voyageuse", &"points": PackedVector2Array(35, 3), &"marche": PackedVector2Array(22.5, 2.8, 1.2, 3.35, -34, 3.05), &"profils": [[&"porteuse", &"mere"]], &"objet": &"panier", &"option": true, &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"orge", &"points": PackedVector2Array(-3.55, -7.35), &"cible": Vector2(-4.6, -5.7), &"profils": [[&"marchand", &"paysan"]], &"option": true, &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"huile", &"points": PackedVector2Array(1, -7.2), &"cible": Vector2(1, -6), &"profils": [[&"lettre", &"porteuse", &"ancien"]], &"option": true, &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"ruelle", &"points": PackedVector2Array(-6.5, -4.7, -7.45, -4.25), &"profils": [[&"paysan", &"porteur", &"lettre", &"apprenti"]], &"option": true, &"plages": PackedVector2Array(7, 11.5, 14.5, 18)},
+{&"nom": &"repos", &"points": PackedVector2Array(-7.3, -6.5), &"cible": Vector2(-4.7, -3.2), &"profils": [[&"ancien", &"lettre", &"apprenti"]], &"plages": PackedVector2Array(11.5, 14.5)},
+{&"nom": &"ombre", &"points": PackedVector2Array(14.05, 6.12, 15.33, 5.84), &"profils": [[&"ancien", &"paysan", &"porteur"]], &"plages": PackedVector2Array(11.5, 14.5)},
+{&"nom": &"veille_four", &"points": PackedVector2Array(-0.15, 9.85), &"cible": Vector2(-2.2, 10.1), &"profils": [[&"boulanger", &"porteuse", &"tisseuse"]], &"plages": PackedVector2Array(5, 7, 18, 23)},
+{&"nom": &"veille_cour", &"points": PackedVector2Array(7.5, -9.4), &"cible": Vector2(9, -10.36), &"profils": [[&"lettre", &"ancien", &"mere"]], &"plages": PackedVector2Array(5, 7, 18, 23)},
+{&"nom": &"veille_maison", &"points": PackedVector2Array(-8.2, 11.05, -6.94, 11.55), &"profils": [[&"apprenti", &"paysan", &"porteuse", &"mere"]], &"option": true, &"plages": PackedVector2Array(5, 7, 18, 23)}
+])
+route = {&"debut": 190.0, &"fin_avant_lieu": 46.0, &"nombre": Vector2i(2, 4), &"espacement": 29.0, &"profils": [[&"paysan", &"fagot"], [&"marchand", &"sacoche"], [&"porteur", &"baton"]]}
