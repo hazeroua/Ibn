@@ -48,6 +48,27 @@ void vertex() {
 	NORMAL = VIEW_MATRIX[1].xyz;
 }
 
+// Longues pièces de terre aux limites sinueuses. Les haies s'interrompent
+// au gré du sol. Le filtrage efface les bandes plus fines qu'un pixel.
+vec3 cultures_lointaines(vec2 p, vec3 base, vec4 grain, float empreinte) {
+	vec2 q = vec2(p.x + 0.29 * p.y, p.y - 0.25 * p.x);
+	q += (textureLod(carte_bruit, p * 0.00061, 0.0).rg - 0.5) * 35.0;
+	vec2 case_champ = q / vec2(108.0, 58.0);
+	case_champ.x += floor(case_champ.y) * 0.37;
+	vec2 id = floor(case_champ);
+	vec4 tirage = textureLod(carte_bruit, id * vec2(0.327, 0.471), 0.0);
+	vec2 bordure = abs(fract(case_champ) - 0.5);
+	vec2 metres = (0.5 - bordure) * vec2(108.0, 58.0);
+	float bord = min(metres.x, metres.y);
+	float filtre = clamp(empreinte * 0.32, 0.65, 12.0);
+	vec3 champ = mix(vec3(0.095, 0.145, 0.038), vec3(0.48, 0.332, 0.116), smoothstep(0.31, 0.67, tirage.r));
+	champ = mix(champ, vec3(0.24, 0.116, 0.052), smoothstep(0.54, 0.73, tirage.g));
+	champ *= 0.72 + 0.56 * grain.g;
+	float haie = (1.0 - smoothstep(1.0 - filtre, 3.0 + filtre, bord)) * smoothstep(0.28, 0.62, grain.r);
+	champ = mix(champ, vec3(0.046, 0.066, 0.018), haie * 0.95);
+	return mix(base, champ, smoothstep(0.19, 0.44, tirage.b));
+}
+
 void fragment() {
 	vec2 xz = monde.xz;
 	if (relief_fin && distance(xz, oeil.xz) >= 7.99) discard;
@@ -196,6 +217,14 @@ void fragment() {
 	couleur = mix(couleur, couleur * vec3(0.97, 1.0, 0.84) * (0.72 + 0.5 * petit.g), plaque * 0.75);
 	couleur = mix(couleur, herbe * grain, plaque * (0.21 + 0.23 * vert));
 	couleur *= 1.0 - 0.34 * max(creux, 0.0) - 0.14 * min(creux, 0.0);
+
+	// Le dernier anneau agricole reste hors des dunes, du sel et des djebels.
+	float plaine = smoothstep(240.0, 500.0, loin) * smoothstep(640.0, 865.0, length(xz));
+	plaine *= smoothstep(2.5, 8.0, monde.y) * (1.0 - smoothstep(34.0, 52.0, monde.y));
+	plaine *= (1.0 - sable) * (1.0 - massif) * (1.0 - sols.a) * (1.0 - champ);
+	if (plaine > 0.001) {
+		couleur = mix(couleur, cultures_lointaines(xz, couleur, grand, pas_image), 0.89 * plaine);
+	}
 
 	// Dunes et plages. Le lac garde des fonds de vase, riches en herbe.
 	sable *= 1.0 - ble;

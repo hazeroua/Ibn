@@ -178,23 +178,34 @@ func _brut(x: float, z: float) -> float:
 	return h
 
 
-## Même socle que le terrain jouable. Au-delà, deux chaînes étagées comme
-## dans hauteurHorizon de la version Three.js, découpées par le ruissellement.
+## Raccord au relief jouable, puis deux plis larges aux pieds décalés.
 func horizon(x: float, z: float) -> float:
 	var h := hauteur(x, z)
 	var dehors := maxf(absf(x), absf(z)) - DEMI
 	var terre := smoothstep(0.0, 500.0, rivage(x, z))
 	if dehors <= 0.0 or terre <= 0.0:
 		return h
-	var ouest := smoothstep(2260.0, 4450.0, -x) * smoothstep(-3800.0, -1500.0, z)
-	var sud := smoothstep(2420.0, 4630.0, z) * (1.0 - smoothstep(1200.0, 4200.0, x))
-	var chaine := maxf(ouest, sud)
-	var u := x + 110.0 * bruit(2, x, z, 520.0)
-	var v := z + 95.0 * bruit(0, x, z, 480.0)
-	var pics := 0.5 + 0.5 * _cretes.get_noise_2d(u / 1380.0 + 5.0, v / 1380.0 + 8.0)
-	var ravin := 1.0 - smoothstep(0.0, 0.32, absf(bruit(6, u, v, 520.0)))
-	var detail := 68.0 * _cretes.get_noise_2d(u / 290.0, v / 290.0) - 87.0 * ravin
-	return h + terre * (chaine * (92.0 + 610.0 * pow(pics, 1.6)) + detail * maxf(chaine, massifs(x, z)) * smoothstep(0.0, 330.0, dehors))
+	var u := x + 120.0 * bruit(2, x, z, 1300.0)
+	var v := z + 100.0 * bruit(0, x, z, 1100.0)
+	var ouest := -u + 0.21 * v
+	var sud := v - 0.14 * u
+	var pied := maxf(_pli(ouest, 3340, 1180), _pli(sud, 3620, 1210))
+	var fond := maxf(_pli(ouest, 5470, 1650), _pli(sud, 5620, 1540))
+	var dos := pied * (116.0 + 62.0 * bruit(0, u, v, 1850.0))
+	dos += fond * (282.0 + 114.0 * bruit(1, u, v, 2150.0))
+	dos *= 1.0 - smoothstep(900.0, 2900.0, x)
+	# Bou Kornine au sud-est, deux sommets inégaux sur un socle commun.
+	var a := 0.8 * x - 0.6 * z
+	var b := 0.6 * x + 0.8 * z
+	var cornes := 205.0 * _pli(a, -310, 540) + 171.0 * _pli(a, 330, 510)
+	dos += _pli(b, 5020, 1250) * (253.0 * _pli(a, 0, 1920) + cornes)
+	var ravins := _cretes.get_noise_2d(u / 610.0, v / 610.0)
+	var colline := 24.0 + 14.0 * bruit(3, x, z, 760.0)
+	return lerpf(h, colline + dos * (1.0 + 0.095 * ravins), terre * smoothstep(0.0, 660.0, dehors))
+
+
+func _pli(x: float, centre: float, largeur: float) -> float:
+	return 1.0 - smoothstep(0.0, largeur, absf(x - centre))
 
 
 func _rivages(x: float, z: float, h: float) -> float:

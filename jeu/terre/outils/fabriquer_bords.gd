@@ -13,8 +13,9 @@ var _r: DonneesRelief
 
 func _initialize() -> void:
 	_r = load(DONNEES + "relief.res") as DonneesRelief
-	_rives()
-	_bruit()
+	if "horizon" not in OS.get_cmdline_user_args():
+		_rives()
+		_bruit()
 	_horizon()
 	quit()
 
@@ -76,7 +77,7 @@ func _horizon() -> void:
 	var p := 31.25
 	while loin[-1] < 7000.0:
 		loin.append(loin[-1] + p)
-		p = minf(75.0, p * 1.012)
+		p = minf(132.0, p * 1.046)
 	for k in range(loin.size() - 1, -1, -1):
 		lignes.append(-loin[k])
 	for k in range(-62, 63):
@@ -90,7 +91,7 @@ func _horizon() -> void:
 			var bord := maxf(absf(x), absf(z))
 			var h := geo.horizon(x, z) if bord > 2000.0 else _r.hauteur(x, z)
 			points.append(Vector3(x, h - (22.0 if bord < 2000.0 else 0.0), z))
-			var massif := maxf(geo.massifs(x, z), smoothstep(48.0, 160.0, h))
+			var massif := smoothstep(38.0, 136.0, h)
 			couleurs.append(Color(smoothstep(0.04, 0.3, massif), geo.dunes(x, z), 0.5))
 	var indices := PackedInt32Array()
 	for j in n - 1:

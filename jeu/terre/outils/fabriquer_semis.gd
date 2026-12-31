@@ -31,6 +31,8 @@ func _initialize() -> void:
 	_combler()
 	_oliveraie_lac()
 	_renforts()
+	_bocage()
+	_silhouettes()
 	var total := 0
 	for nom in _semis.places:
 		var n := _semis.places[nom].size() / 12
@@ -45,11 +47,11 @@ func _initialize() -> void:
 func _oliveraie_lac() -> void:
 	var origine := Vector2(240, 40)
 	var axe := Vector2.from_angle(_geo.rang(3, 0) * PI / 32.0)
-	for j in range(-1, 4):
-		for i in range(-6, 2):
+	for j in range(-2, 4):
+		for i in range(-6, 4):
 			var p := origine + axe * (i * 8.5 - 2.8) + axe.orthogonal() * (j * 8.0 - 1.4)
 			p += Vector2(_r.randf_range(-0.7, 0.7), _r.randf_range(-0.7, 0.7))
-			if p.y > 49.0 or not _libre(p.x, p.y, 2.0) or p.distance_to(origine) < 2.4:
+			if p.y > 54.0 or not _libre(p.x, p.y, 2.0) or p.distance_to(origine) < 8.0:
 				continue
 			var libre := true
 			for tronc in _semis.troncs:
@@ -85,6 +87,10 @@ func _libre(x: float, z: float, marge: float) -> bool:
 
 func _poser(nom: StringName, x: float, z: float, taille: float, angle := INF, enfoncer := 0.06, penche := 0.0) -> void:
 	var a := _r.randf() * TAU if is_inf(angle) else angle
+	# Tirer l’angle avant le filtre pour conserver les autres plantations.
+	if TRONCS.has(nom) and not String(nom).begins_with("bloc"):
+		if _piste(x, z) < 3.2 * taille or Vector2(x, z).distance_to(Vector2(240, 40)) < 8.0:
+			return
 	var b := Basis(Vector3.UP, a) * Basis(Vector3.BACK, penche)
 	b = b.scaled(Vector3.ONE * taille)
 	var y := _relief.hauteur(x, z) - enfoncer * taille
@@ -365,3 +371,45 @@ func _renforts() -> void:
 				_poser(&"bloc_d" if j == 0 else &"pierre_b", q.x, q.y, _r.randf_range(0.82, 1.7), INF, 0.11)
 			else:
 				_poser(&"lentisque_c" if j == 0 else &"epineux_a", q.x, q.y, _r.randf_range(0.6, 1.05), INF, 0.12)
+
+
+## Des arbres isolés parmi les grandes cultures.
+func _bocage() -> void:
+	for j in range(-19, 28):
+		for i in range(-27, 21):
+			var p := GeoTerre.centre_parcelle(i, j)
+			if p.length() < 810.0 or not _libre(p.x, p.y, 3.5):
+				continue
+			if _geo.dunes(p.x, p.y) > 0.2 or _geo.sebkha(p.x, p.y) < 1.2:
+				continue
+			var h := _relief.hauteur(p.x, p.y)
+			if h < 4.0 or h > 42.0 or _geo.rive_lac(p.x, p.y) < 22.0:
+				continue
+			if _r.randf() < (0.42 if p.x > 800 and absf(p.y) < 440 else 0.19):
+				_poser(&"caroubier" if _r.randf() < 0.45 else &"olivier_b", p.x, p.y, _r.randf_range(1.2, 1.7))
+
+
+## Au-delà des derniers lots en volume, deux triangles par arbre de la plaine.
+func _silhouettes() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nombre := 0
+	for nom: StringName in [&"olivier_b", &"caroubier", &"pin", &"pistachier"]:
+		var t := _semis.places[nom]
+		for k in range(0, t.size(), 12):
+			var pied := Vector3(t[k + 3], t[k + 7], t[k + 11])
+			if Vector2(pied.x, pied.z).length() < 755.0 or pied.y > 55.0:
+				continue
+			var taille := t[k + 5]
+			var haut := (5.8 if nom == &"pin" else 4.4) * taille
+			var large := (1.7 if nom == &"pin" else 2.6) * taille
+			var ton := Color(_r.randf(), _r.randf(), _r.randf())
+			for coin: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+				st.set_color(ton)
+				st.set_uv(coin)
+				st.set_uv2(Vector2(large, haut))
+				st.add_vertex(pied)
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				st.add_index(nombre * 4 + i)
+			nombre += 1
+	print("silhouettes : %d arbres, %s" % [nombre, error_string(ResourceSaver.save(st.commit(), DONNEES + "silhouettes.res", ResourceSaver.FLAG_COMPRESS))])

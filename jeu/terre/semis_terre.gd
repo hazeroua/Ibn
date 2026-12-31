@@ -29,6 +29,7 @@ const OMBRE := 38.0
 var flore: DonneesFlore
 var semis: DonneesSemis
 var matieres: Array[ShaderMaterial] = []
+var feuillages_proches: Array[ShaderMaterial] = []
 
 
 class Espece:
@@ -102,6 +103,8 @@ func _matiere(de: float, a: float) -> ShaderMaterial:
 		m.set_shader_parameter(&"reliefs", _reliefs)
 		_faites[cle] = m
 		matieres.append(m)
+		if de < 30.0 and a != OMBRE:
+			feuillages_proches.append(m)
 	return _faites[cle]
 
 

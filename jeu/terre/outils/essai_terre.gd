@@ -111,6 +111,10 @@ func _comparer() -> void:
 	_voir("chaume vers le lac", sol.b8 / 32 == Geo.Culture.BLE and sol.g * 17.0 - 4.0 >= 2.2, sol.b8)
 
 	var semis := load("res://terre/donnees/semis.res") as DonneesSemis
+	var distance_min := INF
+	for tronc in semis.troncs:
+		distance_min = minf(distance_min, Vector2(tronc.x, tronc.z).distance_to(Vector2(240, 40)))
+	_voir("passage libre dans le chaume", distance_min >= 8.0, "%.2f m" % distance_min)
 	var oliviers := 0
 	for nom: StringName in [&"olivier_a", &"olivier_b"]:
 		var places := semis.places[nom]

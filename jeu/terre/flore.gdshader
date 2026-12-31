@@ -7,6 +7,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2DArray reliefs : filter_linear_mipmap, repeat_disable;
 uniform vec3 oeil;
+uniform vec4 cible;
 // Apparition (début, fin) puis disparition (début, fin), en mètres.
 uniform vec4 portee = vec4(-2.0, -1.0, 1000.0, 1010.0);
 uniform float vent = 0.5;
@@ -50,6 +51,21 @@ void fragment() {
 	float t = trame(FRAGCOORD.xy);
 	if (t >= v_fondu.x && v_fondu.x < 1.0 || t < v_fondu.y) {
 		discard;
+	}
+	// Même trame à travers toutes les couches de feuilles. Le bois reste plein.
+	if (v_quoi.y > 0.5 && -VERTEX.z < 16.0 && cible.w > 0.5) {
+		vec3 axe = cible.xyz - oeil;
+		float longueur = length(axe);
+		vec3 p = mat3(INV_VIEW_MATRIX) * VERTEX;
+		vec3 direction = axe / max(longueur, 0.001);
+		float profondeur = dot(p, direction);
+		float ecart = length(p - direction * profondeur);
+		float rayon = 0.55 + 0.14 * max(profondeur, 0.0);
+		float voile = 1.0 - smoothstep(rayon, rayon + 0.8, ecart);
+		voile *= 1.0 - smoothstep(longueur - 0.45, longueur, profondeur);
+		if (longueur > 0.1 && profondeur > 0.0 && t < 0.94 * voile) {
+			discard;
+		}
 	}
 	vec3 couleur;
 	vec3 r = vec3(0.5, 0.5, 0.8);

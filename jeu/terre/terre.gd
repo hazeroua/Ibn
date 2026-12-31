@@ -42,6 +42,7 @@ func _ready() -> void:
 	add_child(_proche)
 	_poser_eau(cartes)
 	_poser_horizon(cartes)
+	_poser_silhouettes(cartes)
 	_poser_flore(cartes)
 	_poser_lieux(cartes)
 	add_child((load(DONNEES + "navigation.scn") as PackedScene).instantiate())
@@ -61,6 +62,9 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 	_tuiles.suivre(p, avant)
 	_proche.suivre(p)
 	_semis.suivre(p, avant)
+	var cible := Vector4(h.global_position.x, h.global_position.y + 1.0, h.global_position.z, 1.0) if h else Vector4.ZERO
+	for m in _semis.feuillages_proches:
+		m.set_shader_parameter(&"cible", cible)
 	for t in _tapis:
 		t.suivre(p)
 	if h:
@@ -281,3 +285,20 @@ func _nappe(nom: String, m: Material, ou: Vector3, taille: Vector2) -> void:
 	i.position = ou
 	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(i)
+
+
+func _poser_silhouettes(cartes: Dictionary) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://terre/silhouettes.gdshader")
+	m.set_shader_parameter(&"carte_bruit", cartes[&"carte_bruit"])
+	var i := MeshInstance3D.new()
+	i.name = "Silhouettes"
+	i.mesh = load(DONNEES + "silhouettes.res") as Mesh
+	i.extra_cull_margin = 12.0
+	i.material_override = m
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(i)
+	var regler := func() -> void:
+		m.set_shader_parameter(&"distance_arbres", SemisTerre.ARBRE[-1] * float(Reglages.niveau()["distance"]))
+	regler.call()
+	Reglages.change.connect(regler)
