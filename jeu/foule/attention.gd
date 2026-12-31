@@ -7,6 +7,7 @@ const CHALEUR := 11.0
 const OUTILS := {&"tissus": &"plier", &"tapis": &"tisser", &"epices": &"peser", &"fruits": &"peser",
 	&"dattes": &"peser", &"olives": &"peser", &"menthe": &"peser", &"parfums": &"peser"}
 var lampes := PackedVector3Array()
+var bassin := PackedVector3Array()
 var abris := PackedVector3Array()
 var minaret := Vector3.INF
 var sonde := RayCast3D.new()
@@ -14,6 +15,8 @@ var soleil := Vector3.UP
 var _curieux: PassantFoule
 
 func preparer(f: Foule) -> void:
+	for i in 24:
+		bassin.append(BASSIN + Vector3.FORWARD.rotated(Vector3.UP, i*TAU/24) * 2.85)
 	f.add_child(sonde)
 	sonde.enabled = false
 	sonde.collision_mask = Monde.COUCHE_DECOR
@@ -260,13 +263,15 @@ func fraicheur(f: Foule, p: PassantFoule) -> Vector3:
 	for i in 4:
 		var b := Vector3.INF
 		if abris.is_empty() or randf() < 0.24:
-			b = BASSIN + Vector3.FORWARD.rotated(Vector3.UP, randf()*TAU) * 2.85
+			if bassin.is_empty():
+				continue
+			b = bassin[randi() % bassin.size()]
 		else:
 			b = abris[randi() % abris.size()]
 			var tete := b + Vector3.UP * 1.5
 			if libre(tete, tete + soleil * 14):
 				continue
 		var d := b.distance_squared_to(p.global_position)
-		if d > 25 and d < 1600 and f._degage(b, 1.1) and f._tient(b) and f.rues.disponible(f,b,1):
+		if d > 25 and d < 1600 and f._degage(b, 1.1) and f.rues.disponible(f,b,1):
 			return b
 	return Vector3.INF

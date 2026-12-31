@@ -5,6 +5,7 @@ extends Node3D
 ## Pour les sons : groupe `passant` (visibles seulement s'ils sont là), un vendeur se tient sur le repère de son étal.
 
 ## Quelqu'un vient d'être posé, ou va être retiré (mesures).
+var ouverture := preload("res://foule/ouverture.gd").new()
 signal apparu(qui: Node3D)
 signal disparu(qui: Node3D)
 
@@ -84,24 +85,6 @@ func _ready() -> void:
 		return
 	_hasard.seed = 1347
 	Corps.precharger()
-	for n in get_tree().get_nodes_in_group(&"etal"):
-		var e := n as Node3D
-		var p := Vector2(e.global_position.x, e.global_position.z)
-		_buts.append(e.global_position - e.global_basis.z * 2.7)
-		if not SANS_COMPTOIR.any(func(q: Vector2) -> bool: return q.distance_to(p) < 1.2):
-			places.append(PlaceFoule.etal(e))
-	for n in get_tree().get_nodes_in_group(&"flanerie"):
-		# Les haltes de la fontaine et du conteur remplacent les deux groupes génériques.
-		var q := (n as Node3D).global_position
-		if q.distance_squared_to(Vector3(30, 12, -14)) < 16.0 or q.distance_squared_to(Vector3(38, 12, 12)) < 16.0:
-			continue
-		var groupe := PlaceFoule.groupe(n as Node3D, _hasard)
-		rues.aligner(groupe)
-		places.append(groupe)
-		_buts.append((n as Node3D).global_position - (n as Node3D).global_basis.z * 1.8)
-	PlaceFoule.peupler_place(places, _circulation.passages)
-	_buts.append_array(_circulation.passages)
-	PlaceFoule.ajouter_passages(_buts)
 	var variantes := {}
 	for i in RESERVE:
 		var p := PassantFoule.new()
@@ -123,6 +106,15 @@ func _ready() -> void:
 	add_child(priere)
 	priere.preparer(self)
 	_obstacle_barq = _obstacle(1.2)
+	_sondes()
+	Heure.priere.connect(_sur_priere)
+	Monde.remous.connect(_sur_remous)
+	Monde.pret.connect(_ouvrir)
+	hameaux.preparer(self)
+	hameaux.ouvrir()
+	preload("res://foule/preparation.gd").charger(self)
+
+func _sondes() -> void:
 	_sol.enabled = false
 	_sol.target_position = Vector3.DOWN * 3.7
 	add_child(_sol)
@@ -136,10 +128,7 @@ func _ready() -> void:
 	capsule.height = 1.3
 	_volume.shape = capsule
 	_volume.collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
-	Heure.priere.connect(_sur_priere)
-	Monde.remous.connect(_sur_remous)
-	Monde.pret.connect(_ouvrir)
-	hameaux.preparer(self)
+
 func _obstacle(rayon: float) -> NavigationObstacle3D:
 	var o := NavigationObstacle3D.new()
 	o.radius = rayon
@@ -147,29 +136,9 @@ func _obstacle(rayon: float) -> NavigationObstacle3D:
 	add_child(o)
 	return o
 func _ouvrir() -> void:
+	await ouverture.peupler(self)
 	_pret = true
-	hameaux.ouvrir()
-	if Monde.heros is Heros:
-		(Monde.heros as Heros).salle = priere
-	_trier()
-	for pl in places:
-		if pl.distance > RAYON:
-			break
-		if pl.vendeur and pl.assis[0] and _compter(VENDRE) < _quota(VENDRE):
-			_occuper(pl)
-	for i in _quartiers.foyers.size():
-		_quartiers.actualiser(self, true)
-	_circulation.ouvrir(self)
-	# Les deux bouts du marché sont en vue dès l'ouverture. Garder des clients côté porte.
-	var cible := roundi(9.0 * part_dehors() * float(Reglages.niveau()["foule"]))
-	for pl in places:
-		if _compter(FLANER) >= cible:
-			break
-		if pl.entree and pl.postes.size() <= cible and pl.centre.distance_to(Monde.heros.global_position) < RAYON:
-			_occuper(pl)
-	_trier()
-	for i in 80:
-		_peupler(true)
+
 func _physics_process(delta: float) -> void:
 	if not _pret or Monde.heros == null:
 		return
@@ -305,18 +274,9 @@ func _occuper(pl: PlaceFoule) -> bool:
 			return false
 		l.append(p)
 	for i in pl.postes.size():
-		var q := _au_sol(pl.postes[i])
-		if pl.vendeur and not _libre_vendeur(q):
+		var q := pl.postes[i]
+		if not (_libre_vendeur(q) if pl.vendeur else _degage(q, 0.61)):
 			return false
-		if q == Vector3.INF or (not pl.vendeur and (not _degage(q, 0.61) or not _tient(q))):
-			# Un mur ou un objet : on n'installe pas quelqu'un dedans.
-			pl.refusee = pl.vendeur or not _tient(pl.postes[i] if q == Vector3.INF else q)
-			return false
-		for j in i:
-			if q.distance_squared_to(pl.postes[j]) < 0.355:
-				pl.refusee = true
-				return false
-		pl.postes[i] = q
 	for i in l.size():
 		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
 		pl.gens.append(l[i])

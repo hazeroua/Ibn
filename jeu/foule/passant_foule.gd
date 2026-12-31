@@ -3,12 +3,12 @@ extends CharacterBody3D
 ## Aucune vie calculée. `Foule` appelle `vivre` à chaque pas de physique, il ne tourne pas tout seul.
 
 enum Etat { RESERVE, VENDEUR, FLANEUR, MARCHE, PAUSE, VERS_RANG, RANG }
-
 const GRAVITE := 14.0
 const DECOR := Monde.COUCHE_PASSANTS | Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES
 const LOIN_SOUS_TERRE := Vector3(0.0, -300.0, 0.0)
 ## Sans avancer pendant ce temps, il change d'idée (s).
 const PATIENCE := 2.5
+const Croisements := preload("res://foule/croisements.gd")
 const Rues := preload("res://foule/rues.gd")
 var _rues: Rues
 var geste := preload("res://foule/gestes/nuances.gd").new()
@@ -19,6 +19,7 @@ var salle_locale: PriereFoule
 var _dernier_ecart := 0.0
 var _cote_fixe := Vector3.ZERO
 var _cap_marche := 0.0
+var sol_ecart := INF
 var _ancrage := Vector3.ZERO
 var _coince := 0.0
 var _tentatives := 0
@@ -170,6 +171,7 @@ func paraitre(p: Vector3, angle: float) -> void:
 	_sure = Vector3.ZERO
 	_cap_marche = angle
 	_ancrage = p
+	sol_ecart = INF
 	_tentatives = 0
 	_coince = 0
 	_degagement = 0
@@ -182,12 +184,13 @@ func paraitre(p: Vector3, angle: float) -> void:
 	retour_choc = false
 	lasse = randf_range(0.0, 3.0)
 	corps.ne_plus_regarder()
-
 ## Tenir une place : vendeur derrière son étal, ou membre d'un groupe.
 func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool, sur_place := false) -> void:
 	if not sur_place:
 		paraitre(p, angle)
 	else:
+		if est_assis:
+			global_transform = Transform3D(Basis(Vector3.UP, angle), p)
 		velocity = Vector3.ZERO
 		sans_but = false
 	place = pl
@@ -298,16 +301,14 @@ func poser(nom: StringName) -> void:
 		if corps._marteau and geste._charge == &"marteler":
 			corps._marteau.visible = true
 			(corps._marteau.get_child(0) as MeshInstance3D).visibility_range_end = 0
-
 func tete() -> Vector3:
 	return global_position + Vector3.UP * (1.18 if assis else 1.58) * corps.echelle
-
 func au_loin() -> bool:
 	return (etat==Etat.VENDEUR or etat==Etat.FLANEUR) and not _proche and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not corps.voisin
 
 func vivre(delta: float) -> void:
 	var reserve := protege()
-	if not reserve and (corps.equilibre._proche or corps.equilibre._reprise>0) and corps.equilibre.rattraper(self,delta):
+	if not reserve and (corps.equilibre._proche or corps.equilibre._reprise>0) and Croisements.rattraper(self,delta):
 		return
 	_dernier_ecart -= delta
 	_frein -= delta
@@ -378,7 +379,6 @@ func _tenir_place(delta: float) -> void:
 	if absf(angle_difference(rotation.y, face)) > 0.001:
 		rotation.y = rotate_toward(rotation.y, face, delta * 1.65)
 	_immobile(delta)
-
 ## N’attendre que si la place elle-même est occupée.
 func _place_prise() -> bool:
 	return Monde.heros.global_position.distance_squared_to(poste) < 0.36 or (Monde.barq != null and Monde.barq.global_position.distance_squared_to(poste) < 5.0)
@@ -502,11 +502,12 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 			v = salle.freiner(global_position,v,6)
 	var plan := horizontal.move_toward(v, (19.0 if _fuite_reste>0 else 7.0)*delta)
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
+	var avant := global_position
 	move_and_slide()
 	if not protege():
+		Croisements.retenir(self, avant, _fuite_reste > 0.0 or _dechu)
 		corps.equilibre.contacts(corps,self,plan)
 	corps.animer(global_basis.inverse()*get_real_velocity(),is_on_floor(),delta)
-
 ## Quelqu'un vient sur lui : `v` sa vitesse, `large` l'espace qu'il prend, `horizon` l'avance avec laquelle on le voit (s).
 func contourner(p: Vector3, v: Vector3, large: float, horizon: float, vif: float, pieton := false) -> void:
 	if assis or protege() or corps.equilibre._impact>0 or (_dernier_ecart>0 and pieton) or _fuite_reste>0 or _retard>=0 or etat==Etat.VENDEUR:
@@ -585,7 +586,6 @@ func _s_ecarter(delta: float) -> bool:
 		if etat == Etat.PAUSE:
 			poser(&"attendre")
 	return true
-
 ## Pose les yeux quelque part pour un moment ; rien d'autre ne les détourne avant.
 func voir(point: Vector3, duree: float) -> void:
 	if protege():

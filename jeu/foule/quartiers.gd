@@ -14,7 +14,7 @@ var foyers: Array[PlaceFoule] = []
 var voisins: Array[Array] = []
 var tour := 0
 
-func preparer(f: Foule) -> void:
+func preparer(f: Foule, reperes_seuls := false) -> void:
 	var utilisees := {}
 	for g in f.gens:
 		utilisees[g.corps.squelette.get_node(^"Chair").mesh.resource_path] = true
@@ -36,6 +36,8 @@ func preparer(f: Foule) -> void:
 			var assis := k == 0 and i in [3, 10, 15, 17, 18]
 			pl.au_sol = pl.au_sol or assis
 			pl._ajouter(q, PlaceFoule._vers(q, pl.centre), assis)
+			if reperes_seuls:
+				continue
 			var numero := f.gens.size()
 			var profil: StringName = &"porteur" if k == 1 and i in [3, 9, 14] else PROFILS[(i * 5 + k * 7) % PROFILS.size()]
 			var options := {"profil": profil}
@@ -65,6 +67,8 @@ func preparer(f: Foule) -> void:
 		voisins.append(groupe)
 
 func actualiser(f: Foule, ouverture: bool) -> void:
+	if foyers.is_empty():
+		return
 	var i := tour % foyers.size()
 	tour += 1
 	var pl := foyers[i]
@@ -85,13 +89,8 @@ func actualiser(f: Foule, ouverture: bool) -> void:
 		for k in pl.postes.size():
 			if (groupe[k] as PassantFoule).etat != PassantFoule.Etat.RESERVE:
 				continue
-			var q := f._au_sol(pl.postes[k])
-			if q == Vector3.INF or not f._tient(q) or absf(q.y - Monde.SOL_TUNIS) > 0.4:
-				pl.refusee = true
+			if not f._degage(pl.postes[k], 0.61):
 				return
-			if not f._degage(q, 0.61):
-				return
-			pl.postes[k] = q
 		for k in groupe.size():
 			var p: PassantFoule = groupe[k]
 			if p.etat != PassantFoule.Etat.RESERVE:

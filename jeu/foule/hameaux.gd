@@ -20,6 +20,14 @@ class Poste:
 	var reprises := PackedFloat32Array()
 	var sorties := PackedVector3Array()
 	var dernier := PackedInt32Array()
+	func reserver(nombre: int) -> void:
+		gens.resize(nombre)
+		etapes.resize(nombre)
+		reprises.resize(nombre)
+		sorties.resize(nombre)
+		dernier.resize(nombre)
+		dernier.fill(-1)
+
 class Lieu:
 	var donnee: Donnee
 	var piste: Piste
@@ -88,7 +96,7 @@ func _point(p: Vector2) -> Vector3:
 func _repere(p: Vector2) -> Vector3:
 	return _point(lieu.centre + p)
 
-func _installer() -> void:
+func decrire() -> void:
 	var d := lieu.donnee
 	for p in d.seuils:
 		lieu.seuils.append(_repere(p))
@@ -98,12 +106,7 @@ func _installer() -> void:
 		var points: PackedVector2Array = row[&"points"]
 		var cible: Vector2 = row.get(&"cible", Vector2.INF)
 		poste.place.spectateur = points.size() == 1
-		poste.gens.resize(points.size())
-		poste.etapes.resize(points.size())
-		poste.reprises.resize(points.size())
-		poste.sorties.resize(points.size())
-		poste.dernier.resize(points.size())
-		poste.dernier.fill(-1)
+		poste.reserver(points.size())
 		for i in points.size():
 			var q := _repere(points[i])
 			var orientation := cible if cible.is_finite() else points[(i+1) % points.size()]
@@ -114,6 +117,9 @@ func _installer() -> void:
 			poste.chemin.append(_repere(p))
 		lieu.postes.append(poste)
 		lieu.ordre.append(poste)
+
+func salle_du_lieu() -> Transform3D:
+	var d := lieu.donnee
 	var geo: Resource = d.geographie
 	var salle: Transform3D = geo.priere()
 	salle.origin.y = Monde.hauteur(lieu.centre.x, lieu.centre.y) + geo.butte.z
@@ -122,12 +128,9 @@ func _installer() -> void:
 	lieu.seuil_oratoire = salle * Vector3(0, 0, 3.05)
 	if d.approche_priere.is_finite():
 		lieu.approche = _repere(d.approche_priere)
-	var rangs: Array[Transform3D] = []
-	for p: Vector2 in geo.rangs:
-		var rang := salle.translated_local(Vector3(p.x, 0, p.y))
-		rang.origin = _foule._au_sol(rang.origin)
-		if rang.origin.is_finite() and _foule._tient(rang.origin):
-			rangs.append(rang)
+	return salle
+
+func ouvrir_salle(rangs: Array[Transform3D]) -> void:
 	if not rangs.is_empty():
 		lieu.priere = PriereFoule.new()
 		_foule.add_child(lieu.priere)
@@ -156,8 +159,6 @@ func _choisir_lieu(h: Vector3) -> void:
 			_quitter_lieu(lieu)
 		lieu = village
 		if lieu:
-			if lieu.postes.is_empty():
-				_installer()
 			lieu.bande = -1
 		var heros := Monde.heros as Heros
 		heros.salle = lieu.priere if lieu and lieu.priere else _foule.priere
@@ -255,9 +256,7 @@ func _peupler_lieu() -> void:
 				return
 
 func _poser(poste: Poste, i: int) -> bool:
-	var ici := _foule._au_sol(poste.place.postes[i])
-	if not ici.is_finite() or not _foule._tient(ici):
-		return false
+	var ici := poste.place.postes[i]
 	var q := ici
 	var marche := not poste.chemin.is_empty()
 	if not _admis(ici, LIBRE):
@@ -276,7 +275,6 @@ func _poser(poste: Poste, i: int) -> bool:
 	poste.reprises[i] = 0
 	poste.sorties[i] = Vector3.INF
 	poste.etapes[i] = 0 if marche and q == ici else -1
-	poste.place.postes[i] = ici
 	if not marche and q == ici:
 		_tenir(p, poste, i, false)
 	else:
@@ -296,10 +294,8 @@ func _seuil(l: Lieu, vers: Vector3, cacher := true) -> Vector3:
 		var d := q.distance_squared_to(vers)
 		if d >= meilleur or d < 4.0 or (cacher and not _admis(q, 0.95)):
 			continue
-		var sol := _foule._au_sol(q)
-		if sol.is_finite() and absf(sol.y-q.y)<0.6 and _foule._tient(sol):
-			meilleur = d
-			retenu = sol
+		meilleur = d
+		retenu = q
 	return retenu
 
 func _libre(profils: Array, q: Vector3, dernier := -1) -> PassantFoule:

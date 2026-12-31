@@ -1,17 +1,8 @@
 extends RefCounted
 ## Départs et destinations des marcheurs, dans le quota courant de la foule.
 
+var departs: Dictionary[Vector3, Vector3] = {}
 var passages: Array[Vector3] = []
-
-
-func ouvrir(f: Foule) -> void:
-	if not _sur_place():
-		return
-	# Réserver des marcheurs avant que les groupes ne prennent les derniers visages.
-	for i in 3:
-		if f._compter(Foule.MARCHER) >= f._quota(Foule.MARCHER):
-			break
-		_poser(f, passages[i], true)
 
 
 func ajouter(f: Foule, libre: bool) -> void:
@@ -19,7 +10,7 @@ func ajouter(f: Foule, libre: bool) -> void:
 	if nombre >= f._quota(Foule.MARCHER) or f._proches.is_empty():
 		return
 	var local := _sur_place()
-	var voies := passages if local and nombre < 6 else f._proches
+	var voies := passages if local and nombre < 6 and not passages.is_empty() else f._proches
 	var b := voies[f._hasard.randi() % voies.size()]
 	if not local:
 		for essai in 5:
@@ -34,12 +25,11 @@ func _poser(f: Foule, b: Vector3, libre: bool) -> void:
 	if rue:
 		if not f.rues.disponible(f, b, 1):
 			return
-		b = rue.rive(b, 1.0 if rue.ecart(b) >= 0 else -1.0)
+	b = departs.get(b, Vector3.INF)
+	if not b.is_finite():
+		return
 	var p := f._libre(false, b, f._aucun, &"", true)
-	if p and b.distance_to(Monde.heros.global_position) > 6.0 and f._degage(b, 1.0) and f._tient(b) and (libre or not f.protege(b)):
-		b = f._au_sol(b)
-		if b == Vector3.INF:
-			return
+	if p and b.distance_to(Monde.heros.global_position) > 6.0 and f._degage(b, 1.0) and (libre or not f.protege(b)):
 		p.paraitre(b, f._hasard.randf() * TAU)
 		p.etat = PassantFoule.Etat.PAUSE
 		p.attente = 0.0
@@ -62,7 +52,7 @@ func but_pour(f: Foule, p: PassantFoule) -> Vector3:
 		var voie := Vector3(34, Monde.SOL_TUNIS, clampf(p.global_position.z, -3.0, -1.0))
 		return voie
 	# Les porteurs reviennent chercher leur charge côté porte.
-	if p.profil == &"porteur" and _sur_place() and p.global_position.x < 40.0 and p.bloque == 0:
+	if passages.size() >= 3 and p.profil == &"porteur" and _sur_place() and p.global_position.x < 40.0 and p.bloque == 0:
 		var porte := passages[p.numero % 3]
 		if not f._sosie_pres(p, porte, f._aucun, Foule.SOSIES):
 			return porte

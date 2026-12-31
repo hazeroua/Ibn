@@ -6,15 +6,16 @@ func prevoir(f: Foule, tour: int) -> void:
 		var p := f.gens[i]
 		if p.etat!=PassantFoule.Etat.MARCHE or p.protege() or p._fuite_reste>0 or p.corps.equilibre._impact>0:
 			continue
+		var origine := p.global_position
 		var vitesse := p.velocity*Vector3(1,0,1)
 		var proche := 1.1
 		var danger: PassantFoule
 		var distance := 0.0
 		for g in f.gens:
-			if p==g or not g.visible or g.protege():
+			if p==g or not g.visible:
 				continue
-			var r := g.global_position-p.global_position
-			if r.length_squared()>16 or absf(r.y)>1.35:
+			var r := g.global_position-origine
+			if r.length_squared()>16 or absf(r.y)>1.35 or g.protege():
 				continue
 			r.y = 0
 			var u := g.velocity*Vector3(1,0,1)-vitesse
@@ -38,3 +39,22 @@ func prevoir(f: Foule, tour: int) -> void:
 		if p._dernier_ecart<=0:
 			p._fuite_cote = -1.0
 		p.contourner(danger.global_position,v,0.75,1.1,1.18,true)
+
+
+## Contrôler seulement les déplacements réels. Ni requête physique ni
+## liste de contacts à construire pour les personnes immobiles.
+static func retenir(p: PassantFoule, avant: Vector3, pousse: bool) -> void:
+	if not pousse:
+		p.sol_ecart = INF
+	elif p.sol_ecart == INF:
+		p.sol_ecart = avant.y
+	if p.global_position.y > minf(avant.y + 0.045, p.sol_ecart + 0.12):
+		p.global_position = avant
+		p.velocity = Vector3.ZERO
+
+static func rattraper(p: PassantFoule, dt: float) -> bool:
+	var avant := p.global_position
+	if not p.corps.equilibre.rattraper(p, dt):
+		return false
+	retenir(p, avant, true)
+	return true
