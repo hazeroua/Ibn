@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 // Mer et lac, au niveau zéro. La profondeur vient de la carte des hauteurs : ni réfraction, ni copie de l'écran.
 
 #include "res://terre/commun.gdshaderinc"
@@ -45,4 +46,5 @@ void fragment() {
 	ROUGHNESS = mix(0.12, 0.6, clamp(ecume, 0.0, 1.0)) + 0.12 * smoothstep(100.0, 1200.0, loin);
 	SPECULAR = 0.5;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

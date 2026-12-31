@@ -1,123 +1,115 @@
 class_name Jour
-extends RefCounted
-## Les couleurs d'une journée : un seul tableau, mélangé selon l'heure. Tout ce qui se règle à l'œil est ici.
+## Lumière du monde au fil des heures : les treize palettes de la version Three.js (src/coeur/palettes.js), telles quelles.
+## Au soleil, sept fois la lumière de l'ombre ; la lune, quarante fois moins que le soleil. Couleurs calculées en lumière linéaire.
 
-## Une ligne par moment. Entre deux lignes, le passage est doux (pente nulle sur chaque ligne).
-##  astre, force : lumière franche, soleil puis lune (la force tombe à 0 quand l'un remplace l'autre)
-##  haut, horizon, sol, x ciel : le dôme et la clarté qu'il renvoie ; sol = ce que la terre renvoie d'en bas
-##  lueur, x : halo autour de l'astre
-##  ombre, x : couleur et force de la lumière sans direction, donc des coins à l'ombre
-##  nuage : le côté éclairé   brume : par mètre   creux : brume des bas-fonds   étoiles, lampes : 0 à 1
+## heure ; zénith, milieu, horizon, soleil, lumière, ciel d'en haut, sol d'en bas, nuage, dessous des nuages ;
+## force, ciel, brume, nappe basse, halo, exposant, étoiles.
 const CLES: Array[Array] = [
-	# heure  astre     force  haut      horizon   sol       x ciel  lueur     x     ombre     x      nuage     brume    creux  étoiles lampes
-	[0.0,  "9db8f0", 0.15, "10204c", "24386a", "141a2c", 0.60, "8fa8e0", 0.05, "6f88c8", 0.240, "3a4a78", 0.00022, 0.006, 1.0, 1.0],
-	[4.4,  "9db8f0", 0.15, "10204c", "263a6c", "141a2c", 0.60, "8fa8e0", 0.05, "6f88c8", 0.240, "3a4a78", 0.00030, 0.010, 1.0, 1.0],
-	[5.1,  "c4b4e0", 0.00, "1f3a78", "c07a78", "2a2838", 0.55, "ff9a70", 0.10, "7f88c0", 0.300, "8a6a90", 0.00045, 0.016, 0.45, 1.0],
-	[5.9,  "ffa070", 0.00, "3a68b4", "f2a986", "4a3a38", 0.70, "ff9a5c", 0.45, "a098b8", 0.400, "f0a090", 0.00055, 0.018, 0.0, 0.7],
-	[6.7,  "ffb27a", 1.30, "3f7cc8", "f6c79c", "8a6a50", 0.85, "ffb070", 0.60, "b4a8b4", 0.320, "ffd0a8", 0.00050, 0.014, 0.0, 0.0],
-	[8.5,  "ffdcb0", 2.05, "3578cc", "b8d6ec", "a88460", 1.00, "ffe0b0", 0.45, "c8b8b0", 0.360, "fff2e0", 0.00036, 0.006, 0.0, 0.0],
-	[12.4, "fff0d8", 2.20, "2a6cc8", "a4cdec", "b89068", 1.08, "fff0d0", 0.35, "ccbcb0", 0.400, "ffffff", 0.00028, 0.000, 0.0, 0.0],
-	[15.5, "ffe4b8", 2.20, "2e6fc6", "b4d2e6", "b48a60", 1.04, "ffe4b0", 0.45, "ccb8ac", 0.370, "fff4e4", 0.00030, 0.000, 0.0, 0.0],
-	[17.3, "ffbe78", 2.15, "3a70c0", "f0c890", "a47448", 0.92, "ffb868", 0.75, "c4a8a8", 0.290, "ffd8a4", 0.00040, 0.004, 0.0, 0.0],
-	[18.2, "ff9450", 1.10, "36589c", "f8a468", "6e4a3c", 0.78, "ff8c48", 0.80, "a890b0", 0.360, "ffa070", 0.00045, 0.008, 0.0, 0.45],
-	[18.8, "ff7c48", 0.00, "2b4384", "e07c68", "3c3040", 0.62, "ff7848", 0.40, "8c84b8", 0.700, "c87080", 0.00042, 0.010, 0.10, 1.0],
-	[19.4, "9db8f0", 0.00, "1a2f66", "6c5488", "20202f", 0.62, "c07890", 0.10, "7884c0", 0.360, "54507c", 0.00032, 0.009, 0.60, 1.0],
-	[20.6, "9db8f0", 0.15, "10204c", "263a6c", "141a2c", 0.60, "8fa8e0", 0.05, "6f88c8", 0.240, "3a4a78", 0.00024, 0.006, 1.0, 1.0],
-	[24.0, "9db8f0", 0.15, "10204c", "24386a", "141a2c", 0.60, "8fa8e0", 0.05, "6f88c8", 0.240, "3a4a78", 0.00022, 0.006, 1.0, 1.0],
+	[0.0, 0x05080f, 0x0a0f1a, 0x131a27, 0x2c3a52, 0xb4c8ee, 0x7f97c4, 0x46454c, 0x1a2230, 0x080c14, 0.23, 0.085, 0.42, 0.05, 0.5, 9.0, 1.0],
+	[4.6, 0x080d1a, 0x121a2c, 0x2a3144, 0x4d4a5c, 0xb4c8ee, 0x7f97c4, 0x46454c, 0x232b3c, 0x0d1220, 0.12, 0.09, 0.46, 0.12, 0.5, 7.0, 0.8],
+	[5.6, 0x1f3052, 0x56678a, 0xb08c7c, 0xe08a58, 0xff9a5c, 0x8fa3cc, 0x6b5a58, 0xb48478, 0x4a5068, 0.12, 0.32, 0.5, 0.34, 0.9, 5.0, 0.1],
+	[6.6, 0x35608f, 0x86a0ba, 0xdcbb98, 0xffbe7c, 0xffae6a, 0x9db6dc, 0x8a6c52, 0xffdcb8, 0x8f90a4, 4.0, 0.74, 0.46, 0.3, 1.1, 5.0, 0.0],
+	[8.5, 0x2f6ba6, 0x7aa6c8, 0xcfd0c4, 0xffe4b8, 0xffdcae, 0xa4c0e6, 0x9c7f5c, 0xffffff, 0x9fabbd, 6.2, 0.98, 0.3, 0.08, 0.8, 5.0, 0.0],
+	[12.0, 0x2865a6, 0x6a9dc8, 0xc2cfd2, 0xfff0d4, 0xfff0da, 0xacc6ea, 0xa58862, 0xffffff, 0xa6b2c2, 7.4, 1.12, 0.26, 0.0, 0.6, 5.0, 0.0],
+	[15.0, 0x2c68a4, 0x769fc2, 0xd2cdb8, 0xffe6b8, 0xffe4b8, 0xa4bfe4, 0x9e8058, 0xfffaf0, 0xa0a8b6, 6.8, 1.0, 0.28, 0.0, 0.8, 5.0, 0.0],
+	[16.6, 0x33618f, 0x8499a8, 0xdcc09a, 0xffc67c, 0xffc584, 0x94aed8, 0x8c6c4c, 0xffe6c4, 0x8c8e9e, 6.0, 0.98, 0.36, 0.03, 1.15, 4.5, 0.0],
+	[17.4, 0x304f7c, 0x8c8a94, 0xdca878, 0xffa650, 0xffa35a, 0x949ec8, 0x80604a, 0xffc692, 0x6e6c82, 5.0, 0.98, 0.42, 0.06, 1.3, 4.0, 0.0],
+	[18.1, 0x21355e, 0x665f78, 0xc08060, 0xff8142, 0xff8448, 0x9c94bc, 0x7a5a54, 0xe08a64, 0x40425c, 1.8, 1.0, 0.42, 0.08, 1.2, 4.0, 0.03],
+	[18.9, 0x101b36, 0x323a56, 0x6c545c, 0xa06050, 0xc08a88, 0x8a90c0, 0x5c4c5a, 0x6a4e5c, 0x1c2236, 0.05, 0.66, 0.42, 0.08, 0.85, 5.0, 0.35],
+	[19.5, 0x0b1326, 0x1f273e, 0x40394a, 0x685058, 0xb4b4d4, 0x7f94c4, 0x4e4854, 0x3c3648, 0x121828, 0.08, 0.38, 0.42, 0.07, 0.7, 6.0, 0.7],
+	[20.2, 0x060a13, 0x0c1220, 0x181f2e, 0x323e56, 0xb4c8ee, 0x7f97c4, 0x46454c, 0x1c2434, 0x090d16, 0.22, 0.095, 0.42, 0.05, 0.55, 8.0, 1.0],
 ]
-## Entre ces deux heures, l'astre qui éclaire est le soleil ; la bascule se fait quand la force vaut 0.
-const JOUR_DE := 5.5
-const JOUR_A := 19.1
-## Plus bas que cela, les ombres n'en finiraient plus : l'astre éclaire toujours d'au moins cette hauteur.
-const PLUS_BAS_SOLEIL := 0.14
-const PLUS_BAS_LUNE := 0.5
-const PAR_LIGNE_TEINTES := 7
-const PAR_LIGNE_NOMBRES := 6
+const TEINTES := 9
+const NOMBRES := 7
+const JOUR_DE := 5.3
+const JOUR_A := 18.95
+## Sous trente degrés, les ombres ne s'allongent plus : elles glisseraient en marchant.
+const PENTE_MINI := 0.577
 
-# Couleurs linéaires, déjà multipliées par leur force (sauf `astre` et `ombre`).
-var astre := Color.WHITE
-var force := 0.0
-var haut := Color.BLACK
+var zenith := Color.BLACK
+var milieu := Color.BLACK
 var horizon := Color.BLACK
+var soleil := Color.BLACK
+var astre := Color.BLACK
+var ciel := Color.BLACK
 var sol := Color.BLACK
-var lueur := Color.BLACK
 var nuage := Color.BLACK
-var ombre := Color.WHITE
-var ombre_force := 0.0
+var dessous := Color.BLACK
+var force := 0.0
+var hemi := 0.0
+## Par kilomètre.
 var brume := 0.0
-var creux := 0.0
+var nappe := 0.0
+var halo := 0.0
+var exposant := 5.0
 var etoiles := 0.0
-var lampes := 0.0
+## 0 en plein jour, 1 en pleine nuit.
+var nuit := 0.0
 
-var _heures := PackedFloat32Array()
 var _teintes := PackedColorArray()
 var _nombres := PackedFloat32Array()
 
 
 func _init() -> void:
-	for l: Array in CLES:
-		var ciel: float = l[6]
-		_heures.append(l[0])
-		_ranger(l[1], 1.0)
-		_ranger(l[3], ciel)
-		_ranger(l[4], ciel)
-		_ranger(l[5], ciel)
-		_ranger(l[7], l[8])
-		_ranger(l[11], ciel)
-		_ranger(l[9], 1.0)
-		for c: int in [2, 10, 12, 13, 14, 15]:
-			_nombres.append(l[c])
-	calculer(12.0)
-
-
-func _ranger(hexa: String, fois: float) -> void:
-	_teintes.append(Color(hexa).srgb_to_linear() * fois)
+	for cle in CLES:
+		for c in TEINTES:
+			_teintes.append(Color.hex((int(cle[1 + c]) << 8) | 0xff).srgb_to_linear())
+		for c in NOMBRES:
+			_nombres.append(float(cle[1 + TEINTES + c]))
 
 
 func calculer(h: float) -> void:
-	h = fposmod(h, 24.0)
 	var i := 0
-	while i < _heures.size() - 2 and h >= _heures[i + 1]:
+	while i < CLES.size() - 1 and float(CLES[i + 1][0]) <= h:
 		i += 1
-	var t := smoothstep(_heures[i], _heures[i + 1], h)
-	astre = _teinte(i, 0, t)
-	haut = _teinte(i, 1, t)
-	horizon = _teinte(i, 2, t)
-	sol = _teinte(i, 3, t)
-	lueur = _teinte(i, 4, t)
-	nuage = _teinte(i, 5, t)
-	ombre = _teinte(i, 6, t)
-	force = _nombre(i, 0, t)
-	ombre_force = _nombre(i, 1, t)
-	brume = _nombre(i, 2, t)
-	creux = _nombre(i, 3, t)
-	etoiles = _nombre(i, 4, t)
-	lampes = _nombre(i, 5, t)
+	var suite := (i + 1) % CLES.size()
+	var de := float(CLES[i][0])
+	var a := float(CLES[suite][0]) if suite > 0 else 24.0
+	var t := clampf((h - de) / (a - de), 0.0, 1.0)
+	zenith = _teinte(i, suite, 0, t)
+	milieu = _teinte(i, suite, 1, t)
+	horizon = _teinte(i, suite, 2, t)
+	soleil = _teinte(i, suite, 3, t)
+	astre = _teinte(i, suite, 4, t)
+	ciel = _teinte(i, suite, 5, t)
+	sol = _teinte(i, suite, 6, t)
+	nuage = _teinte(i, suite, 7, t)
+	dessous = _teinte(i, suite, 8, t)
+	force = _nombre(i, suite, 0, t)
+	hemi = _nombre(i, suite, 1, t)
+	brume = _nombre(i, suite, 2, t)
+	nappe = _nombre(i, suite, 3, t)
+	halo = _nombre(i, suite, 4, t)
+	exposant = _nombre(i, suite, 5, t)
+	etoiles = _nombre(i, suite, 6, t)
+	nuit = maxf(smoothstep(17.9, 19.4, h), 1.0 - smoothstep(4.9, 6.2, h))
 
 
-func _teinte(i: int, c: int, t: float) -> Color:
-	var k := i * PAR_LIGNE_TEINTES + c
-	return _teintes[k].lerp(_teintes[k + PAR_LIGNE_TEINTES], t)
+func _teinte(i: int, j: int, c: int, t: float) -> Color:
+	return _teintes[i * TEINTES + c].lerp(_teintes[j * TEINTES + c], t)
 
 
-func _nombre(i: int, c: int, t: float) -> float:
-	var k := i * PAR_LIGNE_NOMBRES + c
-	return lerpf(_nombres[k], _nombres[k + PAR_LIGNE_NOMBRES], t)
+func _nombre(i: int, j: int, c: int, t: float) -> float:
+	return lerpf(_nombres[i * NOMBRES + c], _nombres[j * NOMBRES + c], t)
 
 
 static func fait_jour(h: float) -> bool:
-	return h >= JOUR_DE and h < JOUR_A
+	return h > JOUR_DE and h < JOUR_A
 
 
-## La lune se lève quand le soleil se couche, et passe au sud.
+## Vers le soleil : lever à l'est à six heures, midi au sud, coucher à dix-huit heures.
+static func direction_soleil(h: float) -> Vector3:
+	var a := (h - 6.0) / 12.0 * PI
+	return Vector3(cos(a), sin(a) * 0.84, sin(a) * 0.54).normalized()
+
+
+## La lune fait face au soleil, un peu décalée.
 static func direction_lune(h: float) -> Vector3:
-	var a := fposmod(h - Heure.COUCHER, 24.0) / (24.0 - Heure.COUCHER + Heure.LEVER) * PI
-	return Vector3(cos(a), 0.82 * sin(a), 0.57 * sin(a)).normalized()
+	return (direction_soleil(fposmod(h + 12.0, 24.0)) + Vector3(0.18, 0.0, 0.12)).normalized()
 
 
 ## Vers l'astre qui éclaire. `h` est l'heure de `Heure`.
 static func direction_astre(h: float) -> Vector3:
-	var de_jour := fait_jour(h)
-	var d := Heure.direction_soleil() if de_jour else direction_lune(h)
-	d.y = maxf(d.y, PLUS_BAS_SOLEIL if de_jour else PLUS_BAS_LUNE)
+	var d := direction_soleil(h) if fait_jour(h) else direction_lune(h)
+	d.y = maxf(d.y, PENTE_MINI * Vector2(d.x, d.z).length())
 	return d.normalized()

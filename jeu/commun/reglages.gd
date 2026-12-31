@@ -16,7 +16,8 @@ const QUALITES: Array[Dictionary] = [
 const COULEURS: Array[String] = ["Naturelles", "Franches", "Éclatantes"]
 
 var qualite := 2
-var couleurs := 1
+## « Naturelles » : exactement les couleurs de la version Three.js.
+var couleurs := 0
 var volume := 0.8
 var souris := 1.0
 
@@ -25,7 +26,7 @@ func _ready() -> void:
 	var f := ConfigFile.new()
 	if f.load(FICHIER) == OK:
 		qualite = clampi(int(f.get_value("image", "qualite", qualite)), 0, QUALITES.size() - 1)
-		couleurs = clampi(int(f.get_value("image", "couleurs", couleurs)), 0, COULEURS.size() - 1)
+		couleurs = clampi(int(f.get_value("image", "teintes", couleurs)), 0, COULEURS.size() - 1)
 		volume = clampf(float(f.get_value("son", "volume", volume)), 0.0, 1.0)
 		souris = clampf(float(f.get_value("commandes", "souris", souris)), 0.2, 3.0)
 	appliquer(false)
@@ -44,7 +45,7 @@ func appliquer(garder := true) -> void:
 	if garder:
 		var f := ConfigFile.new()
 		f.set_value("image", "qualite", qualite)
-		f.set_value("image", "couleurs", couleurs)
+		f.set_value("image", "teintes", couleurs)
 		f.set_value("son", "volume", volume)
 		f.set_value("commandes", "souris", souris)
 		f.save(FICHIER)

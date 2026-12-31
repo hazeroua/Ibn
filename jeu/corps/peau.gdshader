@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 // La chair : peau, yeux, barbe et cheveux dans une seule surface. UV et UV2.x : place sur le visage de référence, en mètres.
 // COLOR : creux, densité de barbe, hauteur du brin, nature. CUSTOM0 à 3 : écarts des expressions, en centimètres, repère du sommet.
 
@@ -118,4 +119,5 @@ void fragment() {
 		AO_LIGHT_AFFECT = 0.35;
 		BACKLIGHT = teint * vec3(0.30, 0.09, 0.05);
 	}
+	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

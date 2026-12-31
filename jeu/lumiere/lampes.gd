@@ -6,7 +6,8 @@ extends Node3D
 
 const NOMBRE := 8
 const TEINTE := Color("ffb066")
-const ENERGIE := 2.2
+## La lueur des feux est déjà dans le volume `feux` : la vraie lampe ne fait que l’accent.
+const ENERGIE := 1.0
 const PORTEE := 10.0
 const PORTEE_MINI := 1.0
 const CHUTE := 1.4
@@ -71,8 +72,15 @@ func recenser() -> void:
 		var m := n as Node3D
 		if m:
 			var p := m.global_position
+			# Mesurée à la fabrication : des centaines de milliers de rayons, plusieurs secondes au chargement sinon.
+			if m.has_meta(&"portee"):
+				_points.append(p)
+				_portees.append(float(m.get_meta(&"portee")))
+				continue
 			if not m.has_meta(&"suspendue"):
 				p = _devant(p, -m.global_basis.z.normalized())
+			elif _plein(p):
+				p = _sortir(p)
 			_points.append(p)
 			_portees.append(_portee_libre(p))
 	_voulue.resize(_points.size())
@@ -99,15 +107,27 @@ func _devant(p: Vector3, avant: Vector3) -> Vector3:
 	return p + avant * ECART
 
 
+## Une lampe que Three.js accroche au ras d'un mur peut tomber dedans : on la décolle.
+func _sortir(p: Vector3) -> Vector3:
+	for d: float in [0.25, 0.5, 0.8]:
+		for a in 8:
+			var q := p + Vector3.RIGHT.rotated(Vector3.UP, a * TAU / 8.0) * d
+			if not _plein(q):
+				return q
+	return p
+
+
 ## Distance du premier endroit libre qu'un mur sépare de la lampe.
 func _portee_libre(p: Vector3) -> float:
-	var r := PORTEE_MINI
+	var r := 0.5
+	# Près du sol, et à hauteur d'un visage
+	var pied := minf(2.2, p.y - Monde.SOL_TUNIS - 0.2)
 	while r < PORTEE:
-		for a in 72:
-			var dir := Vector3.RIGHT.rotated(Vector3.UP, a * TAU / 72.0) * r
-			for bas: float in [0.8, 2.2]:
+		for a in 120:
+			var dir := Vector3.RIGHT.rotated(Vector3.UP, a * TAU / 120.0) * r
+			for bas: float in [pied, pied - 1.4]:
 				if separe(p, p + dir + Vector3.DOWN * bas):
-					return maxf(PORTEE_MINI, r - 0.4)
+					return r - 0.4
 		r += 0.5
 	return PORTEE
 
@@ -177,6 +197,9 @@ func _choisir() -> void:
 	_proches.fill(-1)
 	_distances.fill(INF)
 	for i in _points.size():
+		# Trop près d'une cloison mince : sa lueur est déjà dans le volume des feux, la vraie lampe traverserait.
+		if _portees[i] < PORTEE_MINI:
+			continue
 		var d := ici.distance_squared_to(_points[i]) * (0.75 if _servie[i] else 1.0)
 		if d >= _distances[NOMBRE - 1]:
 			continue

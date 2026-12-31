@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://lumiere/lumiere.gd" id="1"]
 [ext_resource type="Script" path="res://lumiere/lampes.gd" id="2"]
 [ext_resource type="Shader" path="res://lumiere/halo.gdshader" id="3"]
+[ext_resource type="Shader" path="res://lumiere/bord.gdshader" id="4"]
 
 [sub_resource type="ShaderMaterial" id="flamme"]
 shader = ExtResource("3")
@@ -13,6 +14,9 @@ material = SubResource("flamme")
 [sub_resource type="MultiMesh" id="halos"]
 transform_format = 1
 mesh = SubResource("carre")
+
+[sub_resource type="ShaderMaterial" id="bord"]
+shader = ExtResource("4")
 
 [node name="Lumiere" type="Node3D"]
 physics_interpolation_mode = 2
@@ -36,3 +40,13 @@ script = ExtResource("2")
 [node name="Halos" type="MultiMeshInstance3D" parent="Lampes"]
 cast_shadow = 0
 multimesh = SubResource("halos")
+
+[node name="Bord" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Voile" type="ColorRect" parent="Bord"]
+material = SubResource("bord")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

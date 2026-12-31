@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 // Herbe, cultures, cailloux et fleurs autour du joueur. Les lots ne contiennent que des places : hauteur, taille,
 // présence et couleur se lisent ici dans les cartes. Au bord du tapis, tout rentre doucement dans le sol.
 
@@ -147,4 +148,5 @@ void fragment() {
 	SPECULAR = 0.2;
 	BACKLIGHT = sorte == 1 ? vec3(0.0) : couleur * vec3(0.55, 0.6, 0.25);
 	NORMAL = normalize(v_normale);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

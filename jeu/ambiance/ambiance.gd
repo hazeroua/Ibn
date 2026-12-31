@@ -1,0 +1,59 @@
+class_name Ambiance
+## Les matières et la carte de lumière reprises de la version Three.js.
+## `Ambiance.matiere(&"bati")` : le nom est celui de la surface fabriquée par ville/outils/three.
+
+const FABRIQUE := "res://fabrique/"
+const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue"]
+
+static var _matieres: Dictionary[StringName, ShaderMaterial] = {}
+static var _textures: Dictionary[String, Texture2DArray] = {}
+
+
+## Faux tant que les fichiers de res://fabrique/ n'ont pas été fabriqués (voir README).
+static func prete() -> bool:
+	return ResourceLoader.exists(FABRIQUE + "matieres_couleurs.res")
+
+
+static func planches(nom: String) -> Planches:
+	return load(FABRIQUE + nom + ".res") as Planches
+
+
+static func couches(nom: String) -> Texture2DArray:
+	if not _textures.has(nom):
+		_textures[nom] = planches(nom).couches()
+	return _textures[nom]
+
+
+static func matiere(genre: StringName) -> ShaderMaterial:
+	if _matieres.has(genre):
+		return _matieres[genre]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ambiance/%s.gdshader" % genre) as Shader
+	if genre != &"lueur":
+		m.set_shader_parameter(&"mat_couleurs", couches("matieres_couleurs"))
+		m.set_shader_parameter(&"mat_reliefs", couches("matieres_reliefs"))
+	if genre == &"decor" or genre == &"plante":
+		m.set_shader_parameter(&"obj_couleurs", couches("scans_couleurs"))
+		m.set_shader_parameter(&"obj_reliefs", couches("scans_reliefs"))
+	if genre == &"rue":
+		var carte := planches("rues")
+		m.set_shader_parameter(&"pierres", couches("pierres"))
+		m.set_shader_parameter(&"carte", ImageTexture.create_from_image(carte.images[0]))
+	_matieres[genre] = m
+	return m
+
+
+## Pose sa matière sur chaque surface d'une branche, d'après le nom de la surface.
+static func habiller(racine: Node) -> void:
+	var faites: Dictionary[Mesh, bool] = {}
+	for n in racine.find_children("*", "GeometryInstance3D", true, false):
+		var maille: ArrayMesh = null
+		if n is MeshInstance3D:
+			maille = (n as MeshInstance3D).mesh as ArrayMesh
+		elif n is MultiMeshInstance3D:
+			maille = (n as MultiMeshInstance3D).multimesh.mesh as ArrayMesh
+		if maille == null or faites.has(maille):
+			continue
+		faites[maille] = true
+		for k in maille.get_surface_count():
+			maille.surface_set_material(k, matiere(StringName(maille.surface_get_name(k))))

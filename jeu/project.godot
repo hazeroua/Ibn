@@ -68,19 +68,59 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 
 [shader_globals]
 
-ciel_haut={
+am_ciel={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-ciel_horizon={
+am_terre={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-ciel_sol={
+am_rebond={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-ciel_lueur={
+am_sol={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_nuit={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_toile={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_plein={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_bord={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_horizon={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_halo={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+am_soleil={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+ciel_zenith={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_milieu={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_lumiere={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
@@ -88,7 +128,7 @@ ciel_nuage={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-ciel_disque={
+ciel_ombre={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
@@ -98,13 +138,57 @@ ciel_soleil={
 }
 ciel_lune={
 "type": "vec3",
-"value": Vector3(0, -1, 0)
+"value": Vector3(0, 0, 0)
+}
+am_cle={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+am_brume={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+am_vent={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ciel_reglage={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 ciel_etat={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+am_feux={
+"type": "float",
+"value": 0.0
+}
+am_heure={
+"type": "float",
+"value": 0.0
+}
+am_moment={
+"type": "float",
+"value": 0.0
+}
+ciel_voile={
+"type": "float",
+"value": 0.0
+}
 ciel_lampes={
 "type": "float",
 "value": 0.0
+}
+am_volume_a={
+"type": "sampler3D",
+"value": ""
+}
+am_volume_b={
+"type": "sampler3D",
+"value": ""
+}
+am_volume_feux={
+"type": "sampler3D",
+"value": ""
 }

@@ -38,11 +38,6 @@ func est_nuit() -> bool:
 	return heure < LEVER or heure > COUCHER
 
 
-## Vecteur unité du sol vers le soleil : lever à l'est (+X), midi au sud (+Z), 62 degrés au plus haut.
+## Vecteur unité du sol vers le soleil : la même course que dans la version Three.js.
 func direction_soleil() -> Vector3:
-	# Un demi-tour le jour, l'autre la nuit : aucun saut à minuit.
-	var depuis := fposmod(heure - LEVER, 24.0)
-	var clair := COUCHER - LEVER
-	var a := depuis / clair * PI if depuis < clair else PI + (depuis - clair) / (24.0 - clair) * PI
-	var plan := Vector3(0.0, sin(deg_to_rad(62.0)), cos(deg_to_rad(62.0)))
-	return (Vector3.RIGHT * cos(a) + plan * sin(a)).normalized()
+	return Jour.direction_soleil(heure)

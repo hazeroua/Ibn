@@ -1,6 +1,7 @@
 shader_type spatial;
 // Crins : chaque mèche est découpée en brins de longueurs inégales, plus lâches vers la pointe.
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 
 uniform float brins = 13.0;
 
@@ -29,4 +30,5 @@ void fragment() {
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.35;
 	BACKLIGHT = teinte * 0.4;
+	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

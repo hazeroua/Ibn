@@ -1,13 +1,13 @@
 class_name Lumiere
 extends Node3D
-## Le soleil, la lune, le ciel, la brume et l'étalonnage. Les couleurs de chaque heure sont dans jour.gd.
+## Soleil, lune, ciel, brume, lumière de la ville et image finale : tout vient de la version Three.js
+## (src/monde/ciel.js, src/monde/clarte.js, src/coeur/rendu/). Les couleurs de chaque heure sont dans jour.gd.
 ##
 ## L'ombre reste IMMOBILE : la direction est figée, et ne change que lorsqu'il n'y a pas d'ombre à voir.
 ##  - toutes les deux minutes et demie environ, un nuage passe devant l'astre : l'ombre s'efface, la direction
 ##    change, puis la lumière revient ;
 ##  - à l'aube et au crépuscule, quand l'astre n'éclaire pas.
 ## Jamais quand le regard tourne : on voyait toutes les ombres sauter.
-## Glisser en continu ferait ramper les bords ; deux soleils croisés doubleraient le coût et couperaient la carte en deux.
 
 const PAS := 20.0
 const PATIENCE := 150.0
@@ -15,10 +15,18 @@ const NUAGE_VIENT := 8.0
 const NUAGE_PART := 12.0
 ## Part de la lumière franche qui reste sous le nuage.
 const SOUS_NUAGE := 0.55
-## Contraste du film, par choix de couleurs.
-const CONTRASTES: Array[float] = [1.22, 1.3, 1.36]
-const BLANC := 12.0
-const PART_DU_CIEL := 0.5
+## Blanc de la courbe que défont les tables de couleurs : ne pas changer l'un sans l'autre.
+const BLANC := 16.0
+const COUVERTURE := 0.42
+## Part du soleil et du ciel que renvoie en moyenne ce qu'on voit.
+const MURS := 0.38
+const SATURATION: Array[float] = [1.0, 1.1, 1.2]
+## Endroits qui ont leur propre image : x0, x1, z0, z1, plafond au-dessus du sol.
+const LIEUX: Dictionary[String, Array] = {
+	"souk": [[22.8, 37.2, 24.0, 88.0, 6.4]],
+	# Salle de la Zitouna, mosquée des Andalous
+	"mosquee": [[-46.0, 9.4, -2.2, 22.0, 11.0], [88.4, 97.2, 16.4, 26.6, 5.2]],
+}
 
 var jour := Jour.new()
 ## Direction figée vers l'astre, celle des ombres.
@@ -26,64 +34,69 @@ var direction := Vector3.UP
 ## 0 soleil libre, 1 nuage devant.
 var voile := 0.0
 var pas_faits := 0
+## Ouverture de l'œil : il s'habitue à l'ombre d'une ruelle comme à la place en plein soleil.
+var pose := 1.0
 
+var _clarte: Clarte
+var _image: Etalonnage
 var _depuis := 0.0
 var _nuage := -1.0
 var _heure_vue := -1.0
 var _de_jour := true
 var _attente := 0.0
 var _derive := Vector2.ZERO
-var _reflets := 0.0
-var _depuis_reflets := 0.0
-var _haut_vu := Color.BLACK
-var _horizon_vu := Color.BLACK
+var _temps := 0.0
+var _pose_voulue := 1.0
+var _attente_oeil := 0.0
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
+var _rayon := PhysicsRayQueryParameters3D.new()
 
 @onready var _astre: DirectionalLight3D = $Astre
 @onready var _lampes: Lampes = $Lampes
+@onready var _bord := ($Bord/Voile as ColorRect).material as ShaderMaterial
 
 
-## Les variables `ciel_*` des nuanceurs sont déclarées dans project.godot, section [shader_globals].
+## Les variables `ciel_*` et `am_*` des nuanceurs sont déclarées dans project.godot, section [shader_globals].
 func _ready() -> void:
+	_clarte = Clarte.new()
+	_image = Etalonnage.new()
+	_rayon.collision_mask = Monde.COUCHE_DECOR
 	_preparer_air()
 	($Air as WorldEnvironment).environment = _air
 	Reglages.change.connect(_regler)
+	Monde.pret.connect(_ouvrir_l_oeil)
 	_regler()
 	_tout_refaire(Heure.heure)
 
 
 func _preparer_air() -> void:
 	_ciel.shader = load("res://lumiere/ciel.gdshader")
-	_ciel.set_shader_parameter(&"nuages", ImageTexture.create_from_image(load("res://lumiere/nuages.res") as Image))
+	var bruit := Ambiance.planches("bruit").images[0].duplicate() as Image
+	bruit.generate_mipmaps()
+	_ciel.set_shader_parameter(&"bruit", ImageTexture.create_from_image(bruit))
 	var dome := Sky.new()
 	dome.sky_material = _ciel
-	dome.radiance_size = Sky.RADIANCE_SIZE_128
+	dome.radiance_size = Sky.RADIANCE_SIZE_32
 	dome.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	_air.background_mode = Environment.BG_SKY
 	_air.sky = dome
-	_air.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_air.ambient_light_sky_contribution = PART_DU_CIEL
-	_air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_air.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_air.tonemap_agx_white = BLANC
-	_air.fog_enabled = true
-	_air.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_air.fog_sky_affect = 0.0
-	_air.fog_aerial_perspective = 0.5
-	_air.fog_sun_scatter = 0.08
-	# Les bas-fonds seulement : cette brume-là ignore la distance, à hauteur de Tunis elle ferait un voile.
-	_air.fog_height = Monde.SOL_TUNIS - 3.0
+	# Les nuanceurs du jeu reçoivent leur lumière d'ambiance de la carte ; celle-ci sert au reste.
+	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_air.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_air.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+	_air.tonemap_white = BLANC
+	_air.fog_enabled = false
 	_air.ssao_radius = 0.9
-	_air.ssao_intensity = 1.6
+	_air.ssao_intensity = 1.8
 	_air.ssao_power = 1.4
 	_air.ssao_detail = 0.3
-	_air.ssao_light_affect = 0.0
+	_air.ssao_light_affect = 0.35
 	_air.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	_air.glow_intensity = 0.3
 	_air.glow_bloom = 0.0
-	# Au-dessus d'un mur blanc en plein soleil : seuls le soleil et les flammes débordent.
-	_air.glow_hdr_threshold = 3.2
+	_air.glow_hdr_threshold = 2.0
+	_air.adjustment_enabled = true
+	_air.adjustment_color_correction = _image.table
 
 
 func _regler() -> void:
@@ -92,51 +105,64 @@ func _regler() -> void:
 	# La première carte couvre toujours les vingt premiers mètres : c'est là qu'on regarde les gens.
 	_astre.directional_shadow_split_1 = 20.0 / portee
 	_astre.directional_shadow_blend_splits = Reglages.qualite >= 2
-	_air.ssao_enabled = Reglages.qualite >= 2
+	_air.ssao_enabled = Reglages.qualite >= 1
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 35.0, 80.0)
 	_air.glow_enabled = Reglages.qualite >= 1
-	_air.tonemap_agx_contrast = CONTRASTES[Reglages.couleurs]
-	_air.adjustment_enabled = true
-	_air.adjustment_color_correction = Etalonnage.table(Reglages.couleurs)
+	_air.adjustment_saturation = SATURATION[Reglages.couleurs]
 
 
 func _process(delta: float) -> void:
 	var h := Heure.heure
+	_temps += delta
+	var souffle := 0.85 + 0.35 * sin(_temps * 0.071) + 0.2 * sin(_temps * 0.19 + 1.0)
+	RenderingServer.global_shader_parameter_set(&"am_vent", Vector4(0.8, 0.6, _temps, souffle * 0.9))
 	var ecart := absf(h - _heure_vue)
 	if minf(ecart, 24.0 - ecart) > 0.1:
 		_tout_refaire(h)
 		return
 	_heure_vue = h
 	_attente -= delta
-	_depuis_reflets += delta
 	if _attente <= 0.0:
 		_attente = 0.1
 		jour.calculer(h)
-		_poser_couleurs()
-		if _depuis_reflets > 1.0 and _ciel_a_change():
-			_refaire_reflets()
+		_poser_couleurs(h)
 	_avancer_astre(delta, h)
 	_poser_astre()
-	_derive += Vector2(0.0011, 0.0004) * delta
+	_derive += Vector2(0.00055, 0.0002) * delta
 	_poser_ciel(h)
+	_choisir_image(h, 1.6 if jour.nuit > 0.55 or _lieu() != "" else 4.0)
+	if _image.avancer(delta):
+		_air.adjustment_color_correction = _image.table
+	pose = lerpf(pose, _pose_voulue, 1.0 - exp(-delta * 1.6))
+	_ouvrir()
 
 
-## Heure changée d'un coup, ou début de partie.
+func _physics_process(delta: float) -> void:
+	_attente_oeil -= delta
+	if _attente_oeil <= 0.0:
+		_attente_oeil = 0.25
+		_pose_voulue = _mesurer()
+
+
+## Heure changée d'un coup, ou début de partie : aucun fondu.
 func _tout_refaire(h: float) -> void:
 	_heure_vue = h
 	_nuage = -1.0
 	voile = 0.0
 	jour.calculer(h)
 	_changer_direction(h)
-	_poser_couleurs()
+	_poser_couleurs(h)
 	_poser_astre()
 	_poser_ciel(h)
-	_refaire_reflets()
+	_choisir_image(h, 0.0)
+	_air.adjustment_color_correction = _image.table
+	_attente_oeil = 0.0
+	_ouvrir()
 
 
 func _avancer_astre(delta: float, h: float) -> void:
 	_depuis += delta
-	if Jour.fait_jour(h) != _de_jour or (_nuage < 0.0 and _depuis > PAS and jour.force < 0.01):
+	if Jour.fait_jour(h) != _de_jour or (_nuage < 0.0 and _depuis > PAS and jour.force < 0.13):
 		_changer_direction(h)
 	elif _nuage < 0.0 and _depuis > PATIENCE:
 		_nuage = 0.0
@@ -159,58 +185,123 @@ func _changer_direction(h: float) -> void:
 	_de_jour = Jour.fait_jour(h)
 	direction = Jour.direction_astre(h)
 	_astre.basis = Basis.looking_at(-direction, Vector3.UP)
+	Ambiance.matiere(&"rue").set_shader_parameter(&"astre", direction)
 	_depuis = 0.0
 	pas_faits += 1
 
 
+## Three.js compte la lumière reçue, Godot la lumière rendue : pi entre les deux.
 func _poser_astre() -> void:
-	_astre.light_energy = jour.force * lerpf(1.0, SOUS_NUAGE, voile)
+	_astre.light_energy = jour.force * (1.0 + 0.8 * jour.nuit) / PI * lerpf(1.0, SOUS_NUAGE, voile)
 	_astre.shadow_opacity = 1.0 - voile
-	_astre.visible = jour.force > 0.004
+	_astre.visible = _astre.light_energy > 0.004
 
 
-func _poser_couleurs() -> void:
+func _poser_couleurs(h: float) -> void:
+	var n := jour.nuit
+	var c := jour.ciel * jour.hemi
+	var haut := Jour.direction_soleil(h).y
+	var plein_jour := jour.force * (1.0 - n)
 	_astre.light_color = jour.astre.linear_to_srgb()
-	_air.ambient_light_color = jour.ombre.linear_to_srgb()
-	_air.ambient_light_energy = jour.ombre_force
-	# Un peu du haut du ciel dans la brume : elle bleuit au loin, elle ne blanchit pas.
-	_air.fog_light_color = jour.horizon.lerp(jour.haut, 0.3).linear_to_srgb()
-	_air.fog_density = jour.brume
-	_air.fog_height_density = jour.creux
-	_lampes.allumage = jour.lampes
-	_globale(&"ciel_haut", jour.haut)
-	_globale(&"ciel_horizon", jour.horizon)
-	_globale(&"ciel_sol", jour.sol)
-	_globale(&"ciel_lueur", jour.lueur)
+	_air.ambient_light_color = (jour.ciel.lerp(jour.sol, 0.4)).linear_to_srgb()
+	_air.ambient_light_energy = jour.hemi / PI
+	_globale(&"am_ciel", c)
+	_globale(&"am_terre", jour.sol * jour.hemi)
+	# Chaux et terre réchauffent ce qu'elles renvoient.
+	_globale(&"am_rebond", jour.astre * Color(1.0, 0.86, 0.68) * (plein_jour * 0.56))
+	_globale(&"am_sol", jour.astre * Color(1.0, 0.84, 0.62) * (plein_jour * maxf(0.0, haut) * 0.17))
+	_globale(&"am_toile", jour.astre * Color(1.0, 0.74, 0.46) * (plein_jour * 0.24))
+	var k := jour.hemi * (1.0 - n) * 0.21
+	_globale(&"am_nuit", Color(0.085, 0.105, 0.155) * n + Color(1.0, 0.88, 0.74) * k)
+	# Entre chien et loup, le ciel encore clair éclaire les visages plus que les murs.
+	var soir := 1.0 + 2.0 * maxf(0.0, 1.0 - (haut / 0.2 if haut > 0.0 else -haut / 0.45)) * (1.0 - 0.6 * n)
+	_globale(&"am_plein", (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n))
+	_globale(&"am_bord", (c * 0.13 + Color(0.024, 0.03, 0.042) * n) * (1.0 - 0.5 * n))
+	var cote := Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized()
+	RenderingServer.global_shader_parameter_set(&"am_cle", Vector4(cote.x, cote.y, cote.z, 1.0 - 0.5 * n))
+	RenderingServer.global_shader_parameter_set(&"am_feux", n)
+	RenderingServer.global_shader_parameter_set(&"am_moment", h)
+	_clarte.suivre(h)
+	_globale(&"am_horizon", jour.horizon)
+	_globale(&"am_halo", jour.soleil)
+	RenderingServer.global_shader_parameter_set(&"am_brume", Vector4(jour.brume / 1000.0, jour.nappe, jour.halo, jour.exposant))
+	RenderingServer.global_shader_parameter_set(&"am_soleil", Jour.direction_lune(h) if n > 0.98 else Jour.direction_soleil(h))
+	_lampes.allumage = maxf(smoothstep(17.5, 18.7, h), 1.0 - smoothstep(4.8, 5.9, h))
+	RenderingServer.global_shader_parameter_set(&"ciel_lampes", _lampes.allumage)
+	_globale(&"ciel_zenith", jour.zenith)
+	_globale(&"ciel_milieu", jour.milieu)
+	_globale(&"ciel_lumiere", jour.astre)
 	_globale(&"ciel_nuage", jour.nuage)
-	RenderingServer.global_shader_parameter_set(&"ciel_lampes", jour.lampes)
+	_globale(&"ciel_ombre", jour.dessous)
+	RenderingServer.global_shader_parameter_set(&"ciel_reglage", Vector4(jour.halo, jour.exposant, COUVERTURE, jour.force))
 
 
 func _poser_ciel(h: float) -> void:
-	var s := Heure.direction_soleil()
-	_globale(&"ciel_disque", jour.astre * (14.0 * smoothstep(-0.03, 0.03, s.y)))
-	RenderingServer.global_shader_parameter_set(&"ciel_soleil", s)
+	RenderingServer.global_shader_parameter_set(&"ciel_soleil", Jour.direction_soleil(h))
 	RenderingServer.global_shader_parameter_set(&"ciel_lune", Jour.direction_lune(h))
-	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(_derive.x, _derive.y, jour.etoiles, voile))
+	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(_derive.x, _derive.y, jour.etoiles, jour.nuit))
+	RenderingServer.global_shader_parameter_set(&"ciel_voile", voile)
 
 
 func _globale(nom: StringName, c: Color) -> void:
 	RenderingServer.global_shader_parameter_set(nom, Vector3(c.r, c.g, c.b))
 
 
-## Les reflets et l'ambiance du ciel se recalculent quand la couleur a bougé de 3 %, pas avant.
-func _ciel_a_change() -> bool:
-	return _ecart(jour.haut, _haut_vu) > 0.03 or _ecart(jour.horizon, _horizon_vu) > 0.03
+func _lieu() -> String:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return ""
+	var p := camera.global_position
+	for nom in LIEUX:
+		for l: Array in LIEUX[nom]:
+			if p.x > l[0] and p.x < l[1] and p.z > l[2] and p.z < l[3] and p.y < Monde.SOL_TUNIS + float(l[4]):
+				return nom
+	return ""
 
 
-func _ecart(a: Color, b: Color) -> float:
-	return (absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)) / maxf(b.r + b.g + b.b, 0.001)
+func _choisir_image(h: float, secondes: float) -> void:
+	var lieu := _lieu()
+	var basse := (h > 5.4 and h < 8.0) or (h > 16.0 and h < 18.8)
+	_image.aller("nuit_monde" if jour.nuit > 0.55 else lieu if lieu != "" else "dore" if basse else "jour", secondes)
 
 
-func _refaire_reflets() -> void:
-	_haut_vu = jour.haut
-	_horizon_vu = jour.horizon
-	_depuis_reflets = 0.0
-	# Changer un réglage du ciel suffit : le moteur refait ses reflets sur plusieurs images.
-	_reflets = 1.0 - _reflets
-	_ciel.set_shader_parameter(&"reflets", _reflets)
+func _ouvrir() -> void:
+	_air.tonemap_exposure = pose
+	# L'éclat déborde autour des sources, plus la nuit que le jour.
+	_air.glow_intensity = _image.oeil["eclat"] * 5.0
+	_bord.set_shader_parameter(&"vignette", _image.oeil["vignette"])
+	_bord.set_shader_parameter(&"grain", _image.oeil["grain"])
+
+
+func _ouvrir_l_oeil() -> void:
+	_pose_voulue = _mesurer()
+	pose = _pose_voulue
+	_ouvrir()
+
+
+## Three.js mesurait la lumière moyenne de l'image. Ici on la devine : trois endroits devant le regard, la part de ciel
+## qu'ils voient, le soleil qui les touche ou non. Même but, mêmes bornes.
+func _mesurer() -> float:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return 1.0
+	var ici := camera.global_position
+	var avant := -camera.global_basis.z
+	avant.y *= 0.2
+	var recu := 0.0
+	var ouvert := 0.0
+	var espace := get_world_3d().direct_space_state
+	for d: float in [2.5, 7.0, 14.0]:
+		var p := ici + avant * d
+		var c := _clarte.en(p)
+		ouvert += c.x / 3.0
+		var e := jour.ciel.get_luminance() * jour.hemi * 0.8 * c.x + jour.astre.get_luminance() * jour.force * (1.0 - jour.nuit) * 0.48 * c.y + 0.1 * jour.nuit
+		_rayon.from = p
+		_rayon.to = p + direction * 60.0
+		if jour.force > 0.05 and espace.intersect_ray(_rayon).is_empty():
+			e += jour.astre.get_luminance() * jour.force * (1.0 + 0.8 * jour.nuit) * 0.55
+		recu += e / 3.0
+	var ciel := jour.horizon.lerp(jour.milieu, 0.5).get_luminance()
+	var vu := lerpf(recu * MURS / PI, ciel, 0.4 * ouvert)
+	var o := _image.oeil
+	return clampf(pow(o["cible"] / maxf(vu, 0.0001), o["regard"]), o["regardMin"], o["regardMax"])

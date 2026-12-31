@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 // Tout ce qui pousse et toutes les pierres scannées. Une seule matière par niveau de détail ;
 // le passage d'un niveau à l'autre se fait plante par plante, en trame, jamais d'un coup.
 
@@ -100,4 +101,5 @@ void fragment() {
 	SPECULAR = 0.25;
 	BACKLIGHT = couleur * vec3(0.95, 1.05, 0.45) * feuille * (0.35 + 0.65 * v_jour) * 0.6;
 	NORMAL = n;
+	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

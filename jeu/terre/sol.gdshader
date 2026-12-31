@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 // Le sol du dehors. Les tuiles se raccordent sans fissure : à l'approche de son bord, chaque tuile prend
 // exactement la forme de la tuile deux fois plus grosse qui la suit.
 
@@ -158,4 +159,5 @@ void fragment() {
 	SPECULAR = 0.25;
 	AO = 0.75 + 0.25 * clamp(grain, 0.0, 1.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

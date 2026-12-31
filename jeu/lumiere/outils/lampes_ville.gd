@@ -94,6 +94,14 @@ func _recu(l: Lampes, q: Vector3) -> float:
 	return e
 
 
+## Lueur des lanternes calculée d'avance par Three.js : c'est elle qui porte la nuit, les vraies lampes ne font que l'accent.
+func _lueur(q: Vector3) -> float:
+	var p := ((q - Clarte.ORIGINE) / Clarte.PAS).floor()
+	var a := Ambiance.planches("feux").images[int(p.z)].get_pixel(int(p.x), int(p.y)).a
+	# Mêmes nombres que am_eclairer (ambiance.gdshaderinc) : force la plus grande, part qui arrive de tous côtés.
+	return a * a * 14.0 * 0.4
+
+
 func _rues(l: Lampes) -> void:
 	var rues: Array = _plan.get(&"RUES")
 	var total := 0
@@ -111,18 +119,19 @@ func _rues(l: Lampes) -> void:
 			var n := maxi(1, int(pts[k].distance_to(pts[k + 1]) / 2.0))
 			for j in n:
 				var c := pts[k].lerp(pts[k + 1], float(j) / n)
-				var bon := _recu(l, Vector3(c.x, Monde.SOL_TUNIS + 1.5, c.y)) >= LISIBLE
+				var bon := _recu(l, Vector3(c.x, Monde.SOL_TUNIS + 1.5, c.y)) + _lueur(Vector3(c.x, Monde.SOL_TUNIS + 1.5, c.y)) >= LISIBLE
 				total += 1
 				claires += int(bon)
 				sombre = 0.0 if bon else sombre + 2.0
 				if sombre > trou:
 					trou = sombre
 					trou_ou = c
-	print("  rues pavées : %d %% éclairées par une lampe, plus long trou %.0f m vers %s ; ailleurs, lune et ciel seuls" % [claires * 100 / maxi(total, 1), trou, trou_ou])
+	print("  rues pavées : %d %% éclairées par une lampe ou sa lueur, plus long trou %.0f m vers %s ; ailleurs, lune et ciel seuls" % [claires * 100 / maxi(total, 1), trou, trou_ou])
 	print("  rues pavées : %.0f m, soit %d lampes à une tous les 14 m" % [long, ceili(long / 14.0)])
 	var lieux: Dictionary[String, Vector2] = {"Bab el-Bhar": Vector2(164, 0), "Bab Jedid": Vector2(0, 144), "Bab Souika": Vector2(0, -144)}
 	for nom in lieux:
-		var e := _recu(l, Vector3(lieux[nom].x, Monde.SOL_TUNIS + 1.5, lieux[nom].y))
+		var q := Vector3(lieux[nom].x, Monde.SOL_TUNIS + 1.5, lieux[nom].y)
+		var e := _recu(l, q) + _lueur(q)
 		voir(nom + " lisible la nuit", e >= LISIBLE, "%.3f" % e)
 	var cour: Rect2 = _plan.get(&"ZITOUNA")
 	var dedans := 0

@@ -2,6 +2,7 @@ shader_type spatial;
 // Barq en un seul objet : poil, sabots, yeux et harnais. La robe est peinte point par point d'après la place au repos,
 // donc elle reste nette quand le moteur retire des triangles. Mêmes images et même calcul que `Matieres`.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://ambiance/ambiance.gdshaderinc"
 
 uniform sampler2D poil_couleur : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D poil_relief : hint_normal, repeat_enable, filter_linear_mipmap;
@@ -163,4 +164,5 @@ void fragment() {
 		SPECULAR = 0.6;
 		AO = 1.0;
 	}
+	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }
