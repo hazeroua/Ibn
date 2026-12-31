@@ -49,11 +49,23 @@ func _ready() -> void:
 func _installer(nom: StringName) -> bool:
 	var debut := Time.get_ticks_msec()
 	var scene := await _charger("res://%s/%s.tscn" % [nom, nom])
-	var n := scene.instantiate() if scene else null
+	if scene == null or not _saine(scene):
+		return false
+	var n := scene.instantiate()
 	if n == null:
 		return false
 	_ajouter(n)
 	print("module %s : %d ms" % [nom, Time.get_ticks_msec() - debut])
+	return true
+
+
+## Une scène dont le script principal est cassé se fabrique quand même, mais vide : on la refuse.
+func _saine(scene: PackedScene) -> bool:
+	var s := scene.get_state()
+	for i in s.get_node_property_count(0):
+		if s.get_node_property_name(0, i) == &"script":
+			var script := s.get_node_property_value(0, i) as Script
+			return script != null and script.can_instantiate()
 	return true
 
 

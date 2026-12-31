@@ -12,7 +12,7 @@ const PRIERES: Dictionary[StringName, float] = {
 }
 
 ## Durée d'une journée entière, en secondes.
-var duree_jour := 1800.0
+var duree_jour := 3600.0
 var heure := 9.0
 var jour := 1
 
@@ -40,6 +40,9 @@ func est_nuit() -> bool:
 
 ## Vecteur unité du sol vers le soleil : lever à l'est (+X), midi au sud (+Z), 62 degrés au plus haut.
 func direction_soleil() -> Vector3:
-	var a := (heure - LEVER) / (COUCHER - LEVER) * PI
+	# Un demi-tour le jour, l'autre la nuit : aucun saut à minuit.
+	var depuis := fposmod(heure - LEVER, 24.0)
+	var clair := COUCHER - LEVER
+	var a := depuis / clair * PI if depuis < clair else PI + (depuis - clair) / (24.0 - clair) * PI
 	var plan := Vector3(0.0, sin(deg_to_rad(62.0)), cos(deg_to_rad(62.0)))
 	return (Vector3.RIGHT * cos(a) + plan * sin(a)).normalized()

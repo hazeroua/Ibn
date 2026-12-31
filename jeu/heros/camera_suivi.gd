@@ -57,7 +57,8 @@ func _process(delta: float) -> void:
 		angle = 34.0
 	fov = lerpf(fov, angle, 1.0 - exp(-5.0 * delta))
 	_voulu = lerpf(_voulu, 5.6 if en_selle else 3.4, 1.0 - exp(-4.0 * delta))
-	var haut := t.origin + Vector3.UP * (1.05 if en_selle else 1.55)
+	# En selle, la tête est à 1,62 m au-dessus de l'origine du cavalier : on vise ses épaules.
+	var haut := t.origin + Vector3.UP * (1.45 if en_selle else 1.55)
 	var y := lerpf(_pivot.y, haut.y, 1.0 - exp(-14.0 * delta))
 	_pivot = Vector3(haut.x, haut.y if absf(y - haut.y) > 1.5 else y, haut.z)
 	var orientation := Basis.from_euler(Vector3(tangage, lacet, 0.0))
@@ -78,3 +79,5 @@ func rejoindre(angle: float) -> void:
 	lacet = angle
 	tangage = -0.12
 	_pivot = _sujet.global_position + Vector3.UP * 1.55
+	# Tout de suite en place : derrière le menu, le jeu est en pause et la caméra ne bougerait pas.
+	_process(0.0)

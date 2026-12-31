@@ -43,9 +43,15 @@ func _chevaucher(h: Heros) -> void:
 	await _tenir([&"monter"], 0.1)
 	_voir("monter", h.etat == Heros.Etat.EN_SELLE, h.etat)
 	h.camera.lacet = -PI / 2.0
-	await _tenir([&"avancer", &"courir"], 5.0)
-	var v := Monde.barq.velocity.length()
-	_voir("galoper", v > 9.0, v)
+	var v := 0.0
+	var trajet := PackedStringArray()
+	for i in 10:
+		await _tenir([&"avancer", &"courir"], 0.5)
+		var allure := Monde.barq.get_real_velocity().length()
+		v = maxf(v, allure)
+		var p := Monde.barq.global_position
+		trajet.append("%.0f, %.1f, %.0f à %.1f" % [p.x, p.y, p.z, allure])
+	_voir("galoper", v > 9.0, "%.1f m/s ; %s" % [v, " | ".join(trajet)])
 	_voir("rester en selle", _loin(Monde.barq.global_position, h) < 0.8, _loin(Monde.barq.global_position, h))
 	await _attendre(3.0)
 	await _tenir([&"monter"], 0.1)

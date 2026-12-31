@@ -65,3 +65,46 @@ occlusion_culling/use_occlusion_culling=true
 textures/default_filters/anisotropic_filtering_level=2
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+
+[shader_globals]
+
+ciel_haut={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_horizon={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_sol={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_lueur={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_nuage={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_disque={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ciel_soleil={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+ciel_lune={
+"type": "vec3",
+"value": Vector3(0, -1, 0)
+}
+ciel_etat={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ciel_lampes={
+"type": "float",
+"value": 0.0
+}

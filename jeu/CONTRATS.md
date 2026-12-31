@@ -30,7 +30,7 @@ Un outil de fabrication reste dans le dossier de son module : `<module>/outils/f
 
 ## Couches de collision
 1 décor fixe · 2 héros · 3 bêtes · 4 passants · 5 petits objets · 6 zones. La caméra n'est arrêtée que par le décor.
-Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le relief. **Un escalier est une rampe** ; aucune marche de collision de plus de 8 cm. Un passage du joueur fait 1,4 m de large au moins, 2,6 m s'il est ouvert à Barq.
+Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le relief. **Un escalier est une rampe** ; aucune marche de collision de plus de 8 cm. Un passage du joueur fait 1,4 m de large au moins, 2,6 m de large et 3 m de haut (auvents et toiles compris) s'il est ouvert à Barq ; ailleurs, l'entrée lui est barrée.
 
 ## Groupes
 `heros` · `monture` · `bete` · `passant` · `feu`. Repères posés par `ville` et `terre`, tous des `Marker3D` tournés vers -Z, lus par `decors`, `foule`, `lumiere`, `sons` :
@@ -55,6 +55,9 @@ Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le
 ## Règles
 - `_ready` d'un module sous 1 s : le lourd se fabrique par un outil et se range en `.res`. Un fichier de plus de 20 Mo se discute avec GODOT.
 - Aucun nœud créé dans une variable de script hors de l'arbre (`@onready` ou `_ready`), sinon il fuit. Rien d'alloué à chaque image dans une boucle.
+- Un `class_name` est unique dans tout le projet : ajoute le nom de ton module (`LotVille`, pas `Lot`). Un script d'outil s'en passe et utilise `preload`.
+- **Piège** : sans fenêtre, `MultiMesh.set_instance_transform` s'enregistre vide, sans erreur. Un outil de fabrication remplit `MultiMesh.buffer`, puis relit le fichier et compte.
+- À tout moment, `jeu/` doit pouvoir se lancer : fabrique une donnée avant d'écrire le code qui la charge.
 - Au loin : LOD et `visibility_range` avec fondu. Rien n'apparaît sous les yeux.
 - Avant de rendre : `node outils/godot.mjs verifier` à 0 erreur, puis `node outils/godot.mjs lancer 60 --essai` sans raté. Une erreur dans le dossier d'un autre se signale, elle ne se corrige pas. Un lot est fini quand gcritique1 n'a plus de reproche grave.
 - Ce que personne n'a vu à l'écran se dit « pas vu ».
