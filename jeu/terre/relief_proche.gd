@@ -3,8 +3,8 @@ extends Node3D
 ## Grille fine de la campagne, instanciée autour de l'œil. Les places ne changent qu'au franchissement d'un carreau.
 
 const CARREAU := 4.0
-const DIVISIONS := 16
-const COTE := 7
+const DIVISIONS := 20
+const COTE := 5
 
 var matiere: ShaderMaterial
 var _lot := MultiMesh.new()

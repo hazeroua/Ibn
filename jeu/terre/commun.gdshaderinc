@@ -20,6 +20,10 @@ const int JARDIN = 6;
 const int JACHERE = 7;
 const float PAS_CHAUME = 0.62;
 
+float relief_chaume(float r) {
+	return 0.036 * cos(r * 6.2831853 / PAS_CHAUME);
+}
+
 // Couleurs linéaires, d'après lumiere/PALETTE.md.
 const vec3 TERRE_CLAIRE = vec3(0.440, 0.225, 0.100);
 const vec3 HERBE_VIVE = vec3(0.145, 0.175, 0.052);

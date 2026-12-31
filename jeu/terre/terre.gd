@@ -79,16 +79,15 @@ func _poser_flore(cartes: Dictionary) -> void:
 	_semis.semis = load(DONNEES + "semis.res") as DonneesSemis
 	add_child(_semis)
 	_matieres.append_array(_semis.matieres)
-	var proche := 14.0
-	var touffe := TapisTerre.eventails()
+	var proche := 6.0
+	var touffe := TapisTerre.touffe(13, 2, 0.007, 0.095, 83, 0.53)
 	var pailles := TapisTerre.pailles()
-	_chaume = _etendre(cartes, TapisTerre.touffe(9, 1, 0.018, 0.115, 17, 0.32), 3, 4.0, 8.0, 14.0)
-	_herbe = _etendre(cartes, touffe, 0, 7.0, proche, 5.5)
-	_herbe.set_shader_parameter(&"pailles", pailles)
-	var large := _etendre(cartes, touffe, 0, 20.0, 40.0, 0.48)
+	_chaume = _etendre(cartes, TapisTerre.touffe(7, 1, 0.006, 0.085, 17, 0.32), 3, 4.0, 8.0, 14.0)
+	_herbe = _etendre(cartes, touffe, 4, 3.0, proche, 4.0)
+	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 40.0, 0.56)
 	large.set_shader_parameter(&"pailles", pailles)
 	large.set_shader_parameter(&"debut", proche)
-	large.set_shader_parameter(&"taille", 1.35)
+	large.set_shader_parameter(&"taille", 0.85)
 	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 7.0, 14.0, 1.0)
 	_etendre(cartes, flore.formes[&"fleur_b"][0], 2, 12.0, 12.0, 0.06)
 	_etendre(cartes, flore.formes[&"rosette_a"][0], 2, 12.0, 12.0, 0.06)

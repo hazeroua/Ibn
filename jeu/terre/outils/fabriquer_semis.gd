@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_rives()
 	_lieux()
 	_combler()
+	_oliveraie_lac()
 	var total := 0
 	for nom in _semis.places:
 		var n := _semis.places[nom].size() / 12
@@ -37,6 +38,25 @@ func _initialize() -> void:
 	print("semis : %d plantes et pierres, %d troncs, %d coins, %s, %d ms" % [total, _semis.troncs.size(), _semis.coins.size(),
 		error_string(ResourceSaver.save(_semis, DONNEES + "semis.res", ResourceSaver.FLAG_COMPRESS)), Time.get_ticks_msec() - t0])
 	quit()
+
+
+## Blé sous les oliviers. Après les autres semis pour préserver leurs tirages.
+func _oliveraie_lac() -> void:
+	var origine := Vector2(240, 40)
+	var axe := Vector2.from_angle(_geo.rang(3, 0) * PI / 32.0)
+	for j in range(-1, 4):
+		for i in range(-6, 2):
+			var p := origine + axe * (i * 8.5 - 2.8) + axe.orthogonal() * (j * 8.0 - 1.4)
+			p += Vector2(_r.randf_range(-0.7, 0.7), _r.randf_range(-0.7, 0.7))
+			if p.y > 49.0 or not _libre(p.x, p.y, 2.0) or p.distance_to(origine) < 2.4:
+				continue
+			var libre := true
+			for tronc in _semis.troncs:
+				if p.distance_squared_to(Vector2(tronc.x, tronc.z)) < 25.0:
+					libre = false
+					break
+			if libre:
+				_poser(&"olivier_a" if _r.randf() < 0.5 else &"olivier_b", p.x, p.y, _r.randf_range(0.85, 1.26))
 
 
 func _sols(x: float, z: float) -> Color:

@@ -22,8 +22,7 @@ const float JEU = 3.0;
 
 varying vec3 monde;
 
-// Le labour et les ornières déplacent la grille. Les rangs plus fins sont
-// calculés par pixel : la maille de 25 cm n'échantillonne pas leurs flancs.
+// La grille de 20 cm porte environ trois sommets par sillon de chaume.
 float petit_relief(vec2 xz) {
 	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
 	vec2 travers;
@@ -33,7 +32,7 @@ float petit_relief(vec2 xz) {
 	float u = dot(xz, travers);
 	float longueur = dot(xz, vec2(travers.y, -travers.x));
 	float phase = u + 0.55 * sin(longueur * 0.031 + u * 0.011) + 0.16 * sin(longueur * 0.137 + u * 0.05);
-	float h = 0.0;
+	float h = c == BLE ? champ * relief_chaume(u) : 0.0;
 	if (c == LABOUR || c == OLIVIERS) {
 		float y = cos(phase * 6.2831853 / 0.78);
 		h += champ * (c == LABOUR ? 1.0 : 0.4) * (0.062 * y + 0.012 * y * y);
@@ -49,7 +48,7 @@ void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (relief_fin) {
 		float distance_oeil = distance(p.xz, oeil.xz);
-		float fondu = 1.0 - smoothstep(9.0, 12.5, distance_oeil);
+		float fondu = 1.0 - smoothstep(5.5, 8.0, distance_oeil);
 		p.y = hauteur_sol(p.xz) + petit_relief(p.xz) * fondu + 0.018;
 		if (max(abs(p.x) - 170.0, abs(p.z) - 150.0) < 2.0) p.y -= 3.0;
 	} else {
@@ -67,7 +66,7 @@ void vertex() {
 		vec2 d = abs(p.xz - oeil.xz);
 		float debut = 0.5 * etendue * cote + cote + JEU;
 		p.y = mix(h, gros, clamp((max(d.x, d.y) - debut) / max(etendue * cote - JEU - debut, 1.0), 0.0, 1.0));
-		p.y -= 0.16 * (1.0 - smoothstep(9.0, 12.5, distance(p.xz, oeil.xz)));
+		p.y -= 0.16 * (1.0 - smoothstep(5.5, 8.0, distance(p.xz, oeil.xz)));
 	}
 	monde = p;
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
@@ -76,7 +75,7 @@ void vertex() {
 
 void fragment() {
 	vec2 xz = monde.xz;
-	if (relief_fin && distance(xz, oeil.xz) > 12.5) discard;
+	if (relief_fin && distance(xz, oeil.xz) > 8.0) discard;
 	vec2 uv = uv_carte(xz);
 	vec2 nc = texture(carte_normales, uv).rg * (255.0 / 127.0) - 1.0;
 	nc *= abs(nc);
@@ -136,17 +135,18 @@ void fragment() {
 			couvert = 0.0;
 			bosse = travers * pente_rang * 0.55;
 		} else if (c == BLE) {
-			// Les sillons s'interrompent sous les mottes et les amas de paille.
+			// La paille accroche la lumière sur les crêtes.
 			ble = champ;
 			float amas = smoothstep(0.25, 0.72, petit.b * 0.65 + grand.g * 0.35);
 			// Le canal vert linéaire de la terre est centré sur 0,60.
 			float motte = smoothstep(0.47, 0.73, t1.g * 0.78 + t2.g * 0.22);
-			float rang = mix(0.16, 0.82, amas);
+			float rang = mix(0.72, 1.0, amas);
 			fond = mix(vec3(0.115, 0.068, 0.039), terre_brune, motte);
-			fond = mix(fond, paille, clamp(0.37 * amas - 0.16 * pente_rang * rang, 0.0, 0.55));
+			fond = mix(fond, paille, clamp(0.12 + 0.29 * amas - 0.24 * pente_rang * rang, 0.0, 0.7));
 			fond *= clamp(0.57 + 0.64 * grain + 0.25 * (petit.r - 0.5), 0.42, 1.45);
-			relief *= 1.0 + champ * 0.85;
-			bosse = travers * onde * 0.16 * rang * champ;
+			fond *= 1.0 - 0.18 * pente_rang * rang;
+			float fin = relief_fin ? 1.0 - smoothstep(5.5, 8.0, distance(xz, oeil.xz)) : 0.0;
+			bosse = travers * onde * (0.50 - 0.39 * fin) * rang * champ;
 			couvert = 0.0;
 		} else if (c == FEVES || c == JARDIN) {
 			// Terre sèche entre les fèves, terre humifère dans les jardins irrigués.

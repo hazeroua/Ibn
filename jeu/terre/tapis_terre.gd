@@ -89,7 +89,7 @@ func _contient_ble(x: float, z: float) -> bool:
 	return false
 
 
-## Deux éventails croisés, partagés par les touffes proches et lointaines.
+## Deux éventails croisés, pour les touffes lointaines.
 static func eventails() -> ArrayMesh:
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -108,7 +108,7 @@ static func pailles() -> ImageTexture:
 	var img := Image.create_empty(256, 256, false, Image.FORMAT_RG8)
 	var r := RandomNumberGenerator.new()
 	r.seed = 713
-	for i in 38:
+	for i in 21:
 		var pied := r.randf_range(-0.95, 0.95)
 		var courbe := pied * 53.0 + r.randf_range(-29.0, 29.0)
 		var h := r.randi_range(130, 252) - int(absf(courbe) * 0.65)
@@ -116,13 +116,13 @@ static func pailles() -> ImageTexture:
 		for y in h:
 			var t := float(y) / h
 			var x := 128.0 + pied * 37.0 + courbe * t * t
-			var demi := 2.3 - 1.85 * t
+			var demi := 1.45 - 1.05 * t
 			if i % 7 == 0:
 				demi += 1.8 * smoothstep(0.8, 0.86, t) * (1.0 - smoothstep(0.95, 1.0, t))
 			for j in range(floori(x - demi), ceili(x + demi) + 1):
 				var opacite := clampf(demi + 0.5 - absf(x - j), 0.0, 1.0)
 				if opacite > img.get_pixel(j, y).r:
-					img.set_pixel(j, y, Color(opacite, ton, 0))
+					img.set_pixel(j, y, Color(opacite, ton * opacite, 0))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -142,7 +142,7 @@ static func touffe(brins: int, crans: int, large: float, etalement: float, grain
 		var pied := dehors * etalement * r.randf_range(0.1, 1.0)
 		var angle := a + r.randf_range(-0.9, 0.9)
 		var travers := Vector3(-sin(angle), 0.0, cos(angle)) * large * 0.5
-		var h := r.randf_range(0.6, 1.05)
+		var h := r.randf_range(0.38, 1.15)
 		var courbe := r.randf_range(0.15, 0.55) * courbure
 		var ton := r.randf()
 		var o := points.size()

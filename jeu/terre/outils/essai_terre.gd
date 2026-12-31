@@ -110,6 +110,17 @@ func _comparer() -> void:
 	var sol := donnees.sols.get_pixelv(pixel)
 	_voir("chaume vers le lac", sol.b8 / 32 == Geo.Culture.BLE and sol.g * 17.0 - 4.0 >= 2.2, sol.b8)
 
+	var semis := load("res://terre/donnees/semis.res") as DonneesSemis
+	var oliviers := 0
+	for nom: StringName in [&"olivier_a", &"olivier_b"]:
+		var places := semis.places[nom]
+		for k in range(0, places.size(), 12):
+			if Vector2(places[k + 3], places[k + 11]).distance_to(Vector2(240, 40)) < 19.0:
+				oliviers += 1
+	_voir("oliviers autour du chaume", oliviers >= 5, oliviers)
+	var arches := _terre.get_node_or_null(^"Lieux/ArcadesLacTablier0") as MultiMeshInstance3D
+	_voir("aqueduc vers le lac", arches != null and arches.multimesh.instance_count >= 8, arches)
+
 
 func _a_terre(p: Vector2) -> Vector3:
 	return Vector3(p.x, Monde.hauteur(p.x, p.y), p.y)

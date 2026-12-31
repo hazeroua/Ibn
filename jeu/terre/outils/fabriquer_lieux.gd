@@ -28,7 +28,8 @@ func _initialize() -> void:
 	_r.seed = 21
 	_relief = load(DONNEES + "relief.res") as DonneesRelief
 	_racine.name = "Lieux"
-	_aqueduc()
+	_aqueduc("Aqueduc", GeoTerre.AQUEDUC_DEBUT, GeoTerre.AQUEDUC_FIN, 33.0)
+	_aqueduc("ArcadesLac", Vector2(249, 56), Vector2(349, 56), 41.0, true)
 	_marabout()
 	_cimetiere()
 	_puits()
@@ -119,9 +120,8 @@ func _repere(groupe: StringName, t: Transform3D, metas := {}) -> void:
 
 ## Des piles massives et des arches toutes pareilles : l'aqueduc d'Hadrien, encore debout sur presque toute sa longueur.
 ## Le canal descend doucement vers Tunis ; près de la montagne, il entre dans la pente.
-func _aqueduc() -> void:
-	var de: Vector2 = GeoTerre.AQUEDUC_DEBUT
-	var axe: Vector2 = GeoTerre.AQUEDUC_FIN - de
+func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, double_etage := false) -> void:
+	var axe := fin - de
 	var longueur := axe.length()
 	var u := axe / longueur
 	var base := Basis(Vector3.UP, atan2(-u.y, u.x))
@@ -131,13 +131,17 @@ func _aqueduc() -> void:
 	tablier.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS, 3.5, 0.0, PIERRE)
 	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.3, 0)), Vector3(BAIE, 0.45, EPAIS + 0.7), PIERRE.lightened(0.05))
 	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.75, 0)), Vector3(BAIE, 1.25, 2.2), PIERRE.darkened(0.06))
+	# L’étage intermédiaire porte le second rang de piles, sans canal.
+	var arcade := Trousse.new()
+	arcade.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS + 0.04, 3.5, 0.0, PIERRE)
+	arcade.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.3, 0)), Vector3(BAIE, 0.45, EPAIS + 0.7), PIERRE.lightened(0.05))
 	var pile := Trousse.new()
 	pile.boite(&"pierre_taillee", Transform3D.IDENTITY, Vector3(3.0, 1.0, EPAIS), PIERRE)
 	var imposte := Trousse.new()
 	imposte.boite(&"pierre", Transform3D.IDENTITY, Vector3(3.5, 0.5, EPAIS + 0.5), PIERRE.lightened(0.05))
 	var plein := Trousse.new()
 	plein.boite(&"pierre", Transform3D.IDENTITY, Vector3(BAIE, 1.0, 2.2), PIERRE.darkened(0.04))
-	var mailles := {"Tablier": tablier.maille(), "Pile": pile.maille(), "Imposte": imposte.maille(), "Mur": plein.maille()}
+	var mailles := {"Arcade": arcade.maille(), "Tablier": tablier.maille(), "Pile": pile.maille(), "Imposte": imposte.maille(), "Mur": plein.maille()}
 	var solides: Array[Array] = []
 	var lots := {}
 	var ruine := {}
@@ -148,19 +152,21 @@ func _aqueduc() -> void:
 			for q in geo.pistes[nom]:
 				piste = minf(piste, q.distance_to(p) - GeoTerre.TRACES[nom][0])
 		# Une pile qui gênerait la piste est tombée depuis longtemps ; quelques autres aussi.
-		if piste < 3.5 or GeoTerre.hasard(k, 4.0) < 0.05:
+		if piste < 3.5 or (not double_etage and GeoTerre.hasard(k, 4.0) < 0.05):
 			ruine[k] = true
 	var arches := 0
 	for k in baies + 1:
 		var p := de + u * (k * BAIE)
 		var lot := k / 23
-		var niveau := 33.0 + 3.0 * k / baies
+		var niveau := altitude + (0.0 if double_etage else 3.0 * k / baies)
 		var bas := minf(_h(p.x + u.y * 1.5, p.y - u.x * 1.5), _h(p.x - u.y * 1.5, p.y + u.x * 1.5)) - 0.6
 		var naissance := niveau - 7.0
 		if naissance - bas > 1.5 and not ruine.has(k):
 			var h := naissance - bas
 			_lot(lots, "Pile", lot, Transform3D(base.scaled_local(Vector3(1, h - 0.4, 1)), Vector3(p.x, bas, p.y)))
 			_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 0.5, p.y)))
+			if double_etage:
+				_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 8.5, p.y)))
 			solides.append([Transform3D(base, Vector3(p.x, bas + h * 0.5, p.y)), Vector3(3.0, h, EPAIS)])
 		if k == baies:
 			break
@@ -170,6 +176,10 @@ func _aqueduc() -> void:
 			if not ruine.has(k) and not ruine.has(k + 1):
 				_lot(lots, "Tablier", lot, Transform3D(base, Vector3(c.x, naissance, c.y)))
 				solides.append([Transform3D(base, Vector3(c.x, naissance + 5.3, c.y)), Vector3(BAIE, 3.4, EPAIS)])
+				if double_etage:
+					_lot(lots, "Arcade", lot, Transform3D(base, Vector3(c.x, naissance - 8.0, c.y)))
+					solides.append([Transform3D(base, Vector3(c.x, naissance - 3.0, c.y)), Vector3(BAIE, 1.5, EPAIS)])
+					arches += 1
 				arches += 1
 		elif not ruine.has(k) and not ruine.has(k + 1):
 			var mur := maxf(niveau, sol + 1.6) - sol + 1.2
@@ -182,10 +192,10 @@ func _aqueduc() -> void:
 		mm.instance_count = lots[cle].size() / 12
 		mm.buffer = lots[cle]
 		var i := MultiMeshInstance3D.new()
-		i.name = "Aqueduc" + cle.replace(" ", "")
+		i.name = prefixe + cle.replace(" ", "")
 		i.multimesh = mm
 		_ajouter(i)
-	_corps("AqueducCorps", solides)
+	_corps(prefixe + "Corps", solides)
 	print("  aqueduc : %d arches, %d piles tombées, %d solides ; une arche %d triangles" % [arches, ruine.size(), solides.size(), _triangles(mailles["Tablier"])])
 
 

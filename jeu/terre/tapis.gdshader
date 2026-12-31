@@ -8,7 +8,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
-// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré.
+// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches.
 uniform int sorte = 0;
 uniform float rayon = 30.0;
 // Le tapis large commence où finit le tapis serré.
@@ -35,6 +35,9 @@ void vertex() {
 	float h2 = alea(graine + 17.3);
 	float h3 = alea(graine + 51.9);
 	vec2 xz = origine.xz + (vec2(h1, h2) - 0.5) * ecart;
+	float tirage = alea(graine + 78.4);
+	float largeur = alea(graine + 94.2);
+	float racine = 0.0;
 	float loin = distance(xz, oeil.xz);
 	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
 	vec4 milieu = textureLod(carte_milieux, uv_carte(xz), 0.0);
@@ -48,7 +51,7 @@ void vertex() {
 	bool dehors = q.x + q.y > 2.0 && max(abs(xz.x), abs(xz.y)) < DEMI;
 
 	bool chaume = sorte == 3;
-	bool brins = sorte == 0 || chaume;
+	bool brins = sorte == 0 || sorte == 4 || chaume;
 	if (brins) {
 		float plaque = smoothstep(0.42, 0.72, milieu.b * 0.6 + bruit.r * 0.25 + bruit.g * 0.25);
 		present = plaque * smoothstep(0.2, 1.4, piste + (h3 - 0.5) * 0.6) * (1.0 - sols.a);
@@ -56,19 +59,22 @@ void vertex() {
 		teinte = mix(vec3(0.36, 0.265, 0.125), vec3(0.62, 0.50, 0.27), h1 * 0.7 + 0.3 * h2);
 		vec2 travers;
 		int c = culture(xz, travers);
-		if (chaume) {
-			// Deux lignes de tiges par sillon, comme dans src/coeur/prairie.js.
-			float pas_rang = PAS_CHAUME * 0.5;
+		if (c == BLE && bord > 1.5) {
 			float r = dot(xz, travers);
-			xz += travers * (round(r / pas_rang) * pas_rang - r + (h3 - 0.5) * 0.09);
-			present = c == BLE ? smoothstep(1.5, 2.2, bord) * (0.65 + 0.35 * bruit.g) : 0.0;
-			haut = 0.28 + 0.14 * h3;
+			float ecart_rang = (alea(graine + 31.7) - 0.5) * (chaume ? 0.22 : 0.15);
+			xz += travers * (round(r / PAS_CHAUME) * PAS_CHAUME - r + ecart_rang);
+			float fondu = 1.0 - smoothstep(5.5, 8.0, loin);
+			racine = fondu * (0.018 + relief_chaume(ecart_rang) * smoothstep(0.6, 3.2, bord));
+		}
+		if (chaume) {
+			present = c == BLE ? smoothstep(1.5, 2.2, bord) * smoothstep(0.3, 1.4, piste) * (0.55 + 0.4 * bruit.g) : 0.0;
+			haut = 0.10 + 0.17 * h3;
 		} else if (bord > 1.5) {
 			if (c == BLE) {
-				// Touffes hautes par plaques entre les rangs de paille coupée.
+				// Quelques tiges hautes par plaques dans les rangs de chaume.
 				float masse = smoothstep(0.28, 0.68, bruit.g);
-				present = (0.50 + 0.48 * masse) * smoothstep(0.0, 0.85, piste);
-				haut = 0.30 + 0.16 * h3 + 0.04 * masse;
+				present = (0.16 + 0.54 * masse) * smoothstep(0.0, 0.85, piste);
+				haut = 0.16 + 0.37 * h3 * h3 + 0.09 * masse;
 				teinte = mix(vec3(0.25, 0.155, 0.062), vec3(0.59, 0.43, 0.19), h1);
 			} else if (c == FEVES || c == JARDIN) {
 				// En rang : la touffe glisse jusqu'au sillon le plus proche.
@@ -106,10 +112,10 @@ void vertex() {
 		haut = mix(0.8, 1.7, h3);
 		teinte = vec3(0.9 + 0.3 * h1);
 	}
-	float y = hauteur_sol(xz);
+	float y = hauteur_sol(xz) + racine;
 	present *= step(0.12, y);
 	float grandir = (1.0 - smoothstep(rayon * 0.78, rayon, loin)) * smoothstep(debut * 0.65, debut + 0.001, loin);
-	grandir *= dehors && present > 0.0 ? smoothstep(h2 - 0.04, h2 + 0.04, present * 1.04) : 0.0;
+	grandir *= dehors && present > 0.0 ? smoothstep(tirage - 0.04, tirage + 0.04, present * 1.04) : 0.0;
 
 	float a = h1 * 6.2831853;
 	mat2 tour = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
@@ -120,7 +126,14 @@ void vertex() {
 	vec3 p;
 	if (brins) {
 		float t = UV.y;
-		p = vec3(v.x * (0.6 + 0.5 * haut) * taille, v.y * haut, v.z * (0.6 + 0.5 * haut) * taille) * grandir;
+		float ampleur = taille * mix(0.44, 1.05, largeur);
+		if (sorte == 4) {
+			// Chaque brin garde sa graine du pied à la pointe.
+			float brin = alea(graine + COLOR.r * 21.0);
+			v.y *= mix(0.52, 1.28, brin);
+			teinte *= mix(0.69, 1.16, brin);
+		}
+		p = vec3(v.x * ampleur, v.y * haut, v.z * ampleur) * grandir;
 		float onde = dot(xz, vec2(0.8, 0.6)) * 0.12 - TIME * 1.3;
 		float souffle = (0.45 + 0.45 * sin(onde) + 0.2 * sin(TIME * (3.6 + h2 * 2.0) + h3 * 40.0)) * 0.24 * haut * t * t;
 		p.xz += vec2(0.8, 0.6) * souffle * grandir * (chaume ? 0.15 : 1.0);
@@ -138,7 +151,7 @@ void vertex() {
 		p = v * haut * taille * grandir;
 		if (sorte == 1) {
 			p.y *= 0.62 + 0.30 * h1;
-			p.y += 0.018 * (1.0 - smoothstep(9.0, 12.5, loin)) * grandir;
+			p.y += 0.018 * (1.0 - smoothstep(5.5, 8.0, loin)) * grandir;
 			teinte *= mix(0.42, 1.0, smoothstep(0.0, 0.08, v.y));
 		}
 		float code = floor(COLOR.r * 255.0 + 0.5);
@@ -161,7 +174,7 @@ void fragment() {
 	vec3 couleur = v_teinte;
 	if (sorte == 0) {
 		vec2 brin = texture(pailles, UV).rg;
-		if (brin.r < 0.28) discard;
+		if (brin.r < 0.18) discard;
 		couleur *= 0.63 + 0.56 * brin.g / brin.r;
 	} else if (v_planche >= 0.0) {
 		vec4 c = texture(couleurs, vec3(UV, v_planche));
