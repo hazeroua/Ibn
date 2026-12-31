@@ -3,6 +3,7 @@ extends SceneTree
 ## (couleur et transparence ; relief et épaisseur) et `donnees/flore.res`, les maillages à plusieurs niveaux.
 ##   node outils/godot.mjs script res://terre/outils/fabriquer_flore.gd [-- images]
 ## Les planches ne se refont qu'avec le mot `images`.
+## Avec -- palmiers, remplacer seulement les deux dattiers et leurs textures.
 
 const COTE := 1024
 const PLANCHES: Array[String] = [
@@ -19,7 +20,7 @@ const NIVEAUX: Array[Vector3] = [Vector3(1, 1.0, 320), Vector3(4, 1.75, 70), Vec
 const FEUILLUS: Array[Vector3] = [Vector3(1, 1.0, 460), Vector3(4, 1.92, 190), Vector3(20, 3.85, 65)]
 ## Pour les seuls arbres, au-delà de 74 m : quelques grands bouquets et un fût.
 const LOINTAIN := Vector3(170, 8.6, 16)
-const PALMES: Array[Vector3] = [Vector3(1, 1.0, 320), Vector3(1, 1.0, 60), Vector3(2, 1.25, 16)]
+const Dattiers := preload("res://terre/outils/palmier_atelier.gd")
 const PIERRES: Array[StringName] = [&"bloc_a", &"bloc_c", &"bloc_d", &"pierre_a", &"pierre_b", &"tronc_mort"]
 const MENUES: Array[StringName] = [&"caillou_a", &"caillou_b", &"caillou_c", &"caillou_d"]
 const HERBES: Array[StringName] = [&"touffe_b", &"rosette_a", &"fleur_b", &"pissenlit"]
@@ -33,13 +34,22 @@ var _couches: Array = []
 
 func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
+	if "palmiers" in OS.get_cmdline_user_args():
+		var f: DonneesFlore = load("res://terre/donnees/flore.res")
+		if not Dattiers.fabriquer(f):
+			quit(1)
+			return
+		var err := ResourceSaver.save(f,"res://terre/donnees/flore.res",ResourceSaver.FLAG_COMPRESS)
+		print("Dattiers ",error_string(err)," ",Time.get_ticks_msec()-t0," ms")
+		quit(int(err))
+		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://terre/flore"))
 	if "images" in OS.get_cmdline_user_args() or not FileAccess.file_exists("res://terre/flore/couleurs.webp"):
 		_planches()
 		print("planches : %d ms" % (Time.get_ticks_msec() - t0))
-	_formes()
+	var err_formes := _formes()
 	print("flore : %d ms" % (Time.get_ticks_msec() - t0))
-	quit()
+	quit(int(err_formes))
 
 
 func _planches() -> void:
@@ -83,7 +93,7 @@ func _planche(k: int) -> void:
 	_reliefs[k] = r
 
 
-func _formes() -> void:
+func _formes() -> Error:
 	_octets = FileAccess.get_file_as_bytes(_source.path_join("formes.bin"))
 	var l := _octets.decode_u32(0)
 	var tete: Dictionary = JSON.parse_string(_octets.slice(4, 4 + l).get_string_from_utf8())
@@ -99,8 +109,10 @@ func _formes() -> void:
 				o += (taille + 3) / 4 * 4
 	var r := DonneesFlore.new()
 	for nom in ARBRES:
+		if nom.begins_with("palmier"):
+			continue
 		var brut := _lire(tete["formes"][nom][1], debuts[nom][1])
-		var niveaux := PALMES if nom.begins_with("palmier") else NIVEAUX
+		var niveaux := NIVEAUX
 		if nom in [&"olivier_a", &"olivier_b", &"pistachier"]:
 			_etoffer(brut, nom == &"pistachier")
 			niveaux = FEUILLUS
@@ -110,6 +122,9 @@ func _formes() -> void:
 		if nom in ARBRES.slice(0, 7):
 			liste.append(_maille(_alleger(brut, int(LOINTAIN.x), LOINTAIN.y, int(LOINTAIN.z))))
 		r.formes[nom] = liste
+	if not Dattiers.fabriquer(r):
+		push_error("Fabrication impossible des dattiers")
+		return FAILED
 	r.formes[&"roseau"] = [_maille(_roseaux(26, 4)), _maille(_roseaux(10, 2, 2.2))]
 	var pierres: Array[Array] = []
 	for nom: String in ["pierre_a", "pierre_b"]:
@@ -126,7 +141,9 @@ func _formes() -> void:
 		for m: ArrayMesh in r.formes[nom]:
 			t.append(str(m.surface_get_array_index_len(0) / 3))
 		print("  %s : %s triangles, %s" % [nom, " / ".join(t), r.formes[nom][0].get_aabb().size])
-	print("formes : ", error_string(ResourceSaver.save(r, "res://terre/donnees/flore.res", ResourceSaver.FLAG_COMPRESS)))
+	var err := ResourceSaver.save(r, "res://terre/donnees/flore.res", ResourceSaver.FLAG_COMPRESS)
+	print("formes : ", error_string(err))
+	return err
 
 
 ## Même déformation avant réduction pour garder les fourches en place entre niveaux.

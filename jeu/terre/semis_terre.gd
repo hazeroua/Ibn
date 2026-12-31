@@ -13,7 +13,7 @@ const FONDU := 5.0
 const AVANCE := 2.75
 ## Portée de chaque niveau de détail, en mètres ; la dernière est celle où la plante disparaît.
 const ARBRE: Array[float] = [5.0, 12.0, 30.0, 74.0, 740.0]
-const PALMIER: Array[float] = [9.0, 27.0, 74.0, 740.0]
+const PALMIER: Array[float] = [24.0, 75.0, 740.0]
 const BUISSON: Array[float] = [5.0, 12.0, 30.0, 160.0]
 const PIERRE: Array[float] = [12.0, 160.0]
 const CAILLASSE: Array[float] = [9.0, 90.0]
@@ -95,13 +95,24 @@ func _regler() -> void:
 	_oeil_loin = _oeil
 
 
-func _matiere(de: float, a: float) -> ShaderMaterial:
-	var cle := "%.0f %.0f" % [de, a]
+static func matiere_dattier() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://terre/palme.gdshader")
+	m.set_shader_parameter(&"pennon", load("res://terre/palme_feuille.res"))
+	m.set_shader_parameter(&"ecorce", load("res://terre/palme_bois.res"))
+	m.set_shader_parameter(&"regimes", load("res://terre/palme_dattes.res"))
+	m.set_shader_parameter(&"silhouettes", load("res://terre/palme_vues.res"))
+	return m
+
+
+func _matiere(de: float, a: float, dattier := false) -> ShaderMaterial:
+	var cle := "%.0f %.0f %d" % [de, a, int(dattier)]
 	if not _faites.has(cle):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://terre/flore.gdshader")
-		m.set_shader_parameter(&"couleurs", _couleurs)
-		m.set_shader_parameter(&"reliefs", _reliefs)
+		var m := matiere_dattier() if dattier else ShaderMaterial.new()
+		if not dattier:
+			m.shader = load("res://terre/flore.gdshader")
+			m.set_shader_parameter(&"couleurs", _couleurs)
+			m.set_shader_parameter(&"reliefs", _reliefs)
 		_faites[cle] = m
 		matieres.append(m)
 		if de < 30.0 and a != OMBRE:
@@ -113,14 +124,28 @@ func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
 	var formes: Array = [_friche(true), _friche(false)] if nom == &"asphodeles" else flore.formes[nom]
 	var places: PackedFloat32Array = semis.places.get(nom, PackedFloat32Array())
 	places = places + en_plus
+	var dattier := nom in [&"palmier_a", &"palmier_b"]
+	if dattier:
+		# Au chargement seulement. Respecter l'azimut et la taille tirés au semis.
+		for i in range(0, places.size(), 12):
+			var b := Basis(Vector3(places[i], places[i+4], places[i+8]), Vector3(places[i+1], places[i+5], places[i+9]), Vector3(places[i+2], places[i+6], places[i+10]))
+			var tirage := sin(places[i+3]*6.47 + places[i+11]*9.21)
+			var h := 9.35 if nom == &"palmier_a" else 8.55
+			var taille := b.y.length()
+			b = b.orthonormalized() * Basis(Vector3.BACK, tirage*0.047)
+			var largeur := clampf(taille, 0.94, 1.04)
+			b = b * Basis.from_scale(Vector3(largeur, clampf(taille+0.045*tirage,7.1/h,10.9/h), largeur))
+			for j in 3:
+				for k in 3:
+					places[i+j*4+k] = b[k][j]
 	var e := Espece.new()
 	var rang := _especes.size()
 	e.portees.assign(FAMILLES.get(nom, ARBRE))
 	for k in e.portees.size():
 		var g := 0 if e.portees[k] <= PORTEE_MAX[0] else (1 if e.portees[k] <= PORTEE_MAX[1] else 2)
 		e.etages[g].append(k)
-		_lot(e, formes[k], _matiere(e.portees[k - 1] if k else 0.0, e.portees[k]), false)
-	_lot(e, formes[mini(3, formes.size() - 1)], _matiere(0.0, OMBRE), true)
+		_lot(e, formes[k], _matiere(e.portees[k - 1] if k else 0.0, e.portees[k], dattier), false)
+	_lot(e, formes[1 if dattier else mini(3, formes.size() - 1)], _matiere(0.0, OMBRE, dattier), true)
 	e.tailles.resize(e.lots.size())
 	for k in e.lots.size():
 		var rayon := OMBRE if k == e.portees.size() else e.portees[k]
