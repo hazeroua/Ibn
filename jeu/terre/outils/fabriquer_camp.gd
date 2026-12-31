@@ -2,6 +2,7 @@ extends SceneTree
 ## node outils/godot.mjs script res://terre/outils/fabriquer_camp.gd
 ## Coupe de monde/batiments/tente_nomade.js, disposition adaptée à la piste de l'oasis.
 const Trousse := preload("res://terre/outils/trousse.gd")
+const FormesPaille := preload("res://terre/outils/formes_paille.gd")
 const LAIZES := [0.0, 0.17, 0.25, 0.45, 0.51, 0.70, 0.82, 1.0]
 const TONS := ["382c26", "703329", "49382f", "b49a74", "352b27", "493b32", "322721"]
 const BOIS := Color("755238")
@@ -10,6 +11,7 @@ const ORIGINE := Vector3(620, 22, 936)
 
 var relief: DonneesRelief
 var trousse: Trousse
+var paille := FormesPaille.new()
 var fin := false
 var repere: Transform3D
 var largeur: float
@@ -19,6 +21,11 @@ var travees: int
 
 
 func _initialize() -> void:
+	var erreur := FormesPaille.fabriquer_matiere()
+	if erreur != OK:
+		push_error(error_string(erreur))
+		quit(1)
+		return
 	relief = load("res://terre/donnees/relief.res")
 	var camp := StaticBody3D.new()
 	camp.name = "Nomades"
@@ -32,9 +39,13 @@ func _initialize() -> void:
 		_tente(604, 929, 1.63, 10.5, 5.6, 2.9)
 		_tente(632, 949, -1.65, 11, 5.6, 2.95)
 		_mat()
-		_meule(606, 943, 1.65)
-		_meule(609, 945, 1.28)
-		_meule(630, 926, 1.38)
+		if fin:
+			_meule(606, 943, 1.65, 0)
+			_meule(609, 945, 1.28, 1)
+			_meule(630, 926, 1.38, 2)
+			var lot := paille.finir("PailleCamp",540)
+			camp.add_child(lot)
+			lot.owner = camp
 		var m := MeshInstance3D.new()
 		m.name = "Toiles" if fin else "Loin"
 		m.mesh = trousse.maille()
@@ -61,6 +72,10 @@ func _initialize() -> void:
 func _sol(p: Vector3) -> Vector3:
 	p.y = relief.hauteur(p.x + ORIGINE.x, p.z + ORIGINE.z) - ORIGINE.y
 	return p
+
+
+func _haut(x: float, z: float) -> float:
+	return relief.hauteur(x + ORIGINE.x, z + ORIGINE.z) - ORIGINE.y
 
 
 func _poutre(a: Vector3, b: Vector3, r: float, ton: Color) -> void:
@@ -163,23 +178,6 @@ func _mat() -> void:
 			trousse.carre(&"camp", pts[0], pts[1], pts[2], pts[3], Color("ae492d") if j == 0 else Color("e2c89a"))
 
 
-func _meule(x: float, z: float, r: float) -> void:
+func _meule(x: float, z: float, r: float, v: int) -> void:
 	var centre := _sol(Vector3(x, 0, z) - ORIGINE)
-	var n := 28 if fin else 10
-	var profil := [Vector2(0.96, -0.17), Vector2(1.0, 0.24), Vector2(0.86, 0.7), Vector2(0.61, 1.13), Vector2(0.25, 1.49), Vector2(0.02, 1.57)]
-	for j in profil.size() - 1:
-		for i in n:
-			var pts := PackedVector3Array()
-			for uv: Vector2i in [Vector2i(0,0), Vector2i(1,0), Vector2i(1,1), Vector2i(0,1)]:
-				var a := TAU * (i + uv.x) / n
-				var p: Vector2 = profil[j + uv.y]
-				pts.append(centre + Vector3(cos(a) * p.x, p.y + sin(9*a + p.y) * 0.033, sin(a) * p.x) * r)
-			var couleur := Color("c79750") * (0.8 + sin(i * 5 + j) * 0.13 + j * 0.065)
-			trousse.carre(&"camp", pts[0], pts[1], pts[2], pts[3], couleur)
-			if fin:
-				for k in 3:
-					var a := pts[0].lerp(pts[1], k * 0.33)
-					var b := a + (a - centre).normalized() * 0.13 - Vector3.UP * 0.21
-					trousse.carre(&"camp", a, a.lerp(pts[1], 0.11), b, b, Color("dfb768"))
-	_poutre(centre, centre + Vector3.UP * r * 1.74, 0.047, BOIS)
-	trousse.solides.append([Transform3D(Basis.IDENTITY, centre + Vector3.UP * r * 0.55), Vector3(1.38, 1.18, 1.38) * r])
+	paille.poser(trousse, Transform3D(Basis.IDENTITY, centre), r, v, _haut, true)

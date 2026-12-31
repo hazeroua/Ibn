@@ -5,6 +5,7 @@ extends SceneTree
 
 const GeoTerre := preload("res://terre/outils/geo.gd")
 const Trousse := preload("res://terre/outils/trousse.gd")
+const FormesPaille := preload("res://terre/outils/formes_paille.gd")
 const DONNEES := "res://terre/donnees/"
 const CHAUX := Color("ede4d3")
 const ROSEE := Color("e2c4a8")
@@ -36,8 +37,8 @@ func _initialize() -> void:
 	_village()
 	_bivouac()
 	_oasis()
-	for m: Vector3 in GeoTerre.MAISONS:
-		_maison_des_champs(m)
+	for k in GeoTerre.MAISONS.size():
+		_maison_des_champs(GeoTerre.MAISONS[k], k)
 	_reperes()
 	preload("res://terre/outils/trois_meules.gd").new().batir(self)
 	var s := PackedScene.new()
@@ -227,7 +228,7 @@ func _marabout() -> void:
 	for x: float in [-2.8, 2.8]:
 		for z: float in [-2.8, 2.8]:
 			t.boite(&"chaux", o.translated_local(Vector3(x, 4.55, z)), Vector3(0.42, 0.55, 0.42), CHAUX, false, 0.12)
-	t.tube(&"chaux", o.translated_local(Vector3(0, 4.5, 0)), 2.35, 2.25, 0.55, 16, CHAUX, false)
+	t.tube(&"chaux", o.translated_local(Vector3(0, 4.5, 0)), 2.35, 2.25, 0.55, 28, CHAUX, false)
 	t.coupole(&"chaux_lisse", o.translated_local(Vector3(0, 5.0, 0)), 2.25, CHAUX)
 	t.tube(&"metal", o.translated_local(Vector3(0, 7.2, 0)), 0.05, 0.03, 0.7, 6, Color("a8853f"))
 	_porte(t, o.translated_local(Vector3(0, 0.9, -2.95)), VERT)
@@ -282,9 +283,9 @@ func _puits() -> void:
 
 
 func balancier(t: Trousse, o: Transform3D) -> void:
-	t.tube(&"pierre", o, 1.35, 1.25, 1.1, 18, PIERRE, false, true)
-	t.tube(&"pierre", o.translated_local(Vector3(0, 1.1, 0)), 1.35, 1.35, 0.14, 18, PIERRE.lightened(0.06))
-	t.tube(&"terre", o.translated_local(Vector3(0, 1.245, 0)), 0.85, 0.85, 0.004, 18, Color("2a211c"))
+	t.tube(&"pierre", o, 1.35, 1.25, 1.1, 24, PIERRE, false, true)
+	t.tube(&"pierre", o.translated_local(Vector3(0, 1.1, 0)), 1.35, 1.35, 0.14, 24, PIERRE.lightened(0.06))
+	t.tube(&"terre", o.translated_local(Vector3(0, 1.245, 0)), 0.85, 0.85, 0.004, 24, Color("2a211c"))
 	# Le balancier : une fourche, une longue perche, sa pierre d'un côté et la corde de l'autre.
 	var f := o.translated_local(Vector3(3.1, 0, 0))
 	t.tube(&"bois", f, 0.17, 0.12, 3.3, 8, BOIS, true, true)
@@ -345,7 +346,7 @@ func _village() -> void:
 	t.boite(&"chaux", tour, Vector3(2.7, 10.2, 2.7), CHAUX, true, 0.1)
 	t.boite(&"pierre", tour.translated_local(Vector3(0, 10.2, 0)), Vector3(2.9, 0.25, 2.9), PIERRE)
 	t.boite(&"chaux", tour.translated_local(Vector3(0, 10.45, 0)), Vector3(1.5, 1.9, 1.5), CHAUX, false, 0.04)
-	t.coupole(&"tuile", tour.translated_local(Vector3(0, 12.3, 0)), 0.8, VERT, 12, 4)
+	t.coupole(&"tuile", tour.translated_local(Vector3(0, 12.3, 0)), 0.8, VERT, 20, 4)
 	_finir("Village", t)
 	_repere(&"lampe", q.translated_local(Vector3(1.3, 2.7, 4.2)) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
 	for p: Vector3 in [Vector3(-190, -628, 0.5), Vector3(-166, -652, 2.2), Vector3(-196, -662, -0.8)]:
@@ -356,7 +357,7 @@ func _village() -> void:
 func _bivouac() -> void:
 	var t := Trousse.new()
 	for f: Vector2 in [Vector2(-968, 708), Vector2(-990, 726), Vector2(-974, 738), Vector2(-1003, 706)]:
-		t.tube(&"terre", _sol(f.x, f.y, 0, 0.02), 0.75, 0.6, 0.07, 10, Color("2a211c").lightened(0.08))
+		t.tube(&"terre", _sol(f.x, f.y, 0, 0.02), 0.75, 0.6, 0.07, 20, Color("2a211c").lightened(0.08))
 		for k in 9:
 			var a := TAU * k / 9.0 + _r.randf_range(-0.15, 0.15)
 			if _r.randf() < 0.12:
@@ -395,7 +396,7 @@ func _oasis() -> void:
 
 
 ## Dans les jardins des portes : une pièce, une treille, une meule de paille.
-func _maison_des_champs(m: Vector3) -> void:
+func _maison_des_champs(m: Vector3, k: int) -> void:
 	var t := Trousse.new()
 	var o := _sol(m.x, m.y, m.z)
 	var claire := GeoTerre.hasard(m.x, m.y) < 0.5
@@ -405,12 +406,13 @@ func _maison_des_champs(m: Vector3) -> void:
 		p.origin.y = _h(p.origin.x, p.origin.z) - 0.4
 		t.tube(&"bois", p, 0.09, 0.07, o.origin.y + 2.75 - p.origin.y, 7, BOIS, true, true)
 	t.tube(&"bois", o.translated_local(Vector3(-3.1, 2.75, -5.4)) * Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3.ZERO), 0.06, 0.06, 6.4, 6, BOIS)
-	for k in 9:
-		t.tube(&"bois", o.translated_local(Vector3(-2.9 + k * 0.72, 2.85 + 0.03 * (k % 2), -2.2)) * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3.ZERO), 0.04, 0.035, 3.6, 5, BOIS.lightened(0.1))
+	for j in 9:
+		t.tube(&"bois", o.translated_local(Vector3(-2.9 + j * 0.72, 2.85 + 0.03 * (j % 2), -2.2)) * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3.ZERO), 0.04, 0.035, 3.6, 5, BOIS.lightened(0.1))
 	var meule := o.translated_local(Vector3(6.6, 0, 1.0))
-	meule.origin.y = _h(meule.origin.x, meule.origin.z) - 0.25
-	t.tube(&"laine", meule, 1.5, 1.35, 1.3, 12, Color("c9a55a"), false, true)
-	t.tube(&"laine", meule.translated_local(Vector3(0, 1.3, 0)), 1.5, 0.25, 1.25, 12, Color("d2b06a"))
+	meule.origin.y = _h(meule.origin.x, meule.origin.z)
+	var paille := FormesPaille.new()
+	paille.poser(t, meule, 1.5, k, _h)
+	_ajouter(paille.finir("PailleJardin%d" % k,700))
 	_finir("MaisonDesChamps", t, 700.0)
 	_repere(&"coin", _au_sol(o.translated_local(Vector3(-5.2, 0, -1.5))), {&"taille": 2.0})
 	_repere(&"flanerie", _au_sol(o.translated_local(Vector3(0.5, 0, -4.0))))

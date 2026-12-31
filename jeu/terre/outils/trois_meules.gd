@@ -4,6 +4,7 @@ extends RefCounted
 const Chaux := preload("res://terre/outils/maconnerie.gd")
 const Marche := preload("res://ville/outils/formes_marche.gd")
 const Piste := preload("res://terre/outils/piste.gd")
+const FormesPaille := preload("res://terre/outils/formes_paille.gd")
 const BLANC := Color("fbf2da")
 const PIERRE := Color("c6ae88")
 const BOIS := Color("71482c")
@@ -11,13 +12,16 @@ const TERRE := Color("ac5f38")
 const LIN := Color("d2b686")
 var route := Piste.new()
 var lieu := route.lieu
+var paille := FormesPaille.new()
 var bourg := Chaux.new()
 var pres := Chaux.new()
 var objets := Marche.new()
 var sol: Transform3D
+var _atelier: SceneTree
 
 
 func batir(atelier: SceneTree) -> void:
+	_atelier = atelier
 	var centre := route.centre
 	sol = atelier.call(&"_sol",centre.x,centre.y)
 	for m: Array in lieu.maisons:
@@ -121,13 +125,13 @@ func _facade(o: Transform3D,d: Vector3,genre: int,ton: Color,peinture: Color) ->
 			pres.boite(&"pierre",_de(f,u,-0.06,-0.2),Vector3(d.x/14,0.18+y,0.28),PIERRE.darkened(0.045*(j%4)),false,0.064)
 	match genre:
 		0:
-			bourg.coupole(&"chaux",_de(o,0.53,d.y,0.4).scaled_local(Vector3(1,0.74,1)),1.92,ton.lightened(0.45),18,6)
+			bourg.coupole(&"chaux",_de(o,0.53,d.y,0.4).scaled_local(Vector3(1,0.74,1)),1.92,ton.lightened(0.45),28,6)
 		1:
 			_roseaux(_de(f,x,0,0),3.37,1.72)
 		2:
 			bourg.berceau(_de(o,-0.5,d.y,0),1.84,d.z-0.84,ton.lightened(0.19))
 		3:
-			pres.tube(&"terre",_de(o,1.72,d.y-0.04,0),0.38,0.24,1.02,9,TERRE)
+			pres.tube(&"terre",_de(o,1.72,d.y-0.04,0),0.38,0.24,1.02,20,TERRE)
 
 
 func _roseaux(t: Transform3D, largeur: float, fond: float) -> void:
@@ -148,7 +152,7 @@ func _tour(q: Transform3D) -> void:
 	var h := lieu.tour.y-3.26
 	var blanc := Color.WHITE
 	bourg.maison(t,Vector3(4.23,h,4.23),blanc,true)
-	bourg.tube(&"chaux",_de(t,0,h,0),1.72,1.55,1.72,16,blanc)
+	bourg.tube(&"chaux",_de(t,0,h,0),1.72,1.55,1.72,28,blanc)
 	bourg.tube(&"chaux",_de(t,0,h+1.54,0),1.62,1.63,0.19,24,BLANC)
 	bourg.coupole(&"chaux_lisse",_de(t,0,h+1.7,0),1.56,blanc,24,8)
 	for i in 4:
@@ -176,22 +180,22 @@ func _oratoire() -> void:
 	bourg.solides.append([_de(q,0,3.27,3.14),Vector3(2.52,0.56,0.46)])
 	bourg.boite(&"chaux",_de(q,0,0,-3.18),Vector3(8.35,3.55,0.48),BLANC,true,0.035)
 	bourg.boite(&"chaux",_de(q,0,3.52,0),Vector3(8.91,0.38,7.12),BLANC,true,0.06,true)
-	bourg.coupole(&"chaux_lisse",_de(q,0,3.86,-1.2),1.26,BLANC,14,5)
+	bourg.coupole(&"chaux_lisse",_de(q,0,3.86,-1.2),1.26,BLANC,20,5)
 	pres.arche(&"pierre",_de(q,0,0,-2.71),1.94,2.77,0.5,0.68,1.53,PIERRE)
 	pres.solides.append([_de(q,0,1.35,-2.69),Vector3(1.97,2.74,0.53)])
 	pres.boite(&"terre",_de(q,0,0,-2.92),Vector3(1.52,2.46,0.12),Color("916f52"))
 	pres.boite(&"pierre",_de(q,0,-0.03,0),Vector3(7.86,0.12,5.91),PIERRE,true)
 	var eau := _de(q,2.7,0,5.25)
-	pres.tube(&"pierre",eau,0.87,0.95,0.55,16,PIERRE,true,true)
-	pres.tube(&"terre",_de(eau,0,0.55,0),0.77,0.77,0.01,16,Color("48716d"))
+	pres.tube(&"pierre",eau,0.87,0.95,0.55,24,PIERRE,true,true)
+	pres.tube(&"terre",_de(eau,0,0.55,0),0.77,0.77,0.01,24,Color("48716d"))
 	_contreforts(q)
 	_tour(q)
 
 
 func _four() -> void:
 	var t := _pose(lieu.four)
-	pres.tube(&"terre",t,1.43,1.26,0.72,15,TERRE,true,true)
-	pres.coupole(&"terre",_de(t,0,0.71,0),1.2,TERRE.lightened(0.13),16,6)
+	pres.tube(&"terre",t,1.43,1.26,0.72,24,TERRE,true,true)
+	pres.coupole(&"terre",_de(t,0,0.71,0),1.2,TERRE.lightened(0.13),24,6)
 	pres.tube(&"terre",_de(t,0,1.78,0),0.22,0.16,0.67,10,TERRE.darkened(0.34),false)
 	pres.arche(&"pierre",_de(t,0,0.68,-1.13),1.4,0.83,0.37,0.43,0.22,PIERRE)
 	pres.boite(&"terre",_de(t,0,0.7,-1.24),Vector3(0.89,0.63,0.07),Color("311d15"))
@@ -393,8 +397,10 @@ func _dehors() -> void:
 	for i in 44:
 		var a := aire.rotated_local(Vector3.UP,i*TAU/44)
 		pres.boite(&"pierre",_de(a,0,-0.08,-5.61+0.08*sin(i)),Vector3(0.77,0.19+0.05*cos(i),0.42),PIERRE,false,0.063)
-	for v: Vector3 in [Vector3(-3,6.2,1.5),Vector3(1,7,2.16),Vector3(6,5,1.85)]:
-		_meule(_de(aire,v.x,0,v.y),v.z)
+	for k in 3:
+		var v: Vector3 = [Vector3(-3, 6.2, 1.5), Vector3(1, 7, 2.16), Vector3(6, 5, 1.85)][k]
+		_meule(_de(aire, v.x, 0, v.y), v.z, k)
+	_atelier.call(&"_ajouter",paille.finir("PailleAire",860))
 	var soc := _de(aire,3,0,-3.5).rotated_local(Vector3.UP,0.36)
 	pres.perche(soc,Vector3(-1,0.12,0),Vector3(2.4,0.67,0),0.093,BOIS)
 	pres.perche(soc,Vector3(-1.5,1.36,0),Vector3(-0.36,0.1,0),0.083,BOIS)
@@ -403,18 +409,8 @@ func _dehors() -> void:
 	pres.solides.append([_de(soc,0.42,0.43,0),Vector3(3.8,0.8,0.45)])
 
 
-func _meule(t: Transform3D,r: float) -> void:
-	var paille := Color("dead58")
-	bourg.tube(&"laine",t,r*0.88,r,r*0.74,16,paille.darkened(0.12))
-	bourg.tube(&"laine",_de(t,0,r*0.74,0),r*1.04,r*0.11,r*1.22,16,paille)
-	bourg.solides.append([_de(t,0,0.73*r,0),Vector2(r,1.46*r)])
-	pres.perche(t,Vector3.UP*r,Vector3.UP*r*2.17,0.058,BOIS)
-	for i in 75:
-		var a := t.rotated_local(Vector3.UP,i*TAU/75)
-		var ton := paille.lightened(0.08*(i%4))
-		pres.perche(a,Vector3(0,r*0.63+0.11*sin(i),1.05*r),Vector3(0.1,r*1.97,r*0.09),r*0.048,ton,&"laine",4)
-	for h: float in [0.33,0.56]:
-		pres.tube(&"bois",_de(t,0,h*r,0),r*(0.9+h*0.16),r*(0.91+h*0.16),0.047,16,BOIS,false)
+func _meule(t: Transform3D, r: float, v: int) -> void:
+	paille.poser(bourg,t,r,v,Callable(_atelier,&"_h"),false,pres)
 
 func _chantier(atelier: SceneTree) -> void:
 	var t := Chaux.new()
@@ -496,8 +492,8 @@ func _chambre(o: Transform3D, d: Vector3, ton: Color) -> void:
 func _contreforts(q: Transform3D) -> void:
 	# Côté de la qibla vu depuis le puits, la niche saille au milieu des piles.
 	var t := _de(q,0,-0.16,-3.33)
-	pres.tube(&"chaux",t,1.06,0.83,2.74,16,BLANC,true,true)
-	pres.coupole(&"chaux_lisse",_de(t,0,2.73,0),0.83,BLANC,16,6)
+	pres.tube(&"chaux",t,1.06,0.83,2.74,24,BLANC,true,true)
+	pres.coupole(&"chaux_lisse",_de(t,0,2.73,0),0.83,BLANC,24,6)
 	for s: float in [-1,1]:
 		pres.boite(&"chaux",_de(t,3.45*s,0,-0.24),Vector3(1.11,3.18,1.42),BLANC,true,0.38)
 		for j in 3:
