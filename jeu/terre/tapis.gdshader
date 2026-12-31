@@ -9,7 +9,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 uniform sampler2D carte_normales : filter_linear, repeat_disable;
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
-// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches.
+// 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches ; 5 : chaume sur éventails.
 uniform int sorte = 0;
 uniform float rayon = 30.0;
 // Le tapis large commence où finit le tapis serré.
@@ -50,7 +50,7 @@ void vertex() {
 	vec2 q = max(abs(xz) - vec2(170.0, 150.0), vec2(0.0));
 	bool dehors = q.x + q.y > 2.0 && max(abs(xz.x), abs(xz.y)) < DEMI;
 
-	bool chaume = sorte == 3;
+	bool chaume = sorte == 3 || sorte == 5;
 	bool brins = sorte == 0 || sorte == 4 || chaume;
 	if (brins) {
 		float plaque = smoothstep(0.42, 0.72, milieu.b * 0.6 + bruit.r * 0.25 + bruit.g * 0.25);
@@ -68,8 +68,9 @@ void vertex() {
 		}
 		if (chaume) {
 			present = c == BLE ? smoothstep(1.5, 2.2, bord) * smoothstep(0.3, 1.4, piste) * (0.55 + 0.4 * bruit.g) : 0.0;
-			haut = 0.07 + 0.15 * h3;
-			teinte = mix(vec3(0.41, 0.28, 0.118), vec3(0.66, 0.515, 0.26), h1);
+			haut = 0.13 + 0.13 * h3;
+			if (sorte == 5) present *= 1.0 - 0.82 * smoothstep(6.0, rayon, loin);
+			teinte = mix(vec3(0.47, 0.345, 0.16), vec3(0.76, 0.625, 0.335), h1);
 		} else if (bord > 1.5) {
 			if (c == BLE) {
 				// Quelques tiges hautes par plaques dans les rangs de chaume.
@@ -131,7 +132,14 @@ void vertex() {
 	if (brins) {
 		float t = UV.y;
 		float ampleur = taille * mix(0.57, 1.13, largeur);
-		if (chaume && COLOR.r > 0.78) {
+		if (sorte == 3) {
+			// Élargir seulement la base du triangle, sans écarter les pieds.
+			float demi = max(0.0024, loin * 0.00042);
+			vec2 transversal = vec2(-n.z, n.x);
+			v.xz += transversal * (2.0 * UV.x - 1.0) * (1.0 - t) * (demi / ampleur - 0.0024);
+			teinte *= 0.88 + 0.28 * COLOR.r;
+		}
+		if (sorte == 3 && COLOR.r > 0.78) {
 			// Pailles brisées, couchées en travers des rangs.
 			v.xz += n.xz * (0.10 + 0.11 * h3) * t;
 			v.y *= 0.14;
@@ -184,7 +192,7 @@ void vertex() {
 
 void fragment() {
 	vec3 couleur = v_teinte;
-	if (sorte == 0) {
+	if (sorte == 0 || sorte == 5) {
 		vec2 brin = texture(pailles, UV).rg;
 		if (brin.r < 0.18) discard;
 		couleur *= 0.63 + 0.56 * brin.g / brin.r;

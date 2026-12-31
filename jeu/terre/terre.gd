@@ -12,7 +12,7 @@ var _proche: ReliefProche
 var _semis: SemisTerre
 var _tapis: Array[TapisTerre] = []
 var _herbe: ShaderMaterial
-var _chaume: ShaderMaterial
+var _chaume: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -67,7 +67,8 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 		var en_selle := is_instance_valid(h.get(&"monture"))
 		var pas := Vector4(h.global_position.x, Monde.hauteur(h.global_position.x, h.global_position.z), h.global_position.z, 1.4 if en_selle else 0.7)
 		_herbe.set_shader_parameter(&"pas", pas)
-		_chaume.set_shader_parameter(&"pas", pas)
+		for m in _chaume:
+			m.set_shader_parameter(&"pas", pas)
 
 
 func _poser_flore(cartes: Dictionary) -> void:
@@ -81,7 +82,14 @@ func _poser_flore(cartes: Dictionary) -> void:
 	var proche := 6.0
 	var touffe := TapisTerre.touffe(13, 2, 0.0065, 0.097, 83, 1.02)
 	var pailles := TapisTerre.pailles()
-	_chaume = _etendre(cartes, TapisTerre.touffe(7, 1, 0.0055, 0.085, 17, 0.42), 3, 4.0, 8.0, 14.0)
+	# Environ 100 tiges en volume et 130 pailles sur éventails par m²
+	# avant éclaircies. Seuls les éventails se prolongent au loin.
+	var tiges := TapisTerre.touffe(7, 1, 0.0048, 0.105, 17, 0.23)
+	_chaume.append(_etendre(cartes, tiges, 3, 4.0, 8.0, 14.0))
+	var rangs := _etendre(cartes, TapisTerre.eventails(), 5, 9.0, 24.0, 3.1)
+	rangs.set_shader_parameter(&"pailles", pailles)
+	rangs.set_shader_parameter(&"taille", 0.75)
+	_chaume.append(rangs)
 	_herbe = _etendre(cartes, touffe, 4, 3.0, proche, 4.0)
 	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 46.0, 0.78)
 	large.set_shader_parameter(&"pailles", pailles)
@@ -129,7 +137,7 @@ func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayo
 	t.carreau = carreau
 	t.rayon = rayon
 	t.densite = densite
-	t.chaume = sorte == 3
+	t.chaume = sorte == 3 or sorte == 5
 	add_child(t)
 	_tapis.append(t)
 	return m

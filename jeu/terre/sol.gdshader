@@ -108,12 +108,12 @@ void fragment() {
 	// Palette linéarisée de teinterSol. Les prairies suivent les rives,
 	// les sols bruns occupent les creux et la périphérie cultivée de Tunis.
 	vec3 paille = vec3(0.434, 0.323, 0.156);
-	vec3 terre_brune = vec3(0.296, 0.144, 0.068);
+	vec3 terre_brune = vec3(0.249, 0.155, 0.089);
 	float vert = milieu.b;
 	float rase = smoothstep(0.42, 0.72, moyen.g * 0.6 + petit.r * 0.25 + grand.r * 0.25);
 	float plaque = rase * nu * (1.0 - smoothstep(0.25, 0.6, length(n.xz)));
 	vec3 herbe = teinte_herbe(xz, vert);
-	vec3 base = mix(paille, vec3(0.397, 0.238, 0.12), smoothstep(0.4, 0.78, grand.r) * 0.75);
+	vec3 base = mix(paille, vec3(0.345, 0.235, 0.139), smoothstep(0.4, 0.78, grand.r) * 0.75);
 	base = mix(base, vec3(0.28, 0.175, 0.102), 0.36 + 0.28 * moyen.g);
 	base = mix(base, vec3(0.16, 0.184, 0.065), smoothstep(0.38, 0.94, vert + (grand.g - 0.5) * 0.43) * 0.73);
 	base = mix(base, vec3(0.30, 0.212, 0.137), 0.68 * (1.0 - smoothstep(185.0, 288.0, length(xz))));
