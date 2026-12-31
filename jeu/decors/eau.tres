@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decors/eau.gdshader" id="1_cydwy"]
+[ext_resource type="CompressedTexture2DArray" path="res://decors/images/reliefs.webp" id="2_wcclt"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_cydwy")
+shader_parameter/reliefs = ExtResource("2_wcclt")
