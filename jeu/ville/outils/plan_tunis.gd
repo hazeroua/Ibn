@@ -84,7 +84,7 @@ const REMARQUABLES: Array[Array] = [
 	[&"oratoire", Vector2(-35, 90)], [&"funduq", Vector2(66, 3)], [&"medersa", Vector2(66, -5)],
 	[&"funduq", Vector2(67, 48.4)], [&"hammam", Vector2(64, 111)],
 ]
-const FONTAINES: Array[Vector2] = [Vector2(30, -14), Vector2(-112, -50), Vector2(-114, 13)]
+const FONTAINES: Array[Vector2] = [Vector2(30, -14), Vector2(68.2, 57), Vector2(-114, 13)]
 const PUITS: Array[Vector2] = [Vector2(24, 15), Vector2(-104, -42), Vector2(-150, -15)]
 
 

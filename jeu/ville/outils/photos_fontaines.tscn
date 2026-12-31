@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ville/outils/photos_fontaines.gd" id="1"]
+
+[node name="PhotosFontaines" type="Node3D"]
+script = ExtResource("1")
+metadata/centres = PackedVector3Array(30,12,-14, -137,17,3, 68.2,12,57)
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 56.0
+near = 0.05

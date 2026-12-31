@@ -56,6 +56,7 @@ func _ready() -> void:
 	# Prête dès le premier passage : sinon les premiers trajets ne connaissent que le dehors.
 	for n in find_children("*", "NavigationRegion3D", true, false):
 		NavigationServer3D.region_set_use_async_iterations((n as NavigationRegion3D).get_rid(), false)
+	preload("res://ville/fontaines.gd").new().poser(self)
 	Reglages.change.connect(_regler)
 	_regler()
 

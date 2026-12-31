@@ -9,6 +9,7 @@ extends SceneTree
 ## que Three.js donne à chacun.
 
 const VERS := "res://fabrique/"
+const JARDIN := preload("res://ville/tunis_fontaines.gd")
 ## Plante de Three.js : modèles scannés possibles, taille (src/monde/batiments/arbres.js).
 const PLANTES: Dictionary[String, Array] = {
 	"olivier": [["olivier_a"], 1.18], "oranger": [["pistachier"], 0.88], "cypres": [["cypres"], 1.0], "palmier": [["palmier_a", "palmier_b"], 0.95],
@@ -357,6 +358,11 @@ func _arbres() -> void:
 		var k: float = PLANTES[genre][1]
 		for i in (e["l"] as Array).size():
 			var m: Array = e["l"][i]["m"]
+			if genre == "cypres":
+				var origine := Vector3(m[12], m[13], m[14])
+				var place: Vector3 = JARDIN.CYPRES.get(origine, origine)
+				m[12] = place.x
+				m[14] = place.z
 			var nom := StringName(noms[i % noms.size()])
 			if not d.places.has(nom):
 				d.places[nom] = PackedFloat32Array()

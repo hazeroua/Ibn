@@ -35,15 +35,6 @@ void fragment() {
 		patine_rempart(v_p, v_n, dehors, relief, teinte, delta, rude);
 	}
 	float r = min(1.0, mat_rugosite(relief, b, ombre) + rude);
-	// L'eau des bassins : tout vient du reflet
-	bool eau = b.x < 0.001 && abs(b.y - 0.07) < 0.002 && v_n.y > 0.9;
-	if (eau) {
-		teinte = vec3(0.013, 0.021, 0.017);
-		vec2 q = v_p.xz;
-		float t = am_vent.z;
-		delta = vec3(cos(q.x * 21.0 + q.y * 9.0 + t * 1.9) + 0.6 * cos(q.x * 43.0 - q.y * 31.0 - t * 2.7), 0.0, cos(q.y * 23.0 - q.x * 8.0 + t * 1.6) + 0.6 * cos(q.y * 39.0 + q.x * 27.0 + t * 3.1)) * 0.016;
-		a.z = 1.0;
-	}
 	ALBEDO = teinte;
 	METALLIC = b.z;
 	ROUGHNESS = r;
@@ -58,11 +49,4 @@ void fragment() {
 	IRRADIANCE = vec4(irr, 1.0);
 	RADIANCE = vec4(rad, 1.0);
 	FOG = am_voiler(v_p + vec3(0.0, 12.0, 0.0), CAMERA_POSITION_WORLD);
-	if (eau) {
-		// src/coeur/matieres.js, EAU. Le ciel visible dépend des murs autour du bassin.
-		n = normalize(vec3(delta.x, 1.0, delta.z));
-		vec3 d = reflect(-vue, n);
-		float f = 0.025 + 0.975 * pow(1.0 - max(dot(vue, n), 0.0), 5.0);
-		EMISSION = mix(am_terre * 0.35 * ciel, am_ciel * 0.75 * (0.25 + 0.75 * ciel), smoothstep(0.05, 0.45, d.y)) * f;
-	}
 }
