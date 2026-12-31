@@ -1,4 +1,5 @@
 // Ce que partagent les murs, les objets, les toiles et les rues : la lumière directe de Three.js, puis l'air autour.
+#define AM_A_DIRECT
 #include "res://ambiance/ambiance.gdshaderinc"
 
 varying vec2 position_nuage;
@@ -14,19 +15,11 @@ varying float film_rue;
 #endif
 #endif
 
-// Ombres de beau temps dans Tunis (brume.js et vivant/meteo.js).
-float soleil_entre_nuages(vec2 p) {
-	vec2 q = (p - am_vent.xy * am_vent.z * 5.5 * 0.9) * 0.047;
-	q += 0.7 * sin(q.yx * 0.83 + 1.3) + 0.16 * sin(q.yx * 4.1);
-	float tache = sin(q.x) * sin(q.y * 1.13 + 0.7) + 0.45 * sin(q.x * 1.63 + 1.0) * sin(q.y * 0.71);
-	return 1.0 - 0.42 * 0.22 * smoothstep(-0.12, 0.38, tache);
-}
-
 /** Soleil et lampes : diffus de Lambert, reflet GGX, reflet retenu des matières sourdes, duvet des laines en lisière. */
 void light() {
 	vec3 e = LIGHT_COLOR * ATTENUATION;
 	if (LIGHT_IS_DIRECTIONAL) {
-		e *= soleil_entre_nuages(position_nuage);
+		e *= 1.0 - am_ombre_nuage(position_nuage);
 #ifdef SOL_VILLE
 		e *= ombre_joint;
 #else

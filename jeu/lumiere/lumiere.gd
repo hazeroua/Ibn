@@ -6,7 +6,7 @@ extends Node3D
 ## L'astre et les ombres suivent ensemble la course de ciel.js.
 ## Blanc de la courbe que défont les tables de couleurs : ne pas changer l'un sans l'autre.
 const BLANC := 16.0
-const COUVERTURE := 0.42
+const Temps := preload("res://lumiere/temps.gd")
 ## Teintes de base de batiments/outils.js et sol_ville.js pour la mesure par rayons.
 var _chaux := Color.hex(0xe4d7bfff).srgb_to_linear()
 const PIERRE := Color(0.335, 0.305, 0.262)
@@ -30,7 +30,7 @@ var _clarte: Clarte
 var _image: Etalonnage
 var _heure_vue := -1.0
 var _attente := 0.0
-var _derive := Vector2.ZERO
+var _meteo := Temps.new()
 var _temps := 0.0
 var _attente_oeil := 0.0
 var _dernier_cadre := Transform3D.IDENTITY
@@ -45,8 +45,11 @@ var _amincir := 0.09
 var _regards := PackedVector3Array()
 var _lumiere := 0.19
 var _visee := 0.19
+var _direct := 0.0
+var _diffus := Color.BLACK
 
 @onready var _rayon := RayCast3D.new()
+@onready var _vols := preload("res://lumiere/vols.gd").new()
 @onready var _astre: DirectionalLight3D = $Astre
 @onready var _lampes: Lampes = $Lampes
 @onready var _bord := ($Bord/Voile as ColorRect).material as ShaderMaterial
@@ -60,6 +63,7 @@ func _ready() -> void:
 	_rayon.enabled = false
 	_rayon.top_level = true
 	add_child(_rayon)
+	add_child(_vols)
 	# MESURER (coeur/rendu/nuanceurs.js). Les coordonnées verticales de Three.js vont de bas en haut.
 	for j in 12:
 		for i in 16:
@@ -78,8 +82,15 @@ func _ready() -> void:
 func _preparer_air() -> void:
 	_ciel.shader = load("res://lumiere/ciel.gdshader")
 	var bruit := Ambiance.planches("bruit").images[0].duplicate() as Image
+	# La galaxie dispose de sa propre bande. Le ciel et les reflets ne lisent que R et V.
+	bruit.convert(Image.FORMAT_RG8)
 	bruit.generate_mipmaps()
 	_ciel.set_shader_parameter(&"bruit", ImageTexture.create_from_image(bruit))
+	_ciel.set_shader_parameter(&"cumulus", ImageTexture.create_from_image(load("res://lumiere/cumulus.res")))
+	_ciel.set_shader_parameter(&"etoiles", ImageTexture.create_from_image(load("res://lumiere/etoiles.res")))
+	_ciel.set_shader_parameter(&"poussiere", ImageTexture.create_from_image(load("res://lumiere/galaxie.res")))
+	_rue.set_shader_parameter(&"bruit_ciel", _ciel.get_shader_parameter(&"bruit"))
+	_rue.set_shader_parameter(&"bancs_ciel", _ciel.get_shader_parameter(&"cumulus"))
 	var dome := Sky.new()
 	dome.sky_material = _ciel
 	dome.radiance_size = Sky.RADIANCE_SIZE_32
@@ -122,6 +133,8 @@ func _preparer_air() -> void:
 
 
 func _regler() -> void:
+	_ciel.set_shader_parameter(&"qualite", Reglages.qualite)
+	_vols.regler(Reglages.qualite)
 	var portee: float = Reglages.niveau()["portee"]
 	# La carte proche garde les vingt premiers mètres. Limiter la seconde
 	# aux façades encore lisibles, sans modifier la projection selon la vue.
@@ -161,8 +174,6 @@ func _process(delta: float) -> void:
 		_attente = 0.1
 		jour.calculer(h)
 		_poser_couleurs(h)
-	_poser_astre()
-	_derive += Vector2(0.00055, 0.0002) * delta * 0.9
 	_poser_ciel(h)
 	_choisir_image(h, delta)
 	if _image.avancer(delta):
@@ -196,7 +207,6 @@ func _tout_refaire(h: float) -> void:
 	jour.calculer(h)
 	_changer_direction(h)
 	_poser_couleurs(h)
-	_poser_astre()
 	_poser_ciel(h)
 	_choisir_image(h, 0.0)
 	_air.adjustment_color_correction = _image.table
@@ -210,17 +220,16 @@ func _changer_direction(h: float) -> void:
 	_rue.set_shader_parameter(&"astre", direction)
 
 
-## Three.js compte la lumière reçue, Godot la lumière rendue : pi entre les deux.
-func _poser_astre() -> void:
-	_astre.light_energy = jour.force * (1.0 + 0.8 * jour.nuit) / PI
-	_astre.visible = _astre.light_energy > 0.004
-
-
 func _poser_couleurs(h: float) -> void:
+	_vols.suivre(h)
 	var n := jour.nuit
 	var c := jour.ciel * jour.hemi
 	var haut := Jour.direction_soleil(h).y
 	var plein_jour := jour.force * (1.0 - n)
+	# Partager la même lumière entre les surfaces et la mesure d'exposition.
+	_direct = jour.force * lerpf(1.0, 0.93, n)
+	_astre.light_energy = _direct / PI
+	_astre.visible = _astre.light_energy > 0.004
 	_astre.light_color = jour.astre.linear_to_srgb()
 	_air.ambient_light_color = (jour.ciel.lerp(jour.sol, 0.4)).linear_to_srgb()
 	_air.ambient_light_energy = jour.hemi / PI
@@ -231,7 +240,8 @@ func _poser_couleurs(h: float) -> void:
 	_globale(&"am_sol", jour.astre * Color(1.0, 0.84, 0.62) * (plein_jour * maxf(0.0, haut) * 0.17))
 	_globale(&"am_toile", jour.astre * Color(1.0, 0.74, 0.46) * (plein_jour * 0.24))
 	var k := jour.hemi * (1.0 - n) * 0.21
-	_globale(&"am_nuit", Color(0.085, 0.105, 0.155) * n + Color(1.0, 0.88, 0.74) * k)
+	_diffus = Color(0.036, 0.061, 0.119) * n + Color(1.0, 0.88, 0.74) * k
+	_globale(&"am_nuit", _diffus)
 	# Entre chien et loup, le ciel encore clair éclaire les visages plus que les murs.
 	var soir := 1.0 + 2.0 * maxf(0.0, 1.0 - (haut / 0.2 if haut > 0.0 else -haut / 0.45)) * (1.0 - 0.6 * n)
 	_globale(&"am_plein", (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n))
@@ -244,21 +254,34 @@ func _poser_couleurs(h: float) -> void:
 	_globale(&"am_horizon", jour.horizon)
 	_globale(&"am_halo", jour.soleil)
 	RenderingServer.global_shader_parameter_set(&"am_brume", Vector4(jour.brume / 1000.0, jour.nappe, minf(1.0, jour.halo), jour.exposant))
-	RenderingServer.global_shader_parameter_set(&"am_soleil", Jour.direction_lune(h) if n > 0.98 else Jour.direction_soleil(h))
+	var reflet := Jour.direction_lune(h) if n > 0.98 else Jour.direction_soleil(h)
+	# Le lac et la mer lisent am_soleil. Garder la référence historique
+	# pour les visages dans les murs et passer à la lune au-delà des portes.
+	if n > 0.0:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			var p := camera.global_position.abs()
+			var dehors := smoothstep(0.0, 68.0, maxf(p.x - 180.0, p.z - 160.0))
+			var lune := Temps.lune(Heure.jour - 1 + h / 24.0, h)
+			reflet = reflet.lerp(lune, dehors * n)
+	RenderingServer.global_shader_parameter_set(&"am_soleil", reflet)
 	_lampes.allumage = maxf(smoothstep(17.5, 18.7, h), 1.0 - smoothstep(4.8, 5.9, h))
 	RenderingServer.global_shader_parameter_set(&"ciel_lampes", _lampes.allumage)
-	_globale(&"ciel_zenith", jour.zenith)
-	_globale(&"ciel_milieu", jour.milieu)
+	_meteo.prevoir(Heure.jour - 1 + h / 24.0)
+	_meteo.palette(jour, haut)
 	_globale(&"ciel_lumiere", jour.astre)
-	_globale(&"ciel_nuage", jour.nuage)
-	_globale(&"ciel_ombre", jour.dessous)
-	RenderingServer.global_shader_parameter_set(&"ciel_reglage", Vector4(jour.halo, jour.exposant, COUVERTURE, jour.force))
 
 
 func _poser_ciel(h: float) -> void:
+	var date := Heure.jour - 1 + h / 24.0
+	var air := _meteo.air
+	# Le déplacement dans le monde compte aussi pour la nappe et ses reflets.
+	var camera := get_viewport().get_camera_3d()
+	var p := camera.global_position if camera else Vector3.ZERO
+	var derive := (Vector2(p.x, p.z) - Vector2(3.2, 2.4) * _temps) * (0.12 / 640.0)
 	RenderingServer.global_shader_parameter_set(&"ciel_soleil", Jour.direction_soleil(h))
-	RenderingServer.global_shader_parameter_set(&"ciel_lune", Jour.direction_lune(h))
-	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(_derive.x, _derive.y, jour.etoiles, jour.nuit))
+	RenderingServer.global_shader_parameter_set(&"ciel_lune", Temps.lune(date, h))
+	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(derive.x, derive.y, air.z - air.w, Temps.temps_sideral(date)))
 
 
 func _globale(nom: StringName, c: Color) -> void:
@@ -381,10 +404,9 @@ func _recu(p: Vector3, n: Vector3) -> float:
 	var force := jour.force * franc
 	e += jour.astre * Color(1.0, 0.86, 0.68) * (force * 0.56 * c.y * (1.0 - 0.46 * n.y))
 	e += jour.astre * Color(1.0, 0.74, 0.46) * (force * 0.24 * c.z * (0.35 + 0.65 * maxf(cle, 0.0)))
-	var nuit := Color(0.085, 0.105, 0.155) * jour.nuit + Color(1.0, 0.88, 0.74) * (jour.hemi * franc * 0.21)
-	e += nuit * ((0.35 + 0.65 * sqrt(c.x)) * sens)
+	e += _diffus * ((0.35 + 0.65 * sqrt(c.x)) * sens)
 	var face := n.dot(direction)
 	if jour.force > 0.05 and face > 0.0:
 		if not _touche(p + n * 0.1, direction * 60.0 - n * 0.1):
-			e += jour.astre * jour.force * (1.0 + 0.8 * jour.nuit) * face
+			e += jour.astre * _direct * face
 	return (e * (PIERRE if n.y > 0.0 else _chaux)).get_luminance()

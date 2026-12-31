@@ -66,6 +66,27 @@ global uniform vec3 ciel_milieu;
 global uniform vec3 ciel_zenith;
 global uniform vec3 ciel_lumiere;
 global uniform vec4 ciel_reglage;
+global uniform vec4 ciel_etat;
+global uniform vec3 ciel_nuage;
+global uniform vec3 ciel_ombre;
+uniform sampler2D bruit_ciel : repeat_enable, filter_linear_mipmap;
+uniform sampler2D bancs_ciel : repeat_enable, filter_linear_mipmap;
+
+// L'eau des joints brouille les contours. Garder les deux grandes octaves
+// du ciel et, en qualité haute, les tours qui dépassent les terrasses.
+vec3 reflet_nuages(vec3 fond, vec3 r, float y) {
+	vec2 uv = r.xz / (y + 0.19) * 0.12 + ciel_etat.xy;
+	vec2 n = textureLod(bruit_ciel, uv, 1.0).rg;
+	float masse = n.r * 0.55 + 0.27 * textureLod(bruit_ciel, uv*2.3 + (n-0.5)*0.09 + 0.4, 1.0).g + 0.09;
+	float a = smoothstep(1.0, 1.17, masse + ciel_reglage.z);
+	if (finesse >= 2 && y < 0.76) {
+		float plein = smoothstep(0.27, 0.59, ciel_reglage.z);
+		float h = 0.40 + 0.15*plein + 0.22*max(-ciel_etat.z, 0.0);
+		vec2 tour = am_tours(r, atan(r.z, r.x)/TAU, h, am_vent.z, ciel_soleil);
+		if (tour.y < 0.99) a = max(a, textureLod(bancs_ciel, tour, 2.0).a * (0.17 + 0.82*plein));
+	}
+	return mix(fond, mix(ciel_ombre, ciel_nuage, 0.58), a*smoothstep(0.01, 0.16, y));
+}
 
 vec3 miroir_rue(vec3 p, vec3 r, float mur_proche) {
 	float l = max(length(r.xz), 1e-3), t = 0.0, d = mur_proche;
@@ -75,13 +96,16 @@ vec3 miroir_rue(vec3 p, vec3 r, float mur_proche) {
 		t += max(d * 0.9, 0.12);
 		d = textureLod(carte, (p.xz + s * t - COIN) / LARGE, 0.0).r * PORTEE - 0.5;
 	}
-	float y = max(r.y, 0.0), c = max(dot(r, astre), 0.0);
-	vec3 k = mix(am_horizon, ciel_milieu, smoothstep(0.0, 0.26, pow(y, 0.8)));
-	k = mix(k, ciel_zenith, smoothstep(0.10, 0.85, y));
+	float y = max(r.y, 0.0);
+	float c = max(dot(r, mix(astre, ciel_lune, am_feux)), 0.0);
+	vec3 haut = mix(ciel_milieu, ciel_zenith, 1.0 - exp(-2.95*y*y));
+	vec3 k = mix(am_horizon, haut, 1.0 - exp(-y*10.8));
 	k *= 1.0 - 0.5 * clamp((am_brume.y - 0.4) / 3.0, 0.0, 1.0);
-	k += ciel_lumiere * min(ciel_reglage.w, 5.0) * (0.25 * pow(c, 24.0) + 1.6 * pow(c, 420.0));
+	float phase = 0.5 - 0.5*dot(ciel_lune, ciel_soleil);
+	k += ciel_lumiere * min(ciel_reglage.w, 5.0) * (0.25 * pow(c, 24.0) + 1.6 * pow(c, 420.0)) * mix(1.0, phase, am_feux);
 	y = p.y + t * r.y / l - 12.0;
 	float q = d < 0.4 ? 1.0 : 1.0 - smoothstep(2.5, 7.5, y);
+	if (r.y > 0.01 && (q < 1.0 || y > 2.5)) k = reflet_nuages(k, r, r.y);
 	if (q > 0.01) {
 		vec2 w = p.xz + s * t;
 		float h = 4.4 + 2.4 * fract(sin(dot(floor(w / 6.0), vec2(12.9, 78.2))) * 43758.5);

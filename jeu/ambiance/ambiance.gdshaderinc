@@ -19,6 +19,10 @@ global uniform vec3 am_halo;       // couleur de la brume vers le soleil
 global uniform vec3 am_soleil;     // direction du soleil
 global uniform vec4 am_brume;      // densité par mètre, nappe basse, force du halo, exposant
 global uniform vec4 am_vent;       // direction x, z, temps, force
+global uniform vec3 ciel_soleil;
+global uniform vec3 ciel_lune;
+global uniform float ciel_voile;
+#include "res://ambiance/ombres_ciel.gdshaderinc"
 global uniform sampler3D am_volume_a : filter_linear, repeat_disable;
 global uniform sampler3D am_volume_b : filter_linear, repeat_disable;
 global uniform sampler3D am_volume_feux : filter_linear, repeat_disable;
@@ -118,12 +122,46 @@ vec4 am_voiler(vec3 p, vec3 oeil) {
 	return vec4(teinte, 1.0 - exp(-od));
 }
 
+// Projection sur un plan commun aux pieds, aux corps et au pavage.
+// Le champ se déplace en continu, même à heure fixe. La couverture
+// varie lentement et la pénombre s'élargit au soleil rasant.
+float am_ombre_nuage(vec2 p) {
+	float h = ciel_soleil.y;
+	if (h <= 0.0 || ciel_voile <= 0.29) return 0.0;
+	float couvert = smoothstep(0.29, 0.635, ciel_voile);
+	vec2 q = p + ciel_soleil.xz * (640.0 / (h + 0.19)) - vec2(3.2, 2.4)*am_vent.z;
+	float ombre = smoothstep(0.23 - couvert*0.52, 0.97 - couvert*0.26, am_amas(q));
+	return 0.42*couvert*ombre*smoothstep(0.0, 0.26, h);
+}
+
+float am_dehors(vec3 p, inout vec3 irr, inout vec3 rad) {
+	// Les matières à light() filtrent seulement l'astre. Pour les autres,
+	// compenser l'albédo dans l'éclairage indirect, qui reste diffus.
+	float soleil = 1.0;
+#ifndef AM_A_DIRECT
+	soleil -= am_ombre_nuage(p.xz);
+	irr /= soleil;
+#endif
+	float marge = max(abs(p.x) - 180.0, abs(p.z) - 160.0);
+	if (marge <= 0.0) return soleil;
+	float dehors = smoothstep(0.0, 68.0, marge);
+	float couvert = smoothstep(0.31, 0.63, ciel_voile);
+	float nuit = am_feux * dehors;
+	float phase = (0.5 - 0.5*dot(ciel_lune, ciel_soleil)) * smoothstep(0.0, 0.19, ciel_lune.y);
+	vec3 air = vec3(1.0) + vec3(-0.09, -0.02, 0.07) * couvert * dehors;
+	air += vec3(0.07, 0.12, 0.19) * (nuit*phase);
+	irr *= air;
+	rad *= air;
+	return soleil * (1.0 - 0.31*nuit*(1.0 - phase));
+}
+
 /** À écrire en fin de fragment. N : normale finale, repère de la caméra ; RUG : rugosité. */
 #define AM_LUMIERE(N, RUG) { \
 	vec3 am_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; \
 	vec3 am_n = normalize((INV_VIEW_MATRIX * vec4(N, 0.0)).xyz); \
 	vec3 am_irr, am_rad; float am_c; \
 	am_eclairer(am_p, am_n, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), RUG, am_irr, am_rad, am_c); \
+	ALBEDO *= am_dehors(am_p, am_irr, am_rad); \
 	IRRADIANCE = vec4(am_irr, 1.0); \
 	RADIANCE = vec4(am_rad, 1.0); \
 	FOG = am_voiler(am_p, CAMERA_POSITION_WORLD); \
@@ -135,6 +173,7 @@ vec4 am_voiler(vec3 p, vec3 oeil) {
 	vec3 am_n = normalize((INV_VIEW_MATRIX * vec4(N, 0.0)).xyz); \
 	vec3 am_irr, am_rad; float am_c; \
 	am_eclairer(am_p, am_n, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), RUG, am_irr, am_rad, am_c); \
+	ALBEDO *= am_dehors(am_p, am_irr, am_rad); \
 	IRRADIANCE = vec4(am_irr + am_plein * (0.6 + 0.7 * am_c) / PI, 1.0); \
 	RADIANCE = vec4(am_rad, 1.0); \
 	FOG = am_voiler(am_p, CAMERA_POSITION_WORLD); \

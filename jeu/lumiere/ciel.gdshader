@@ -1,11 +1,11 @@
 shader_type sky;
 render_mode disable_fog;
-// Le ciel de la version Three.js (src/monde/ciel.js) : dégradé, voile de poussière à l'horizon, nuages épais éclairés
-// par transparence, cirrus, soleil, lune et étoiles. Les couleurs viennent de lumiere.gd par des variables globales :
-// elles changent à chaque instant sans obliger le moteur à recalculer ses reflets.
 
 global uniform vec3 am_horizon;
 global uniform vec3 am_halo;
+global uniform vec4 am_brume;
+global uniform vec4 am_vent;
+global uniform float am_feux;
 global uniform vec3 ciel_zenith;
 global uniform vec3 ciel_milieu;
 global uniform vec3 ciel_lumiere;
@@ -13,108 +13,148 @@ global uniform vec3 ciel_nuage;
 global uniform vec3 ciel_ombre;
 global uniform vec3 ciel_soleil;
 global uniform vec3 ciel_lune;
-// halo, exposant, couverture, force de l'astre
+// Cirrus, étoiles, couverture, force de l'astre.
 global uniform vec4 ciel_reglage;
-// x, y : dérive des nuages ; z : étoiles ; w : nuit
+// Dérive partagée avec l'eau, sirocco ou orage, temps sidéral.
 global uniform vec4 ciel_etat;
-
 uniform sampler2D bruit : repeat_enable, filter_linear_mipmap;
+uniform sampler2D cumulus : repeat_enable, filter_linear_mipmap;
+uniform int qualite = 2;
 
-float hasard(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.x + p.y) * p.z);
+#include "res://lumiere/nuit.gdshaderinc"
+#include "res://lumiere/couchant.gdshaderinc"
+#include "res://ambiance/ombres_ciel.gdshaderinc"
+
+// Lumière reçue de la gauche, du haut, de la droite et opacité intégrée.
+// Le volume a été traversé hors jeu, il reste à orienter son éclairage.
+vec3 banc(vec3 fond, vec2 uv, vec3 lumiere, float cote, float contre, float poids, float orage, vec2 feu) {
+	vec4 t = textureLod(cumulus, uv, qualite == 0 ? 1.0 : 0.0);
+	if (t.a < 0.001) return fond;
+	float lateral = mix(t.r, t.b, 0.5 + 0.5*cote);
+	float soleil = mix(lateral, t.g, smoothstep(0.0, 0.91, lumiere.y));
+	float clair = clamp(0.08 + 0.99*soleil + 0.23*t.g - 0.18*orage, 0.0, 1.0);
+	vec3 cn = mix(ciel_ombre * (0.8 + 0.2*t.g), ciel_nuage * 1.21, clair);
+	float bord = (0.92*(1.0 - t.a) + 0.23*t.g) * contre;
+	cn += ciel_nuage * bord * 1.65;
+	float base = 1.0 - smoothstep(0.08, 0.34, uv.y);
+	cn = embraser(cn, feu, 0.22 + 0.61*uv.y, base, 0.69*clair + 0.49*(1.0-t.a));
+	return mix(fond, cn, t.a*poids);
 }
 
-float etoile(vec3 d) {
-	vec3 c = floor(d * 90.0);
-	float h = hasard(c);
-	if (h < 0.965) {
-		return 0.0;
+vec3 nuages(vec3 fond, vec3 d, float y, float c, float phase, float orage, vec2 feu) {
+	vec3 l = mix(ciel_soleil, ciel_lune, am_feux*(1.0-feu.y));
+	float contre = pow(c, 9.0) * (1.0 - am_feux);
+	float couverture = ciel_reglage.z;
+	vec2 vent = ciel_etat.xy;
+	float masse = smoothstep(0.27, 0.59, couverture);
+	float lune = am_feux * phase * smoothstep(0.0, 0.13, ciel_lune.y);
+	float clair_nuit = 1.0 - 0.42*(am_feux - lune);
+	// Cirrus en fibres déviées par le vent, bien au-dessus des cumulus.
+	vec2 p = d.xz / (0.34 + y);
+	vec2 u = vec2(dot(p, vec2(0.8, 0.6)), dot(p, vec2(-0.6, 0.8)));
+	vec2 filet = u * vec2(0.052, 0.41) + vent * 0.47;
+	vec2 torsion = texture(bruit, p * 0.11 + vent * 0.39).rg - 0.45;
+	float voile = texture(bruit, filet + torsion * vec2(0.081, 0.31)).r;
+	if (qualite >= 2) {
+		voile = voile * 0.74 + 0.26 * texture(bruit, filet * 2.8 + torsion * 0.61).g;
 	}
-	vec3 ou = c + 0.3 + 0.4 * vec3(hasard(c + 7.0), hasard(c + 13.0), hasard(c + 29.0));
-	float loin = length(cross(d, ou / 90.0));
-	return (1.0 - smoothstep(0.0004, 0.0021, loin)) * (0.25 + 0.75 * fract(h * 911.0));
-}
+	float fil = smoothstep(0.35, 0.86, voile) * ciel_reglage.x * smoothstep(0.01, 0.28, y);
+	vec3 plume = ciel_nuage * (0.94 + 0.28*contre) * clair_nuit;
+	fond = mix(fond, embraser(plume, feu, 1.0, 0.67, voile), fil * (0.68 + 0.25*feu.y));
 
-/** Épaisseur du nuage : grandes masses, puis des volutes de plus en plus fines qui en rongent le bord. */
-float epaisseur(vec2 uv, float finesse) {
-	vec4 a = texture(bruit, uv);
-	vec2 t = (a.rg - 0.5) * 0.09;
-	float n = a.r * 0.55 + texture(bruit, uv * 2.3 + t + 0.4).g * 0.27;
-	n += (texture(bruit, uv * 5.1 + t * 2.0).r * 0.12 + texture(bruit, uv * 11.7 - t * 3.0).g * 0.06) * finesse + 0.09 * (1.0 - finesse);
-	return n;
+	// Les vents déplacent les tours sans faire tourner tout le panorama.
+	// Les plus grands bancs s'accumulent au sud-ouest et sur le golfe.
+	float hauteur = 0.40 + 0.15*masse + 0.22*orage;
+	if (y < 1.12*hauteur) {
+		float azimut = atan(d.z, d.x) / TAU;
+		float cote = dot(l.xz, vec2(-d.z, d.x));
+		float pied = smoothstep(0.005, 0.125, y);
+		float presence = mix(0.17, 0.99, masse) * (0.29 + 0.71*pied);
+		if (qualite >= 1 && y < 0.235 + 0.047*d.z) {
+			vec2 loin = vec2(azimut + 0.28 + 0.043*d.x + 0.018*sin(am_vent.z*0.004),
+				y / (0.235 + 0.047*d.z));
+			fond = banc(fond, loin, l, cote, contre, presence*0.59, orage, feu);
+		}
+		vec2 tour = am_tours(d, azimut, hauteur, am_vent.z, ciel_soleil);
+		tour += torsion * vec2(0.003, 0.014);
+		if (tour.y > 0.0 && tour.y < 0.99) {
+			float front = smoothstep(-0.5, 0.79, dot(d.xz, vec2(-0.54, 0.84))) * orage;
+			fond = banc(fond, tour, l, cote, contre, presence, front, feu);
+		}
+	}
+
+	// Nappe proche. Les deux premières octaves sont aussi celles de la mer.
+	vec2 plan = d.xz / (y + 0.19);
+	vec2 uv = plan * 0.12 + vent;
+	vec2 a = texture(bruit, uv).rg;
+	vec2 t = (a - 0.5) * 0.09;
+	float corps = a.r * 0.55 + texture(bruit, uv * 2.3 + t + 0.4).g * 0.27;
+	float detail = texture(bruit, uv*5.1 + t*2.0).r;
+	float grain = qualite >= 2 ? texture(bruit, uv*11.7 - t*3.0).g : 0.5;
+	float amas = am_amas(uv * (640.0/0.12));
+	float ep = corps + 0.12*detail + 0.06*grain + 0.085*amas + couverture - 1.0;
+	float opacite = smoothstep(-0.012, 0.15, ep) * smoothstep(0.043, 0.245, y);
+	if (opacite > 0.001) {
+		vec2 pas = l.xz * (0.014 / (0.39 + abs(l.y)));
+		float voisin = textureLod(bruit, uv + pas, 0.0).r;
+		float pente = (a.r - voisin)*1.95;
+		if (qualite >= 2) {
+			pente += (a.r - textureLod(bruit, uv + 2.45*pas, 0.0).r)*0.82;
+		}
+		float fin = exp(-max(ep, 0.0)*9.0);
+		float face = clamp(0.19 + pente + 0.77*fin + 0.25*detail - 0.27*orage, 0.0, 1.0);
+		vec3 nuage = mix(ciel_ombre, ciel_nuage*1.14, face);
+		nuage += ciel_nuage * fin * (contre*1.58 + 0.23*lune);
+		float dessous = 1.0 - smoothstep(0.1, 0.71, y);
+		nuage = embraser(nuage, feu, 0.36, dessous*(0.39 + 0.61*face), fin*face);
+		fond = mix(fond, nuage * clair_nuit, opacite);
+	}
+	return fond;
 }
 
 void sky() {
 	vec3 d = EYEDIR;
-	float y = max(d.y, 0.0);
-	vec3 col = mix(am_horizon, ciel_milieu, smoothstep(0.0, 0.26, pow(y, 0.8)));
-	col = mix(col, ciel_zenith, smoothstep(0.10, 0.85, y));
+	float y = max(0.0, d.y);
 	float cs = dot(d, ciel_soleil);
-	float c = max(cs, 0.0);
-	float halo = min(1.0, ciel_reglage.x) * (1.0 - 0.6 * smoothstep(0.0, 0.5, y));
-	col = mix(col, am_halo, halo * pow(clamp(cs * 0.5 + 0.5, 0.0, 1.0), ciel_reglage.y));
-	// Voile de poussière au ras de l'horizon : jamais de trait entre terre et ciel
-	float tache = textureLod(bruit, vec2(atan(d.x, d.z) * 0.35, y * 1.6), 0.0).r;
-	col = mix(col, mix(am_horizon, am_halo * 0.8, halo * 0.5 * c * c), (0.55 + 0.35 * tache) * exp(-y * 16.0));
-
-	// Soleil : le disque a sa vraie force ; c'est l'éclat de l'image qui fait sa couronne
-	float jour = smoothstep(-0.06, 0.03, ciel_soleil.y);
-	float nuit = ciel_etat.w;
-	col += ciel_lumiere * jour * min(ciel_reglage.w, 5.0) * (0.035 * pow(c, 18.0) + 0.10 * pow(c, 220.0) + 0.5 * pow(c, 2200.0));
-	float disque_soleil = jour * smoothstep(0.99990, 0.99994, cs) * smoothstep(-0.012, 0.006, d.y);
-
-	// Lune : petite, pâle, tachée ; un croissant aux deux tiers
+	float c = clamp(cs, 0.0, 1.0);
 	float cl = dot(d, ciel_lune);
-	float vis = nuit * smoothstep(-0.02, 0.06, ciel_lune.y);
-	col += vec3(0.30, 0.38, 0.52) * vis * (0.012 * pow(max(cl, 0.0), 14.0) + 0.05 * pow(max(cl, 0.0), 400.0));
-	vec3 cote = normalize(cross(ciel_lune, vec3(0.0, 1.0, 0.0)));
-	vec3 dessus = cross(cote, ciel_lune);
-	vec2 pl = vec2(dot(d, cote), dot(d, dessus)) / 0.0105;
-	float disque = smoothstep(1.0, 0.93, length(pl)) * step(0.0, cl);
-	float relief = sqrt(max(0.0, 1.0 - dot(pl, pl)));
-	float eclairee = smoothstep(-0.05, 0.35, dot(vec3(pl, relief), normalize(vec3(-0.75, 0.35, 0.32))));
-	vec3 lune = vec3(1.0, 0.94, 0.82) * (0.015 + 0.85 * eclairee * (0.7 + 0.45 * textureLod(bruit, pl * 0.11 + 0.3, 0.0).r));
-
-	if (ciel_etat.z > 0.01) {
-		col += vec3(0.86, 0.88, 0.9) * etoile(d) * ciel_etat.z * smoothstep(0.02, 0.4, d.y) * 0.55;
+	float jour = smoothstep(-0.075, 0.018, ciel_soleil.y);
+	float sable = max(ciel_etat.z, 0.0);
+	float orage = max(-ciel_etat.z, 0.0);
+	float pixel = max(0.00025, length(dFdy(d)));
+	float halo = am_brume.z * pow(clamp(0.5 + 0.5*cs, 0.0, 1.0), am_brume.w);
+	vec3 horizon = mix(am_horizon, am_halo, halo);
+	// Extinction continue dans les basses couches. Retour à la couleur exacte
+	// de la brume du terrain à l'horizon.
+	vec3 haut = mix(ciel_milieu, ciel_zenith, 1.0 - exp(-2.95*y*y));
+	vec3 col = mix(horizon, haut, 1.0 - exp(-y*(10.8 - 3.8*sable)));
+	col = mix(col, am_halo, halo * (1.0 - exp(-y*12.0)) * (0.18 + 0.58*exp(-3.8*y)));
+	float soir = heure_du_soir();
+	if (soir > 0.0) {
+		col = crepuscule(col, horizon, y, cs, soir*(1.0-0.31*sable-0.45*orage));
 	}
+	float puissance = jour * (1.0 - 0.66*sable);
+	vec3 soleil = mix(am_halo, ciel_lumiere, smoothstep(0.0, 0.46, ciel_soleil.y));
+	col += soleil * puissance * (0.23*pow(c, 13.0) + 0.62*pow(c, 142.0) + 2.4*pow(c, 1710.0));
+	float rayon = length(d - ciel_soleil);
+	col += soleil * puissance * 36.0 * (1.0 - smoothstep(0.011-pixel*0.55, 0.011+pixel*0.55, rayon))
+		* smoothstep(-0.009, 0.008, d.y);
 
-	float couvert = 0.0;
-	if (d.y > 0.01) {
-		vec3 dl = mix(ciel_soleil, ciel_lune, step(0.5, nuit));
-		vec2 uv = d.xz / (d.y + 0.19) * 0.12 + ciel_etat.xy;
-		float seuil = 1.0 - ciel_reglage.z;
-		float dens = max(0.0, epaisseur(uv, 1.0) - seuil) * 5.5;
-		float a = (1.0 - exp(-dens * dens * 5.0 - dens * 1.2)) * smoothstep(0.02, 0.16, d.y);
-		if (a > 0.004) {
-			// Deux pas vers le soleil : la lumière qui a traversé le nuage avant d'arriver ici
-			vec2 v = normalize(dl.xz + 1e-4) * 0.016 / (0.35 + dl.y);
-			float ep = max(0.0, epaisseur(uv + v, 1.0) - seuil) * 3.4 + max(0.0, epaisseur(uv + v * 2.6, 0.0) - seuil) * 4.0;
-			float passe = exp(-ep * 1.7);
-			float fin = exp(-dens * 1.6);
-			vec3 cn = mix(ciel_ombre, ciel_nuage, clamp(passe * 0.95 + 0.05 * fin, 0.0, 1.0));
-			cn *= 1.0 - 0.25 * smoothstep(0.4, 1.6, dens) * (1.0 - passe);
-			cn += ciel_lumiere * jour * min(ciel_reglage.w, 4.0) * 0.30 * pow(c, 9.0) * fin; // liseré à contre-jour
-			cn = mix(am_horizon, cn, smoothstep(0.02, 0.34, d.y) * 0.75 + 0.25);
-			col = mix(col, cn, a * 0.93);
-		}
-		// Cirrus, très hauts, étirés par le vent
-		vec2 uf = d.xz / (d.y + 0.35);
-		uf = vec2(uf.x * 0.8 + uf.y * 0.6, uf.y * 0.8 - uf.x * 0.6) * vec2(0.06, 0.38) + ciel_etat.xy * 0.6;
-		float voile = smoothstep(0.45, 1.0, texture(bruit, uf + (texture(bruit, uf * 3.1).rg - 0.5) * 0.06).r) * 0.35 * smoothstep(0.05, 0.4, d.y) * (1.0 - a);
-		col = mix(col, ciel_nuage, voile);
-		couvert = max(a, voile);
+	float vis = smoothstep(-0.014, 0.088, ciel_lune.y) * smoothstep(0.0, 0.045, y);
+	float phase = 0.5 - 0.5*dot(ciel_lune, ciel_soleil);
+	float lune = vis * phase * am_feux;
+	if (ciel_reglage.y > 0.005 && y > 0.0 && !AT_CUBEMAP_PASS) {
+		vec3 v = equateur(d, ciel_etat.w);
+		vec3 ciel = constellation(v, pixel, am_vent.z, y) + galaxie(v, pixel);
+		col += ciel * ciel_reglage.y * smoothstep(0.008, 0.215, y)
+			* (1.0 - 0.74*sable) * (1.0 - lune*(0.24 + 0.74*pow(max(cl, 0.0), 9.0)));
 	}
-	// Voile bas de ciel.js. Quand le soleil rase les toits, la poussière de l'heure dorée
-	// diffuse aussi à l'est. Garder les nuances du milieu du ciel et dégager le zénith.
-	float rasant = (1.0 - smoothstep(0.24, 0.52, ciel_soleil.y)) * jour;
-	float voile_bas = rasant * (1.0 - smoothstep(0.24, 0.52, y));
-	vec3 brume = mix(am_horizon, am_halo, min(1.0, ciel_reglage.x) * pow(clamp(0.5 + 0.5 * cs, 0.0, 1.0), ciel_reglage.y));
-	col = mix(col, brume, voile_bas * (0.55 + 0.35 * tache) * (1.0 - couvert));
-	col += ciel_lumiere * disque_soleil * 42.0 * (1.0 - couvert);
-	col = mix(col, col * 0.2 + lune, vis * disque * (1.0 - couvert * 0.9));
-	// Un grain imperceptible contre les bandes dans les dégradés
-	COLOR = col * (1.0 + (hasard(vec3(FRAGCOORD.xy, 3.0)) - 0.5) * 0.02);
+	col += vec3(0.52, 0.66, 0.97) * lune * (0.014*pow(max(cl, 0.0), 16.0) + 0.075*pow(max(cl, 0.0), 510.0));
+	col = disque_lunaire(col, d, cl, pixel, vis * (0.1*phase + am_feux*(1.0 - 0.1*phase)));
+	if (d.y > 0.0 && !AT_CUBEMAP_PASS) {
+		col = nuages(col, d, y, c, phase, orage, feu_du_soir(soir, cs));
+	}
+	// Tramage fixe à l'écran, adapté à la luminosité linéaire de la nuit.
+	float grain = fract(52.9829189*fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+	COLOR = max(vec3(0.0), col + grain*(0.00046 + 0.009*sqrt(max(col, vec3(0.0)))));
 }

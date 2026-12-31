@@ -1,6 +1,5 @@
 class_name Jour
-## Lumière du monde au fil des heures : les treize palettes de la version Three.js (src/coeur/palettes.js), telles quelles.
-## Au soleil, sept fois la lumière de l'ombre ; la lune, quarante fois moins que le soleil. Couleurs calculées en lumière linéaire.
+## Palettes de la version Three.js (src/coeur/palettes.js) en lumière linéaire.
 
 ## heure ; zénith, milieu, horizon, soleil, lumière, ciel d'en haut, sol d'en bas, nuage, dessous des nuages ;
 ## force, ciel, brume, nappe basse, halo, exposant, étoiles.
@@ -84,6 +83,17 @@ func calculer(h: float) -> void:
 	exposant = _nombre(i, suite, 5, t)
 	etoiles = _nombre(i, suite, 6, t)
 	nuit = maxf(smoothstep(17.9, 19.4, h), 1.0 - smoothstep(4.9, 6.2, h))
+	# La chaux et le sable absorbent surtout le bleu. Garder de la couleur
+	# dans les ombres sans relever le niveau des lampes ni celui du ciel.
+	astre = astre.lerp(Color(0.274, 0.462, 0.94), nuit)
+	ciel = ciel.lerp(Color(0.14, 0.26, 0.59), nuit)
+	sol = sol.lerp(Color(0.034, 0.057, 0.119), nuit)
+	# Même raccord pour le paysage, les reflets et le bord inférieur du ciel.
+	if h > 16.4 and h < 19.7:
+		var soir := smoothstep(16.4, 17.7, h) * (1.0 - smoothstep(18.65, 19.7, h))
+		var bleu := smoothstep(17.95, 18.96, h)
+		horizon = horizon.lerp(Color(0.54, 0.303, 0.238).lerp(Color(0.065, 0.091, 0.191), bleu), soir)
+		soleil = soleil.lerp(Color(1.18, 0.518, 0.117).lerp(Color(0.41, 0.115, 0.081), bleu), soir)
 
 
 func _teinte(i: int, j: int, c: int, t: float) -> Color:
