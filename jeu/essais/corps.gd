@@ -41,7 +41,7 @@ func jouer() -> void:
 	if passants.is_empty():
 		absent("voisins semblables (aucun passant)")
 	else:
-		_jumeaux(passants)
+		await _jumeaux(passants)
 
 
 func _resume() -> String:
@@ -117,15 +117,22 @@ func _signature(p: Node) -> Dictionary:
 		var s := n as Skeleton3D
 		for i in mini(s.get_bone_count(), 40):
 			pose.append(s.get_bone_pose_rotation(i).get_angle())
-	return {"mailles": mailles, "couleurs": couleurs, "hauteur": hauteur, "pose": pose, "robe": robe, "teint": teint, "ou": (p as Node3D).global_position}
+	return {"mailles": mailles, "couleurs": couleurs, "hauteur": hauteur, "pose": pose, "robe": robe, "teint": teint, "ou": (p as Node3D).global_position, "qui": _qui(p)}
 
 
+## Bouger ensemble, c'est être dans la même pose à deux instants : une seule fois, c'est un hasard.
 func _jumeaux(passants: Array[Node]) -> void:
+	var avant: Dictionary[Node, PackedFloat32Array] = {}
+	for p in passants:
+		if p is Node3D and (p as Node3D).is_visible_in_tree():
+			avant[p] = _signature(p)["pose"]
+	await secondes(1.3)
 	var s: Array[Dictionary] = []
 	for p in passants:
 		# Une place vide de la réserve n'a pas de corps : elle ne compte pas.
 		if p is Node3D and (p as Node3D).is_visible_in_tree() and tous(p, &"MeshInstance3D").size():
 			s.append(_signature(p))
+			s[-1]["pose_avant"] = avant.get(p, PackedFloat32Array())
 	if sabote and s.size():
 		s.append(s[0])
 	var pareils: Array[String] = []
@@ -143,12 +150,18 @@ func _jumeaux(passants: Array[Node]) -> void:
 				memes += 1
 			# Même robe et même taille sur deux corps différents, ce ne sont pas des jumeaux.
 			if traits >= 2 and s[i]["mailles"] == s[j]["mailles"]:
-				pareils.append("%s et %s" % [(s[i]["ou"] as Vector3).round(), (s[j]["ou"] as Vector3).round()])
-			if _meme_pose(s[i]["pose"], s[j]["pose"]):
-				en_phase.append("%s et %s" % [(s[i]["ou"] as Vector3).snappedf(0.1), (s[j]["ou"] as Vector3).snappedf(0.1)])
+				pareils.append("%s %s et %s %s" % [s[i]["qui"], (s[i]["ou"] as Vector3).round(), s[j]["qui"], (s[j]["ou"] as Vector3).round()])
+			if _meme_pose(s[i]["pose"], s[j]["pose"]) and _meme_pose(s[i]["pose_avant"], s[j]["pose_avant"]):
+				en_phase.append("%s %s et %s %s" % [s[i]["qui"], (s[i]["ou"] as Vector3).snappedf(0.1), s[j]["qui"], (s[j]["ou"] as Vector3).snappedf(0.1)])
 	voir("pas de voisins jumeaux", pareils.is_empty(), "%d paires sur %d passants %s" % [pareils.size(), s.size(), pareils.slice(0, 3)])
 	voir("pas de voisins qui bougent ensemble", en_phase.is_empty(), "%d paires %s" % [en_phase.size(), en_phase.slice(0, 3)])
 	print("  voisins de même corps et même coupe, couleurs comprises ou non : ", memes)
+
+
+## Le nom du corps et ce qu'il fait, pour comprendre un raté.
+func _qui(p: Node) -> String:
+	var c: Variant = p.get("corps")
+	return "%s état %s" % [(c as Node).get_meta(&"personne", "?") if c is Node else "?", p.get("etat")]
 
 
 ## Deux teintes que l'oeil confond.
@@ -156,10 +169,11 @@ func _proche(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.08
 
 
+## Même pose : aucun os ne diffère de plus de deux degrés. Une moyenne confondait deux gestes discrets, où presque rien ne bouge.
 func _meme_pose(a: PackedFloat32Array, b: PackedFloat32Array) -> bool:
 	if a.is_empty() or a.size() != b.size():
 		return false
 	var e := 0.0
 	for i in a.size():
-		e += absf(a[i] - b[i])
-	return e / a.size() < 0.01
+		e = maxf(e, absf(a[i] - b[i]))
+	return e < 0.035

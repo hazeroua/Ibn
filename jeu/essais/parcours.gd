@@ -10,6 +10,8 @@ const DUREE := 7.0
 var _murs := 0
 var _trous := 0
 var _gens := 0
+var _pas := 0
+var _contacts: Array[String] = []
 var _bloques: Array[String] = []
 var _metres := 0.0
 var _avant := Vector3.ZERO
@@ -61,6 +63,9 @@ func _reperes() -> Array[Vector3]:
 	for g: StringName in [&"flanerie", &"etal", &"fontaine", &"coin"]:
 		for n in get_tree().get_nodes_in_group(g):
 			var p := (n as Node3D).global_position
+			# Le repère d'une fontaine est au milieu de l'eau : on va au bord.
+			if g == &"fontaine":
+				p += Vector3(2.6, 0.0, 0.0)
 			if absf(p.x) < 175.0 and absf(p.z) < 155.0:
 				r.append(p)
 	return r
@@ -117,6 +122,7 @@ func _partir(h: Heros, p: Vector3, vers: Vector3, a_cheval: bool) -> bool:
 			return false
 	await pas(2)
 	_avant = h.global_position
+	_pas = 0
 	return true
 
 
@@ -153,7 +159,7 @@ func _obstacle(h: Heros, vers: Vector3) -> String:
 			var nom := "%s/%s" % [module(o), o.name]
 			if nom not in noms:
 				noms.append(nom)
-	return "%s, prochain point à %.1f m et %+.1f m de haut" % [noms, a_plat(c.global_position, vers), vers.y - c.global_position.y]
+	return "%s, cap %d°, prochain point %s à %.1f m et %+.1f m de haut" % [noms, roundi(rad_to_deg(c.rotation.y)), vers.snappedf(0.1), a_plat(c.global_position, vers), vers.y - c.global_position.y]
 
 
 func _champs(h: Heros, a_cheval: bool) -> void:
@@ -191,6 +197,8 @@ func _droit(h: Heros, vers: Vector3) -> void:
 
 
 func _surveiller(h: Heros) -> void:
+	_pas += 1
+	# Les vingt premiers pas ne comptent pas : l'essai vient de poser le joueur là, peut-être sur quelqu'un.
 	var p := h.global_position
 	_metres += a_plat(_avant, p)
 	var haut := Vector3.UP * 0.9
@@ -198,21 +206,23 @@ func _surveiller(h: Heros) -> void:
 		_murs += 1
 	if rayon(p + haut, p + Vector3.DOWN * 5.0).is_empty():
 		_trous += 1
-	for n in get_tree().get_nodes_in_group(&"passant"):
+	for n in get_tree().get_nodes_in_group(&"passant") if _pas > 20 else []:
 		var c := n as Node3D
 		if c and c.is_visible_in_tree() and absf(c.global_position.y - p.y) < 1.0 and a_plat(c.global_position, p) < 0.3:
 			_gens += 1
+			_contacts.append("%d pas après le départ, en %s, état %s, à %.1f m/s" % [_pas, p.snappedf(0.1), c.get("etat"), h.velocity.length()])
 	_avant = p
 
 
 func _bilan(ou: String) -> void:
 	voir("%s : rien traversé" % ou, _murs == 0, "%d pas dans un mur sur %.0f m" % [_murs, _metres])
 	voir("%s : aucun trou" % ou, _trous == 0, "%d pas au-dessus du vide" % _trous)
-	voir("%s : personne traversé" % ou, _gens == 0, "%d pas dans quelqu'un" % _gens)
+	voir("%s : personne traversé" % ou, _gens == 0, "%d pas dans quelqu'un %s" % [_gens, "\n     ".join(_contacts.slice(0, 6))])
 	voir("%s : jamais coincé" % ou, _bloques.is_empty(), "%d fois %s" % [_bloques.size(), "\n     ".join(_bloques.slice(0, 12))])
 	voir("%s : on avance vraiment" % ou, _metres > 60.0, "%.0f m" % _metres)
 	_murs = 0
 	_trous = 0
 	_gens = 0
+	_contacts.clear()
 	_metres = 0.0
 	_bloques.clear()
