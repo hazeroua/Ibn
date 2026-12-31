@@ -9,6 +9,8 @@ const NOMS: Dictionary[StringName, String] = {
 }
 
 var reportage := false
+var _heure_avant := 0.0
+var _jour_avant := 1
 var _sans_fenetre := DisplayServer.get_name() == "headless"
 
 @onready var _menu: Menu = $Menu
@@ -43,12 +45,58 @@ func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if "--essai" in arguments:
 		_ajouter((load("res://outils/essai.gd") as GDScript).new() as Node)
-	if reportage:
+	_menu.histoire.connect(ouvrir_histoire)
+	_menu.abandonner.connect(_retour_titre)
+	var etape := ""
+	for argument in arguments:
+		if argument.begins_with("--etape="):
+			etape = argument.trim_prefix("--etape=")
+	if get_tree().root.has_meta(&"retour_titre"):
+		get_tree().root.remove_meta(&"retour_titre")
 		_menu.ouvrir()
+	elif reportage:
+		_menu.ouvrir()
+	elif "--histoire" in arguments or not etape.is_empty():
+		ouvrir_histoire(etape)
 	elif _sans_fenetre or "--jouer" in arguments:
 		_menu.jouer()
 	else:
 		_menu.ouvrir()
+
+
+## Aucune dépendance de compilation. On ne charge le récit qu'après le choix.
+func ouvrir_histoire(etape := "") -> void:
+	if _menu.en_recit:
+		return
+	_heure_avant = Heure.heure
+	_jour_avant = Heure.jour
+	_menu.en_recit = true
+	_menu._charge = true
+	if await _installer(&"recit"):
+		var livre := get_node_or_null(^"Recit")
+		if livre and livre.has_method(&"commencer") and livre.call(&"commencer",etape,_menu):
+			_menu.jouer()
+			return
+		if livre:
+			livre.queue_free()
+	_menu.en_recit = false
+	_menu.jouer()
+
+
+func _retour_titre() -> void:
+	# La répartition des passants se poursuit sur plusieurs images, même en pause.
+	# Finir ce travail avant de déposer la ville qui le porte.
+	var foule := get_node_or_null(^"Foule")
+	var ouverture: Variant = foule.get(&"ouverture") if foule else null
+	if ouverture:
+		for i in 300:
+			if ouverture.total>0:
+				break
+			await get_tree().process_frame
+	Heure.jour = _jour_avant
+	Heure.regler(_heure_avant)
+	get_tree().root.set_meta(&"retour_titre",true)
+	get_tree().change_scene_to_file("res://principal/principal.tscn")
 
 
 func _installer(nom: StringName) -> bool:

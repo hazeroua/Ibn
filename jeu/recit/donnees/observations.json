@@ -1,0 +1,14 @@
+[
+  {"id":"lac","nom":"Le lac de Tunis","invite":"Regarder les flamants","statut":"P","phrase":"Ils s’envolent tous d’un coup. Lequel a décidé ?","gain":"Une plume rose, dans ta poche."},
+  {"id":"carthage","nom":"Les ruines de Carthage","invite":"Fouiller les pierres","statut":"F","phrase":"Une lampe encore tiède, tournée vers la mer. Qui est passé ?","gain":"Quelqu’un fait des signes à un bateau.","note":"lampe"},
+  {"id":"sebkha","nom":"La sebkha","invite":"Fixer l’horizon","statut":"P","phrase":"Le lac a disparu. Il reste des pas. Quelqu’un courait.","gain":"Les traces filent vers le Vieux Puits.","note":"traces"},
+  {"id":"oliveraie","nom":"Les oliveraies","invite":"S’approcher du pressoir","statut":"F","phrase":"Quelqu’un dort dans le pressoir. Il ronfle mieux que Rachid.","gain":"Une poignée d’olives, dans ta poche."},
+  {"id":"village","nom":"Le village de l’Ariana","invite":"Observer la noria","statut":"P","phrase":"L’âne s’arrête dès qu’on ne regarde plus. Je l’ai vu.","gain":"Une rose de l’Ariana, dans ta poche."},
+  {"id":"puits","nom":"Le Vieux Puits","invite":"Toucher la corde","statut":"F","phrase":"La corde est mouillée. Mbarka n’a encore rien tiré. Qui, alors ?","gain":"Il faudrait revenir la nuit.","note":"corde_mouillee"},
+  {"id":"aqueduc","nom":"L’aqueduc de Zaghouan","invite":"Regarder sous les arches","statut":"P","phrase":"On peut ramper dedans. Rachid va être jaloux.","gain":"Un raccourci, de la ville à la montagne."},
+  {"id":"montagne","nom":"Le djebel Zaghouan","invite":"Regarder autour de soi","statut":"P","phrase":"Un coquillage. Tout là-haut. Qui l’a monté ?","gain":"Un coquillage de pierre, dans ta poche."},
+  {"id":"marabout","nom":"Le marabout","invite":"S’arrêter un instant","statut":"F","phrase":"La chaux est fraîche. Personne n’a vu le peintre.","gain":"De la chaux plein la manche."},
+  {"id":"nomades","nom":"Le campement nomade","invite":"Observer le campement","statut":"P","phrase":"Une tente s’envole. Vingt personnes courent. Une chèvre aussi.","gain":"Un nœud que personne ne sait défaire."},
+  {"id":"oasis","nom":"L’oasis","invite":"Écouter l’eau","statut":"F","phrase":"Un oiseau m’a volé une datte. Devant moi. En marchant.","gain":"Des dattes, dans ta poche. Moins une."},
+  {"id":"caravane","nom":"La caravane","invite":"Approcher la chamelle de tête","statut":"F","phrase":"Elle s’appelle Patience. Elle m’a craché dessus.","gain":"Moussa peut t’emmener à l’oasis."}
+]

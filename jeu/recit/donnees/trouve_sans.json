@@ -1,0 +1,12 @@
+[
+  {"histoire":true,"qui":"vieux","texte":"C’est toi, là-haut, qui comptais au lieu de crier ? Combien ?"},
+  {"histoire":true,"qui":"ibn","texte":"Trente mille."},
+  {"histoire":true,"qui":"vieux","texte":"Tu en as oublié un."},
+  {"histoire":true,"qui":"ibn","texte":"Qui ?"},
+  {"histoire":true,"qui":"vieux","texte":"Moi."},
+  {"qui":"ibn","texte":"Et vous êtes qui ?","choix":[{"texte":"Et elle, elle s’appelle comment ?","suite":[{"qui":"vieux","texte":"Elle refuse de le dire."},{"qui":"vieux","texte":"Moi, c’est al-Abili."}]},{"texte":"Vous êtes avec l’armée ?","suite":[{"qui":"vieux","texte":"Derrière. C’est là qu’on lit le mieux."},{"qui":"vieux","texte":"Al-Abili. C’est mon nom."}]},{"texte":"Qu’est-ce que vous lisez ?","suite":[{"qui":"vieux","texte":"La fin. La mule a mangé le début."},{"qui":"vieux","texte":"Al-Abili. C’est mon nom, pas le titre."}]}]},
+  {"histoire":true,"qui":"abili","texte":"On m’a parlé d’un garçon qui a fait taire un conteur, avec un puits."},
+  {"histoire":true,"qui":"ibn","texte":"C’était moi !"},
+  {"histoire":true,"qui":"abili","texte":"Dommage. J’aimais bien le conteur."},
+  {"qui":"abili","texte":"Reviens me voir. Si tu me trouves. Ça dépend d’elle."}
+]

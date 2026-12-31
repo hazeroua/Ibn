@@ -14,6 +14,7 @@ Chacun écrit dans son dossier, lit les autres, et demande au propriétaire quan
 | `cheval/` | gcheval1 | Barq, dromadaires, autres bêtes |
 | `foule/` | gfoule1 | passants, vendeurs, prière |
 | `sons/` | gdecors1 | vrais enregistrements |
+| `recit/` | récit | chapitre, acteurs, écrans et sauvegarde de l’histoire, chargé à la demande après `Monde.pret` |
 | `essais/` | gcritique1 | essais automatiques, chasse aux bugs |
 
 Un outil de fabrication reste dans le dossier de son module : `<module>/outils/fabriquer_*.gd`.

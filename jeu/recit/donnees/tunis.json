@@ -1,0 +1,28 @@
+{
+  "comptoir":[26.25,12.72,66,1.57079633],
+  "melons":[-0.60,0.31,-0.09],
+  "reperes": {
+    "sortie":[28.7,12,70.6], "impasse":[23.6,12,70.95], "pied":[21.4,12,70.95],
+    "poules":[5.9,16.2,69.3], "apres_poules":[1.9,16.2,68.6],
+    "elan_linge":[-1.6,16.2,66.5], "linge":[-17.15,16.5,64.1],
+    "jarres":[-26.2,17.4,66], "elan_auvent":[-31.3,18.2,65],
+    "auvent":[-45,17.9,64], "sechage":[-45,18.8,48],
+    "figues_seches":[-50.15,18.8,48], "angle":[-58,19.7,48],
+    "tisserand":[-58,20.4,70.1], "elan_pigeons":[-58,21.3,78],
+    "pigeons":[-74.7,21,85.8], "guet":[32.65,12.03,70.65], "recul":[30.7,12,70.9],
+    "main":[27.24,12.04,66], "fruit":[26.75,12.85,65.83]
+  },
+  "avant": {
+    "toit2":["poules","apres_poules","elan_linge"],
+    "toit4":["linge"], "toit5":["jarres"], "toit6":["elan_auvent"],
+    "toit8":["auvent"], "toit10":["sechage","figues_seches"],
+    "toit11":["angle"], "toit13":["tisserand"], "toit14":["elan_pigeons"],
+    "toit16":["pigeons"]
+  },
+  "sauts":["poules","linge","jarres","figues_seches","tisserand"],
+  "planches":["toit8","toit11"],
+  "replis":["toit0","toit1","apres_poules","toit3","toit4","toit5","toit7","auvent","toit9","toit10","toit12","toit13","toit15","toit16","toit17"],
+  "sortie":"sortie", "chasse":["recul","guet"],
+  "entree":["sortie","recul","guet","impasse","pied","toit0"],
+  "rue":["maison_porte","rue_maison","souk_entree","souk_centre","etal_rachid"]
+}

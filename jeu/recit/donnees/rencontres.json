@@ -1,0 +1,16 @@
+[
+  {"id":"porteur","ancre":"porteur_eau","geste":"porter","invite":"Parler au porteur d’eau"},
+  {"id":"epices","ancre":"marchande_epices","invite":"Parler à la marchande d’épices"},
+  {"id":"enfant","ancre":"enfant_chat","invite":"Parler à Nour"},
+  {"id":"berger","ancre":"berger","geste":"reflechir","invite":"Parler au berger"},
+  {"id":"pecheur","ancre":"pecheur_lac","invite":"Parler au pêcheur"},
+  {"id":"guide","ancre":"guide_caravane","caravane":true,"invite":"Parler au guide de la caravane"},
+  {"id":"barbier","ancre":"bavard1","bavard":true,"invite":"Saluer le barbier"},
+  {"id":"boulangere","ancre":"bavard2","bavard":true,"invite":"Saluer la boulangère"},
+  {"id":"potier","ancre":"bavard3","bavard":true,"invite":"Saluer le potier"},
+  {"id":"tisserande","ancre":"bavard4","bavard":true,"invite":"Saluer la tisserande"},
+  {"id":"etudiant","ancre":"bavard5","bavard":true,"invite":"Saluer l’étudiant"},
+  {"id":"changeur","ancre":"bavard6","bavard":true,"invite":"Saluer le changeur"},
+  {"id":"matelot","ancre":"bavard7","bavard":true,"invite":"Saluer le matelot"},
+  {"id":"crieur","ancre":"bavard8","bavard":true,"invite":"Saluer le crieur"}
+]

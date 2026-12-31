@@ -1,0 +1,94 @@
+// Node 24. Sans argument, refabrique les données. --verifier ne touche à rien.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import assert from 'node:assert/strict';
+
+const url = p => new URL(p, import.meta.url);
+const source = p => url('../../../src/' + p + '.js');
+const lire = p => readFileSync(p, 'utf8');
+const sortie = url('../donnees/');
+const verifier = process.argv.includes('--verifier');
+if (!verifier) mkdirSync(sortie, {recursive: true});
+
+// Lever le drapeau de mise en pause
+// en mémoire pour que secrets et muletier donnent leur version histoire.
+registerHooks({
+  load(nom, contexte, suite) {
+    // Les seules déclarations nécessaires, sans initialisation du rendu ni chargement de textures.
+    if (nom === source('monde/tunis').href) return {format:'module', shortCircuit:true,
+      source: 'export { ANCRES } from "./batiments/plan.js";'};
+    if (nom === source('monde/lieux').href) {
+      const bloc = lire(new URL(nom)).match(/const PI = Math.PI;[\s\S]*?export const ANCRES_LIEUX = \{[\s\S]*?\n\};/);
+      return {format:'module', shortCircuit:true, source:bloc[0]};
+    }
+    if (nom === source('regions/region').href) return {format:'module', shortCircuit:true,
+      source:lire(new URL(nom)).replace('const HISTOIRE = false', 'const HISTOIRE = true')};
+    return suite(nom, contexte);
+  }
+});
+
+const totaux = {};
+function paroles(objet, cle = '') {
+  if (typeof objet === 'string') return ['texte','t','textes','attendre','attrape','tombe','encouragements'].includes(cle) ? [objet] : [];
+  if (Array.isArray(objet)) return objet.flatMap(x => paroles(x,cle));
+  if (!objet || typeof objet !== 'object') return [];
+  return Object.entries(objet).flatMap(([k,x]) => paroles(x,k));
+}
+
+function exporter(nom, donnees) {
+  const fichier = new URL(nom+'.json', sortie);
+  // Une entrée par ligne pour les listes de répliques.
+  const contenu = nom.startsWith('mission') ? JSON.stringify(donnees,null,2)
+    .replace(/\{\s+"qui": "[^"]+",\s+"texte": "(?:[^"\\]|\\.)*"(?:,\s+"geste": "[^"]+")?\s+\}/g,
+      ligne=>JSON.stringify(JSON.parse(ligne))) : Array.isArray(donnees) ? '[\n'+donnees.map(x=>'  '+JSON.stringify(x)).join(',\n')+'\n]' :
+    '{\n'+Object.entries(donnees).map(([k,v])=>'  '+JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}';
+  assert.ok(contenu.split('\n').length<600,nom);
+  if (!verifier) writeFileSync(fichier, contenu+'\n');
+  const relu = JSON.parse(lire(fichier));
+  const avant = paroles(donnees), apres = paroles(relu);
+  assert.equal(avant.length, apres.length, nom);
+  assert.deepEqual(avant, apres, nom);
+  assert.deepEqual(relu, JSON.parse(JSON.stringify(donnees)), nom);
+  if (avant.length) totaux[nom] = avant.length;
+}
+
+for (const fichier of readdirSync(url('../../../src/recit/donnees/')).filter(x=>x.endsWith('.js'))) {
+  const module = await import(source('recit/donnees/'+fichier.slice(0,-3)));
+  for (const [k,v] of Object.entries(module)) {
+    if (k === 'apparence') continue;
+    if (k === 'PERSONNAGES') {
+      exporter('personnages', Object.fromEntries(Object.entries(v).map(([id,p])=>[id,{...p,apparence:module.apparence(id)}])));
+    } else exporter(k.toLowerCase(),v);
+  }
+}
+
+// Les deux films contiennent leurs phrases dans des appels, sans module de données.
+for (const nom of ['prologue','serment']) {
+  const texte = lire(source('recit/scenes/'+nom));
+  const phrases = [...texte.matchAll(/k\.dire\([^,]+,\s*(?:'([^']+)'|null),\s*'([^']+)'/g)]
+    .map(([,qui,texte])=>({qui:qui||'',texte}));
+  assert.equal(phrases.length,texte.split('k.dire(').length-1);
+  assert.ok(phrases.length);
+  exporter(nom,phrases);
+}
+
+const {creerAncres} = await import(source('recit/ancres'));
+const {ANCRES} = await import(source('monde/tunis'));
+const {ANCRES_LIEUX} = await import(source('monde/lieux'));
+const {LIEUX} = await import(source('coeur/relief'));
+const repertoire = lire(source('recit/ancres')).split('const REPLI = {')[1].split('};')[0];
+const noms = new Set([...repertoire.matchAll(/(\w+):\s*\{\s*x:/g)].map(m=>m[1]));
+for (const table of [ANCRES, ANCRES_LIEUX]) for (const [nom,p] of Object.entries(table)) if (Number.isFinite(p.x)) noms.add(nom);
+noms.add('lecon_place');
+noms.add('rempart_rachid');
+const a = await creerAncres({terrain:{LIEUX,hauteur:()=>0},collisions:{sol:()=>0,libre:()=>false}});
+const parcours = a.parcours();
+assert.ok(parcours.some(x=>x.saut),'Le parcours des toits manque');
+const ancres = Object.fromEntries([...noms].map(n=>[n,a.ancre(n)]));
+const descente = a.chemin(['maison_descente']);
+for (const [prefixe,liste] of [['descente',descente],['toit',parcours]]) liste.forEach((p,i)=>ancres[prefixe+i]=p);
+exporter('ancres',ancres);
+exporter('chemins',{maison_descente:descente.map((_,i)=>'descente'+i),parcours:parcours.map((_,i)=>'toit'+i)});
+console.log('Textes contrôlés, choix inclus',totaux,'Ancres',Object.keys(ancres).length);
+console.log('Premier chapitre',totaux.prologue + totaux.mission1 + totaux.serment);
+

@@ -1,0 +1,14 @@
+[
+  {"id":"abd_salam","invite":"Parler à Ibn Abd al-Salam","des":"m2_barq"},
+  {"id":"abili","invite":"Parler à al-Abili","des":"libre","fait":"abili"},
+  {"id":"bousaid","invite":"Parler à Bou Saïd","des":"m2_envoi"},
+  {"id":"soldat1","invite":"Parler au soldat","des":"libre","bavard":true},
+  {"id":"soldat2","invite":"Parler au soldat","des":"libre","bavard":true},
+  {"id":"soldat3","invite":"Parler à la sentinelle","des":"libre","bavard":true},
+  {"id":"rachid","invite":"Parler à Rachid","des":"libre"},
+  {"id":"gardienne","invite":"Parler à la gardienne du puits","des":"m2_preuves"},
+  {"id":"chef","invite":"Parler au cheikh","des":"m2_preuves"},
+  {"id":"hamdan","invite":"Saluer Hamdan","des":"m2_barq"},
+  {"id":"garde","invite":"Saluer le garde","des":"m2_barq"},
+  {"id":"idriss","invite":"Saluer « Mouloud »","des":"libre"}
+]
