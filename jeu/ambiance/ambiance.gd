@@ -3,7 +3,7 @@ class_name Ambiance
 ## `Ambiance.matiere(&"bati")` : le nom est celui de la surface fabriquée par ville/outils/three.
 
 const FABRIQUE := "res://fabrique/"
-const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue"]
+const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"decor", &"plante", &"trace", &"rue", &"mosquee", &"mosquee_uv", &"mosquee_piece"]
 
 static var _matieres: Dictionary[StringName, ShaderMaterial] = {}
 static var _textures: Dictionary[String, Texture2DArray] = {}
@@ -39,6 +39,12 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 		var carte := planches("rues")
 		m.set_shader_parameter(&"pierres", couches("pierres"))
 		m.set_shader_parameter(&"carte", ImageTexture.create_from_image(carte.images[0]))
+	if String(genre).begins_with("mosquee"):
+		m.set_shader_parameter(&"mqCouleurs", couches("mosquee_couleurs"))
+		m.set_shader_parameter(&"mqReliefs", couches("mosquee_reliefs"))
+		m.set_shader_parameter(&"mqSculpt", couches("mosquee_sculpture"))
+		m.set_shader_parameter(&"mqSuie", ImageTexture.create_from_image(planches("mosquee_suie").images[0]))
+		m.set_shader_parameter(&"mqNuage_", ImageTexture.create_from_image(planches("mosquee_nuage").images[0]))
 	_matieres[genre] = m
 	return m
 

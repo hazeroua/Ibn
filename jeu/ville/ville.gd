@@ -2,7 +2,7 @@ extends Node3D
 ## Tunis dans ses murs, celle de la version Three.js. Tout est fabriqué d'avance dans res://fabrique/ (ville/outils/three) ;
 ## ici on pose les matières, le sol des rues, et on suit la distance d'affichage choisie par le joueur.
 
-const MORCEAUX: Array[String] = ["quartiers", "series", "decors", "solides", "ecrans", "reperes"]
+const MORCEAUX: Array[String] = ["quartiers", "series", "decors", "mosquees", "solides", "ecrans", "reperes"]
 ## Le sol des rues, un cheveu au-dessus de la terre.
 const RUES := Vector2(352.0, 312.0)
 const DEMI := Vector2(174.6, 154.6)

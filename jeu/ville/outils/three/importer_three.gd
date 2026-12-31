@@ -25,6 +25,7 @@ func _init() -> void:
 	_garder(_quartiers(), "quartiers")
 	_garder(_series(), "series")
 	_garder(_decors(), "decors")
+	_garder(_mosquees(), "mosquees")
 	_garder(_solides(), "solides")
 	_garder(_ecrans(), "ecrans")
 	quit()
@@ -168,6 +169,24 @@ func _decors() -> Node3D:
 		k += 1
 		var portee := Vector2(0.0, 34.0) if d["pres"] else Vector2(34.0, 50.0 if d["menu"] else 74.0)
 		_semer(racine, formes[int(d["f"])], d, "p%d" % k, false, portee, not d["menu"])
+	return racine
+
+
+## L'intérieur des mosquées, avec ses colonnes en deux finesses.
+func _mosquees() -> Node3D:
+	var racine := Node3D.new()
+	var k := 0
+	for e: Dictionary in _dit["mosquees"]:
+		k += 1
+		_montrer(racine, _maille(e["f"], e["genre"]), "m%d" % k, Vector3(e["x"], _dit["sol"], e["z"]), 0.0, float(e["r"]) + 40.0,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if e["ombre"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for p: Dictionary in _dit["pieces"]:
+		var pres := _maille(p["pres"], "mosquee_piece")
+		var loin := _maille(p["loin"], "mosquee_piece")
+		for d: Dictionary in p["lots"]:
+			k += 1
+			_semer(racine, pres, d, "c%d" % k, true, Vector2(0.0, 11.0), false)
+			_semer(racine, loin, d, "l%d" % k, true, Vector2(11.0, 70.0), true)
 	return racine
 
 

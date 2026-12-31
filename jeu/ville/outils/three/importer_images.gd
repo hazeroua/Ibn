@@ -22,6 +22,7 @@ func _init() -> void:
 	_lumiere()
 	_sol()
 	_tables()
+	_mosquee()
 	quit()
 
 
@@ -133,3 +134,33 @@ func _tables() -> void:
 	var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_export + "tables.json"))
 	var n := int(infos["cote"])
 	_garder(_tranches("tables.bin", n, n, n * (infos["noms"] as Array).size(), Image.FORMAT_RGB8, 3), "tables", infos)
+
+
+## Par matière : la couleur, puis dessous le relief et, à sa droite ou plus bas, les creux (voir preparerMatieres dans Three.js).
+func _mosquee() -> void:
+	var noms: Array[String] = ["marbre", "cipolin", "granit", "breche", "sombre", "travertin", "chaux", "jonc", "bois", "peint", "stuc", "panneau", "tapis", "dalles"]
+	var couleurs: Array[Image] = []
+	var reliefs: Array[Image] = []
+	for nom in noms:
+		var i := Image.load_from_file(_racine.path_join("ressources/mosquee/%s.webp" % nom))
+		i.convert(Image.FORMAT_RGBA8)
+		couleurs.append(_serrer(i.get_region(Rect2i(0, 0, 1024, 1024)), true))
+		var r := i.get_region(Rect2i(0, 1024, 512, 512)).get_data()
+		var c := i.get_region(Rect2i(512, 1024, 512, 512)).get_data()
+		for k in range(0, r.size(), 4):
+			r[k + 3] = c[k]
+		reliefs.append(_serrer(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, r)))
+	_garder(couleurs, "mosquee_couleurs")
+	_garder(reliefs, "mosquee_reliefs")
+	var s := Image.load_from_file(_racine.path_join("ressources/mosquee/sculpture.webp"))
+	s.convert(Image.FORMAT_RGBA8)
+	var pieces: Array[Image] = []
+	for k in s.get_height() / 256:
+		pieces.append(_serrer(s.get_region(Rect2i(0, 256 * k, 512, 256))))
+	_garder(pieces, "mosquee_sculpture")
+	var dit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_export + "tunis.json"))
+	for nom: String in ["mosquee_suie", "mosquee_nuage"]:
+		var t: Array = dit[nom]
+		var i := Image.create_from_data(int(t[0]), int(t[1]), false, Image.FORMAT_R8 if int(t[2]) == 1 else Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes(_export + nom + ".bin"))
+		i.generate_mipmaps()
+		_garder([i], nom)

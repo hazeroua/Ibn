@@ -8,6 +8,7 @@ import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:f
 import { boites, cylindres, messages, monter, plan, RACINE, THREE } from './monter.mjs';
 
 // Après monter.mjs, qui apprend à Node où trouver Three.js
+const { installerInterieurs } = await import('../../../../src/monde/batiments/mosquee_atelier.js'), { lesUniformes } = await import('../../../../src/monde/batiments/mosquee_matieres.js');
 const { GENRES_E, GENRES_O } = await import('../../../../src/monde/batiments/souk.js'), { placerVendeur, VENDEURS } = await import('../../../../src/personnages/ville/vendeurs.js');
 const OU = RACINE + '/.moteur/export'; mkdirSync(OU, { recursive: true });
 const bin = openSync(OU + '/tunis.bin', 'w'); let place = 0;
@@ -45,9 +46,9 @@ function lecteur(g, centre, brut) {
   };
 }
 
-const depart = Date.now(), { tunis, scene } = monter();
+const depart = Date.now(), { tunis, scene, ctx } = monter();
 for (let i = 0; i < 6; i++) tunis.decors.maj(new THREE.Vector3(20, 14, 0), 0.1);
-const sortie = { sol: plan.SOL, morceaux: [], series: [], decors: [], formes: [], poses: [], arbres: [], vendeurs: [], solides: [], cylindres: [], lampes: [] };
+const sortie = { sol: plan.SOL, morceaux: [], series: [], decors: [], formes: [], poses: [], arbres: [], vendeurs: [], solides: [], cylindres: [], lampes: [], mosquees: [], pieces: [] };
 
 // Les quartiers : par tranche, ce qui se voit de près, les objets simples, les murs seuls
 let n = 0;
@@ -117,6 +118,31 @@ for (const [cle, l] of tas) {
   sortie.poses.push({ f: +f, pres: +pres, menu: +menu, x: a, z: b, n: l.length, places: ranger(t) });
 }
 console.log('débord', sortie.formes.length, 'formes', sortie.poses.length, 'lots');
+
+// L'intérieur des mosquées : dans Three.js c'est la prière qui le pose. Murs, arcs, plafonds, nattes, puis les colonnes, pièce par pièce
+const interieurs = installerInterieurs(ctx), oeil = new THREE.Vector3(), pieces = new Map(); interieurs.groupe.updateMatrixWorld(true);
+for (const lot of interieurs.groupe.children) {
+  const maisons = lot.children.filter((o) => o.isMesh && !o.isInstancedMesh), boite = new THREE.Box3(); for (const o of maisons) { o.geometry.computeBoundingBox(); boite.union(o.geometry.boundingBox); } boite.getCenter(oeil);
+  for (const o of maisons) {
+    const A = o.geometry.attributes, b = o.geometry.boundingBox, c = [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2], uv = !!A.uv, w = new THREE.Vector3();
+    const f = souder([[0, A.position.count]], (i) => { w.fromBufferAttribute(A.normal, i).normalize(); return [A.position.getX(i) - c[0], A.position.getY(i) - plan.SOL, A.position.getZ(i) - c[1], w.x, w.y, w.z, oct(A.color.getX(i) / 3), oct(A.color.getY(i) / 3), oct(A.color.getZ(i) / 3), A.aMat.getX(i) / 255, uv ? A.uv.getX(i) : 0, uv ? A.uv.getY(i) : 0]; }, { uv });
+    if (f) sortie.mosquees.push({ genre: uv ? 'mosquee_uv' : 'mosquee', x: c[0], z: c[1], r: Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2, ombre: o.castShadow, f });
+  }
+  // Chaque pièce est soit près soit loin de l'œil : en lisant les deux listes, on les a toutes
+  interieurs.maj({ position: oeil }); const L = lot.children.flatMap((o) => (o.isInstancedMesh ? [o] : o.isGroup ? o.children : []));
+  for (let k = 0; k + 1 < L.length; k += 2) {
+    const cle = Math.round(L[k].geometry.attributes.aPierre.array[2]); if (!pieces.has(cle)) pieces.set(cle, { formes: [L[k].geometry, L[k + 1].geometry], l: [] });
+    for (const o of [L[k], L[k + 1]]) for (let i = 0; i < o.count; i++) { const p = o.geometry.attributes.aPierre.array.slice(4 * i, 4 * i + 4); pieces.get(cle).l.push([o.instanceMatrix.array.slice(16 * i, 16 * i + 16), o.instanceColor.array.slice(3 * i, 3 * i + 3), p]); }
+  }
+}
+for (const { formes: G, l } of pieces.values()) {
+  const f = G.map((g) => { const A = g.attributes; return souder([[0, g.index.count, g.index.array]], (i) => [A.position.getX(i), A.position.getY(i), A.position.getZ(i), A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), 1, 1, 1, 1, A.uv.getX(i), A.uv.getY(i)], { uv: true }); });
+  const cases = new Map(), PAS = 8; for (const e of l) { const cle = Math.floor(e[0][12] / PAS) + ',' + Math.floor(e[0][14] / PAS); if (!cases.has(cle)) cases.set(cle, []); cases.get(cle).push(e); }
+  const lots = []; for (const [cle, q] of cases) { const [a, b] = cle.split(',').map((v) => (Number(v) + 0.5) * PAS), t = new Float32Array(q.length * 20); q.forEach(([m, k, p], i) => { enLignes(t, 20 * i, m, a, b); t.set([oct(k[0] / 3), oct(k[1] / 3), oct(k[2] / 3), 1, ...p], 20 * i + 12); }); lots.push({ x: a, z: b, n: q.length, places: ranger(t) }); }
+  sortie.pieces.push({ pres: f[0], loin: f[1], lots });
+}
+{ const u = lesUniformes(); for (const [nom, t] of [['suie', u.mqSuie.value], ['nuage', u.mqNuage_.value]]) { const i = t.image; writeFileSync(`${OU}/mosquee_${nom}.bin`, i.data); sortie['mosquee_' + nom] = [i.width, i.height, i.data.length / i.width / i.height]; } }
+console.log('mosquées', sortie.mosquees.length, 'morceaux', sortie.mosquees.reduce((a, m) => a + m.f.tri, 0), 'triangles,', sortie.pieces.length, 'pièces de colonne', sortie.pieces.reduce((a, p) => a + p.lots.reduce((c, q) => c + q.n, 0), 0), sortie.mosquee_suie, sortie.mosquee_nuage);
 
 for (const [genre, l] of tunis.arbres.listes) sortie.arbres.push({ genre, l: l.map((a) => ({ m: Array.from(a.m, (v) => +v.toFixed(4)), c: a.c.map((v) => +v.toFixed(3)) })) });
 const batir = messages.find((m) => m.type === 'batir');
