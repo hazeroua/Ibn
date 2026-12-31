@@ -136,9 +136,15 @@ func _regarder() -> void:
 	_poser(DEPART)
 	var but := DEPART + Vector3(1.5, 1.5, -2.0)
 	_corps.regarder(but)
-	for k in 120:
+	var fermeture := 0.0
+	var rouvert := false
+	for k in 330:
 		_corps.animer(Vector3.ZERO, true, 1.0 / 60.0)
 		await get_tree().physics_frame
+		fermeture = maxf(fermeture, _corps._drape.clignement)
+		if fermeture > 0.95 and _corps._drape.clignement == 0.0:
+			rouvert = true
+	_voir("clignement complet puis réouverture", rouvert, "%.0f %%" % (fermeture * 100.0))
 	await _s.skeleton_updated
 	var t := _s.global_transform * _s.get_bone_global_pose(_s.find_bone("tete"))
 	var o := _s.global_transform * _s.get_bone_global_pose(_s.find_bone("oeilG"))

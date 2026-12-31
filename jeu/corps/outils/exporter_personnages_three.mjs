@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { simplifier } from '../../../outils/simplifier.mjs';
 
 const racine = fileURLToPath(new URL('../../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 registerHooks({ resolve(nom, contexte, suivant) {
@@ -22,6 +23,7 @@ globalThis.window = globalThis;
 globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
 globalThis.OffscreenCanvas = class { constructor(w, h) { Object.assign(this, toile(), { width: w, height: h }); } };
 const { modeler } = await import(pathToFileURL(racine + '/src/personnages/humain.js').href);
+const { lireTete, EXPRESSIONS } = await import(pathToFileURL(racine + '/src/personnages/corps/donnees.js').href);
 const { composer } = await import(pathToFileURL(racine + '/src/personnages/corps/tenues.js').href);
 const { PLAN } = await import(pathToFileURL(racine + '/src/personnages/corps/squelette.js').href);
 const { PIECE, etoffesPretes, uniformesEtoffes } = await import(pathToFileURL(racine + '/src/personnages/corps/etoffes.js').href);
@@ -122,12 +124,38 @@ for (const [sortie, nom, tenue, habit, graine, detail] of choix) {
     couture.set([piece, u, (tablier ? 6 : f[4 * i] & 15) + 0.5 * bord], 3 * i);
   }
   for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
+  // La tête est le premier bloc brut de Batisseur. Ses niveaux sont des préfixes
+  // du même visage, y compris au niveau 1 où Three n'exporte pas les expressions.
+  const tete = lireTete(personnage.visage.forme, detail === 2 ? 3 : 1);
+  const yeux = tete.yeux.map(({ c: [x, y, z] }) => [-x, y, -z]);
+  const debutTete = matieres.findIndex((m, i) => (m === 16 || m === 18 || Math.abs(m - 5.4) < 0.001)
+    && couture[i * 3] === 0 && p[3 * i + 1] > 1.42 && Math.abs(p[3 * i]) < 0.12);
+  const clin = new Float32Array(3 * n);
+  const { rangs, d } = EXPRESSIONS.cligner;
+  let mobiles = 0;
+  rangs.forEach((v, j) => {
+    if (v >= tete.nb) return;
+    const k = 3 * (debutTete + v);
+    if (Math.abs(p[k + 1] - tete.p[3 * v + 1]) > 0.001) throw Error('Rang de paupière incorrect ' + sortie);
+    const facteur = tete.echelle;
+    clin[k] = -d[3 * j] * facteur;
+    clin[k + 1] = d[3 * j + 1] * facteur;
+    clin[k + 2] = -d[3 * j + 2] * facteur;
+    if (Math.abs(clin[k + 1]) > 0.002) mobiles++;
+  });
+  if (!mobiles) throw Error('Paupières immobiles ' + sortie);
+  // Deux listes d'indices, sans deuxième surface ni copie des sommets animés.
+  // Le bas des pans et les poignets doivent encore se lire en mouvement.
+  const faces = Array.from({ length: index.length / 3 }, (_, i) => Array.from(index.subarray(3 * i, 3 * i + 3)));
+  const niveaux = detail === 1 ? simplifier(faces, [p], [1450, 750], i =>
+    matieres[i] === 19 ? 0.01 : p[3 * i + 1] < 0.22 || couture[3 * i] === 2 ? 2 : 1) : [];
+  const lods = Object.fromEntries(niveaux.map((l, i) => ['lod' + i, Int32Array.from(l.flat())]));
   const donnees = {}, blocs = []; let debut = 0;
-  for (const [cle, tableau] of Object.entries({ p, no, couleurs, osJeu, poids, matieres, index, repos, couture })) {
+  for (const [cle, tableau] of Object.entries({ p, no, couleurs, osJeu, poids, matieres, index, repos, couture, clin, ...lods })) {
     const b = Buffer.from(tableau.buffer, tableau.byteOffset, tableau.byteLength);
     donnees[cle] = [debut, b.length]; blocs.push(b); debut += b.length;
   }
-  const entete = Buffer.from(JSON.stringify({ nom: sortie, tenue, sommets: n, triangles: index.length / 3, donnees }));
+  const entete = Buffer.from(JSON.stringify({ nom: sortie, tenue, yeux, sommets: n, triangles: index.length / 3, donnees }));
   const longueur = Math.ceil(entete.length / 4) * 4, h = Buffer.alloc(4 + longueur, 32);
   h.writeUInt32LE(longueur, 0); entete.copy(h, 4);
   writeFileSync(fileURLToPath(new URL(`sortie/three_${sortie}.bin`, import.meta.url)), Buffer.concat([h, ...blocs]));

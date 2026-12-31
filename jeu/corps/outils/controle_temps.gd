@@ -5,6 +5,7 @@ extends "res://corps/outils/controle_passants.gd"
 func _faire() -> void:
 	await get_tree().physics_frame
 	var foule := _foule()
+	_budget(foule)
 	await _temps(foule)
 	for c in foule:
 		add_child(c)
@@ -23,3 +24,20 @@ func _faire() -> void:
 	for c in foule:
 		c.queue_free()
 	get_tree().quit(1 if _fautes else 0)
+
+
+## Bornes de géométrie, indépendantes du choix de niveau par la projection.
+## Une passe couleur et, pour le cas proche, une passe d'ombre par surface.
+func _budget(foule: Array[CorpsAnime]) -> void:
+	var sommes := Vector3i.ZERO
+	var surfaces := 0
+	for c in foule:
+		var m := _chair(c).mesh as ArrayMesh
+		var niveaux := _compter(m)
+		sommes += Vector3i(niveaux[0], niveaux[1], niveaux[2])
+		surfaces += m.get_surface_count()
+	var octets := 0
+	for image in (load("res://corps/donnees/tissages.res") as Planches).images:
+		octets += image.get_data_size()
+	_voir("niveaux sur 40 corps", sommes.z < sommes.y and sommes.y < sommes.x,
+		"%s triangles, %d surfaces par passe, tissages %.2f Mio" % [sommes, surfaces, octets / 1048576.0])

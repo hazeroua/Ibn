@@ -23,7 +23,7 @@ extends RefCounted
 ##   tenue  : &"ceinte", &"ample", &"burnous", &"tablier" (hommes) ; &"haik", &"foulard", &"robe" (femmes)
 ##
 ## Le corps n'a pas de collision : c'est à la foule de la donner (couche 4). Il s'allège seul loin de la caméra.
-## `Corps.precharger()` charge toutes les personnes d'avance (à faire dans `_ready`, pas en jeu).
+## `Corps.precharger()` ouvre le catalogue et la scène commune avant de remplir la réserve.
 
 const DOSSIER := "res://corps/donnees/"
 const TABLIERS: Array[StringName] = [&"pain", &"boulanger", &"cuir", &"babouches", &"cuivre", &"cuivres", &"forgeron", &"poterie", &"poteries", &"lanternes", &"tablier"]
@@ -81,15 +81,9 @@ static func _ouvrir() -> void:
 
 
 static func precharger() -> void:
+	# La réserve charge elle-même ses variantes dans _ready. Ouvrir puis
+	# lâcher chaque maillage ici le faisait décompresser une seconde fois.
 	_ouvrir()
-	for g in _gens:
-		_maille("%s_chair" % g["nom"])
-		for t: Dictionary in g["tenues"]:
-			_maille("%s_%s" % [g["nom"], t["nom"]])
-			for i in 4:
-				var source := DOSSIER + "three_%s_%s_%d.res" % [g["nom"], t["nom"], i]
-				if ResourceLoader.exists(source):
-					load(source)
 
 
 static func passant(graine: int, options: Dictionary = {}) -> Node3D:
@@ -215,10 +209,7 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 		_peaux[nom] = p
 	var chair := s.get_node(^"Chair") as MeshInstance3D
 	var habit := s.get_node(^"Habit") as MeshInstance3D
-	chair.mesh = _maille("%s_chair" % nom)
-	habit.mesh = _maille("%s_%s" % [nom, t["nom"]])
 	chair.skin = _peaux[nom]
-	habit.skin = _peaux[nom]
 	var ans: int = g["ans"]
 	var femme: bool = g["femme"]
 	var barbe: String = g["barbe"]
@@ -251,3 +242,7 @@ static func _habiller(c: CorpsAnime, g: Dictionary, t: Dictionary, r: RandomNumb
 	if ResourceLoader.exists(source):
 		chair.mesh = load(source)
 		habit.visible = false
+	else:
+		chair.mesh = _maille("%s_chair" % nom)
+		habit.mesh = _maille("%s_%s" % [nom, t["nom"]])
+		habit.skin = _peaux[nom]

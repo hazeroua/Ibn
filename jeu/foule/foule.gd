@@ -62,11 +62,12 @@ var _pret := false
 var _partants: Array[PassantFoule] = []
 var _sol := PhysicsRayQueryParameters3D.new()
 var _volume := PhysicsShapeQueryParameters3D.new()
-var _visibilite := preload("res://foule/visibilite_foule.gd").new()
+@onready var _visibilite := preload("res://foule/visibilite_foule.gd").new()
 var _obstacle_heros: NavigationObstacle3D
 var _obstacle_barq: NavigationObstacle3D
 
 func _ready() -> void:
+	add_child(_visibilite)
 	# Témoin pour les essais : le même jeu, sans personne.
 	if "--sans-foule" in OS.get_cmdline_user_args():
 		set_physics_process(false)
@@ -457,7 +458,7 @@ func _fuir(p: PassantFoule, vers: Vector3) -> void:
 	var bon := Vector3.INF
 	for b in _proches:
 		var d := b - p.global_position
-		if d.length() > 12.0 and d.dot(vers) < 0.0 and (bon == Vector3.INF or _hasard.randf() < 0.3):
+		if d.length() > 12.0 and d.dot(vers) < 0.0 and _visibilite.ecart(b).length_squared() > 3.24 and (bon == Vector3.INF or _hasard.randf() < 0.3):
 			bon = b
 	if bon != Vector3.INF:
 		p.marcher_vers(bon)
@@ -473,7 +474,7 @@ func _but_pour(p: PassantFoule) -> Vector3:
 			break
 		var b := voies[_hasard.randi() % voies.size()]
 		var d := b.distance_to(p.global_position)
-		if d > 14.0:
+		if d > 14.0 and _visibilite.ecart(b).length_squared() > 3.24:
 			bon = b
 			if d < 60.0 and not _sosie_pres(p, b, _aucun, SOSIES_EN_MARCHE):
 				break
@@ -519,6 +520,7 @@ func _surveiller_le_joueur() -> void:
 	var en_selle: bool = h.get(&"monture") != null
 	var pousse := Entrees.direction().length() > 0.3
 	var hp := h.global_position
+	_visibilite.cadrer(get_viewport().get_camera_3d(), hp)
 	var hv := Vector3(h.velocity.x, 0.0, h.velocity.z)
 	_obstacle_heros.global_position = hp
 	_obstacle_heros.velocity = hv
@@ -534,6 +536,7 @@ func _surveiller_le_joueur() -> void:
 		if p.etat == PassantFoule.Etat.RESERVE:
 			continue
 		var q := p.global_position
+		p.eviter_champ(_visibilite)
 		if not en_selle and q.distance_squared_to(hp) < 30.0:
 			# Arrêté contre quelqu'un, il ne va plus nulle part : son intention suffit.
 			var v := hv if hv.length() > 0.8 or not pousse or q.distance_squared_to(hp) > 1.2 else -h.global_basis.z * 1.5
@@ -541,7 +544,6 @@ func _surveiller_le_joueur() -> void:
 		if b and q.distance_squared_to(bp) < 500.0:
 			var v := bv if bv.length() > 1.0 or not (en_selle and pousse) or q.distance_squared_to(bp) > 7.0 else -b.global_basis.z * 2.0
 			p.menacer(bp, v, 1.45, 1.7, 3.4 if v.length() > 5.0 else 2.0)
-
 
 ## Un bruit : on tourne la tête, chacun un peu plus tard que son voisin.
 func _sur_remous(ou: Vector3, force: float, _cause: StringName) -> void:

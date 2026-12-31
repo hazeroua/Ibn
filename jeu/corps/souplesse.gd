@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 ## animés, y compris au raccord entre deux allures et quand on recule.
 
 var marche := 0.0
+var heros := false
 var virage := 0.0
 var elan := 0.0
 var temps := 0.0
@@ -59,9 +60,15 @@ func _process_modification_with_delta(delta: float) -> void:
 		for i in 2:
 			var sens := 1.0 if i == 0 else -1.0
 			var balancier := sens * amplitude
-			_tourner(s, 6 + i, -0.095 * balancier * _bras, 0.0, -0.012 * balancier * souffle)
-			_tourner(s, 8 + i, -0.08 * balancier * _retard + 0.035 * pas, 0.0, 0.0)
-			_tourner(s, 10 + i, 0.14 * balancier * (_bras - _retard), 0.0, 0.02 * balancier * souffle)
+			var retour := balancier * (_bras - _retard)
+			var avant := 0.0
+			if heros:
+				# L'épaule repart d'abord. Le coude s'ouvre au retour du bras
+				# et le poignet finit l'arc sans entraîner toute la manche.
+				avant = smoothstep(-0.2, 0.8, -sens * _bras) * pas * (1.0 - smoothstep(2.0, 3.4, _pieds.vitesse))
+			_tourner(s, 6 + i, -0.095 * balancier * _bras + avant * 0.047, 0.0, -0.012 * balancier * souffle)
+			_tourner(s, 8 + i, -0.08 * balancier * _retard + 0.035 * pas - avant * (0.105 + 0.16 * retour), 0.0, 0.0)
+			_tourner(s, 10 + i, 0.14 * retour - avant * (0.09 - 0.24 * retour), -0.075 * sens * avant, 0.02 * balancier * souffle)
 	else:
 		# Laisser les mains sur l'outil. Les gestes de parole ponctuent le souffle.
 		if _offre > 0.0 and geste == &"assis":

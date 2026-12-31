@@ -14,7 +14,7 @@
 |---|---|---|
 | 1 | Campagne : terre, montagnes, lac, aqueduc | fait le 31 décembre |
 | 2 | Ville : ombres, marché, brume du souk, foule partout | chaque vue égale ou dépasse Three.js |
-| 3 | Style visuel (DA) : l'auteur choisit parmi trois pistes | son choix est noté ici |
+| 3 | Style visuel (DA) | choisi le 31 décembre : **B, manuscrit enluminé**, partout. Maquettes dans `Docs/da` |
 | 4 | Menus, écran de chargement, pause, réglages, repères à l'écran dans ce style | plus aucun écran d'aspect standard |
 | 5 | Carte du pays et de Tunis, position, lieux découverts, repère à suivre | on trouve son chemin sans aide |
 | 6 | Barq : monter, pas, trot, galop, saut, arrêt, poussière, caméra | une balade de 5 minutes sans accroc, filmée |

@@ -28,7 +28,9 @@ func jouer() -> void:
 	_foule.apparu.connect(_juger)
 	_foule.disparu.connect(_juger)
 	get_tree().physics_frame.connect(_mesurer)
-	if "--ouest" in OS.get_cmdline_user_args() or "--panorama" in OS.get_cmdline_user_args():
+	if "--champ" in OS.get_cmdline_user_args():
+		await _champ()
+	elif "--ouest" in OS.get_cmdline_user_args() or "--panorama" in OS.get_cmdline_user_args():
 		await _panorama()
 	elif "--souk" in OS.get_cmdline_user_args():
 		await _souk()
@@ -69,6 +71,37 @@ func _mesurer() -> void:
 
 func _la() -> Array[PassantFoule]:
 	return _foule.gens.filter(func(p: PassantFoule) -> bool: return p.etat != PassantFoule.Etat.RESERVE)
+
+
+## --champ : une rotation de caméra surprend un passant en pleine pause.
+func _champ() -> void:
+	var h := Monde.heros as Heros
+	h.placer(Vector3(30, 12, 0), 0.0)
+	await pas(60)
+	var champ := _foule._visibilite
+	var axe := (h.camera.global_position - h.global_position) * Vector3(1, 0, 1)
+	var milieu := h.global_position + axe * 0.55
+	var p := PassantFoule.new()
+	_foule.add_child(p)
+	p.preparer(94, {"profil": &"marchand"})
+	p.paraitre(milieu, PI)
+	p.etat = PassantFoule.Etat.PAUSE
+	p.attente = 30.0
+	_foule.gens.append(p)
+	await pas(4)
+	var masque := p.corps._drape._effacement
+	voir("tramage dans l'axe", masque > 0.95 and p.corps._ombre, masque)
+	var devant := champ.ecart(h.global_position - axe * 0.3)
+	voir("devant le héros, hors du couloir", devant == Vector3.INF, devant)
+	var partiel := false
+	for i in 80:
+		await pas(1)
+		masque = p.corps._drape._effacement
+		partiel = partiel or (masque > 0.05 and masque < 0.95)
+	var ecart := champ.ecart(p.global_position).length()
+	voir("sortie sans arrêt et retour progressif", partiel and ecart > 0.8 and masque == 0.0 and p.etat != PassantFoule.Etat.RESERVE, ecart)
+	_foule.gens.erase(p)
+	p.queue_free()
 
 
 ## --place : compter dès l'ouverture puis toutes les deux secondes, sans déplacer le héros.

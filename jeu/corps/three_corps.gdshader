@@ -18,8 +18,13 @@ instance uniform vec4 ourlet_b;
 instance uniform vec4 manches;
 instance uniform vec4 nuque;
 instance uniform vec4 retombee;
+instance uniform vec2 effacement = vec2(0.0);
+// Repère de la tête après le regard. Le canal w porte le clignement.
+instance uniform vec4 paupiere = vec4(0.0);
+instance uniform vec3 arriere = vec3(0.0, 0.0, 1.0);
 
 varying vec3 patron;
+varying flat float proximite;
 varying float usure;
 varying float fibre;
 varying float tension;
@@ -92,9 +97,18 @@ void vertex() {
 	float libre = CUSTOM0.w;
 	float piece = round(UV.y);
 	float y = patron.y;
+	float distance_corps = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	proximite = 1.0 - smoothstep(5.0, 7.5, distance_corps);
 	fibre = floor(UV2.y);
 	usure = fract(UV2.y) * 2.0;
 	tension = 0.0;
+	if (paupiere.w > 0.0 && UV.x == 16.0 && piece == 0.0 && y > 1.56) {
+		vec3 droite = cross(paupiere.xyz, arriere);
+		VERTEX += (droite * UV2.x + paupiere.xyz * UV2.y + arriere * libre) * paupiere.w;
+	} else if (UV.x == 19.0) {
+		// Éviter que la cornée traverse la paupière simplifiée du passant.
+		VERTEX += arriere * (0.0016 * paupiere.w);
+	}
 	if (piece == 5.0 && COLOR.b > 1.15 * COLOR.r) {
 		COLOR.rgb = max(COLOR.rgb, vec3(0.018, 0.029, 0.040)) * gain_burnous;
 	}
@@ -130,10 +144,46 @@ void vertex() {
 }
 
 void fragment() {
+	float masque = IN_SHADOW_PASS ? effacement.y : effacement.x;
+	if (masque > 0.0) {
+		float seuil = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (seuil < masque) discard;
+	}
 	ALBEDO = COLOR.rgb;
 	float genre = round(UV.x);
+	float piece = round(UV.y);
 	ROUGHNESS = genre == 3.0 ? 0.48 : genre == 2.0 ? 0.62 : 0.84;
 	SPECULAR = genre == 3.0 ? 0.5 : 0.25;
+	if (proximite > 0.0) {
+		// Occlusion douce dans le patron : elle reste attachée au tissu et à la peau.
+		float y = patron.y;
+		float x = abs(patron.x);
+		float cou = (1.0 - smoothstep(0.014, 0.093, abs(y - 1.495))) *
+			(1.0 - smoothstep(0.048, 0.135, length(patron.xz)));
+		float aisselle = (1.0 - smoothstep(0.012, 0.075, abs(x - 0.157))) *
+			(1.0 - smoothstep(0.025, 0.16, abs(y - 1.265))) *
+			(1.0 - smoothstep(0.04, 0.138, abs(patron.z)));
+		float taille_ombre = float(piece == 1.0 || piece == 3.0 || piece == 10.0) *
+			(1.0 - smoothstep(0.008, 0.078, abs(y - 0.974)));
+		float occlusion = proximite * (0.34 * cou + 0.29 * aisselle + 0.23 * taille_ombre);
+		ALBEDO *= 1.0 - occlusion * vec3(0.85, 0.97, 1.0);
+		if (genre == 16.0) {
+			// Pommettes, bout du nez, creux des orbites. Variation à l'échelle
+			// du visage, sans bruit en espace écran ni carte de peau supplémentaire.
+			float face = smoothstep(0.036, 0.078, -patron.z);
+			float joue = 1.0 - smoothstep(0.004, 0.033, length(vec2(x - 0.043, y - 1.605)));
+			float nez = 1.0 - smoothstep(0.005, 0.024, length(vec2(x, y - 1.603)));
+			float orbite = 1.0 - smoothstep(0.007, 0.026, length(vec2(x - 0.030, (y - 1.645) * 1.35)));
+			float nuance = sin(151.0 * patron.x + 52.0 * y) * sin(113.0 * y - 74.0 * patron.z);
+			ALBEDO *= 1.0 + proximite * (0.034 * nuance + face *
+				(vec3(0.115, -0.045, -0.065) * (joue + nez) - 0.20 * orbite));
+			ROUGHNESS = mix(0.84, 0.61 - 0.13 * nez, proximite);
+			SPECULAR = 0.31;
+		} else if (genre == 19.0) {
+			ROUGHNESS = 0.24;
+			SPECULAR = 0.55;
+		}
+	}
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec2 toile = vec2(UV2.x, patron.y);
@@ -149,7 +199,7 @@ void fragment() {
 		face /= max(length(face), 0.000000001);
 		if (dot(n, VIEW) < 0.0) { n = -n; }
 		if (dot(face, VIEW) < 0.0) { face = -face; }
-		n = normalize(mix(n, face, 0.19));
+		n = normalize(mix(n, face, 0.19 + 0.13 * proximite));
 		ROUGHNESS = mix(0.84, 0.96, laine);
 		SPECULAR = mix(0.19, 0.11, laine);
 		if (pres > 0.0) {
@@ -159,7 +209,14 @@ void fragment() {
 			vec3 v = cross(dy, n) * du.y + cross(n, dx) * dv.y;
 			float k = inversesqrt(max(max(dot(u, u), dot(v, v)), 1e-18));
 			vec2 relief = (fils.rg - 0.5) * 1.35;
-			relief.x += 0.075 * sin(toile.x * 89.0 + 5.0 * tension + patron.y * 3.3);
+			float pli = toile.x * 89.0 + 5.0 * tension + patron.y * 3.3;
+			relief.x += 0.075 * sin(pli);
+			if (proximite > 0.0 && (piece == 1.0 || piece == 2.0 || piece == 5.0 || piece == 8.0)) {
+				float creux = pli + 0.66 * sin(pli * 0.51 + 5.5 * patron.y);
+				relief.x += proximite * 0.17 * sin(creux);
+				relief.y += proximite * 0.046 * sin(4.0 * tension + 55.0 * patron.y + 0.3 * pli);
+				ALBEDO *= 1.0 - pres * proximite * 0.115 * smoothstep(0.05, 1.0, cos(creux));
+			}
 			n = normalize(n + (u * relief.x + v * relief.y) * k * pres);
 			ALBEDO *= 1.0 + pres * (0.43 * (fils.b - 0.5) + 0.22 * (fils.a - 0.5));
 			float rape = usure * smoothstep(0.18, 0.73, fils.a + 0.21 * sin(toile.x * 117.0));

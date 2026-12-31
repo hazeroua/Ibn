@@ -17,6 +17,11 @@ func _initialize() -> void:
 	for i in 8:
 		var image := Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, pixels.slice(i * TAILLE, (i + 1) * TAILLE))
 		image.generate_mipmaps()
+		# BC7 garde les quatre canaux (dont les deux pentes du fil).
+		if image.compress(Image.COMPRESS_BPTC) != OK:
+			printerr("Échec de compression des tissages")
+			quit(1)
+			return
 		fils.images.append(image)
 	if ResourceSaver.save(fils, DESTINATION + "tissages.res", ResourceSaver.FLAG_COMPRESS) != OK:
 		quit(1)
@@ -44,6 +49,8 @@ func _initialize() -> void:
 		var couleurs := _flottants(brut, debut, tranches["couleurs"])
 		var materiaux := _flottants(brut, debut, tranches["matieres"])
 		var couture := _flottants(brut, debut, tranches["couture"])
+		var repos := _flottants(brut, debut, tranches["repos"])
+		var clin := _flottants(brut, debut, tranches["clin"])
 		var tissus := PackedVector2Array()
 		var sommets := PackedVector3Array()
 		var directions := PackedVector3Array()
@@ -61,6 +68,10 @@ func _initialize() -> void:
 			teintes[i] = Color(couleurs[3 * i], couleurs[3 * i + 1], couleurs[3 * i + 2])
 			plans[i] = Vector2(materiaux[i], couture[3 * i])
 			tissus[i] = Vector2(couture[3 * i + 1], couture[3 * i + 2])
+			if materiaux[i] == 16.0 and couture[3 * i] == 0.0:
+				# Sur la peau, ni tissage ni bord flottant. Réutiliser ces trois canaux.
+				tissus[i] = Vector2(clin[3 * i], clin[3 * i + 1])
+				repos[4 * i + 3] = clin[3 * i + 2]
 		var tableaux := []
 		tableaux.resize(Mesh.ARRAY_MAX)
 		tableaux[Mesh.ARRAY_VERTEX] = sommets
@@ -68,13 +79,21 @@ func _initialize() -> void:
 		tableaux[Mesh.ARRAY_COLOR] = teintes
 		tableaux[Mesh.ARRAY_TEX_UV] = plans
 		tableaux[Mesh.ARRAY_TEX_UV2] = tissus
-		tableaux[Mesh.ARRAY_CUSTOM0] = _flottants(brut, debut, tranches["repos"])
+		tableaux[Mesh.ARRAY_CUSTOM0] = repos
 		tableaux[Mesh.ARRAY_BONES] = _octets(brut, debut, tranches["osJeu"]).to_int32_array()
 		tableaux[Mesh.ARRAY_WEIGHTS] = _flottants(brut, debut, tranches["poids"])
 		tableaux[Mesh.ARRAY_INDEX] = _octets(brut, debut, tranches["index"]).to_int32_array()
 		var maille := ArrayMesh.new()
 		var format := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux, [], {}, format)
+		var niveaux := {}
+		if nom != "heros":
+			niveaux[0.018] = _octets(brut, debut, tranches["lod0"]).to_int32_array()
+			niveaux[0.042] = _octets(brut, debut, tranches["lod1"]).to_int32_array()
+		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux, [], niveaux, format)
+		var yeux := PackedVector3Array()
+		for v: Array in fiche["yeux"]:
+			yeux.append(Vector3(v[0], v[1], v[2]))
+		maille.set_meta(&"pivots_yeux", yeux)
 		maille.surface_set_material(0, matiere)
 		maille.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 2.8, 2.4))
 		var sortie := DESTINATION + "three_" + nom + ".res"

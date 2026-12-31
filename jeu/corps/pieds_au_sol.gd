@@ -21,6 +21,7 @@ const CAP_MAX := 0.75
 
 ## Réglés par le corps : le sol n'est cherché que lorsque les pieds y sont.
 var actif_sol := false
+var heros := false
 var chercher_sol := true
 ## Le sol se cherche un pas sur `pas_sonde` ; entre deux, la dernière réponse sert.
 var pas_sonde := 1
@@ -128,6 +129,11 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		# En pivot ou en fin de marche, ramener les pieds un à un. Le second
 		# reste ancré tant que le premier n'a pas fini son petit arc.
 		var leve := 0.0
+		if heros and t.y < p.y and g.origin.z < -0.16 and vitesse < 3.4:
+			# Amortir les derniers millimètres autour du talon. La plante
+			# se rabat selon le film, sans modifier l'ancre horizontale.
+			var appui := smoothstep(0.35, 0.9, vitesse) * (1.0 - smoothstep(2.0, 3.4, vitesse))
+			leve = -t.y * (1.0 - smoothstep(0.0, CONTACT, t.y)) * appui
 		if _pas < 0 and tenu and vitesse < 0.24 and (absf(_cap[i]) > 0.38 or _ecart[i].length() > 0.075):
 			_pas = i
 			_progression = 0.0

@@ -1,10 +1,66 @@
-extends RefCounted
+extends Node
 
 const HAUTEURS: Array[float] = [1.75, 1.0, 0.2]
 var _regard := PhysicsRayQueryParameters3D.new()
+var _origine := Vector3.ZERO
+var _axe := Vector3.ZERO
+var _longueur := 0.0
+var _hauteur := 0.0
 
 func _init() -> void:
 	_regard.collision_mask = Monde.COUCHE_DECOR
+	process_priority = 101 # Après la caméra à l'épaule, même à faible cadence.
+
+
+func _process(_delta: float) -> void:
+	var foule := get_parent() as Foule
+	if not foule._pret or not Monde.heros:
+		return
+	var h := Monde.heros.get_global_transform_interpolated().origin
+	cadrer(get_viewport().get_camera_3d(), h)
+	for p in foule.gens:
+		if p.etat == PassantFoule.Etat.RESERVE:
+			continue
+		var fondu := 0.0
+		if p.etat != PassantFoule.Etat.RANG and p.global_position.distance_squared_to(h) < 64.0:
+			var q := p.get_global_transform_interpolated().origin
+			var e := ecart(q)
+			if e != Vector3.INF:
+				fondu = 1.0 - smoothstep(0.32, 0.81, e.length())
+		p.tramer(fondu)
+
+
+## Segment réel, y compris le décalage d'épaule et le recul réduit par un mur.
+func cadrer(cam: Camera3D, sujet: Vector3) -> void:
+	_longueur = 0.0
+	if not cam or cam != Monde.camera:
+		return
+	_origine = sujet
+	_axe = cam.global_position - sujet
+	_hauteur = _axe.y
+	_axe.y = 0.0
+	_longueur = _axe.length()
+	if _longueur > 0.01:
+		_axe /= _longueur
+
+
+## Vecteur de dégagement horizontal. La zone s'arrête aux épaules du héros.
+func ecart(p: Vector3) -> Vector3:
+	if _longueur < 0.35:
+		return Vector3.INF
+	var r := p - _origine
+	var u := r.dot(_axe)
+	if u < 0.04 or u > _longueur + 1.4:
+		return Vector3.INF
+	var t := minf(u / _longueur, 1.0)
+	if r.y + 2.35 < lerpf(0.15, _hauteur, t) or r.y > lerpf(1.95, _hauteur, t) + 0.35:
+		return Vector3.INF
+	r.y = 0.0
+	return r - _axe * minf(u, _longueur)
+
+
+func travers() -> Vector3:
+	return Vector3(-_axe.z, 0.0, _axe.x)
 
 ## Conserver toute la silhouette, y compris les vêtements et les objets portés.
 func dans_le_champ(cam: Camera3D, p: Vector3) -> bool:

@@ -13,6 +13,10 @@ var virage := 0.0
 var phase := 0.0
 var sol := true
 var portee_complete := true
+var clignement := 0.0
+var _clin_precedent := 0.0
+var _effacement := 0.0
+var _ombre := 0.0
 var neuf := true
 var _part := 0.0
 var _axes := PackedVector2Array()
@@ -36,6 +40,13 @@ var _rang: Array[MeshInstance3D] = []
 func partager(habit: MeshInstance3D) -> void:
 	habit.material_override = _matiere
 	_rang.append(habit)
+
+
+func tramer(fondu: float, ombre: float = _ombre) -> void:
+	if not is_equal_approx(fondu, _effacement) or not is_equal_approx(ombre, _ombre):
+		_effacement = fondu
+		_ombre = ombre
+		maille.set_instance_shader_parameter(&"effacement", Vector2(fondu, ombre))
 
 
 func preparer(s: Skeleton3D, surface: MeshInstance3D, decalage: float) -> void:
@@ -68,6 +79,15 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 func suivre(s: Skeleton3D, delta: float, proche: bool) -> void:
+	# Dernier modificateur : la tête pointe déjà vers la cible. Deux envois
+	# seulement pendant la fermeture et la réouverture des paupières.
+	if clignement > 0.0:
+		var tete := s.get_bone_global_pose(_attaches[3]).basis
+		maille.set_instance_shader_parameter(&"arriere", tete.z)
+		maille.set_instance_shader_parameter(&"paupiere", Vector4(tete.y.x, tete.y.y, tete.y.z, clignement))
+	elif _clin_precedent > 0.0:
+		maille.set_instance_shader_parameter(&"paupiere", Vector4.ZERO)
+	_clin_precedent = clignement
 	var b := s.get_bone_global_pose(_bassin).origin
 	var g := s.get_bone_global_pose(_genou_g).origin
 	var d := s.get_bone_global_pose(_genou_d).origin

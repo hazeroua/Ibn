@@ -10,6 +10,13 @@ const DECOR := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | M
 const LOIN_SOUS_TERRE := Vector3(0.0, -300.0, 0.0)
 ## Sans avancer pendant ce temps, il change d'idée (s).
 const PATIENCE := 2.5
+const Champ := preload("res://foule/visibilite_foule.gd")
+const MARGE := 0.88
+var contourne := false
+var _normal := Vector3.ZERO
+var _detour := Vector3.ZERO
+var _distance := INF
+var _poste_masque := false
 
 var etat := Etat.RESERVE
 var corps: CorpsAnime
@@ -96,6 +103,10 @@ func _sur_vitesse_sure(v: Vector3) -> void:
 
 ## Retour dans la réserve : ni vu, ni entendu, ni touché.
 func ranger() -> void:
+	tramer(0.0)
+	contourne = false
+	_detour = Vector3.ZERO
+	_poste_masque = false
 	if place:
 		place.quitter(self)
 	place = null
@@ -215,6 +226,26 @@ func tete() -> Vector3:
 func vivre(delta: float) -> void:
 	_regarde -= delta
 	lasse -= delta
+	if contourne and _distance < MARGE and not appele and etat != Etat.VERS_RANG:
+		if etat == Etat.PAUSE:
+			sans_but = true
+		elif etat == Etat.FLANEUR:
+			_dechu = true
+			_depuis = 0.0
+			lasse = 0.6
+		if not _s_ecarter(delta):
+			poser(&"debout")
+			var sortie := _normal * 1.45
+			if is_on_wall():
+				# Longer l'obstacle si le côté le plus court est fermé.
+				var mur := get_wall_normal()
+				var tangent := Vector3(-mur.z, 0.0, mur.x)
+				if tangent.dot(_normal) < 0.0:
+					tangent = -tangent
+				sortie = tangent * 1.3 + mur * 0.12
+			agent.velocity = sortie
+			_bouger(sortie, delta, true)
+		return
 	match etat:
 		Etat.VENDEUR:
 			_immobile(delta)
@@ -261,7 +292,34 @@ func _tenir_place(delta: float) -> void:
 
 ## Le joueur ou Barq est encore là où il se tenait.
 func _place_prise() -> bool:
-	return Monde.heros.global_position.distance_squared_to(poste) < 1.7 or (Monde.barq != null and Monde.barq.global_position.distance_squared_to(poste) < 5.0)
+	return _poste_masque or Monde.heros.global_position.distance_squared_to(poste) < 1.7 or (Monde.barq != null and Monde.barq.global_position.distance_squared_to(poste) < 5.0)
+
+
+func tramer(fondu: float) -> void:
+	corps._drape.tramer(fondu)
+
+
+func eviter_champ(champ: Champ) -> void:
+	if not contourne:
+		_detour = Vector3.ZERO
+	contourne = false
+	_poste_masque = false
+	if global_position.distance_squared_to(Monde.heros.global_position) > 81.0:
+		return
+	if appele or etat == Etat.VENDEUR or etat == Etat.RANG or etat == Etat.VERS_RANG:
+		return
+	if etat == Etat.FLANEUR and _dechu:
+		# La caméra a pu pivoter depuis son départ. Attendre également
+		# si le chemin de retour traverse le cadre.
+		_poste_masque = champ.ecart(poste).length_squared() < 1.21 or champ.ecart(global_position.lerp(poste, 0.5)).length_squared() < 0.81
+	var e := champ.ecart(global_position)
+	_distance = e.length()
+	if _distance >= 1.4:
+		return
+	contourne = true
+	_normal = e / _distance if _distance > 0.015 else champ.travers() * _fuite_cote
+	if assis and _distance < MARGE:
+		assis = false
 
 
 func _suivre_chemin(delta: float) -> void:
@@ -284,6 +342,10 @@ func _suivre_chemin(delta: float) -> void:
 		return
 	if agent.is_navigation_finished():
 		if etat == Etat.MARCHE:
+			if contourne:
+				sans_but = true
+				_bouger(_normal, delta, true)
+				return
 			etat = Etat.PAUSE
 			attente = randf_range(1.5, 7.0)
 			agent.avoidance_priority = 1.0
@@ -292,7 +354,16 @@ func _suivre_chemin(delta: float) -> void:
 		return
 	var d := agent.get_next_path_position() - global_position
 	d.y = 0.0
-	agent.velocity = d.normalized() * allure
+	var direction := d.normalized()
+	if contourne and direction.dot(_normal) < 0.0:
+		# Anticiper avant le freinage RVO et longer le segment en traversée.
+		var tangente := Vector3(-_normal.z, 0.0, _normal.x)
+		# Garder le côté choisi tant que le chemin traverse le champ.
+		if tangente.dot(direction if _detour == Vector3.ZERO else _detour) < 0.0:
+			tangente = -tangente
+		_detour = tangente
+		direction = direction.lerp(tangente, 1.0 - smoothstep(MARGE, 1.4, _distance)).normalized()
+	agent.velocity = direction * allure
 	_bouger(_sure, delta, true)
 
 

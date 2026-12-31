@@ -15,6 +15,8 @@ const ETATS: Dictionary[StringName, StringName] = {
 const NIVEAUX: Array[float] = [12.0, 24.0, 45.0]
 const CADENCES: Array[int] = [1, 2, 3, 6]
 const PORTEES_TISSU: Array[float] = [3.0, 5.0, 9.0, 12.0]
+const PORTEES_OMBRES: Array[float] = [21.0, 30.0, 44.0, 58.0]
+const PORTEES_APPUIS: Array[float] = [6.0, 8.0, 10.0, 12.0]
 const P_ETAT := &"parameters/etat/transition_request"
 const P_VITESSE := &"parameters/allures/blend_position"
 const P_CADENCE := &"parameters/cadence/scale"
@@ -51,6 +53,9 @@ var _lacet := 0.0
 var _place := Vector3.ZERO
 var _niveau := 0
 var _repos_a_distance := false
+var _hors_champ := false
+var _visage := true
+var _ombre := true
 var _abrite := false
 var _sonde_mur := PhysicsRayQueryParameters3D.new()
 var _tour := 0
@@ -101,11 +106,15 @@ func _ready() -> void:
 	_temps = phase * 3.27
 	_lacet = phase * 2.4
 	_souplesse.preparer(squelette, _pieds)
+	_souplesse.heros = not sobre
+	_pieds.heros = not sobre
 	_souplesse.amplitude = amplitude
 	_drape.preparer(squelette, $Squelette/Chair, phase)
 	if $Squelette/Habit.visible:
 		$Squelette/Chair.material_override = null
 		_drape.active = false
+	else:
+		_centrer_yeux(_drape.maille)
 	_changer(&"sol")
 	var p := get_parent() as CollisionObject3D
 	if p:
@@ -132,6 +141,23 @@ static func _couleur_heros(code: String) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
 
 
+func _centrer_yeux(surface: MeshInstance3D) -> void:
+	if not surface.mesh.has_meta(&"pivots_yeux"):
+		return
+	# Les variantes d'une même carrure ont des orbites différentes.
+	var centres: PackedVector3Array = surface.mesh.get_meta(&"pivots_yeux")
+	var peau := surface.skin.duplicate() as Skin
+	for i in 2:
+		var k := squelette.find_bone("oeilG" if i == 0 else "oeilD")
+		var local := centres[i] - squelette.get_bone_global_rest(squelette.get_bone_parent(k)).origin
+		squelette.set_bone_rest(k, Transform3D(Basis.IDENTITY, local))
+		squelette.set_bone_pose_position(k, local)
+		peau.set_bind_pose(k, Transform3D(Basis.IDENTITY, -centres[i]))
+		_yeux[i].primary_limit_angle = 0.45
+		_yeux[i].secondary_limit_angle = 0.30
+	surface.skin = peau
+
+
 func partager_appuis(habit: MeshInstance3D) -> void:
 	_drape.partager(habit)
 
@@ -149,6 +175,11 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 			cadence = 2
 		if _niveau >= 2 and pose != &"debout":
 			cadence *= 2
+		if pose != &"priere":
+			if _hors_champ:
+				cadence = 15 if pose == &"debout" else 30
+			elif _niveau == 2 and Reglages.qualite <= 1:
+				cadence = 4 if pose == &"debout" else 8
 		if _tour % cadence != 0:
 			return
 		delta = _attente
@@ -205,6 +236,10 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 	_drape.vitesse = vitesse_locale / echelle
 	_drape.virage = _virage
 	_drape.sol = au_sol and pose != &"en_selle"
+	_drape.clignement = 0.0
+	if _visage and _niveau == 0 and pose != &"priere":
+		var cycle := fposmod(_temps + 1.27 + 0.26 * sin(_temps * 0.93), 3.74 + 0.55 * sin(phase * 7.0))
+		_drape.clignement = smoothstep(0.0, 0.067, cycle) * (1.0 - smoothstep(0.081, 0.195, cycle))
 	var duree := delta
 	if pose != &"priere" and pose != &"debout" and pose != &"en_selle":
 		duree *= rythme * (1.0 + 0.075 * sin(_temps * 1.41))
@@ -267,11 +302,24 @@ func _mesurer() -> void:
 		return
 	var vers := global_position - cam.global_position
 	var d := vers.length()
+	var qualite := Reglages.qualite
+	var priere := pose == &"priere"
+	_visage = d < 6.5 or priere
+	var limite := PORTEES_OMBRES[qualite]
+	var ombre := priere or d < limite + (1.0 if _ombre else 0.0)
+	_drape.tramer(_drape._effacement, 0.0 if priere else smoothstep(limite - 5.0, limite, d))
+	if ombre != _ombre:
+		_ombre = ombre
+		_drape.maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_repos_a_distance = d > 2.5
-	_drape.portee_complete = d <= PORTEES_TISSU[Reglages.qualite]
+	_drape.portee_complete = d <= PORTEES_TISSU[qualite]
 	var n := 0
 	while n < 3 and d > NIVEAUX[n]:
 		n += 1
+	if not priere and n == 0 and d > PORTEES_APPUIS[qualite]:
+		n = 1
+	# Une marge derrière la caméra laisse encore bouger les ombres proches.
+	_hors_champ = not priere and d > 4.0 and vers.dot(cam.global_basis.z) > 2.0
 	if d > 3.0 and -vers.dot(cam.global_basis.z) < 0.48 * d:
 		n = 3
 	if n <= 1 and d > 3.0 and pose != &"priere":
@@ -279,8 +327,13 @@ func _mesurer() -> void:
 			_abrite = _derriere_mur(cam)
 		if _abrite:
 			n = 2
+			_hors_champ = true
 	else:
 		_abrite = false
+	var yeux := n == 0 and _visage
+	if _yeux[0].active != yeux:
+		_yeux[0].active = yeux
+		_yeux[1].active = yeux
 	if n == _niveau:
 		return
 	var change := (n == 0) != (_niveau == 0)
@@ -289,8 +342,6 @@ func _mesurer() -> void:
 		return
 	_pieds.oublier()
 	_tete.active = n == 0
-	_yeux[0].active = n == 0
-	_yeux[1].active = n == 0
 	_etoffe.active = traine and n == 0 and not _drape.active
 
 func _derriere_mur(cam: Camera3D) -> bool:
@@ -329,6 +380,12 @@ func _suivre_du_regard(delta: float) -> void:
 			but = l
 			voulu = 1.0
 	_regard = move_toward(_regard, voulu, 2.4 * delta)
+	if _visage and pose != &"priere":
+		# Petites fixations entre les mouvements lents de la tête. L'écart
+		# angulaire se réduit quand l'interlocuteur capte le regard.
+		var fixation := tanh(11.0 * sin(_temps * 2.7 + 0.8 * sin(_temps * 1.33)))
+		var angle := 0.044 * (1.0 - 0.79 * _regard)
+		but += Vector3(fixation, 0.42 * tanh(9.0 * sin(_temps * 1.93)), 0.0) * angle * absf(but.z)
 	_oeil.position = _oeil.position.lerp(but, 1.0 - exp(-7.0 * delta))
 	var veille := 0.19 + 0.16 * absf(_virage) if pose == &"debout" else 0.0
 	_tete.influence = lerpf(veille, 0.85, smoothstep(0.0, 1.0, _regard))
