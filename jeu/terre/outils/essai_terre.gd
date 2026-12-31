@@ -216,7 +216,7 @@ func _chiffrer() -> void:
 	camera.far = 4500.0
 	add_child(camera)
 	camera.make_current()
-	for vue: Array in [["chaume vers le lac", 240, 40, 1.0, 0.0], ["devant Bab el-Bhar, vers les champs", 205, 10, 1.0, 0.6], ["dans l'oliveraie", -350, 330, 1.0, 1.0], ["champs du sud", 90, 300, -1.0, 0.3], ["rive du lac", 400, 75, 1.0, -0.1], ["pied de l'aqueduc", -200, 330, -0.5, 1.0]]:
+	for vue: Array in [["chaume vers le lac", 240, 40, 1.0, 0.0], ["devant Bab el-Bhar, vers les champs", 205, 10, 1.0, 0.6], ["dans l'oliveraie", -350, 330, 1.0, 1.0], ["champs du sud", 90, 300, -1.0, 0.3], ["rive du lac", 400, 75, 1.0, -0.1], ["plaine", -750, 920, -0.5, 1.0], ["pied de l'aqueduc", -200, 330, -0.5, 1.0]]:
 		var p := Vector3(vue[1], Monde.hauteur(vue[1], vue[2]) + 2.0, vue[2])
 		var pire := Vector2i.ZERO
 		var detail := {}

@@ -18,11 +18,12 @@ const BUISSON: Array[float] = [5.0, 12.0, 30.0, 160.0]
 const PIERRE: Array[float] = [12.0, 160.0]
 const CAILLASSE: Array[float] = [9.0, 90.0]
 const MURET: Array[float] = [5.5, 20.0, 270.0]
+const FRICHE: Array[float] = [16.0, 72.0]
 const ROSEAU: Array[float] = [20.0, 290.0]
 const FAMILLES: Dictionary[StringName, Array] = {
 	&"lentisque_a": BUISSON, &"lentisque_c": BUISSON, &"epineux_a": BUISSON, &"laurier": BUISSON, &"tamaris": BUISSON,
 	&"bloc_a": PIERRE, &"bloc_c": PIERRE, &"bloc_d": PIERRE, &"pierre_a": CAILLASSE, &"pierre_b": CAILLASSE,
-	&"palmier_a": PALMIER, &"palmier_b": PALMIER, &"muret": MURET, &"roseau": ROSEAU,
+	&"palmier_a": PALMIER, &"palmier_b": PALMIER, &"muret": MURET, &"roseau": ROSEAU, &"asphodeles": FRICHE,
 }
 const OMBRE := 38.0
 
@@ -109,7 +110,7 @@ func _matiere(de: float, a: float) -> ShaderMaterial:
 
 
 func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
-	var formes: Array = flore.formes[nom]
+	var formes: Array = [_friche(true), _friche(false)] if nom == &"asphodeles" else flore.formes[nom]
 	var places: PackedFloat32Array = semis.places.get(nom, PackedFloat32Array())
 	places = places + en_plus
 	var e := Espece.new()
@@ -342,3 +343,41 @@ func plus_lourds(combien: int) -> String:
 				t.append([mm.visible_instance_count * mm.mesh.surface_get_array_index_len(0) / 3, "%s niveau %d : %d plantes" % [semis.places.keys()[r], k, mm.visible_instance_count]])
 	t.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return str(t.slice(0, combien))
+
+
+
+## Feuilles en rubans, hampes crème et graminées sèches partagent le même lot.
+func _friche(proche: bool) -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 472
+	for j in 9:
+		var pied := Vector3(r.randfn(0, 0.49), 0, r.randfn(0, 0.31)) if j else Vector3.ZERO
+		for i in (10 if proche else 3):
+			var axe := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU)
+			var haut := r.randf_range(0.17, 0.46)
+			var pointe := pied + axe * r.randf_range(0.06, 0.35) + Vector3.UP * haut
+			_ruban(s, pied, pointe, axe.cross(Vector3.UP), 0.023 if proche else 0.062, 0, 4 if j == 0 else 3, r.randf())
+	for i in (3 if proche else 1):
+		var axe := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var haut := Vector3.UP * (0.85 - i * 0.11) + axe * (0.05 + i * 0.09)
+		for sens: Vector3 in [axe, axe.cross(Vector3.UP)]:
+			_ruban(s, Vector3.ZERO, haut, sens, 0.008, 0.005, 6, 0.6)
+			_ruban(s, haut * 0.78, haut, sens, 0.026, 0.009, 5, 0.5)
+		if proche:
+			for j in 12:
+				var p := haut * (0.76 + 0.019 * j)
+				var d := axe.rotated(Vector3.UP, j * 2.4)
+				_ruban(s, p, p + d * 0.045 + Vector3.UP * 0.022, d.cross(Vector3.UP), 0.005, 0.019, 5, r.randf())
+	s.index()
+	return s.commit()
+
+
+func _ruban(s: SurfaceTool, bas: Vector3, haut: Vector3, axe: Vector3, a: float, b: float, genre: int, ton: float) -> void:
+	for i: int in ([0, 1, 2, 2, 1, 3] if b > 0 else [0, 1, 2]):
+		var p := (bas if i < 2 else haut) + axe * (a if i < 2 else b) * (-1 if i % 2 else 1)
+		s.set_color(Color(genre * 16.0 / 255.0, p.y * 0.09, 0.78 + p.y * 0.2, ton))
+		s.set_uv(Vector2(0, float(i / 2)))
+		s.set_normal((Vector3.UP + axe * 0.35).normalized())
+		s.add_vertex(p)

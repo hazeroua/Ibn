@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_renforts()
 	_bocage()
 	_silhouettes()
+	_piemont()
 	var total := 0
 	for nom in _semis.places:
 		var n := _semis.places[nom].size() / 12
@@ -413,3 +414,35 @@ func _silhouettes() -> void:
 				st.add_index(nombre * 4 + i)
 			nombre += 1
 	print("silhouettes : %d arbres, %s" % [nombre, error_string(ResourceSaver.save(st.commit(), DONNEES + "silhouettes.res", ResourceSaver.FLAG_COMPRESS))])
+
+
+
+func _plaine(p: Vector2) -> bool:
+	var sol := _sols(p.x, p.y)
+	return sol.g * 17.0 < 4.0 and sol.a < 0.1 and _relief.hauteur(p.x, p.y) < 43.0 and _libre(p.x, p.y, 1.8)
+
+
+## Des langues de friche au pied du djebel, coupées par les anciennes terrasses.
+func _piemont() -> void:
+	_r.seed = 19384
+	for i in 2350:
+		var p := Vector2(_r.randf_range(-1390, -315), _r.randf_range(565, 1410))
+		if not _plaine(p):
+			continue
+		var axe := Vector2.from_angle(0.44 + _geo.bruit(1, p.x, p.y, 105.0) * 1.7)
+		var mur := _r.randf() < 0.065
+		if mur:
+			for j in range(-3, _r.randi_range(2, 7)):
+				var q := p + axe * (j * 2.9)
+				if _plaine(q):
+					_limite(q, axe, 0.1)
+			p += axe.orthogonal() * 2.6
+		var buissons := _r.randi_range(0, 3)
+		for j in _r.randi_range(4, 10):
+			var q := p + axe * _r.randfn(0, 3.8) + axe.orthogonal() * _r.randfn(0, 1.15)
+			if not _plaine(q):
+				continue
+			if j < buissons:
+				_poser(&"lentisque_a" if _r.randf() < 0.4 else &"lentisque_c", q.x, q.y, _r.randf_range(0.64, 1.27))
+			else:
+				_poser(&"asphodeles", q.x, q.y, _r.randf_range(0.6, 1.24), INF, 0.035)

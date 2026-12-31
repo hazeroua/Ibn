@@ -10,6 +10,7 @@ uniform sampler2D carte_normales : filter_linear_mipmap_anisotropic, repeat_disa
 #include "res://terre/paysage.gdshaderinc"
 #include "res://terre/mottes.gdshaderinc"
 // Distance de détail d'une tuile, en côtés de tuile : la même que dans tuiles_sol.gd.
+uniform sampler2D souches : filter_linear_mipmap, repeat_enable;
 uniform sampler2D debris : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float etendue = 3.2;
 uniform bool relief_fin = false;
@@ -183,6 +184,12 @@ void fragment() {
 			float tas = clamp(0.21 + 0.41 * amas - 0.23 * pente_rang, 0.05, 0.92);
 			fond = mix(motte, paille_coupee, tas) * mix(vec3(1.0), terre.ton, 0.45 * proche);
 			fond *= mix(vec3(1.0), grain, 0.46 * proche) * (0.9 + 0.2 * moyen.g);
+			// Sous les brins en volume, tapis filtré sur toute la crête.
+			if (loin < 28.0) {
+				vec2 uv_souches = vec2(longueur + 0.34 * moyen.g, r / PAS_CHAUME + 0.5);
+				float fibre = texture(souches, uv_souches).r * (1.0 - smoothstep(13.0, 28.0, loin));
+				fond = mix(fond, vec3(0.69, 0.50, 0.24), fibre * (0.65 + 0.34 * petit.b));
+			}
 			bosse = travers * onde * (0.28 - 0.22 * fin) * mix(0.72, 1.0, amas);
 			couvert = 0.0;
 		} else if (c == FEVES || c == JARDIN) {

@@ -32,7 +32,10 @@ void vertex() {
 	v_jour = COLOR.b;
 	v_haut = VERTEX.y;
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (COLOR.g > 0.0) {
+	// Seule une partie des rosettes a fleuri. Même choix aux deux niveaux de détail.
+	if (genre >= 5.0 && fract(dot(pied.xz, vec2(0.319, 0.783))) > 0.38) {
+		p = pied;
+	} else if (COLOR.g > 0.0) {
 		// De longues rafales traversent le pays ; chaque feuille frémit pour son compte.
 		float brin = fract(COLOR.a * 7.13 + pied.x * 0.37);
 		float onde = dot(pied.xz, vec2(0.8, 0.6)) * 0.055 - TIME * 1.1;
@@ -72,7 +75,11 @@ void fragment() {
 	float creux = 1.0;
 	float feuille = step(0.5, v_quoi.y);
 	float nuance = v_quoi.z - 0.5;
-	if (v_quoi.y > 2.5) {
+	if (v_quoi.y == 5.0) {
+		couleur = vec3(0.91, 0.81, 0.63) * (0.89 + 0.21 * nuance);
+	} else if (v_quoi.y > 3.5) {
+		couleur = mix(vec3(0.052, 0.075, 0.026), vec3(0.21, 0.27, 0.11), UV.y);
+	} else if (v_quoi.y > 2.5) {
 		// Roseaux : du vert au pied vers la paille en haut.
 		couleur = mix(vec3(0.115, 0.20, 0.045), vec3(0.42, 0.34, 0.14), smoothstep(0.25, 1.0, UV.y + nuance * 0.5)) * (1.0 + nuance * 0.5);
 	} else {

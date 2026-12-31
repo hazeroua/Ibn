@@ -129,16 +129,16 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 	var geo := GeoTerre.new()
 	var tablier := Trousse.new()
 	tablier.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS, 3.5, 0.0, PIERRE)
-	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.3, 0)), Vector3(BAIE, 0.45, EPAIS + 0.7), PIERRE.lightened(0.05))
-	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.75, 0)), Vector3(BAIE, 1.25, 2.2), PIERRE.darkened(0.06))
+	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.24, 0)), Vector3(BAIE, 0.51, EPAIS + 0.52), PIERRE.lightened(0.05), false, 0.0, true)
+	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.69, 0)), Vector3(BAIE, 1.31, 2.2), PIERRE.darkened(0.06))
 	# L’étage intermédiaire porte le second rang de piles, sans canal.
 	var arcade := Trousse.new()
 	arcade.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS + 0.04, 3.5, 0.0, PIERRE)
-	arcade.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.3, 0)), Vector3(BAIE, 0.45, EPAIS + 0.7), PIERRE.lightened(0.05))
+	arcade.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.24, 0)), Vector3(BAIE, 0.51, EPAIS + 0.52), PIERRE.lightened(0.05), false, 0.0, true)
 	var pile := Trousse.new()
 	pile.boite(&"pierre_taillee", Transform3D.IDENTITY, Vector3(3.0, 1.0, EPAIS), PIERRE)
 	var imposte := Trousse.new()
-	imposte.boite(&"pierre", Transform3D.IDENTITY, Vector3(3.5, 0.5, EPAIS + 0.5), PIERRE.lightened(0.05))
+	imposte.boite(&"pierre", Transform3D.IDENTITY, Vector3(3.0, 0.46, EPAIS + 0.14), PIERRE.lightened(0.05), false, 0.0, true)
 	var plein := Trousse.new()
 	plein.boite(&"pierre", Transform3D.IDENTITY, Vector3(BAIE, 1.0, 2.2), PIERRE.darkened(0.04))
 	var mailles := {"Arcade": arcade.maille(), "Tablier": tablier.maille(), "Pile": pile.maille(), "Imposte": imposte.maille(), "Mur": plein.maille()}
@@ -154,6 +154,9 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 		# Une pile qui gênerait la piste est tombée depuis longtemps ; quelques autres aussi.
 		if piste < 3.5 or (not double_etage and GeoTerre.hasard(k, 4.0) < 0.05):
 			ruine[k] = true
+	var pente := Basis.IDENTITY
+	if not double_etage:
+		pente.x.y = 3.0 / (baies * BAIE)
 	var arches := 0
 	for k in baies + 1:
 		var p := de + u * (k * BAIE)
@@ -163,10 +166,10 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 		var naissance := niveau - 7.0
 		if naissance - bas > 1.5 and not ruine.has(k):
 			var h := naissance - bas
-			_lot(lots, "Pile", lot, Transform3D(base.scaled_local(Vector3(1, h - 0.4, 1)), Vector3(p.x, bas, p.y)))
-			_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 0.5, p.y)))
+			_lot(lots, "Pile", lot, Transform3D(base.scaled_local(Vector3(1, h - 0.25, 1)), Vector3(p.x, bas, p.y)))
+			_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 0.43, p.y)))
 			if double_etage:
-				_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 8.5, p.y)))
+				_lot(lots, "Imposte", lot, Transform3D(base, Vector3(p.x, naissance - 8.43, p.y)))
 			solides.append([Transform3D(base, Vector3(p.x, bas + h * 0.5, p.y)), Vector3(3.0, h, EPAIS)])
 		if k == baies:
 			break
@@ -174,7 +177,7 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 		var sol := _h(c.x, c.y)
 		if naissance - sol > 0.5:
 			if not ruine.has(k) and not ruine.has(k + 1):
-				_lot(lots, "Tablier", lot, Transform3D(base, Vector3(c.x, naissance, c.y)))
+				_lot(lots, "Tablier", lot, Transform3D(base * pente, Vector3(c.x, naissance + pente.x.y * BAIE * 0.5, c.y)))
 				solides.append([Transform3D(base, Vector3(c.x, naissance + 5.3, c.y)), Vector3(BAIE, 3.4, EPAIS)])
 				if double_etage:
 					_lot(lots, "Arcade", lot, Transform3D(base, Vector3(c.x, naissance - 8.0, c.y)))

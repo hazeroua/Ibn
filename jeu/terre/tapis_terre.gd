@@ -115,6 +115,70 @@ static func eventails() -> ArrayMesh:
 	return s.commit()
 
 
+## Un mètre de crête vu du dessus. Les tiges traversent la couture longitudinale.
+static func souches() -> ImageTexture:
+	var img := Image.create_empty(256, 128, false, Image.FORMAT_R8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 638
+	for i in 310:
+		var pied := Vector2(r.randf() * 256, clampf(r.randfn(64, 13), 32, 96))
+		var sens := Vector2.from_angle(r.randf() * TAU)
+		var ton := r.randf_range(0.45, 1)
+		for j in r.randi_range(4, 25):
+			var p := Vector2i((pied + sens * j).round())
+			p.x = p.x & 255
+			img.set_pixelv(p, Color(ton, 0, 0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Huit silhouettes de chaume, deux rangées de quatre cases avec marge.
+static func chaumes() -> ImageTexture:
+	var img := Image.create_empty(512, 256, false, Image.FORMAT_RG8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 1873
+	# Gerbe serrée, versée, double, rase, cassée, éparse, couchée, haute.
+	for forme in 8:
+		var origine := Vector2i(forme % 4, forme / 4) * 128
+		var nombre: int = [19, 16, 23, 26, 17, 9, 14, 12][forme]
+		for i in nombre:
+			var u := r.randf_range(-1, 1)
+			var pied := 64.0 + u * (9.0 if forme == 0 else 21.0)
+			var devers := r.randf_range(-10, 10)
+			var h := r.randf_range(54, 121)
+			var pli := 0.0
+			match forme:
+				1: devers += 25.0
+				2: devers += signf(u) * 17.0
+				3: h *= 0.43
+				4: pli = r.randf_range(-33, 33)
+				5: devers += u * 19.0
+				6:
+					h *= 0.31
+					pli = -29.0
+				7: h = 119.0 if i < 3 else h * 0.46
+			if i % 5 == 0:
+				h *= 0.53
+				pli = 21.0
+			var ton := r.randf_range(0.23, 1.0)
+			var avant := Vector2(pied, 3)
+			for j in 60:
+				var t := (j + 1) / 60.0
+				var x := pied + devers * t + pli * maxf(0, t - 0.53) * 2.0
+				var y := h * (t - minf(absf(pli) / 24.0, 1.0) * maxf(0, t - 0.53) * 0.95)
+				var fin := Vector2(clampf(x, 4, 123), 3 + y)
+				for k in 3:
+					var p := avant.lerp(fin, float(k) / 3.0)
+					for a in range(-1, 2):
+						var q := Vector2i(roundi(p.x) + a, roundi(p.y))
+						var poids := clampf(1.42 - 0.37 * t - absf(q.x - p.x), 0, 1)
+						if poids > img.get_pixelv(origine + q).r:
+							img.set_pixelv(origine + q, Color(poids, ton * poids, 0))
+				avant = fin
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 ## Rouge : couverture filtrable, vert : luminosité de chaque paille.
 static func pailles() -> ImageTexture:
 	var img := Image.create_empty(256, 256, false, Image.FORMAT_RG8)

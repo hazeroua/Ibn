@@ -33,7 +33,7 @@ func carre(nom: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, tein
 
 
 ## Boîte posée sur son dessous. `fruit` : retrait du haut, en mètres.
-func boite(nom: StringName, t: Transform3D, taille: Vector3, teinte: Color, solide := false, fruit := 0.0) -> void:
+func boite(nom: StringName, t: Transform3D, taille: Vector3, teinte: Color, solide := false, fruit := 0.0, dessous := false) -> void:
 	var p: Array[Vector3] = []
 	for y: float in [0.0, 1.0]:
 		var x := taille.x * 0.5 - fruit * y
@@ -44,6 +44,8 @@ func boite(nom: StringName, t: Transform3D, taille: Vector3, teinte: Color, soli
 		var q := (k + 1) % 4
 		carre(nom, p[k], p[q], p[q + 4], p[k + 4], teinte.darkened(0.03 * (k % 2)))
 	carre(nom, p[4], p[5], p[6], p[7], teinte.lightened(0.03))
+	if dessous:
+		carre(nom, p[3], p[2], p[1], p[0], teinte.darkened(0.12))
 	if solide:
 		solides.append([t.translated_local(Vector3.UP * taille.y * 0.5), taille])
 
@@ -88,7 +90,8 @@ func arche(nom: StringName, t: Transform3D, large: float, haut: float, epais: fl
 		# De part et d'autre de l'ouverture, puis au-dessus de l'arc.
 		var z := e * s
 		for c: float in [-1.0, 1.0]:
-			_face(nom, t, [Vector2(c * bord, 0), Vector2(c * rayon, 0), Vector2(c * rayon, jambe), Vector2(c * bord, jambe)], z, s, teinte)
+			if jambe > 0.0:
+				_face(nom, t, [Vector2(c * bord, 0), Vector2(c * rayon, 0), Vector2(c * rayon, jambe), Vector2(c * bord, jambe)], z, s, teinte)
 			_face(nom, t, [Vector2(c * bord, jambe), Vector2(c * rayon, jambe), Vector2(c * rayon, haut), Vector2(c * bord, haut)], z, s, teinte)
 		for k in pans:
 			var a := PI * k / pans
