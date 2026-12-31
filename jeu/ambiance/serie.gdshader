@@ -9,8 +9,16 @@ varying vec3 v_p;
 varying vec3 v_n;
 varying mat3 v_axes;
 varying flat int v_mat;
+uniform float distance_serie = 1.0;
+uniform bool serie_loin = false;
+varying flat float v_presence;
 
 void vertex() {
+	// series.js : raisonner sur le pied de l'objet, pas le centre de la case de 24 m.
+	float d = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / distance_serie;
+	v_presence = serie_loin ? smoothstep(16.0, 18.0, d) * (1.0 - smoothstep(38.0, 44.0, d))
+	                        : 1.0 - smoothstep(18.0, 20.0, d);
+	if (v_presence == 0.0) VERTEX = vec3(0.0);
 	float m = CUSTOM0.a;
 	v_mat = clamp(int((m > 30.5 ? INSTANCE_CUSTOM.a : m > 29.5 ? COLOR.a : m) + 0.5), 0, 25);
 	v_teinte = max(CUSTOM0.rgb + UV.x * COLOR.rgb + UV.y * INSTANCE_CUSTOM.rgb, vec3(0.0));
@@ -22,6 +30,10 @@ void vertex() {
 }
 
 void fragment() {
+	if (v_presence < 1.0) {
+		float seuil = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (seuil >= v_presence) discard;
+	}
 	vec4 a = MAT_A[v_mat], b = MAT_B[v_mat], c = MAT_C[v_mat], couleur, relief;
 	vec3 delta;
 	float ombre, rude = 0.0, fond = -VERTEX.z;

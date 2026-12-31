@@ -3,6 +3,7 @@ shader_type fog;
 // et teste les ombres dans chaque cellule, y compris les ajours du toit.
 uniform vec4 regard; // œil dans le monde, densité par mètre
 uniform vec4 astre; // direction de la lumière, amincissement en hauteur
+uniform float souk = 0.0;
 
 float grain(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.11369, 0.13787));
@@ -27,5 +28,8 @@ void fog() {
 	float n = poussiere(WORLD_POSITION * 0.55 + vec3(TIME * 0.05, -TIME * 0.03, 0.0));
 	float haut = exp(-max(WORLD_POSITION.y - 12.0, 0.0) * astre.w);
 	DENSITY = regard.w * smoothstep(0.8, 6.5, t) * haut * (0.55 + 0.9 * n);
-	ALBEDO = vec3(phase / 1.76);
+	// Dans l'axe du souk à 11 h, la phase vaut seulement 0,16 vers le nord.
+	// Garder les rais lisibles de profil, colorés par la poussière de chaux.
+	vec3 or_pale = vec3(1.0, 0.87, 0.66) * min(1.0, 0.38 + phase);
+	ALBEDO = mix(vec3(phase / 1.76), or_pale, souk);
 }

@@ -7,6 +7,24 @@ const GENRES: Array[StringName] = [&"bati", &"serie", &"toile", &"lueur", &"deco
 
 static var _matieres: Dictionary[StringName, ShaderMaterial] = {}
 static var _textures: Dictionary[String, Texture2DArray] = {}
+const RUES: Array[StringName] = [&"bati", &"serie", &"serie_loin", &"toile", &"decor", &"plante", &"trace", &"rue", &"menu"]
+static var _poussiere := 0.0
+static var _simples := false
+
+
+static func air_souk(densite: float, simples: bool) -> void:
+	if absf(densite - _poussiere) < 0.00001 and simples == _simples and (densite == 0.0) == (_poussiere == 0.0):
+		return
+	_poussiere = densite
+	_simples = simples
+	for genre in RUES:
+		if _matieres.has(genre):
+			_regler_air(_matieres[genre])
+
+
+static func _regler_air(m: ShaderMaterial) -> void:
+	m.set_shader_parameter(&"poussiere_souk", _poussiere)
+	m.set_shader_parameter(&"rais_simples", _simples)
 
 
 ## Faux tant que les fichiers de res://fabrique/ n'ont pas été fabriqués (voir README).
@@ -28,7 +46,11 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 	if _matieres.has(genre):
 		return _matieres[genre]
 	var m := ShaderMaterial.new()
-	m.shader = load("res://ambiance/%s.gdshader" % genre) as Shader
+	m.shader = load("res://ambiance/%s.gdshader" % ("serie" if genre == &"serie_loin" else genre)) as Shader
+	if genre == &"serie_loin":
+		m.set_shader_parameter(&"serie_loin", true)
+	if genre in RUES:
+		_regler_air(m)
 	if genre != &"lueur":
 		m.set_shader_parameter(&"mat_couleurs", couches("matieres_couleurs"))
 		m.set_shader_parameter(&"mat_reliefs", couches("matieres_reliefs"))

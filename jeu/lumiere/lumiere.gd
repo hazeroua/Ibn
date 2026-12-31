@@ -274,10 +274,19 @@ func _choisir_image(h: float, delta: float) -> void:
 	if d < DORE:
 		d = maxf(0.0, (d - CLAIR * 1.02) * DORE / (DORE - CLAIR * 1.02))
 	var visible_ici := d > 0.0 and Reglages.qualite >= 1 and camera != null
+	# La phase de Three.js est additive. Dans Godot le volume absorbe aussi le
+	# fond. Séparer le voile chaud du trajet direct à travers les jours du toit.
+	var souk := 0.0
+	if nom == "souk":
+		var bord := minf(7.2 - absf(p.x - 30.0), 32.0 - absf(p.z - 56.0))
+		souk = smoothstep(0.0, 1.5, bord) * smoothstep(0.0, 0.8, 18.4 - p.y)
+		souk *= smoothstep(0.16, 0.55, direction.y) * (1.0 - jour.nuit)
+	Ambiance.air_souk(d * souk, not visible_ici)
 	if _air.volumetric_fog_enabled != visible_ici:
 		_air.volumetric_fog_enabled = visible_ici
 	if visible_ici:
-		_poussiere.set_shader_parameter(&"regard", Vector4(p.x, p.y, p.z, d))
+		_poussiere.set_shader_parameter(&"regard", Vector4(p.x, p.y, p.z, d * (1.0 - 0.45 * souk)))
+		_poussiere.set_shader_parameter(&"souk", souk)
 		_poussiere.set_shader_parameter(&"astre", Vector4(direction.x, direction.y, direction.z, _amincir))
 
 
@@ -293,6 +302,10 @@ func _ouvrir() -> void:
 
 
 func _ouvrir_l_oeil() -> void:
+	# Les trois boîtes des tréteaux sont pleines pour le joueur. Les mesurer
+	# comme des murs de chaux changerait l'exposition du ciel et du couchant.
+	for table in get_tree().get_nodes_in_group(&"petit_etal"):
+		_rayon.add_exception(table)
 	_visee = _mesurer()
 	_lumiere = _visee
 	pose = _exposer(_lumiere)

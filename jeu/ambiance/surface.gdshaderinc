@@ -30,6 +30,8 @@ void light() {
 		e *= soleil_entre_nuages(position_nuage);
 #ifdef SOL_VILLE
 		e *= ombre_joint;
+#else
+		DIFFUSE_LIGHT += am_retour(position_nuage, dot(NORMAL, LIGHT), ATTENUATION);
 #endif
 	}
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);

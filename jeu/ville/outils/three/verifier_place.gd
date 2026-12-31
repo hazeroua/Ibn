@@ -45,6 +45,8 @@ func _verifier() -> void:
 	var poussiere := load("res://lumiere/poussiere.gdshader") as Shader
 	if poussiere.get_shader_uniform_list().size() < 2:
 		erreurs += 1
+	erreurs += _air_souk(camera, lumiere, air)
+	erreurs += _jours(Jour.direction_soleil(11.0))
 	for h: float in [12.0, 17.0, 12.0]:
 		lumiere._tout_refaire(h)
 		var d: Vector3 = lumiere.direction
@@ -61,6 +63,36 @@ func _verifier() -> void:
 		camera.position = Vector3(33, 14, -4)
 	print("Place : ", erreurs, " erreurs")
 	quit(1 if erreurs else 0)
+
+
+func _air_souk(camera: Camera3D, lumiere: Node, air: Environment) -> int:
+	var reglages := root.get_node("Reglages")
+	var depart: int = reglages.qualite
+	var erreurs := 0
+	camera.position = Vector3(30.32, 14.06, 63.36)
+	for niveau in 4:
+		reglages.qualite = niveau
+		reglages.appliquer(false)
+		lumiere._tout_refaire(11.0)
+		var mat := Ambiance.matiere(&"bati")
+		var densite: float = mat.get_shader_parameter(&"poussiere_souk")
+		var simple: bool = mat.get_shader_parameter(&"rais_simples")
+		var volume: Vector4 = lumiere._poussiere.get_shader_parameter(&"regard") if niveau else Vector4.ZERO
+		print(reglages.niveau().nom, " : voile ", densite, ", grille ", volume.w, ", m ", air.volumetric_fog_length, ", rais simples ", simple)
+		if not is_equal_approx(densite, 0.007) or simple != (niveau == 0) or air.volumetric_fog_enabled == simple:
+			erreurs += 1
+		if niveau and (volume.w < 0.0038 or air.volumetric_fog_length != 55.0):
+			erreurs += 1
+		if air.ssil_enabled != (niveau >= 2):
+			erreurs += 1
+	reglages.qualite = depart
+	reglages.appliquer(false)
+	camera.position = Vector3(24, 14, -6)
+	lumiere._tout_refaire(17.0)
+	if Ambiance.matiere(&"bati").get_shader_parameter(&"poussiere_souk") != 0.0:
+		erreurs += 1
+	camera.position = Vector3(30, 14, 38)
+	return erreurs
 
 
 ## Les paniers et les jarres entourant les cinq parasols de zitouna.js sont en série.
@@ -100,17 +132,40 @@ func _marchandises(inventaire: Dictionary) -> int:
 	return erreurs + int(paniers < 20 or jarres < 10)
 
 
-## Traversée de la place d'ouest en est, sur les triangles qui portent réellement l'ombre.
-func _ombres(direction: Vector3) -> int:
+## Vérifier aussi les trous dans les mailles d’ombre, toiles comprises.
+func _jours(direction: Vector3) -> int:
+	var toit := _obstacles(AABB(Vector3(21, 12, 31), Vector3(18, 14, 58)), true)
+	if not toit:
+		return 1
+	for sens: int in [-1, 1]:
+		var libres := 0
+		for i in 80:
+			for j in 17:
+				var p := Vector3(28.0 + j * 0.25, 14.0, 60.0 + sens * (i + 1) * 0.25)
+				if toit.intersect_segment(p, p + 18.0 * direction).is_empty():
+					libres += 1
+		print("Souk à 11 h vers le ", "nord" if sens < 0 else "sud", ", points dans un rai à hauteur d’œil ", libres, " sur 1360")
+		if libres == 0 or libres == 1360:
+			return 1
+	return 0
+
+
+func _obstacles(traverse: AABB, toiles: bool) -> TriangleMesh:
 	var quartiers := (load("res://fabrique/quartiers.scn") as PackedScene).instantiate()
 	var faces := PackedVector3Array()
-	var traverse := AABB(Vector3(-42, 12, -5), Vector3(99, 14, 10))
 	for i: MeshInstance3D in quartiers.get_children():
-		if i.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and traverse.intersects(i.transform * i.get_aabb()):
+		var masque := i.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if (masque or (toiles and i.name.begins_with("toile_"))) and traverse.intersects(i.transform * i.get_aabb()):
 			faces.append_array(i.transform * i.mesh.get_faces())
 	quartiers.free()
 	var murs := TriangleMesh.new()
-	if not murs.create_from_faces(faces):
+	return murs if murs.create_from_faces(faces) else null
+
+
+## Traversée de la place d'ouest en est, sur les triangles qui portent réellement l'ombre.
+func _ombres(direction: Vector3) -> int:
+	var murs := _obstacles(AABB(Vector3(-42, 12, -5), Vector3(99, 14, 10)), false)
+	if not murs:
 		return 1
 	var ombre := 0
 	for x in range(14, 57):

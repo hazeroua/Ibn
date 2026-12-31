@@ -9,6 +9,9 @@ const DEMI := Vector2(174.6, 154.6)
 
 var _portees: Array[Vector2] = []
 var _lointains: Array[GeometryInstance3D] = []
+var _series: Array[MultiMeshInstance3D] = []
+var _rayons := PackedFloat32Array()
+var _simple: ShaderMaterial
 
 
 func _ready() -> void:
@@ -16,7 +19,13 @@ func _ready() -> void:
 		var scene := load(Ambiance.FABRIQUE + nom + ".scn") as PackedScene
 		if scene:
 			add_child(scene.instantiate())
+	var etals := preload("res://ville/etals.scn").instantiate()
+	add_child(etals)
+	for table in etals.get_children():
+		if table is StaticBody3D:
+			table.add_to_group(&"petit_etal")
 	Ambiance.habiller(self)
+	_preparer_series()
 	var ressources := load("res://ville/reliefs.res") as Planches
 	preload("res://ville/grimpantes.gd").planter(self, ressources)
 	_poser_rues(ressources.images[0])
@@ -25,8 +34,11 @@ func _ready() -> void:
 	var masque := StandardMaterial3D.new()
 	masque.cull_mode = BaseMaterial3D.CULL_DISABLED
 	masque.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var series := $Series
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		var i := n as GeometryInstance3D
+		if i.get_parent() == series:
+			continue
 		if i.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			i.material_override = masque
 		if i.visibility_range_end > 0.0 or i.visibility_range_begin > 0.0:
@@ -44,6 +56,66 @@ func _regler() -> void:
 	for k in _lointains.size():
 		_lointains[k].visibility_range_begin = _portees[k].x * f
 		_lointains[k].visibility_range_end = _portees[k].y * f
+	# Le moteur écarte les lots entiers. Le nuanceur choisit la finesse de chaque
+	# objet, y compris quand son lot de loin regroupe plusieurs variantes proches.
+	var echelle := maxf(0.75, f)
+	for mat: ShaderMaterial in [Ambiance.matiere(&"serie"), _simple]:
+		mat.set_shader_parameter(&"distance_serie", echelle)
+	for k in _series.size():
+		var i := _series[k]
+		var marge := _rayons[k] + i.visibility_range_end_margin
+		if i.material_override == _simple:
+			i.visibility_range_begin = maxf(0.0, 16.0 * echelle - marge)
+			i.visibility_range_end = 44.0 * echelle + marge
+		else:
+			i.visibility_range_end = 20.0 * echelle + marge
+
+
+func _preparer_series() -> void:
+	_simple = Ambiance.matiere(&"serie_loin")
+	for i: MultiMeshInstance3D in $Series.get_children():
+		if i.visibility_range_begin > 0.0:
+			i.material_override = _simple
+		var m := i.multimesh
+		var forme := m.mesh.get_aabb()
+		var t := m.buffer
+		var boite := AABB()
+		var centres := AABB()
+		for j in m.instance_count:
+			var k := j * 20
+			var axes := Basis(Vector3(t[k], t[k+4], t[k+8]), Vector3(t[k+1], t[k+5], t[k+9]), Vector3(t[k+2], t[k+6], t[k+10]))
+			var p := Vector3(t[k+3], t[k+7], t[k+11])
+			var b := Transform3D(axes, p) * forme
+			boite = b if j == 0 else boite.merge(b)
+			centres = AABB(p, Vector3.ZERO) if j == 0 else centres.expand(p)
+		m.custom_aabb = boite
+		var c := boite.get_center()
+		_series.append(i)
+		_rayons.append((c - centres.position).abs().max((centres.end - c).abs()).length())
+
+
+## Les trois couronnes étaient des grilles pleines dont la partie centrale était
+## enfouie. Garder la jupe de raccord, y compris le décalage d'un demi-pas du centre.
+func _couronne(plaque: PlaneMesh) -> ArrayMesh:
+	var a := plaque.get_mesh_arrays()
+	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var reste := PackedInt32Array()
+	var largeur := plaque.subdivide_width + 1
+	@warning_ignore("integer_division")
+	var bord := largeur / 2 - 43
+	for z in largeur:
+		var debut := z * largeur * 6
+		var fin := debut + largeur * 6
+		if z < bord or z >= largeur - bord:
+			reste.append_array(indices.slice(debut, fin))
+		else:
+			reste.append_array(indices.slice(debut, debut + bord * 6))
+			reste.append_array(indices.slice(fin - bord * 6, fin))
+	a[Mesh.ARRAY_INDEX] = reste
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, plaque.material)
+	return m
 
 
 func _poser_rues(nappe: Image) -> void:
@@ -59,6 +131,7 @@ func _poser_rues(nappe: Image) -> void:
 	plaque.subdivide_width = 191
 	plaque.subdivide_depth = 191
 	plaque.material = mat
+	var couronne := _couronne(plaque)
 	for niveau in 5:
 		var i := MeshInstance3D.new()
 		i.name = "Rues%d" % niveau
@@ -70,7 +143,7 @@ func _poser_rues(nappe: Image) -> void:
 			fond.material = mat
 			i.mesh = fond
 		else:
-			i.mesh = plaque
+			i.mesh = plaque if niveau == 0 else couronne
 		i.set_instance_shader_parameter(&"niveau", float(niveau))
 		i.position.y = Monde.SOL_TUNIS
 		i.custom_aabb = AABB(Vector3(-176, -4, -156), Vector3(352, 5, 312))
