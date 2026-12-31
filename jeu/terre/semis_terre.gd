@@ -39,6 +39,16 @@ class Espece:
 	var lots: Array[MultiMesh] = []
 	var noeuds: Array[MultiMeshInstance3D] = []
 	var tampons: Array[PackedFloat32Array] = []
+	var tailles := PackedInt32Array()
+
+
+	## Copier les douze valeurs sur place, sans créer de tranche temporaire.
+	func copier(k: int, plantes: PackedFloat32Array, debut: int, nombre: int) -> void:
+		var t := tampons[k]
+		var cible := tailles[k]
+		for i in nombre:
+			t[cible + i] = plantes[debut + i]
+		tailles[k] = cible + nombre
 
 
 var _especes: Array[Espece] = []
@@ -107,6 +117,15 @@ func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
 		e.etages[g].append(k)
 		_lot(e, formes[k], _matiere(e.portees[k - 1] if k else 0.0, e.portees[k]), false)
 	_lot(e, formes[mini(3, formes.size() - 1)], _matiere(0.0, OMBRE), true)
+	e.tailles.resize(e.lots.size())
+	for k in e.lots.size():
+		var rayon := OMBRE if k == e.portees.size() else e.portees[k]
+		var g := 0 if rayon <= PORTEE_MAX[0] else (1 if rayon <= PORTEE_MAX[1] else 2)
+		# Même les cases prises en entier entrent dans ce disque majoré.
+		var marge := (16.0 if g == 2 else AVANCE) + 1.42 * COTES[g]
+		var capacite := _capacite(places, rayon * 1.3 + marge)
+		e.lots[k].instance_count = capacite
+		e.tampons[k].resize(capacite * 12)
 	_especes.append(e)
 	for g in 3:
 		# Le premier quadrillage sert toujours : c'est celui des ombres.
@@ -118,6 +137,21 @@ func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
 			if not ici.has(rang):
 				ici[rang] = PackedFloat32Array()
 			ici[rang].append_array(places.slice(i, i + 12))
+
+
+## Un carré de côté deux rayons tient dans quatre cases de ce côté.
+## Compter à la pose la plus peuplée de ces fenêtres, une fois pour toutes.
+func _capacite(places: PackedFloat32Array, rayon: float) -> int:
+	var comptes: Dictionary[Vector2i, int] = {}
+	var maximum := 1
+	for i in range(0, places.size(), 12):
+		var c := Vector2i(floori(places[i + 3] / (2.0 * rayon)), floori(places[i + 11] / (2.0 * rayon)))
+		for j in 4:
+			var coin := c - Vector2i(j % 2, j / 2)
+			var n := int(comptes.get(coin, 0)) + 1
+			comptes[coin] = n
+			maximum = maxi(maximum, n)
+	return maximum
 
 
 func _lot(e: Espece, forme: Mesh, matiere: Material, ombre: bool) -> void:
@@ -160,7 +194,7 @@ func _refaire(lointains: bool, oeil: Vector2, regard: Vector2) -> void:
 	for e in _especes:
 		for k in e.tampons.size():
 			if (k in e.etages[2]) == lointains:
-				e.tampons[k].clear()
+				e.tailles[k] = 0
 	if lointains:
 		_ramasser(2, oeil, regard)
 	else:
@@ -169,7 +203,7 @@ func _refaire(lointains: bool, oeil: Vector2, regard: Vector2) -> void:
 	for e in _especes:
 		for k in e.lots.size():
 			if (k in e.etages[2]) == lointains:
-				_remplir(e.lots[k], e.noeuds[k], e.tampons[k], (OMBRE if k == e.portees.size() else e.portees[k] * _facteur) + COTES[2], oeil)
+				_remplir(e.lots[k], e.noeuds[k], e.tampons[k], e.tailles[k] / 12, (OMBRE if k == e.portees.size() else e.portees[k] * _facteur) + COTES[2], oeil)
 
 
 ## Derrière la caméra, rien à dessiner ; l'ombre, elle, peut entrer dans l'image.
@@ -200,12 +234,12 @@ func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
 				var ombres := e.portees.size()
 				var limite := OMBRE * _facteur + AVANCE
 				if d + coin <= limite:
-					e.tampons[ombres].append_array(plantes)
+					e.copier(ombres, plantes, 0, plantes.size())
 				elif d - coin < limite:
 					for i in range(0, plantes.size(), 12):
 						var pied := Vector2(plantes[i + 3], plantes[i + 11])
 						if pied.distance_squared_to(oeil) <= limite * limite:
-							e.tampons[ombres].append_array(plantes.slice(i, i + 12))
+							e.copier(ombres, plantes, i, 12)
 			if not vue:
 				continue
 			for k: int in e.etages[g]:
@@ -213,26 +247,22 @@ func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
 				var haut := e.portees[k] * _facteur + avance
 				if d - coin > haut or d + coin < bas:
 					continue
-				if g or (d + coin < haut and d - coin > bas):
-					e.tampons[k].append_array(plantes)
+				if g == 2 or (d + coin < haut and d - coin > bas):
+					e.copier(k, plantes, 0, plantes.size())
 					continue
 				for q in range(0, plantes.size(), 12):
 					var vers := Vector2(plantes[q + 3], plantes[q + 11]) - oeil
 					var l := vers.length()
 					if l > bas and l < haut and (l < 9.0 or vers.dot(regard) > l * CONE):
-						e.tampons[k].append_array(plantes.slice(q, q + 12))
+						e.copier(k, plantes, q, 12)
 
 
-## Le lot garde un peu de place d'avance : on ne le redimensionne que rarement.
-func _remplir(mm: MultiMesh, n: MultiMeshInstance3D, t: PackedFloat32Array, rayon: float, oeil: Vector2) -> void:
-	var nombre := t.size() / 12
+## La capacité ne varie pas quand la caméra tourne.
+func _remplir(mm: MultiMesh, n: MultiMeshInstance3D, t: PackedFloat32Array, nombre: int, rayon: float, oeil: Vector2) -> void:
 	n.visible = nombre > 0
 	if nombre == 0:
 		return
-	if mm.instance_count < nombre or mm.instance_count > nombre * 4 + 64:
-		mm.instance_count = nombre + nombre / 3 + 8
 	mm.visible_instance_count = nombre
-	t.resize(mm.instance_count * 12)
 	mm.buffer = t
 	n.custom_aabb = AABB(Vector3(oeil.x - rayon, -30.0, oeil.y - rayon), Vector3(rayon * 2.0, 400.0, rayon * 2.0))
 

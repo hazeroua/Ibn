@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_lieux()
 	_combler()
 	_oliveraie_lac()
+	_renforts()
 	var total := 0
 	for nom in _semis.places:
 		var n := _semis.places[nom].size() / 12
@@ -332,3 +333,35 @@ func _pres(cases: Dictionary, p: Vector2, rayon: float) -> bool:
 				if q.distance_to(p) < rayon:
 					return true
 	return false
+
+
+## Après les plantations pour ne déplacer ni les rangs ni les haies existantes.
+func _renforts() -> void:
+	_r.seed = 987
+	# Petites colonies au niveau de l'eau réel, racines dans la vase.
+	for k in 540:
+		var a := _r.randf() * TAU
+		var p := Vector2(620, 40) + Vector2.from_angle(a) * Vector2(190, 150) * _r.randf_range(0.90, 1.10)
+		if _piste(p.x, p.y) < 4.0 or _geo.bruit(3, p.x, p.y, 38.0) < -0.07:
+			continue
+		for j in 4:
+			var q := p + Vector2(_r.randfn(0, 1.6), _r.randfn(0, 1.6))
+			var h := _relief.hauteur(q.x, q.y)
+			if h > -0.36 and h < 0.22 and _piste(q.x, q.y) > 3.0:
+				_poser(&"roseau", q.x, q.y, _r.randf_range(0.58, 1.0), INF, 0.0)
+	# Dans les combes, des lentisques. Au débouché des ravins, des éboulis.
+	for k in 6200:
+		var p := Vector2(_r.randf_range(-1930, 0), _r.randf_range(920, 1930))
+		if _relief.hauteur(p.x, p.y) < 44.0 or not _libre(p.x, p.y, 3.0):
+			continue
+		var v := ((p + Vector2.ONE * 2000.0) / DonneesRelief.PAS).round()
+		var relief := _relief.normales.get_pixel(int(v.x), int(v.y))
+		var pierre := relief.b < 0.46 or _geo.bruit(1, p.x, p.y, 42.0) > 0.18
+		for j in 3:
+			var q := p + Vector2(_r.randfn(0, 2.2), _r.randfn(0, 2.2))
+			if not _libre(q.x, q.y, 1.2):
+				continue
+			if pierre:
+				_poser(&"bloc_d" if j == 0 else &"pierre_b", q.x, q.y, _r.randf_range(0.82, 1.7), INF, 0.11)
+			else:
+				_poser(&"lentisque_c" if j == 0 else &"epineux_a", q.x, q.y, _r.randf_range(0.6, 1.05), INF, 0.12)

@@ -29,7 +29,7 @@ func _initialize() -> void:
 	_relief = load(DONNEES + "relief.res") as DonneesRelief
 	_racine.name = "Lieux"
 	_aqueduc("Aqueduc", GeoTerre.AQUEDUC_DEBUT, GeoTerre.AQUEDUC_FIN, 33.0)
-	_aqueduc("ArcadesLac", Vector2(249, 56), Vector2(349, 56), 41.0, true)
+	_aqueduc("ArcadesLac", Vector2(249, 66), Vector2(349, 66), 41.0, true)
 	_marabout()
 	_cimetiere()
 	_puits()

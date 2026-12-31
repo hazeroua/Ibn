@@ -67,19 +67,20 @@ func _bruit() -> void:
 	print("bruit : ", error_string(ResourceSaver.save(image, DONNEES + "bruit.res", ResourceSaver.FLAG_COMPRESS)))
 
 
-## Une couronne de 2 à 7 km, teintée comme le sol vu de loin. Son premier rang passe sous le bord du relief.
+## La couronne reprend les hauteurs du dernier rang jouable. Une jupe
+## intérieure évite de voir le ciel sous les triangles plus grossiers.
 func _horizon() -> void:
 	var geo := GeoTerre.new()
 	var lignes := PackedFloat32Array()
-	var loin := PackedFloat32Array([1960.0, 2000.0])
-	var p := 60.0
+	var loin := PackedFloat32Array([1968.75, 2000.0])
+	var p := 31.25
 	while loin[-1] < 7000.0:
 		loin.append(loin[-1] + p)
-		p *= 1.14
+		p = minf(75.0, p * 1.012)
 	for k in range(loin.size() - 1, -1, -1):
 		lignes.append(-loin[k])
-	for k in range(1, 64):
-		lignes.append(-1960.0 + k * 3920.0 / 64.0)
+	for k in range(-62, 63):
+		lignes.append(k * 31.25)
 	lignes.append_array(loin)
 	var n := lignes.size()
 	var points := PackedVector3Array()
@@ -87,22 +88,20 @@ func _horizon() -> void:
 	for z in lignes:
 		for x in lignes:
 			var bord := maxf(absf(x), absf(z))
-			var h := geo.hauteur(x, z)
-			var dehors := maxf(0.0, bord - 2000.0)
-			if h > 0.0:
-				h += dehors * 0.05 * geo.massifs(x, z) + 90.0 * geo.massifs(x, z) * (geo.bruit(4, x, z, 900.0)) * smoothstep(0.0, 900.0, dehors)
-			points.append(Vector3(x, h - (4.0 if bord < 1990.0 else 0.4), z))
-			var m := geo.milieu(x, z, h, 0.2)
-			var c := Color("8f8a55").lerp(Color("d6b27c"), m.r).lerp(Color("a08a70"), clampf(m.g + 0.4 * geo.massifs(x, z), 0.0, 1.0))
-			couleurs.append(c.lightened(0.06 * geo.bruit(1, x, z, 240.0)) if c.v > 0.0 else c)
+			var h := geo.horizon(x, z) if bord > 2000.0 else _r.hauteur(x, z)
+			points.append(Vector3(x, h - (22.0 if bord < 2000.0 else 0.0), z))
+			var massif := maxf(geo.massifs(x, z), smoothstep(48.0, 160.0, h))
+			couleurs.append(Color(smoothstep(0.04, 0.3, massif), geo.dunes(x, z), 0.5))
 	var indices := PackedInt32Array()
 	for j in n - 1:
 		for i in n - 1:
 			var cx := (lignes[i] + lignes[i + 1]) * 0.5
 			var cz := (lignes[j] + lignes[j + 1]) * 0.5
 			var a := j * n + i
-			if maxf(absf(cx), absf(cz)) < 1960.0 or maxf(maxf(points[a].y, points[a + 1].y), maxf(points[a + n].y, points[a + n + 1].y)) < -8.0:
+			if maxf(absf(cx), absf(cz)) < 1968.75 or maxf(maxf(points[a].y, points[a + 1].y), maxf(points[a + n].y, points[a + n + 1].y)) < -8.0:
 				continue
+			var moyenne := (points[a - 1].y + points[a + 1].y + points[a - n].y + points[a + n].y) * 0.25
+			couleurs[a].b = clampf(0.5 + (moyenne - points[a].y) / 58.0, 0.0, 1.0) if minf(i, j) > 0 and maxf(absf(cx), absf(cz)) > 2070.0 else 0.5
 			indices.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	var t := []
 	t.resize(Mesh.ARRAY_MAX)

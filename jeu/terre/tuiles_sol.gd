@@ -16,6 +16,7 @@ var etendue := 3.2
 
 var _lot := MultiMesh.new()
 var _tampon := PackedFloat32Array()
+var _nombre := 0
 var _oeil := Vector2(INF, INF)
 var _regard := Vector2.RIGHT
 
@@ -24,7 +25,11 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_lot.transform_format = MultiMesh.TRANSFORM_3D
 	_lot.mesh = _mailler()
-	_lot.instance_count = 400
+	# Chaque niveau raffine au plus 6 × 6 parents, donc 1 + 7 × 36 × 3 feuilles.
+	_lot.instance_count = 1 + (NIVEAUX - 1) * 36 * 3
+	_tampon.resize(_lot.instance_count * 12)
+	for k in _lot.instance_count:
+		_tampon[k * 12 + 5] = 1.0
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = _lot
 	n.material_override = matiere
@@ -49,14 +54,10 @@ func suivre(p: Vector3, avant: Vector3) -> void:
 		return
 	_oeil = ici
 	_regard = regard
-	_tampon.clear()
+	_nombre = 0
 	_choisir(NIVEAUX - 1, 0, 0)
-	var nombre := _tampon.size() / 12
-	if nombre > _lot.instance_count:
-		_lot.instance_count = nombre + 100
-	_tampon.resize(_lot.instance_count * 12)
 	_lot.buffer = _tampon
-	_lot.visible_instance_count = nombre
+	_lot.visible_instance_count = _nombre
 
 
 func _choisir(niveau: int, i: int, j: int) -> void:
@@ -73,7 +74,12 @@ func _choisir(niveau: int, i: int, j: int) -> void:
 	if d > 40.0 and v.dot(_regard) < v.length() * SemisTerre.CONE - cote * 0.71:
 		return
 	var pas := (1 << niveau) * DonneesRelief.PAS
-	_tampon.append_array([pas, 0.0, 0.0, x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, pas, z])
+	var k := _nombre * 12
+	_tampon[k] = pas
+	_tampon[k + 3] = x
+	_tampon[k + 10] = pas
+	_tampon[k + 11] = z
+	_nombre += 1
 
 
 ## Une grille plate ; la coupe des carrés est celle de la collision.

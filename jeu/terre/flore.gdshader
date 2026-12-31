@@ -77,7 +77,17 @@ void fragment() {
 			couleur *= (1.0 + nuance * 0.35) * mix(vec3(1.0), vec3(1.22, 1.1, 0.72), clamp(nuance, 0.0, 0.5));
 		} else {
 			creux = c.a;
-			couleur *= 1.25;
+			if (v_quoi.x == 13.0 || v_quoi.x == 14.0) {
+				// Les scans sombres gardent leur grain. Terre au pied, poussière
+				// sur les faces tournées vers le ciel, comme dans flore_matiere.js.
+				float dessus = max(0.0, (mat3(INV_VIEW_MATRIX) * normalize(v_normale)).y);
+				float pied = 1.0 - smoothstep(0.0, 0.24, v_haut);
+				float grain = clamp(0.54 + 2.7 * c.g, 0.55, 1.55);
+				vec3 poussiere = mix(vec3(0.345, 0.295, 0.232), vec3(0.257, 0.174, 0.106), pied);
+				couleur = mix(c.rgb * 1.25, poussiere * grain, 0.42 + 0.23 * dessus + 0.18 * pied);
+			} else {
+				couleur *= 1.25;
+			}
 		}
 	}
 	vec3 n = normalize(v_normale);

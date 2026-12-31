@@ -14,12 +14,15 @@ var chaume := false
 var _n := 0
 var _noeuds: Array[MultiMeshInstance3D] = []
 var _places: Array[Vector2i] = []
+var _utiles := PackedByteArray()
+var _debord := 0.0
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_n = ceili(rayon * 2.0 / carreau) + 1
 	var mm := _semer()
+	_utiles.resize(_n * _n)
 	matiere.set_shader_parameter(&"rayon", rayon)
 	for k in _n * _n:
 		var i := MultiMeshInstance3D.new()
@@ -35,6 +38,7 @@ func _ready() -> void:
 func _semer() -> MultiMesh:
 	var cote := ceili(carreau * sqrt(densite))
 	var pas := carreau / cote
+	_debord = pas * 0.5
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
 	var t := PackedFloat32Array()
@@ -55,18 +59,26 @@ func suivre(p: Vector3) -> void:
 		var a := k % _n
 		var b := k / _n
 		var c := Vector2i(a + _n * roundi((p.x / carreau - 0.5 - a) / _n), b + _n * roundi((p.z / carreau - 0.5 - b) / _n))
-		if c == _places[k]:
-			continue
-		_places[k] = c
 		var x := c.x * carreau
 		var z := c.y * carreau
 		var n := _noeuds[k]
+		# Hors du disque, tous les sommets seraient rejetés. Une demi-maille
+		# de marge couvre le décalage aléatoire du pied avant le test de distance.
+		var dx := maxf(maxf(x - p.x, p.x - x - carreau) - _debord, 0.0)
+		var dz := maxf(maxf(z - p.z, p.z - z - carreau) - _debord, 0.0)
+		var dedans := dx * dx + dz * dz < rayon * rayon
+		if c == _places[k]:
+			var visible_ici := dedans and _utiles[k] != 0
+			if n.visible != visible_ici:
+				n.visible = visible_ici
+			continue
+		_places[k] = c
 		n.position = Vector3(x, 0.0, z)
-		# Dans les murs de Tunis, le sol est à la ville : rien à dessiner.
-		n.visible = not (maxf(absf(x), absf(x + carreau)) < 171.0 and maxf(absf(z), absf(z + carreau)) < 151.0)
-		if chaume and n.visible:
-			n.visible = _contient_ble(x, z)
-		if not n.visible:
+		var ville := maxf(absf(x), absf(x + carreau)) < 171.0 and maxf(absf(z), absf(z + carreau)) < 151.0
+		var utile := not ville and (not chaume or _contient_ble(x, z))
+		_utiles[k] = int(utile)
+		n.visible = utile and dedans
+		if not utile:
 			continue
 		var bas := INF
 		var haut := -INF
@@ -116,7 +128,7 @@ static func pailles() -> ImageTexture:
 		for y in h:
 			var t := float(y) / h
 			var x := 128.0 + pied * 37.0 + courbe * t * t
-			var demi := 1.45 - 1.05 * t
+			var demi := 1.74 - 1.25 * t
 			if i % 7 == 0:
 				demi += 1.8 * smoothstep(0.8, 0.86, t) * (1.0 - smoothstep(0.95, 1.0, t))
 			for j in range(floori(x - demi), ceili(x + demi) + 1):
@@ -125,6 +137,46 @@ static func pailles() -> ImageTexture:
 					img.set_pixel(j, y, Color(opacite, ton * opacite, 0))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## Débris de moisson au ras du sol. Masque sans couture de 1,70 m,
+## préparé une seule fois. Rouge et vert : bois et paille. Bleu : contact.
+static func brindilles() -> ImageTexture:
+	var image := Image.create_empty(512, 512, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 421
+	for i in 170:
+		var p := Vector2(r.randf(), r.randf()) * 512.0
+		var sens := Vector2.from_angle(r.randf() * TAU)
+		var bois := i % 5 == 0
+		var largeur := r.randf_range(0.7, 1.5) if bois else r.randf_range(0.45, 0.96)
+		var longueur := r.randi_range(10, 52)
+		var coude := r.randf_range(-0.018, 0.018)
+		for j in longueur:
+			if j == longueur / 2:
+				sens = sens.rotated(r.randf_range(-0.38, 0.38))
+			var rayon := largeur * (1.0 - 0.52 * float(j) / longueur)
+			for z in range(-2, 4):
+				for x in range(-2, 4):
+					var point := Vector2i(p.floor()) + Vector2i(x, z)
+					var d := Vector2(point) - p
+					var couverture := clampf(rayon + 0.5 - d.length(), 0.0, 1.0)
+					var ombre := clampf(rayon + 1.15 - (d - Vector2(0.85, 0.61)).length(), 0.0, 1.0)
+					if maxf(couverture, ombre) <= 0.0:
+						continue
+					var u := point.x & 511
+					var v := point.y & 511
+					var c := image.get_pixel(u, v)
+					c.b = maxf(c.b, ombre)
+					if bois:
+						c.r = maxf(c.r, couverture)
+					else:
+						c.g = maxf(c.g, couverture)
+					image.set_pixel(u, v, c)
+			p += sens
+			sens = sens.rotated(coude)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## Une touffe de brins : crans segments par brin, en éventail. Rouge de sommet : tirage du brin.
@@ -144,7 +196,7 @@ static func touffe(brins: int, crans: int, large: float, etalement: float, grain
 		var travers := Vector3(-sin(angle), 0.0, cos(angle)) * large * 0.5
 		var h := r.randf_range(0.38, 1.15)
 		var courbe := r.randf_range(0.15, 0.55) * courbure
-		var ton := r.randf()
+		var ton := 0.95 if crans == 1 and b % 5 == 0 else r.randf_range(0.0, 0.76)
 		var o := points.size()
 		for k in crans + 1:
 			var t := float(k) / crans

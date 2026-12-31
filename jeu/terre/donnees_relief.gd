@@ -8,7 +8,7 @@ const COTE := CASES + 1
 const PAS := 2.0 * DEMI / CASES
 
 @export var hauteurs: PackedFloat32Array
-## Normales : x et z, codés signe x racine.
+## Normales x et z codées signe × racine, creux signé, poids de montagne.
 @export var normales: Image
 ## Rouge : distance à la piste ; vert : distance au bord de parcelle ; bleu : culture et sens des rangs ; alpha : sel.
 @export var sols: Image

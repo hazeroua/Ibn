@@ -52,6 +52,16 @@ vec2 uv_carte(vec2 xz) {
 	return ((xz + DEMI) / PAS + 0.5) / COTE;
 }
 
+// Un point sur deux pour les milieux. Centrer aussi les texels du bord.
+vec2 uv_milieu(vec2 xz) {
+	return ((xz + DEMI) / (PAS * 2.0) + 0.5) / 1025.0;
+}
+
+float mottes(vec2 xz) {
+	vec2 bruit = textureLod(carte_bruit, xz * 0.38, 0.0).rg - 0.5;
+	return dot(bruit, vec2(0.036, 0.022));
+}
+
 // Culture et sens des rangs ; à croire seulement à plus de 1,5 m du bord de la parcelle.
 int culture(vec2 xz, out vec2 travers) {
 	int code = int(texelFetch(carte_sols, clamp(ivec2(round((xz + DEMI) / PAS)), ivec2(0), ivec2(2048)), 0).b * 255.0 + 0.5);
@@ -64,4 +74,26 @@ int culture(vec2 xz, out vec2 travers) {
 vec3 teinte_herbe(vec2 xz, float vert) {
 	vec2 n = textureLod(carte_bruit, xz / 143.0, 0.0).rg;
 	return mix(HERBE_SECHE, HERBE_VIVE, clamp(vert * 0.75 - 0.18 + (n.r - 0.5) * 0.55, 0.0, 0.78)) * (0.82 + 0.36 * n.g);
+}
+
+// La grille de vingt centimètres et les pieds des plantes suivent le même profil.
+float petit_relief(vec2 xz) {
+	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
+	vec2 travers;
+	int c = culture(xz, travers);
+	float bord = sols.g * 17.0 - 4.0;
+	float champ = smoothstep(0.6, 3.2, bord);
+	float u = dot(xz, travers);
+	float h = c == BLE ? champ * relief_chaume(u) : 0.0;
+	if (c == LABOUR || c == OLIVIERS) {
+		float longueur = dot(xz, vec2(travers.y, -travers.x));
+		float phase = u + 0.55 * sin(longueur * 0.031 + u * 0.011) + 0.16 * sin(longueur * 0.137 + u * 0.05);
+		float y = cos(phase * 6.2831853 / 0.78);
+		h += champ * (c == LABOUR ? 1.0 : 0.4) * (0.062 * y + 0.012 * y * y);
+	}
+	float d = sols.r * 17.0 - 4.0;
+	float piste = 1.0 - smoothstep(-0.6, 0.7, d);
+	float orniere = 1.0 - smoothstep(0.05, 0.23, abs(d + 1.55));
+	h = mix(h, -0.10 * orniere + 0.025 * (1.0 - smoothstep(0.1, 0.55, abs(d + 3.0))), piste);
+	return h + mottes(xz) * (1.0 - 0.65 * piste);
 }

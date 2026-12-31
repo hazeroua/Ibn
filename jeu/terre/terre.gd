@@ -27,10 +27,9 @@ func _ready() -> void:
 	_poser_bords()
 	var cartes := _cartes()
 	var sol := _matiere("res://terre/sol.gdshader", cartes)
-	sol.set_shader_parameter(&"carte_normales", _texture(relief.normales))
-	for nom: String in ["terre", "sable", "roche"]:
-		sol.set_shader_parameter(nom + "_couleur", load(Matieres.DOSSIER + nom + "_couleur.webp"))
-		sol.set_shader_parameter(nom + "_relief", load(Matieres.DOSSIER + nom + "_relief.webp"))
+	_photos(sol)
+	sol.set_shader_parameter(&"debris", TapisTerre.brindilles())
+	sol.set_shader_parameter(&"carte_mottes", _texture(load(DONNEES + "mottes.res") as Image))
 	_tuiles = TuilesSol.new()
 	_tuiles.relief = relief
 	_tuiles.matiere = sol
@@ -42,9 +41,9 @@ func _ready() -> void:
 	_proche.matiere = fin
 	add_child(_proche)
 	_poser_eau(cartes)
-	_poser_horizon()
+	_poser_horizon(cartes)
 	_poser_flore(cartes)
-	_poser_lieux()
+	_poser_lieux(cartes)
 	add_child((load(DONNEES + "navigation.scn") as PackedScene).instantiate())
 	_suivre(Monde.DEPART, Vector3.LEFT)
 
@@ -80,29 +79,42 @@ func _poser_flore(cartes: Dictionary) -> void:
 	add_child(_semis)
 	_matieres.append_array(_semis.matieres)
 	var proche := 6.0
-	var touffe := TapisTerre.touffe(13, 2, 0.007, 0.095, 83, 0.53)
+	var touffe := TapisTerre.touffe(13, 2, 0.0065, 0.097, 83, 1.02)
 	var pailles := TapisTerre.pailles()
-	_chaume = _etendre(cartes, TapisTerre.touffe(7, 1, 0.006, 0.085, 17, 0.32), 3, 4.0, 8.0, 14.0)
+	_chaume = _etendre(cartes, TapisTerre.touffe(7, 1, 0.0055, 0.085, 17, 0.42), 3, 4.0, 8.0, 14.0)
 	_herbe = _etendre(cartes, touffe, 4, 3.0, proche, 4.0)
-	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 40.0, 0.56)
+	var large := _etendre(cartes, TapisTerre.eventails(), 0, 20.0, 46.0, 0.78)
 	large.set_shader_parameter(&"pailles", pailles)
 	large.set_shader_parameter(&"debut", proche)
-	large.set_shader_parameter(&"taille", 0.85)
+	large.set_shader_parameter(&"taille", 1.02)
 	_etendre(cartes, flore.formes[&"caillou_a"][0], 1, 7.0, 14.0, 1.0)
 	_etendre(cartes, flore.formes[&"fleur_b"][0], 2, 12.0, 12.0, 0.06)
 	_etendre(cartes, flore.formes[&"rosette_a"][0], 2, 12.0, 12.0, 0.06)
 
 
 ## Aqueduc, village, marabout... Chaque surface porte le nom de sa matière commune.
-func _poser_lieux() -> void:
+func _poser_lieux(cartes: Dictionary) -> void:
+	var pierres := {}
 	var lieux := (load(DONNEES + "lieux.scn") as PackedScene).instantiate()
 	for n in lieux.find_children("*", "GeometryInstance3D", true, false):
 		var lot := n as MultiMeshInstance3D
 		var m: Mesh = lot.multimesh.mesh if lot else (n as MeshInstance3D).mesh
 		for k in m.get_surface_count():
 			var nom := StringName((m as ArrayMesh).surface_get_name(k))
-			# Les piles sont étirées en hauteur : leur pierre se projette, elle ne s'étire pas.
-			m.surface_set_material(k, Matieres.creer(&"chaux_lisse" if nom == &"tuile" else nom, Color.WHITE, 1.0, lot != null))
+			if lot and (String(n.name).begins_with("Aqueduc") or String(n.name).begins_with("ArcadesLac")):
+				var arche := nom == &"pierre_taillee" and ("Tablier" in String(n.name) or "Arcade" in String(n.name).trim_prefix("ArcadesLac"))
+				var cle := String(nom) + ("_arc" if arche else "")
+				if not pierres.has(cle):
+					var pierre := ShaderMaterial.new()
+					pierre.shader = load("res://terre/aqueduc.gdshader")
+					pierre.set_shader_parameter(&"carte_bruit", cartes[&"carte_bruit"])
+					pierre.set_shader_parameter(&"couche", 2.0 if nom == &"pierre" else 3.0)
+					pierre.set_shader_parameter(&"arcade", arche)
+					_photos(pierre)
+					pierres[cle] = pierre
+				m.surface_set_material(k, pierres[cle])
+			else:
+				m.surface_set_material(k, Matieres.creer(&"chaux_lisse" if nom == &"tuile" else nom, Color.WHITE, 1.0, lot != null))
 	add_child(lieux)
 
 
@@ -152,7 +164,7 @@ func _physics_process(_delta: float) -> void:
 	var monture := h.get(&"monture") as CharacterBody3D
 	var corps := monture if is_instance_valid(monture) else h
 	var v := corps.velocity
-	for axe: int in [0, 2]:
+	for axe in range(0, 3, 2):
 		if absf(p[axe]) > RALENTIR and v[axe] * p[axe] > 0.0:
 			v[axe] *= 1.0 - 0.5 * smoothstep(RALENTIR, LIMITE, absf(p[axe]))
 	corps.velocity = v
@@ -171,9 +183,10 @@ func _cartes() -> Dictionary:
 	var h := Image.create_from_data(DonneesRelief.COTE, DonneesRelief.COTE, false, Image.FORMAT_RF, relief.hauteurs.to_byte_array())
 	return {
 		&"carte_hauteurs": ImageTexture.create_from_image(h),
+		&"carte_normales": _texture(relief.normales),
 		&"carte_sols": _texture(relief.sols),
 		&"carte_milieux": _texture(relief.milieux),
-		&"carte_bruit": _texture(load(DONNEES + "bruit.res") as Image),
+		&"carte_bruit": _texture(Ambiance.planches("bruit").images[0].duplicate() as Image),
 	}
 
 
@@ -231,12 +244,17 @@ func _poser_eau(cartes: Dictionary) -> void:
 	_nappe("Source", source, Vector3(1180.0, 13.45, 1280.0), Vector2(46.0, 46.0))
 
 
-func _poser_horizon() -> void:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 1.0
-	m.metallic_specular = 0.1
+## Planches originales de Three.js, déjà en mémoire pour les rues et les murs.
+func _photos(m: ShaderMaterial) -> void:
+	m.set_shader_parameter(&"mat_couleurs", Ambiance.couches("matieres_couleurs"))
+	m.set_shader_parameter(&"mat_reliefs", Ambiance.couches("matieres_reliefs"))
+
+
+func _poser_horizon(cartes: Dictionary) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://terre/horizon.gdshader")
+	m.set_shader_parameter(&"carte_bruit", cartes[&"carte_bruit"])
+	_photos(m)
 	var i := MeshInstance3D.new()
 	i.name = "Horizon"
 	i.mesh = load(DONNEES + "horizon.res") as Mesh

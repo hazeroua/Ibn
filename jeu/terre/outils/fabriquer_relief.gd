@@ -27,7 +27,7 @@ func _initialize() -> void:
 	print("pistes et ville : %d ms" % (Time.get_ticks_msec() - t0))
 	var r := DonneesRelief.new()
 	r.hauteurs = _h
-	r.normales = _image(_ligne_normales, N, Image.FORMAT_RG8)
+	r.normales = _image(_ligne_normales, N, Image.FORMAT_RGBA8)
 	r.sols = _image(_ligne_sols, N, Image.FORMAT_RGBA8)
 	r.milieux = _image(_ligne_milieux, DonneesRelief.CASES / 2 + 1, Image.FORMAT_RGBA8)
 	r.bornes = _borner()
@@ -104,7 +104,7 @@ func _tracer_pistes() -> void:
 		var brut := PackedFloat32Array()
 		for p in pts:
 			brut.append(_lire(p.x, p.y))
-		var h := _adoucir(pts, brut, 0.5 if montagne else 0.22)
+		var h := _adoucir(pts, brut, 0.44 if montagne else 0.22)
 		var portee := 48.0 if montagne else 14.0
 		var poids := PackedFloat32Array()
 		var cases := {}
@@ -173,15 +173,25 @@ func _pente(i: int, j: int) -> Vector2:
 
 func _ligne_normales(j: int) -> void:
 	var l := PackedByteArray()
-	l.resize(N * 2)
+	l.resize(N * 4)
+	var z := _x(j)
+	var nord := maxi(0, j - 7) * N
+	var sud := mini(N - 1, j + 7) * N
 	for i in N:
 		var p := _pente(i, j)
 		# La fosse sous la ville ne doit pas assombrir le pied des murs.
 		if GeoTerre.distance_mur(_x(i), _x(j)) < 3.0:
 			p = Vector2.ZERO
 		var n := Vector3(-p.x, 1.0, -p.y).normalized()
-		l[i * 2] = roundi((signf(n.x) * sqrt(absf(n.x)) * 0.5 + 0.5) * 254.0)
-		l[i * 2 + 1] = roundi((signf(n.z) * sqrt(absf(n.z)) * 0.5 + 0.5) * 254.0)
+		l[i * 4] = roundi((signf(n.x) * sqrt(absf(n.x)) * 0.5 + 0.5) * 254.0)
+		l[i * 4 + 1] = roundi((signf(n.z) * sqrt(absf(n.z)) * 0.5 + 0.5) * 254.0)
+		# Courbure à quatorze mètres et emprise des massifs de teinterSol.
+		var autour := _h[nord + i] + _h[sud + i] + _h[j * N + maxi(0, i - 7)] + _h[j * N + mini(N - 1, i + 7)]
+		var creux := autour * 0.25 - _h[j * N + i]
+		l[i * 4 + 2] = roundi(127.0 + 127.0 * creux / (1.5 + absf(creux)))
+		var x := _x(i)
+		var massif := maxf(smoothstep(0.02, 0.35, _geo.djebel(x, z)), smoothstep(0.04, 0.3, _geo.massifs(x, z)))
+		l[i * 4 + 3] = roundi(255.0 * massif)
 	_octets[j] = l
 
 

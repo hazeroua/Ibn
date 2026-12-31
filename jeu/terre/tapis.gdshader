@@ -6,6 +6,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 
 #include "res://terre/commun.gdshaderinc"
 
+uniform sampler2D carte_normales : filter_linear, repeat_disable;
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
 // 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches.
@@ -37,10 +38,9 @@ void vertex() {
 	vec2 xz = origine.xz + (vec2(h1, h2) - 0.5) * ecart;
 	float tirage = alea(graine + 78.4);
 	float largeur = alea(graine + 94.2);
-	float racine = 0.0;
 	float loin = distance(xz, oeil.xz);
 	vec4 sols = textureLod(carte_sols, uv_carte(xz), 0.0);
-	vec4 milieu = textureLod(carte_milieux, uv_carte(xz), 0.0);
+	vec4 milieu = textureLod(carte_milieux, uv_milieu(xz), 0.0);
 	vec4 bruit = textureLod(carte_bruit, xz / 9.7, 0.0);
 	float piste = sols.r * 17.0 - 4.0;
 	float bord = sols.g * 17.0 - 4.0;
@@ -55,20 +55,21 @@ void vertex() {
 	if (brins) {
 		float plaque = smoothstep(0.42, 0.72, milieu.b * 0.6 + bruit.r * 0.25 + bruit.g * 0.25);
 		present = plaque * smoothstep(0.2, 1.4, piste + (h3 - 0.5) * 0.6) * (1.0 - sols.a);
-		haut = 0.27 + 0.16 * bruit.r + 0.10 * bruit.g;
+		haut = (0.18 + 0.26 * bruit.r + 0.17 * bruit.g) * (0.65 + 0.61 * h3);
+		present *= 0.54 + 0.87 * smoothstep(0.24, 0.72, bruit.g);
 		teinte = mix(vec3(0.36, 0.265, 0.125), vec3(0.62, 0.50, 0.27), h1 * 0.7 + 0.3 * h2);
+		teinte = mix(teinte, teinte_herbe(xz, milieu.b), 0.55 * smoothstep(0.52, 0.99, milieu.b));
 		vec2 travers;
 		int c = culture(xz, travers);
 		if (c == BLE && bord > 1.5) {
 			float r = dot(xz, travers);
 			float ecart_rang = (alea(graine + 31.7) - 0.5) * (chaume ? 0.22 : 0.15);
 			xz += travers * (round(r / PAS_CHAUME) * PAS_CHAUME - r + ecart_rang);
-			float fondu = 1.0 - smoothstep(5.5, 8.0, loin);
-			racine = fondu * (0.018 + relief_chaume(ecart_rang) * smoothstep(0.6, 3.2, bord));
 		}
 		if (chaume) {
 			present = c == BLE ? smoothstep(1.5, 2.2, bord) * smoothstep(0.3, 1.4, piste) * (0.55 + 0.4 * bruit.g) : 0.0;
-			haut = 0.10 + 0.17 * h3;
+			haut = 0.07 + 0.15 * h3;
+			teinte = mix(vec3(0.41, 0.28, 0.118), vec3(0.66, 0.515, 0.26), h1);
 		} else if (bord > 1.5) {
 			if (c == BLE) {
 				// Quelques tiges hautes par plaques dans les rangs de chaume.
@@ -112,7 +113,10 @@ void vertex() {
 		haut = mix(0.8, 1.7, h3);
 		teinte = vec3(0.9 + 0.3 * h1);
 	}
-	float y = hauteur_sol(xz) + racine;
+	float y = hauteur_sol(xz);
+	if (loin < 8.5) {
+		y += (0.018 + petit_relief(xz)) * (1.0 - smoothstep(5.5, 8.0, distance(xz, oeil.xz)));
+	}
 	present *= step(0.12, y);
 	float grandir = (1.0 - smoothstep(rayon * 0.78, rayon, loin)) * smoothstep(debut * 0.65, debut + 0.001, loin);
 	grandir *= dehors && present > 0.0 ? smoothstep(tirage - 0.04, tirage + 0.04, present * 1.04) : 0.0;
@@ -126,7 +130,12 @@ void vertex() {
 	vec3 p;
 	if (brins) {
 		float t = UV.y;
-		float ampleur = taille * mix(0.44, 1.05, largeur);
+		float ampleur = taille * mix(0.57, 1.13, largeur);
+		if (chaume && COLOR.r > 0.78) {
+			// Pailles brisées, couchées en travers des rangs.
+			v.xz += n.xz * (0.10 + 0.11 * h3) * t;
+			v.y *= 0.14;
+		}
 		if (sorte == 4) {
 			// Chaque brin garde sa graine du pied à la pointe.
 			float brin = alea(graine + COLOR.r * 21.0);
@@ -143,16 +152,19 @@ void vertex() {
 		float couche = (1.0 - smoothstep(pas.w * 0.3, pas.w, dp)) * step(abs(y - pas.y), 1.2) * t;
 		p.xz += loin_pas / max(dp, 0.05) * couche * haut * 0.7 * grandir;
 		p.y *= 1.0 - 0.65 * couche;
-		n = normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5));
+		// Deux faces éclairées vers le ciel, avec la pente du terrain.
+		vec2 pente = textureLod(carte_normales, uv_carte(xz), 0.0).rg * (255.0 / 127.0) - 1.0;
+		n.xz = n.xz * 0.27 + pente * abs(pente);
+		n.y = 1.0;
+		n = normalize(n);
 		// Du sol à la pointe : le pied reste sombre, la pointe prend le soleil.
-		v_teinte = teinte * mix(0.23, 1.25, t) * (0.85 + 0.3 * h2);
+		v_teinte = teinte * mix(0.54, 1.21, sqrt(t)) * (0.85 + 0.3 * h2);
 		v_planche = -1.0;
 	} else {
 		p = v * haut * taille * grandir;
 		if (sorte == 1) {
 			p.y *= 0.62 + 0.30 * h1;
-			p.y += 0.018 * (1.0 - smoothstep(5.5, 8.0, loin)) * grandir;
-			teinte *= mix(0.42, 1.0, smoothstep(0.0, 0.08, v.y));
+			teinte *= mix(0.77, 1.05, smoothstep(0.0, 0.08, v.y));
 		}
 		float code = floor(COLOR.r * 255.0 + 0.5);
 		v_planche = code - floor(code / 16.0) * 16.0;
@@ -181,7 +193,14 @@ void fragment() {
 		if (sorte == 2 && c.a < 0.45) {
 			discard;
 		}
-		couleur *= c.rgb;
+		if (sorte == 1) {
+			// Poussière calcaire, sans multiplier deux albédo déjà sombres.
+			float grain = clamp(0.68 + 1.45 * c.g, 0.65, 1.45);
+			couleur = mix(vec3(0.17, 0.11, 0.065), vec3(0.39, 0.31, 0.22), clamp(v_teinte.g, 0.0, 1.0)) * grain;
+			AO = 0.68 + 0.32 * c.a;
+		} else {
+			couleur *= c.rgb;
+		}
 	}
 	ALBEDO = couleur;
 	ROUGHNESS = 0.8;

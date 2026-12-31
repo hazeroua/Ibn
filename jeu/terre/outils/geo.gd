@@ -152,9 +152,19 @@ func _brut(x: float, z: float) -> float:
 		h += pm * (90.0 + 170.0 * (1.0 + _cretes.get_noise_2d(x / 900.0, z / 900.0))) + sqrt(pm) * 12.0 * bruit(4, x, z, 95.0)
 	var pj := djebel(x, z)
 	if pj > 0.0:
-		var arete := _cretes.get_noise_2d(x / 330.0 + 11.0, z / 330.0 + 3.0) * 0.5
-		var corps := 258.0 * pow(pj, 1.55) + arete * 62.0 * sin(PI * minf(1.0, pj * 1.08)) * smoothstep(0.0, 0.25, pj)
-		h = lerpf(h + corps, 281.0, smoothstep(62.0, 12.0, Vector2(x + 1000.0, z - 1550.0).length()))
+		var d := Vector2(x + 1000.0, z - 1550.0)
+		# Les ravins divergent depuis la crête. En étirant le bruit dans la
+		# direction de la pente, les petits affluents rejoignent le même talweg.
+		var v := d * (0.32 + 240.0 / (d.length() + 85.0))
+		v += Vector2(bruit(0, x, z, 110.0), bruit(3, x, z, 150.0)) * 12.0
+		var arete := _cretes.get_noise_2d(v.x / 185.0 + 11.0, v.y / 185.0 + 3.0)
+		var ravin := 1.0 - smoothstep(0.0, 0.24, absf(bruit(7, v.x, v.y, 135.0)))
+		var flanc := sin(PI * pj) * smoothstep(0.0, 0.22, pj)
+		var corps := 258.0 * pow(pj, 1.55) + flanc * (54.0 * arete - 20.0 * ravin)
+		# Échine oblique, interrompue au col. Garder la plate-forme du sommet.
+		var dos := absf(d.x + 0.56 * d.y + 13.0 * bruit(6, x, z, 82.0))
+		corps += (1.0 - smoothstep(4.0, 72.0, dos)) * smoothstep(0.32, 0.8, pj) * (31.0 + 19.0 * bruit(1, x, z, 85.0))
+		h = lerpf(h + corps, 281.0, smoothstep(62.0, 12.0, d.length()))
 	# Couloir de l'aqueduc : une pente régulière pour porter les arches.
 	var axe := AQUEDUC_FIN - AQUEDUC_DEBUT
 	var v := Vector2(x, z) - AQUEDUC_DEBUT
@@ -166,6 +176,25 @@ func _brut(x: float, z: float) -> float:
 			var profil := 15.0 + 9.0 * smoothstep(0.0, 0.75, tc) + 62.0 * pow(smoothstep(0.68, 1.12, tc), 1.4) + 1.1 * bruit(2, x, z, 80.0)
 			h = lerpf(h, profil, smoothstep(95.0, 22.0, da) * smoothstep(-0.06, 0.02, t) * smoothstep(1.08, 1.0, t))
 	return h
+
+
+## Même socle que le terrain jouable. Au-delà, deux chaînes étagées comme
+## dans hauteurHorizon de la version Three.js, découpées par le ruissellement.
+func horizon(x: float, z: float) -> float:
+	var h := hauteur(x, z)
+	var dehors := maxf(absf(x), absf(z)) - DEMI
+	var terre := smoothstep(0.0, 500.0, rivage(x, z))
+	if dehors <= 0.0 or terre <= 0.0:
+		return h
+	var ouest := smoothstep(2260.0, 4450.0, -x) * smoothstep(-3800.0, -1500.0, z)
+	var sud := smoothstep(2420.0, 4630.0, z) * (1.0 - smoothstep(1200.0, 4200.0, x))
+	var chaine := maxf(ouest, sud)
+	var u := x + 110.0 * bruit(2, x, z, 520.0)
+	var v := z + 95.0 * bruit(0, x, z, 480.0)
+	var pics := 0.5 + 0.5 * _cretes.get_noise_2d(u / 1380.0 + 5.0, v / 1380.0 + 8.0)
+	var ravin := 1.0 - smoothstep(0.0, 0.32, absf(bruit(6, u, v, 520.0)))
+	var detail := 68.0 * _cretes.get_noise_2d(u / 290.0, v / 290.0) - 87.0 * ravin
+	return h + terre * (chaine * (92.0 + 610.0 * pow(pics, 1.6)) + detail * maxf(chaine, massifs(x, z)) * smoothstep(0.0, 330.0, dehors))
 
 
 func _rivages(x: float, z: float, h: float) -> float:
