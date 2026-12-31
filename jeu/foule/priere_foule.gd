@@ -1,0 +1,217 @@
+class_name PriereFoule
+extends Node3D
+## La prière à la Zitouna : des gens quittent leur place, se rangent, prient ensemble, puis repartent.
+## La salle est pleine sans rien coûter : quelques meneurs sont animés, les autres orants portent leur propre visage
+## et leurs propres habits mais suivent le squelette d'un meneur. Tous prient du même geste, comme en vrai.
+
+enum Temps { RIEN, APPEL, PRIE, APRES }
+
+const ORANTS := 54
+## Rangs serrés derrière l'imam plutôt qu'étirés d'un mur à l'autre.
+const DEMI_LARGEUR := 6.6
+## Une suite de gestes, debout à debout (la durée du geste `priere` de corps).
+const SUITE := 40.0
+const SUITES := 2
+const ATTENTE_MIN := 25.0
+const ATTENTE_MAX := 85.0
+
+var temps := Temps.RIEN
+var places: Array[Transform3D] = []
+var orants: Array[StaticBody3D] = []
+var meneurs: Array[CorpsAnime] = []
+var salle := Vector3.INF
+var gens: Array[PassantFoule] = []
+## Pour les mesures.
+var appeles := 0
+var arrives := 0
+
+var foule: Foule
+var _clef: Dictionary[StringName, CorpsAnime] = {}
+var _poses: Array[bool] = []
+var _depuis := 0.0
+var _tours := 0
+var _suivant := 0
+var _decalage := 0
+
+
+func preparer(f: Foule) -> void:
+	foule = f
+	var l: Array[Node3D] = []
+	for n in get_tree().get_nodes_in_group(&"priere"):
+		l.append(n as Node3D)
+	if l.is_empty():
+		return
+	var axe := l[0].global_position.x
+	for n in l:
+		if n.get_meta(&"imam", false):
+			axe = n.global_position.x
+	l = l.filter(func(n: Node3D) -> bool: return absf(n.global_position.x - axe) < DEMI_LARGEUR)
+	l.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		var ra := int(a.get_meta(&"rang", 99))
+		var rb := int(b.get_meta(&"rang", 99))
+		return ra < rb if ra != rb else absf(a.global_position.x - axe) < absf(b.global_position.x - axe))
+	for n in l:
+		# Personne n'est au cordeau : quelques centimètres et un ou deux degrés.
+		var t := n.global_transform.rotated_local(Vector3.UP, randf_range(-0.03, 0.03))
+		places.append(t.translated(Vector3(randf_range(-0.04, 0.04), 0.0, randf_range(-0.06, 0.06))))
+	salle = places[mini(places.size() - 1, 40)].origin
+	for i in mini(ORANTS, places.size()):
+		_fabriquer(i)
+
+
+## Toujours par la fabrique : on garde la personne, et on lui prête le squelette d'un meneur de même carrure.
+func _fabriquer(i: int) -> void:
+	var options := {"femme": false, "age": &"vieux"} if i == 0 else {"femme": false, "age": 40 if i % 3 else 24}
+	var c := Corps.passant(500 + i, options) as CorpsAnime
+	var qui: StringName = c.get_meta(&"personne")
+	var o := StaticBody3D.new()
+	o.collision_layer = 0
+	o.collision_mask = 0
+	o.visible = false
+	o.add_to_group(&"orant")
+	var f := CollisionShape3D.new()
+	var k := CapsuleShape3D.new()
+	k.radius = 0.25
+	k.height = 1.5
+	f.shape = k
+	f.position.y = 0.77
+	o.add_child(f)
+	add_child(o)
+	if _clef.has(qui):
+		var os := _clef[qui].squelette
+		for nom: NodePath in [^"Squelette/Chair", ^"Squelette/Habit"]:
+			var m := c.get_node(nom) as MeshInstance3D
+			m.owner = null
+			m.get_parent().remove_child(m)
+			m.scale = Vector3.ONE * c.echelle
+			o.add_child(m)
+			m.skeleton = m.get_path_to(os)
+		c.free()
+	else:
+		c.phase = 0.0
+		o.add_child(c)
+		_clef[qui] = c
+		meneurs.append(c)
+	orants.append(o)
+	_poses.append(false)
+
+
+func _physics_process(delta: float) -> void:
+	if temps == Temps.RIEN:
+		return
+	_depuis += delta
+	for m in meneurs:
+		m.animer(Vector3.ZERO, true, delta)
+	match temps:
+		Temps.APPEL:
+			_emplir()
+			if _depuis > ATTENTE_MAX or (_depuis > ATTENTE_MIN and arrives >= ceili(gens.size() * 0.9)):
+				temps = Temps.PRIE
+				_depuis = 0.0
+				_tours = 0
+				_prier()
+		Temps.PRIE:
+			_emplir()
+			if _depuis >= SUITE:
+				_depuis -= SUITE
+				_tours += 1
+				if _tours >= SUITES:
+					_finir()
+				else:
+					_prier()
+		Temps.APRES:
+			_vider()
+
+
+func appeler(l: Array[PassantFoule]) -> void:
+	if temps != Temps.RIEN or places.is_empty():
+		return
+	temps = Temps.APPEL
+	_depuis = 0.0
+	arrives = 0
+	gens.clear()
+	# Le joueur est déjà dans la salle : les premiers rangs reviennent à ceux qu'il verra entrer.
+	var dedans := Monde.heros.global_position.distance_to(salle) < 20.0
+	_decalage = l.size() if dedans else 0
+	var premier := 0 if dedans else orants.size()
+	for p in l:
+		if premier + gens.size() >= places.size():
+			break
+		p.appele = true
+		p.attente = randf_range(1.0, 14.0)
+		p.set_meta(&"rang", premier + gens.size())
+		gens.append(p)
+	appeles = gens.size()
+
+
+## Où va cette personne une fois appelée.
+func rang_de(p: PassantFoule) -> Transform3D:
+	return places[int(p.get_meta(&"rang"))]
+
+
+func _emplir() -> void:
+	for essai in 3:
+		_suivant = (_suivant + 1) % orants.size()
+		var ou := _suivant + _decalage
+		if _poses[_suivant] or ou >= places.size():
+			continue
+		var t := places[ou]
+		if t.origin.distance_to(Monde.heros.global_position) < 3.0 or foule.vu(t.origin):
+			continue
+		# Posé au sol de la salle, et seulement là où l'on ne regarde pas.
+		var o := orants[_suivant]
+		t.origin.y = Monde.sol_sous(t.origin, 1.0, 2.0)
+		o.global_transform = t
+		o.reset_physics_interpolation()
+		o.visible = true
+		o.collision_layer = Monde.COUCHE_PASSANTS
+		_poses[_suivant] = true
+		foule.apparu.emit(o)
+
+
+func compter_arrives() -> void:
+	arrives = 0
+	for p in gens:
+		if p.etat == PassantFoule.Etat.RANG:
+			arrives += 1
+
+
+func presents() -> int:
+	return _poses.count(true) + arrives if temps != Temps.RIEN else 0
+
+
+## Tous au même instant ; un retardataire attend debout le début de la suite d'après.
+func _prier() -> void:
+	for m in meneurs:
+		m.poser(&"priere")
+	for p in gens:
+		if p.etat == PassantFoule.Etat.RANG:
+			p.poser(&"priere")
+
+
+func _finir() -> void:
+	temps = Temps.APRES
+	for m in meneurs:
+		m.poser(&"assis")
+	for p in gens:
+		p.appele = false
+		if p.etat == PassantFoule.Etat.RANG:
+			p.poser(&"assis")
+			p.attente = randf_range(3.0, 25.0)
+	foule.liberer(gens)
+
+
+## Les autres restent assis un moment ; ils ne sont plus là quand on revient.
+func _vider() -> void:
+	_suivant = (_suivant + 1) % orants.size()
+	var o := orants[_suivant]
+	if _poses[_suivant] and not foule.vu(o.global_position):
+		foule.disparu.emit(o)
+		o.visible = false
+		o.collision_layer = 0
+		_poses[_suivant] = false
+	if not _poses.has(true):
+		temps = Temps.RIEN
+		gens.clear()
+		for m in meneurs:
+			m.poser(&"debout")

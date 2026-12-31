@@ -1,0 +1,231 @@
+extends EssaiBase
+## Contrôle de la foule. Trois parts, à lancer séparément :
+##   node outils/godot.mjs lancer res://foule/outils/essai_foule.tscn 900              souk à trois heures, prière, réactions
+##   node outils/godot.mjs lancer res://foule/outils/essai_foule.tscn 900 --promenade  cinq minutes de marche : pire image, apparitions
+##   ... --promenade --suite                                                           cinq autres minutes, un autre chemin
+
+const SOUK := Vector3(30, 12.1, 72)
+const COUR := Vector3(-18, 12.6, -8)
+
+var _foule: Foule
+var _pire_vue := INF
+var _vues := 0
+var _poses := 0
+var _couts: PackedInt32Array = []
+var _colles := 0
+
+
+func jouer() -> void:
+	_foule = get_tree().root.find_children("*", "Foule", true, false)[0] as Foule
+	_foule.apparu.connect(_juger)
+	_foule.disparu.connect(_juger)
+	get_tree().physics_frame.connect(_mesurer)
+	if "--promenade" in OS.get_cmdline_user_args():
+		await _promener()
+	else:
+		await _souk()
+		await _reagir()
+		await _prier()
+	_couts.sort()
+	@warning_ignore("integer_division")
+	voir("temps des scripts, 40 corps", _couts[_couts.size() / 2] < 3000, "milieu %d µs, 99 sur 100 sous %d µs, pire %d µs" % [_couts[_couts.size() / 2], _couts[_couts.size() * 99 / 100], _couts[-1]])
+	print("  pires travaux (µs), peupler, retirer, buts, regards, trier, prière, corps : ", _foule.pires)
+	voir("apparitions sous les yeux", _pire_vue > 90.0, "%d sur %d, la plus proche à %.0f m" % [_vues, _poses, _pire_vue])
+
+
+## Juge indépendant de `Foule.vu` : le vrai champ de la caméra, et neuf points du corps.
+func _juger(qui: Node3D) -> void:
+	_poses += 1
+	var cam := get_viewport().get_camera_3d()
+	var p := qui.global_position
+	var cote := cam.global_basis.x * 0.28
+	for h: float in [0.15, 0.9, 1.65]:
+		for k: float in [-1.0, 0.0, 1.0]:
+			var q := p + Vector3.UP * h + cote * k
+			if cam.is_position_in_frustum(q) and rayon(cam.global_position, q).is_empty():
+				_vues += 1
+				_pire_vue = minf(_pire_vue, cam.global_position.distance_to(p))
+				return
+
+
+func _mesurer() -> void:
+	if _foule.cout_us > 0:
+		_couts.append(_foule.cout_us)
+
+
+func _la() -> Array[PassantFoule]:
+	return _foule.gens.filter(func(p: PassantFoule) -> bool: return p.etat != PassantFoule.Etat.RESERVE)
+
+
+func _souk() -> void:
+	var h := Monde.heros as Heros
+	var compte: Array[int] = []
+	for heure: float in [10.0, 13.0, 23.0]:
+		Heure.regler(heure)
+		h.placer(SOUK + Vector3(0, 0, 60), 0.0)
+		await secondes(8.0)
+		h.placer(SOUK, 0.0)
+		await secondes(14.0)
+		var n := _la().filter(func(p: PassantFoule) -> bool: return a_plat(p.global_position, SOUK) < 45.0)
+		var genres := [0, 0, 0, 0, 0, 0, 0]
+		for p: PassantFoule in n:
+			genres[p.etat] += 1
+		compte.append(n.size())
+		print("  souk à %d h : %d personnes à moins de 45 m (vendeurs %d, en groupe %d, en marche %d)" % [heure, n.size(), genres[1], genres[2], genres[3] + genres[4]])
+		if heure == 10.0:
+			_verifier_les_places()
+	voir("le souk vit le jour et se vide la nuit", compte[0] >= 15 and compte[1] >= 15 and compte[2] <= 8, compte)
+
+
+func _verifier_les_places() -> void:
+	var seuls := 0
+	var visages := 0
+	var interdits := 0
+	for p in _la():
+		if p.etat == PassantFoule.Etat.FLANEUR:
+			if p.place.gens.size() < 2:
+				seuls += 1
+			for g in p.place.gens:
+				if g != p and p.to_local(g.global_position).z > 0.0:
+					visages += 1
+		if p.etat == PassantFoule.Etat.VENDEUR:
+			for q in Foule.SANS_COMPTOIR:
+				if Vector2(p.global_position.x, p.global_position.z).distance_to(q) < 1.2:
+					interdits += 1
+	voir("groupes tournés l'un vers l'autre", seuls == 0 and visages == 0, "%d seul(s), %d dos tourné(s)" % [seuls, visages])
+	voir("échoppes sans comptoir vides", interdits == 0, interdits)
+	var marche := _la().filter(func(p: PassantFoule) -> bool: return p.etat == PassantFoule.Etat.MARCHE and p.velocity.length() > 0.4)
+	voir("des passants marchent vraiment", marche.size() >= 3, marche.size())
+
+
+## Le héros court sur quelqu'un, puis Barq passe au galop : tout le monde doit s'être rangé.
+func _reagir() -> void:
+	var h := Monde.heros as Heros
+	Heure.regler(10.0)
+	h.placer(SOUK, 0.0)
+	await secondes(10.0)
+	var touches := 0
+	var essais := 0
+	for k in 6:
+		var l := _la().filter(func(p: PassantFoule) -> bool: return not p.assis and p.etat != PassantFoule.Etat.VENDEUR and p.is_on_floor() == p.is_on_floor())
+		if l.is_empty():
+			break
+		var p := l[hasard.randi() % l.size()] as PassantFoule
+		var angle := hasard.randf() * TAU
+		var de := p.global_position
+		for i in 12:
+			var d := Vector3(sin(angle), 0, cos(angle))
+			if rayon(p.global_position + Vector3.UP, p.global_position + Vector3.UP + d * 5.0, Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS).is_empty():
+				break
+			angle += 0.5
+		h.placer(p.global_position + Vector3(sin(angle), 0, cos(angle)) * 4.5)
+		essais += 1
+		var bloque := 0
+		Input.action_press(&"avancer")
+		Input.action_press(&"courir")
+		for t in 75:
+			viser(de - Vector3(sin(angle), 0, cos(angle)) * 6.0)
+			await get_tree().physics_frame
+			if a_plat(p.global_position, h.global_position) < 0.45:
+				touches += 1
+			if h.velocity.length() < 0.5 and t > 20 and a_plat(p.global_position, h.global_position) < 0.9:
+				bloque += 1
+		lacher()
+		if bloque > 40:
+			_colles += 1
+	voir("courir sur quelqu'un : il s'écarte", touches == 0 and _colles == 0, "%d essais, %d pas dans un corps, %d fois collé" % [essais, touches, _colles])
+
+
+func _prier() -> void:
+	var h := Monde.heros as Heros
+	Heure.regler(12.45)
+	h.placer(Vector3(5, 12.1, 40), 0.0)
+	await secondes(6.0)
+	h.placer(COUR, PI)
+	h.camera.lacet = 0.0
+	# Dos à la salle : on attend l'appel dans la cour.
+	await secondes(20.0)
+	var pr := _foule.priere
+	var t := 0.0
+	while pr.temps != PriereFoule.Temps.PRIE and t < 120.0:
+		await secondes(1.0)
+		t += 1.0
+	voir("au dhuhr, les appelés sont dans les rangs", pr.appeles > 0 and pr.arrives >= pr.appeles * 0.7, "%d arrivés sur %d appelés, %.0f s après ; %d dans la salle" % [pr.arrives, pr.appeles, t, pr.presents()])
+	voir("la salle est pleine", pr.presents() >= 45, pr.presents())
+	await secondes(23.0)
+	var hauteurs: Array[float] = []
+	for m in pr.meneurs:
+		hauteurs.append(_tete(m))
+	for p in pr.gens:
+		if p.etat == PassantFoule.Etat.RANG and p.corps.pose == &"priere":
+			hauteurs.append(_tete(p.corps))
+	voir("tous du même geste (prosternés à 24 s)", hauteurs.size() > 3 and hauteurs.max() < 0.75, "%d têtes, de %.2f à %.2f m" % [hauteurs.size(), hauteurs.min(), hauteurs.max()])
+	await secondes(95.0)
+	var restes := pr.gens.filter(func(p: PassantFoule) -> bool: return p.etat == PassantFoule.Etat.RANG).size()
+	voir("ils repartent", restes == 0 and pr.temps != PriereFoule.Temps.PRIE, "%d encore en rang" % restes)
+
+
+func _tete(c: CorpsAnime) -> float:
+	var s := c.squelette
+	return (s.global_transform * s.get_bone_global_pose(s.find_bone("tete"))).origin.y - c.global_position.y
+
+
+## Cinq minutes par les rues, sans saut : ce que le joueur subirait vraiment.
+func _promener() -> void:
+	var h := Monde.heros as Heros
+	Heure.regler(9.5)
+	if "--suite" in OS.get_cmdline_user_args():
+		hasard.seed = 7
+		seed(7)
+		Heure.regler(15.0)
+	var carte := h.get_world_3d().navigation_map
+	var reperes := get_tree().get_nodes_in_group(&"flanerie").filter(func(n: Node3D) -> bool: return absf(n.global_position.x) < 160.0 and absf(n.global_position.z) < 140.0)
+	h.placer(SOUK)
+	await secondes(4.0)
+	_poses = 0
+	_vues = 0
+	_pire_vue = INF
+	_couts.clear()
+	var fin := Engine.get_physics_frames() + 300 * 60
+	var arrets: Array[String] = []
+	var fige := 0
+	var reel := Time.get_ticks_msec()
+	var metres := 0.0
+	var pire := 0
+	while Engine.get_physics_frames() < fin and Time.get_ticks_msec() - reel < 75000:
+		var but := (reperes[hasard.randi() % reperes.size()] as Node3D).global_position
+		var c := NavigationServer3D.map_get_path(carte, h.global_position, but, true, 1)
+		var i := 1
+		var t := 0
+		Input.action_press(&"avancer")
+		if hasard.randf() < 0.5:
+			Input.action_press(&"courir")
+		while i < c.size() and t < 2400:
+			var avant := h.global_position
+			var debut := Time.get_ticks_usec()
+			await get_tree().physics_frame
+			pire = maxi(pire, Time.get_ticks_usec() - debut)
+			metres += a_plat(avant, h.global_position)
+			t += 1
+			fige = fige + 1 if a_plat(avant, h.global_position) < 0.008 else 0
+			if fige >= 60:
+				var qui: Array[String] = []
+				for k in h.get_slide_collision_count():
+					var o := h.get_slide_collision(k).get_collider() as Node
+					if o and absf(h.get_slide_collision(k).get_normal().y) < 0.6:
+						qui.append("%s/%s" % [module(o), o.name])
+						if o is PassantFoule:
+							var g := o as PassantFoule
+							qui.append("état %d, assis %s, fuite %.2f, retard %.2f, y %.2f" % [g.etat, g.assis, g._fuite_reste, g._retard, g.global_position.y])
+				arrets.append("%s %s" % [h.global_position.snappedf(0.1), qui])
+				fige = 0
+				break
+			while i < c.size() and a_plat(h.global_position, c[i]) < 1.0:
+				i += 1
+			if i < c.size():
+				viser(c[i])
+		lacher()
+		await secondes(0.5)
+	voir("personne ne coince le héros", not arrets.any(func(s: String) -> bool: return "foule/" in s), "%d arrêts : %s" % [arrets.size(), "\n     ".join(arrets.slice(0, 10))])
+	voir("cinq minutes simulées",Engine.get_physics_frames() >= fin, "%.0f m, %.0f s réelles, pire pas entier %.1f ms" % [metres, (Time.get_ticks_msec() - reel) / 1000.0, pire / 1000.0])
+	voir("personnes autour à la fin", _la().size() > 20, _la().size())
