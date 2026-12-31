@@ -244,7 +244,8 @@ func _tenir_place(delta: float) -> void:
 			_dechu = false
 			assis = siege and d.length() < 0.15
 			_reprendre_pose()
-	rotation.y = lerp_angle(rotation.y, cap, 1.0 - exp(-5.0 * delta))
+	if absf(angle_difference(rotation.y, cap)) > 0.001:
+		rotation.y = lerp_angle(rotation.y, cap, 1.0 - exp(-5.0 * delta))
 	_immobile(delta)
 
 

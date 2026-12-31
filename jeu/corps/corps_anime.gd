@@ -80,6 +80,7 @@ func _ready() -> void:
 		var source := "res://corps/donnees/three_heros.res"
 		if ResourceLoader.exists(source):
 			chair.mesh = load(source)
+			chair.set_instance_shader_parameter(&"gain_burnous", 1.65)
 			habit.visible = false
 	_place = global_position
 	_changer(&"sol")
@@ -127,7 +128,11 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 		_tour += 1
 		if _tour % 16 == 0:
 			_mesurer()
-		if _tour % CADENCES[_niveau] != 0:
+		# Un geste sur place peut être échantillonné moins souvent au loin.
+		var cadence := CADENCES[_niveau]
+		if _niveau >= 2 and pose != &"debout":
+			cadence *= 2
+		if _tour % cadence != 0:
 			return
 		delta = _attente
 		_attente = 0.0

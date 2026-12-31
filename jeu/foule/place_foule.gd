@@ -4,6 +4,7 @@ extends RefCounted
 
 var repere: Node3D
 var vendeur := false
+var entree := false
 var spectateur := false
 var au_sol := false
 var metier := &""
@@ -95,9 +96,10 @@ func converser(delta: float) -> void:
 
 ## Haltes de personnages/ville/habitants.js. Dans Godot, l'avant est -Z.
 static func peupler_place(places: Array[PlaceFoule], chemins: Array[Vector3]) -> void:
-	for cercle: Vector4 in [Vector4(25.4, -20.6, 4, 0.2), Vector4(17.9, -6.9, 4, 2.2), Vector4(36.2, 21.2, 4, 0.5), Vector4(22.6, 18.2, 3, 0.1)]:
+	for cercle: Vector4 in [Vector4(55.8, 2.8, 3, 0.1), Vector4(53.3, -3.1, 2, 0.3), Vector4(44.2, 2.6, 2, 0.8), Vector4(25.4, -20.6, 4, 0.2), Vector4(17.9, -6.9, 4, 2.2), Vector4(36.2, 21.2, 4, 0.5), Vector4(22.6, 18.2, 3, 0.1)]:
 		var p := PlaceFoule.new()
 		p.centre = Vector3(cercle.x, Monde.SOL_TUNIS, cercle.y)
+		p.entree = cercle.x > 43.0
 		var n := int(cercle.z)
 		for k in n:
 			var a := cercle.w + TAU * k / n + 0.25 * sin(k * 5 + cercle.x)
@@ -111,13 +113,15 @@ static func peupler_place(places: Array[PlaceFoule], chemins: Array[Vector3]) ->
 		if p.vendeur and p.assis[0]:
 			var a := p.caps[0] - PI
 			_halte(places, p.centre + Vector3(sin(a), 0, cos(a)) * 1.68, a)
+			places.back().entree = p.centre.x > 45.0
 	for k in 5:
 		var a := 2.2 + k * 1.9 / 4
 		var r := 4.7 + 0.4 * sin(k * 4.1 + 38)
 		_halte(places, Vector3(38, 12, 11.6) + Vector3(sin(a), 0, cos(a)) * r, a)
 	for q: Vector2 in [Vector2(33.6, 8.5), Vector2(35.1, 7), Vector2(36.6, 7.4), Vector2(40.2, 6.4), Vector2(41.9, 8.4)]:
 		_halte(places, Vector3(q.x, 12, q.y), atan2(q.x - 38, q.y - 12), true)
-	for q: Vector2 in [Vector2(52, 0), Vector2(40, -2), Vector2(28.4, -3), Vector2(21.4, -2.2), Vector2(16.8, -1.6), Vector2(16.4, -18), Vector2(30, -26), Vector2(26.4, -17.4), Vector2(26, -12.6), Vector2(27.4, -8), Vector2(33.6, -7.4), Vector2(43.8, -8.6), Vector2(28.6, 7), Vector2(30.6, 19.4), Vector2(43.2, 17.8)]:
+	# Les trois premiers passages alimentent la voie centrale dès l’ouverture.
+	for q: Vector2 in [Vector2(52, 0), Vector2(53.6, -2), Vector2(46, -1), Vector2(40, -2), Vector2(28.4, -3), Vector2(21.4, -2.2), Vector2(16.8, -1.6), Vector2(16.4, -18), Vector2(30, -26), Vector2(26.4, -17.4), Vector2(26, -12.6), Vector2(27.4, -8), Vector2(33.6, -7.4), Vector2(43.8, -8.6), Vector2(28.6, 7), Vector2(30.6, 19.4), Vector2(43.2, 17.8)]:
 		chemins.append(Vector3(q.x, Monde.SOL_TUNIS, q.y))
 
 

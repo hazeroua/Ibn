@@ -15,12 +15,22 @@ var _couts: PackedInt32Array = []
 var _colles := 0
 
 
+## --ouest [--qualite=0..3] : mesurer le champ après trois secondes, sans modifier la sauvegarde.
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--qualite="):
+			Reglages.qualite = clampi(arg.trim_prefix("--qualite=").to_int(), 0, 3)
+	super._ready()
+
+
 func jouer() -> void:
 	_foule = get_tree().root.find_children("*", "Foule", true, false)[0] as Foule
 	_foule.apparu.connect(_juger)
 	_foule.disparu.connect(_juger)
 	get_tree().physics_frame.connect(_mesurer)
-	if "--place" in OS.get_cmdline_user_args():
+	if "--ouest" in OS.get_cmdline_user_args():
+		await _ouest()
+	elif "--place" in OS.get_cmdline_user_args():
 		await _place()
 	elif "--promenade" in OS.get_cmdline_user_args():
 		await _promener()
@@ -72,8 +82,8 @@ func _place() -> void:
 	var minimum := Foule.RESERVE
 	for i in 6:
 		var proches := 0
-		for p in _foule.gens:
-			if p.global_position.distance_squared_to(Monde.heros.global_position) < 400.0:
+		for p in _la():
+			if p.is_visible_in_tree() and p.global_position.distance_squared_to(Monde.heros.global_position) < 400.0:
 				proches += 1
 		minimum = mini(minimum, proches)
 		await pas(120)
@@ -252,3 +262,28 @@ func _promener() -> void:
 	voir("personne ne coince le héros", not arrets.any(func(s: String) -> bool: return "foule/" in s), "%d arrêts : %s" % [arrets.size(), "\n     ".join(arrets.slice(0, 10))])
 	voir("cinq minutes simulées",Engine.get_physics_frames() >= fin, "%.0f m, %.0f s réelles, pire pas entier %.1f ms" % [metres, (Time.get_ticks_msec() - reel) / 1000.0, pire / 1000.0])
 	voir("personnes autour à la fin", _la().size() > 20, _la().size())
+
+
+func _ouest() -> void:
+	var h := Monde.heros as Heros
+	Heure.regler(10.0)
+	h.placer(Vector3(60, 12, 0), PI / 2)
+	await secondes(3.0)
+	var cam := get_viewport().get_camera_3d()
+	var proches := 0
+	var visibles := 0
+	var premier_plan := 0
+	var masque := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES | Monde.COUCHE_PASSANTS
+	for p in _la():
+		var d := p.global_position.distance_to(h.global_position)
+		if d >= 20.0 or not p.corps.get_node(^"Squelette/Chair").is_visible_in_tree():
+			continue
+		proches += 1
+		var buste := p.global_position + Vector3.UP * (0.65 if p.assis else 1.15)
+		var requete := PhysicsRayQueryParameters3D.create(cam.global_position, buste, masque, [p.get_rid()])
+		if cam.is_position_in_frustum(buste) and espace().intersect_ray(requete).is_empty():
+			visibles += 1
+			if d < 10.0:
+				premier_plan += 1
+	print("ouest ", Reglages.niveau()["nom"], " à 3 s, proches ", proches, ", visibles ", visibles, ", à moins de 10 m ", premier_plan)
+	voir("ouest, foule dans le champ", visibles >= roundi(9 * float(Reglages.niveau()["foule"])) and premier_plan >= 2, visibles)
