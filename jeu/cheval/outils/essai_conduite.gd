@@ -73,9 +73,16 @@ func _lac(h: Heros) -> void:
 		Input.action_press(&"courir")
 		await secondes(2.0)
 		var lent := INF
+		var b := Monde.barq as Barq
+		var signale := false
 		for t in 210:
 			await get_tree().physics_frame
-			lent = minf(lent, (Monde.barq as Barq)._allure)
+			lent = minf(lent, b._allure)
+			if not signale and b._retenu:
+				var sonde := b._terrain._gens
+				var obstacle := sonde.get_collider(0) if sonde.is_colliding() else null
+				print("  Lac, côté %d, freinage en %s, obstacle %s" % [i, b.global_position, obstacle])
+				signale = true
 		lacher()
 		var fait := (h.global_position - p).dot(axe)
 		voir("lac, côté %d" % i, fait > 35.0 and lent > 4.0, "%.0f m parcourus, au plus lent %.1f m/s, fini en %s" % [fait, lent, h.global_position.round()])

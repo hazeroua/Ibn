@@ -12,9 +12,6 @@ const SAUT := 5.4
 const PORTEE_MONTURE := 3.2
 ## Tolérance du saut : juste après le bord, juste avant de toucher le sol (s).
 const INDULGENCE := 0.12
-## Durée de la descente de cheval (s).
-const DESCENTE := 0.45
-
 var etat := Etat.A_PIED
 var monture: CharacterBody3D
 var corps: Node3D
@@ -22,10 +19,6 @@ var corps: Node3D
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _en_l_air := 0.0
 var _saut_demande := 1.0
-## Avancement de la descente, de 0 à 1, et ses deux bouts.
-var _descente := 1.0
-var _de_selle := Transform3D.IDENTITY
-var _au_sol := Transform3D.IDENTITY
 
 @onready var camera: CameraSuivi = $Camera
 @onready var forme: CollisionShape3D = $Forme
@@ -51,10 +44,7 @@ func _habiller() -> Node3D:
 func _physics_process(delta: float) -> void:
 	match etat:
 		Etat.A_PIED:
-			if _descente < 1.0:
-				_glisser_au_sol(delta)
-			else:
-				_marcher(delta)
+			_marcher(delta)
 		Etat.EN_SELLE:
 			_chevaucher()
 		Etat.ASSIS:
@@ -63,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		Monde.remous.emit(global_position, 0.3, &"siffler")
 		Monde.barq.call(&"venir", self)
 	if corps.has_method(&"animer"):
-		var vraie := get_real_velocity() if etat == Etat.A_PIED and _descente >= 1.0 else velocity
+		var vraie := get_real_velocity() if etat == Etat.A_PIED else velocity
 		corps.call(&"animer", global_basis.inverse() * vraie, etat == Etat.EN_SELLE or is_on_floor(), delta)
 	if global_position.y < Monde.hauteur(global_position.x, global_position.z) - 15.0:
 		_remonter()
@@ -142,7 +132,9 @@ func _chercher_monture() -> void:
 	if proche:
 		monture = proche
 		monture.call(&"recevoir", self)
-		_changer(Etat.EN_SELLE)
+		camera.balayer(proche, true)
+		global_transform = (monture.get(&"selle") as Node3D).global_transform.orthonormalized()
+		_basculer(Etat.EN_SELLE)
 		Monde.en_selle.emit(monture)
 
 
@@ -152,12 +144,14 @@ func _descendre() -> void:
 		var p := monture.global_position + monture.global_basis * cote * 1.15
 		p.y = Monde.sol_sous(p) + 0.05
 		if absf(p.y - monture.global_position.y) < 1.2 and _voie_libre(monture.global_position, p) and _libre(p):
-			monture.call(&"liberer")
+			camera.balayer(monture, false)
+			if monture is Barq:
+				(monture as Barq).liberer(cote.x <= 0.0)
+			else:
+				monture.call(&"liberer")
 			monture = null
-			_de_selle = global_transform
-			_au_sol = Transform3D(Basis(Vector3.UP, global_basis.get_euler().y), p)
-			_descente = 0.0
-			_changer(Etat.A_PIED)
+			global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p)
+			_basculer(Etat.A_PIED)
 			Monde.a_pied.emit()
 			return
 
@@ -172,15 +166,15 @@ func _voie_libre(a: Vector3, b: Vector3) -> bool:
 	return true
 
 
-## La jambe passe par-dessus la selle, puis on se laisse tomber. La place et le trajet sont déjà vérifiés.
-func _glisser_au_sol(delta: float) -> void:
-	_descente = minf(_descente + delta / DESCENTE, 1.0)
-	var t := _de_selle.interpolate_with(_au_sol, smoothstep(0.0, 1.0, _descente))
-	t.origin.y = lerpf(_de_selle.origin.y, _au_sol.origin.y, _descente * _descente) + sin(_descente * PI) * 0.12
-	global_transform = t
-	if _descente >= 1.0:
-		global_transform = _au_sol
-		forme.set_deferred(&"disabled", false)
+## La coupe est franche, y compris pour le fondu de l'arbre et le drapé.
+func _basculer(nouvel_etat: Etat) -> void:
+	_changer(nouvel_etat)
+	reset_physics_interpolation()
+	if corps is CorpsAnime:
+		var anime := corps as CorpsAnime
+		anime.animer(Vector3.ZERO, true, 0.0)
+		anime.arbre.advance(0.31)
+		anime._drape.neuf = true
 
 
 func _libre(p: Vector3) -> bool:
@@ -195,9 +189,9 @@ func _libre(p: Vector3) -> bool:
 func _changer(nouvel_etat: Etat) -> void:
 	etat = nouvel_etat
 	velocity = Vector3.ZERO
-	forme.set_deferred(&"disabled", etat == Etat.EN_SELLE or _descente < 1.0)
+	forme.set_deferred(&"disabled", etat == Etat.EN_SELLE)
 	camera.en_selle = etat == Etat.EN_SELLE
-	if etat != Etat.EN_SELLE and _descente >= 1.0:
+	if etat != Etat.EN_SELLE:
 		rotation = Vector3(0.0, rotation.y, 0.0)
 	if corps.has_method(&"poser"):
 		corps.call(&"poser", POSES[etat])
@@ -206,9 +200,6 @@ func _changer(nouvel_etat: Etat) -> void:
 ## Pose le héros quelque part, d'un coup, sur le sol.
 func placer(p: Vector3, angle := rotation.y) -> void:
 	p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
-	if _descente < 1.0:
-		_descente = 1.0
-		forme.set_deferred(&"disabled", false)
 	global_transform = Transform3D(Basis(Vector3.UP, angle), p)
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()

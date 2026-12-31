@@ -47,6 +47,10 @@ static func plan() -> Array:
 			_chaine(o, StringName("epaule" + n), n, x, ANT, ["haut", "milieu", "boulet", "sabot"])
 		else:
 			_chaine(o, &"bassin", n, x, POST, ["haut", "milieu", "canon", "boulet", "sabot"])
+	# Os ajoutés en fin de plan pour garder les indices des membres.
+	o.append([&"naseaux", &"tete", Vector3(0, 1.412, 1.217)])
+	o.append([&"ventre", &"tronc", Vector3(0, 1.12, 0)])
+	o.append([&"renes", &"tronc", Vector3(0, 1.655, 0.19)])
 	return o
 
 

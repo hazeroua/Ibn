@@ -19,3 +19,5 @@ desktop.ini
 .epreuves/
 /jeu/corps/outils/sortie/
 /jeu/ecrans/outils/photos/
+/jeu/cheval/.vues/
+/jeu/**/.vues/

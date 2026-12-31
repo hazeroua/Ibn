@@ -1,6 +1,6 @@
 extends RefCounted
 ## Crinière, toupet, queue et fanons : des mèches courbes, découpées en brins par `crins.gdshader`.
-## Chaque mèche tombe depuis sa racine en glissant sur la peau, puis suit les os à ressort les plus proches.
+## Chaque mèche tombe depuis sa racine en glissant sur la peau, puis suit les os les plus proches.
 
 const Chair := preload("res://cheval/outils/chair.gd")
 const Morceaux := preload("res://cheval/outils/morceaux.gd")
@@ -17,6 +17,13 @@ func _init(m: Morceaux) -> void:
 
 
 func pousser() -> void:
+	# Sous les mèches éparses, le tronçon suit la croupe jusqu'à la naissance des crins.
+	var racines := PackedVector3Array([Vector3(0, 1.305, -0.686), Vector3(0, 1.25, -0.76),
+			Vector3(0, 1.17, -0.8), Vector3(0, 1.075, -0.837), Vector3(0, 0.985, -0.859)])
+	var attache := func(q: Vector3) -> Dictionary: return _poids_queue(q.y)
+	b.cordon(racines, PackedFloat32Array([0.025, 0.039, 0.036, 0.03, 0.012]), 7, Color("241712").srgb_to_linear(), Morceaux.POIL, attache)
+	meches.append(b.t)
+	b.t = PackedInt32Array()
 	for i in 138:
 		_criniere(fposmod(i * 0.618, 1.0), i < 60)
 	for i in 16:
@@ -42,14 +49,16 @@ func _crete(u: float) -> Vector3:
 func _criniere(u: float, fond: bool) -> void:
 	var s := -1.0 if _r.randf() < 0.88 else 1.0
 	var q := _crete(u) + Vector3(s * 0.012 * _r.randf(), 0, 0)
-	var l := (0.27 + 0.13 * sin(PI * minf(1.0, u * 1.1))) * _r.randf_range(0.75, 1.2) * (0.55 if s > 0.0 else 1.0) * smoothstep(-0.15, 0.15, u)
-	var racine := b.peser(Vector3(0, q.y, q.z))
+	var l := (0.25 + 0.12 * sin(PI * minf(1.0, u * 1.1))) * _r.randf_range(0.75, 1.2) * (0.55 if s > 0.0 else 1.0) * smoothstep(-0.15, 0.15, u)
+	var racine := b.peser(q)
 	var chaine := clampf(u * 1.05 * (OssatureCheval.CRINS - 1), 0.0, OssatureCheval.CRINS - 1.001)
-	var pesee := func(t: float, _q: Vector3) -> Dictionary:
+	var pesee := func(t: float, point: Vector3) -> Dictionary:
 		var w := {}
-		var lache := smoothstep(0.0, 0.22, t) * (1.0 if s < 0.0 else 0.35)
-		for o: StringName in racine:
-			w[o] = racine[o] * (1.0 - lache)
+		var lache := minf(1.0, 1.15 * pow(t, 1.4)) * lerpf(0.12, 0.74, smoothstep(0.04, 0.5, u)) * (1.0 if s < 0.0 else 0.4)
+		# La sous-couche reste sur le cou même quand la nuque descend.
+		var base := b.peser(point) if point.y > 1.24 else racine
+		for o: StringName in base:
+			w[o] = base[o] * (1.0 - lache)
 		var k := int(chaine)
 		var etage := clampf(t * 2.6 - 0.3, 0.0, 1.999)
 		for i in 2:
@@ -59,7 +68,7 @@ func _criniere(u: float, fond: bool) -> void:
 			_ajouter(w, StringName("crin" + "ABC"[int(etage) + 1] + str(k + i + 1)), a * f)
 		return w
 	var d := Vector3(s * _r.randf_range(0.7, 1.2), _r.randf_range(0.12, 0.4), _r.randf_range(-0.35, 0.1))
-	_meche(_tomber(q, d, l, 7, 0.006 if fond else _r.randf_range(0.012, 0.028), 0.16), 0.085 if fond else _r.randf_range(0.04, 0.07), pesee, 0.6 if fond else 1.0)
+	_meche(_tomber(q, d, l, 7, 0.006 if fond else _r.randf_range(0.012, 0.028), 0.16), 0.082 if fond else _r.randf_range(0.028, 0.059), pesee, 0.6 if fond else 1.0)
 
 
 func _toupet() -> void:
@@ -81,8 +90,8 @@ static func _axe_queue(y: float) -> float:
 
 
 func _queue(fond: bool) -> void:
-	var y0 := 1.31 - 0.55 * _r.randf() ** 1.3
-	var y1 := 0.24 + 0.3 * _r.randf() ** 1.2
+	var y0 := 1.31 - 0.6 * _r.randf() ** 1.3
+	var y1 := 0.195 + 0.36 * _r.randf() ** 1.2
 	var a := _r.randf() * TAU
 	var large := 0.4 if fond else 0.35 + 0.65 * sqrt(_r.randf())
 	var onde := _r.randf() * 6.0
@@ -93,16 +102,20 @@ func _queue(fond: bool) -> void:
 		var y := lerpf(y0, y1, t)
 		var r := large * (0.022 + 0.062 * smoothstep(1.28, 0.85, y)) * (1.0 - 0.7 * smoothstep(0.62, 0.25, y)) * smoothstep(-0.25, 0.3, t)
 		var w := 0.012 * sin(onde + t * 5.0) * t
-		points.append(Vector3(sin(a) * r + w, y, _axe_queue(y) + cos(a) * r * 0.85 + w * 0.6))
+		points.append(Vector3(sin(a) * r + w, y, _axe_queue(y) + cos(a) * r * 0.85 - 0.012 * t + w * 0.6))
 		dehors.append(Vector3(sin(a), 0.15, cos(a)).normalized())
-	const NOEUDS: Array[float] = [1.29, 1.17, 0.98, 0.76, 0.55]
-	var pesee := func(_t: float, q: Vector3) -> Dictionary:
-		for i in range(1, 5):
-			if q.y > NOEUDS[i] - (0.09 if i < 4 else 0.0):
-				var f := smoothstep(NOEUDS[i - 1] - 0.09, NOEUDS[i] - 0.09, q.y)
-				return {StringName("queue" + str(i)): 1.0 - f, StringName("queue" + str(i + 1)): f}
-		return {&"queue5": 1.0}
-	_meche([points, dehors], _r.randf_range(0.045, 0.08), pesee, 0.6 if fond else 1.0)
+	var pesee := func(_t: float, q: Vector3) -> Dictionary: return _poids_queue(q.y)
+	_meche([points, dehors], _r.randf_range(0.036, 0.072), pesee, 0.6 if fond else 1.0)
+
+
+static func _poids_queue(y: float) -> Dictionary:
+	const NOEUDS: Array[float] = [1.32, 1.21, 1.08, 0.87, 0.655, 0.44]
+	const OS: Array[StringName] = [&"bassin", &"queue1", &"queue2", &"queue3", &"queue4", &"queue5"]
+	for i in range(1, NOEUDS.size()):
+		if y > NOEUDS[i]:
+			var f := smoothstep(NOEUDS[i - 1], NOEUDS[i], y)
+			return {OS[i - 1]: 1.0 - f, OS[i]: f}
+	return {&"queue5": 1.0}
 
 
 static func _ajouter(w: Dictionary, nom: StringName, k: float) -> void:
@@ -132,7 +145,7 @@ func _meche(chemin: Array, large: float, pesee: Callable, clarte: float) -> void
 	var m := q.size()
 	var debut := b.p.size()
 	var tirage := _r.randf()
-	var ton := Color("2b1a14").srgb_to_linear().lerp(Color("6a4028").srgb_to_linear(), 0.45 * _r.randf() ** 2.0) * (clarte * _r.randf_range(0.75, 1.25))
+	var ton := Color("1a1110").srgb_to_linear().lerp(Color("483022").srgb_to_linear(), 0.46 * _r.randf() ** 2.0) * (clarte * _r.randf_range(0.75, 1.25))
 	var long := 0.0
 	for i in m - 1:
 		long += q[i].distance_to(q[i + 1])
@@ -144,16 +157,18 @@ func _meche(chemin: Array, large: float, pesee: Callable, clarte: float) -> void
 		g = cote.cross(axe).normalized()
 		if g.dot(dehors[i]) < 0.0:
 			g = -g
-		var w := large * 0.5 * (0.7 + 0.5 * sin(PI * minf(t * 1.1, 1.0))) * (1.0 - 0.45 * t * t)
-		ton.a = lerpf(0.55, 1.0, smoothstep(0.0, 0.35, t)) * lerpf(0.7, 1.0, clarte)
+		var w := large * 0.5 * (0.7 + 0.5 * sin(PI * minf(t * 1.1, 1.0))) * (1.0 - 0.69 * t * t)
+		var nuance := ton * lerpf(0.77, 1.65, t)
+		nuance.a = lerpf(0.55, 1.0, smoothstep(0.0, 0.35, t)) * lerpf(0.7, 1.0, clarte)
 		for j: float in [-1.0, 0.0, 1.0]:
 			var p := q[i] + cote * w * j - g * absf(j) * w * 0.35
-			b.sommet(p, (g + cote * j * 0.55).normalized(), ton, Vector2(j * 0.5 + 0.5, t), Vector2(tirage, long), pesee.call(t, q[i]))
+			b.sommet(p, (g + cote * j * 0.55).normalized(), nuance, Vector2(j * 0.5 + 0.5, t), Vector2(tirage, long), pesee.call(t, q[i]))
 	var tri := PackedInt32Array()
 	for i in m - 1:
 		for j in 2:
 			var a := debut + i * 3 + j
 			tri.append_array(PackedInt32Array([a, a + 4, a + 1, a, a + 3, a + 4]))
+	preload("res://cheval/outils/peau.gd").orienter(b.p, b.n, tri)
 	meches.append(tri)
 
 

@@ -1,28 +1,28 @@
 extends SkeletonModifier3D
 ## Dernier réglage des membres avant que le drapé lise les genoux et les poignets.
-## La trajectoire du siège est commune à la montée et à la descente, parcourue en sens inverse.
+## Les repères du cuir viennent de l'image dessinée, même entre deux pas de physique.
 
 const MAIN := Vector3(0, -0.085, 0)
 const SEMELLE := Vector3(0, -0.085, -0.095)
-var _h: Heros
+var _maille: MeshInstance3D
+var _a_pied: ShaderMaterial
+var _en_selle: ShaderMaterial
 var _b: Barq
 var _bassin: int
+var _ventre: int
 var _torse: int
+var _cou: int
 var _os := PackedInt32Array()
-var _cote := -1.0
-var _sort := false
-var _atteint := 1.0
-var _origine := Transform3D.IDENTITY
 var _temps := 0.0
-var _depart := Transform3D.IDENTITY
 var _dos := Transform3D.IDENTITY
 
 
 func preparer(h: Heros, b: Barq, s: Skeleton3D) -> void:
-	_h = h
 	_b = b
 	_bassin = s.find_bone("bassin")
+	_ventre = s.find_bone("ventre")
 	_torse = s.find_bone("torse")
+	_cou = s.find_bone("cou")
 	for nom: String in ["piedG", "piedD", "mainG", "mainD"]:
 		var bout := s.find_bone(nom)
 		if bout < 0:
@@ -37,114 +37,75 @@ func preparer(h: Heros, b: Barq, s: Skeleton3D) -> void:
 		var tissu := (h.corps as CorpsAnime)._drape
 		if tissu and tissu.get_parent() == s:
 			s.move_child(self, tissu.get_index())
+			_habiller(tissu.maille)
 
 
-func monter(de: Transform3D) -> void:
-	_depart = de
-	_cote = -1.0 if de.origin.x <= 0.0 else 1.0
-	_sort = false
-	active = true
+# Variante privée du même tissu. Garder les planches et l'éclairage communs au héros à pied.
+func _habiller(m: MeshInstance3D) -> void:
+	_maille = m
+	_a_pied = m.material_override as ShaderMaterial
+	if not _a_pied:
+		return
+	var source := _a_pied.shader.code
+	var debut := source.find("vec3 draper(")
+	var fin := source.find("void vertex()", debut)
+	if debut < 0 or fin <= debut:
+		return
+	var coupe := Shader.new()
+	coupe.code = source.left(debut) + preload("res://cheval/robe.gdshaderinc").code + "\n" + source.substr(fin)
+	_en_selle = _a_pied.duplicate() as ShaderMaterial
+	_en_selle.shader = coupe
+	_en_selle.set_shader_parameter(&"tissages", _a_pied.get_shader_parameter(&"tissages"))
+	_en_selle.set_shader_parameter(&"sillons", _a_pied.get_shader_parameter(&"sillons"))
 
 
-func descendre() -> void:
-	_atteint = _b.progression()
-	_origine = _depart
-	_sort = true
-
-
-static func trajet(de: Transform3D, siege: Transform3D, u: float) -> Transform3D:
-	var cote := -1.0 if de.origin.x <= 0.0 else 1.0
-	var approche := smoothstep(0.0, 0.32, u)
-	var flanc := Vector3(cote * 0.59, de.origin.y, 0.09)
-	var p := de.origin.lerp(flanc, approche)
-	# Le poids passe sur l'étrier avant de franchir le troussequin.
-	p = p.lerp(siege.origin, smoothstep(0.42, 0.86, u))
-	p.y = lerpf(de.origin.y, siege.origin.y, smoothstep(0.32, 0.71, u))
-	p.y += 0.115 * sin(PI * smoothstep(0.42, 1.0, u))
-	var axe := de.basis.slerp(siege.basis, smoothstep(0.0, 0.44, u))
-	return Transform3D(axe, p)
+func chevaucher(oui: bool) -> void:
+	active = oui
+	if _en_selle:
+		_maille.material_override = _en_selle if oui else _a_pied
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	if not is_instance_valid(_b) or _os.size() != 12:
 		active = false
 		return
-	var u := _b.progression()
-	if _sort:
-		if _h._descente >= 1.0:
-			active = false
-			return
-		u = _atteint * (1.0 - _h._descente)
-		var arrivee := _b.global_transform.affine_inverse() * _h._au_sol
-		_depart = arrivee if _atteint >= 1.0 else _origine.interpolate_with(arrivee, smoothstep(0.0, 1.0, _h._descente))
-		_cote = -1.0 if _depart.origin.x < 0.0 else 1.0
 	var s := get_skeleton()
-	var ici := s.get_global_transform_interpolated().affine_inverse() * _b.get_global_transform_interpolated()
 	var corps := _b.corps
-	# Le tronc du cheval roule davantage que la racine du héros.
-	_dos = ici * corps.transform * corps.dos()
-	var poids := smoothstep(0.0, 0.10, u)
-	var assis := smoothstep(0.66, 1.0, u)
-	var geste := sin(PI * smoothstep(0.12, 0.95, u))
-	var galop := smoothstep(4.0, 9.0, corps.vitesse)
-	var trot := smoothstep(1.7, 3.8, corps.vitesse) * (1.0 - galop)
-	var a := TAU * corps.phase()
+	_dos = s.get_global_transform_interpolated().affine_inverse() * corps.get_global_transform_interpolated() * corps.dos()
+	var galop := corps.galop_vu
+	var trot := smoothstep(2.32, 3.08, corps.vitesse_vue) * (1.0 - galop)
+	var a := TAU * corps.phase_vue
 	var bond := sin(PI * corps.saut) if corps.saut >= 0.0 else 0.0
 	_temps += delta
-	var bassin := s.get_bone_pose_position(_bassin)
-	var racine := ici * trajet(_depart, corps.transform * corps.assise(), u) if u < 1.0 else Transform3D.IDENTITY
-	var y := 0.96 - 0.132 * smoothstep(0.46, 0.89, u)
-	y -= 0.06 * sin(PI * smoothstep(0.16, 0.48, u))
-	y += assis * (0.024 * trot * (1.0 - cos(2.0 * a + 0.7)) + galop * (0.067 - 0.032 * cos(a + 0.5)) + 0.055 * bond)
-	var but := racine * Vector3(-_cote * geste * 0.055, y, -0.055 * galop - 0.035 * geste)
-	s.set_bone_pose_position(_bassin, bassin.lerp(but, poids))
-	var inclinaison := Vector3(-0.32 * geste - 0.22 * bond - 0.05 * trot * sin(2.0 * a), 0.0, _cote * 0.26 * geste)
-	inclinaison.x -= 0.025 * galop * sin(a) + 0.004 * sin(_temps * 2.8)
-	var q := racine.basis.get_rotation_quaternion() * Quaternion.from_euler(inclinaison)
-	s.set_bone_pose_rotation(_torse, Quaternion.IDENTITY.slerp(q, poids) * s.get_bone_pose_rotation(_torse))
+	# Un seul rythme pour l'assiette et la colonne. L'animation générique
+	# du héros avance sur sa propre horloge et ne connaît pas les diagonaux.
+	var pas := AlluresCheval.allant(corps.vitesse_vue) * (1.0 - trot - galop)
+	var charge := smoothstep(9.86, 12.0, corps.vitesse_vue)
+	var enleve := smoothstep(-0.15, 0.95, sin(a - 0.57)) * trot
+	var suspension := 0.059 * enleve + galop * (0.03 - 0.026 * cos(a + 0.59) + 0.022 * charge)
+	var avance := -0.035 * enleve - galop * (0.046 + 0.017 * sin(a)) - 0.014 * pas * sin(2.0 * a)
+	s.set_bone_pose_position(_bassin, _dos * (CorpsCheval.SIEGE + Vector3(0, 0.084 + suspension + 0.055 * bond, avance)))
+	var assiette := -0.043 * pas * sin(2.0 * a) - 0.083 * trot - galop * (0.226 + 0.105 * charge + 0.055 * sin(a))
+	var roule := 0.03 * pas * sin(a)
+	var penche := -0.23 * bond - 0.084 * galop - 0.038 * enleve + 0.01 * sin(_temps * 1.63)
+	var amorti := 0.032 * pas * sin(2.0 * a - 0.44) + 0.048 * galop * sin(a + 0.28)
+	amorti -= 0.64 * corps.dos().basis.get_euler().x * (1.0 - bond)
+	s.set_bone_pose_rotation(_bassin, _dos.basis.orthonormalized().get_rotation_quaternion() * Quaternion.from_euler(Vector3(assiette, 0, roule)))
+	s.set_bone_pose_rotation(_ventre, Quaternion.from_euler(Vector3(-0.024 - 0.084 * galop + amorti, 0, -roule)))
+	s.set_bone_pose_rotation(_torse, Quaternion(Vector3.RIGHT, penche))
+	s.set_bone_pose_rotation(_cou, Quaternion(Vector3.RIGHT, 0.049 * trot + 0.121 * galop + 0.13 * bond))
 	for i in 2:
 		var c := -1.0 if i == 0 else 1.0
-		_jambe(s, i, c, u, ici, poids, galop)
-		_bras(s, i, c, u, poids, geste)
-
-
-func _jambe(s: Skeleton3D, i: int, c: float, u: float, ici: Transform3D, poids: float, galop: float) -> void:
-	var fer := _dos * Vector3(c * 0.32, 0.815, -0.09)
-	var cible := fer
-	var libre := c != _cote
-	var passe := 0.0
-	if u < 1.0:
-		# Le pied d'appel prend appui au flanc pendant que l'autre quitte le sol.
-		var avance := smoothstep(0.025, 0.27, u) if libre else smoothstep(0.12, 0.34, u)
-		var sol := ici * (_depart.origin.lerp(Vector3(_cote * 0.59, _depart.origin.y, 0.09), avance)
-			+ Vector3(c * 0.11, 0.075 * sin(PI * avance), -0.09))
-		if libre:
-			# La botte libre décrit un arc derrière le dos du cavalier.
-			var dessus := _dos * Vector3(0.0, 1.73, 0.69)
-			var leve := smoothstep(0.34, 0.70, u)
-			var baisse := smoothstep(0.70, 0.98, u)
-			passe = leve - baisse
-			cible = sol.lerp(dessus, leve).lerp(fer, baisse)
-			cible += _dos.basis.x * _cote * 0.22 * sin(TAU * smoothstep(0.34, 0.98, u))
-		else:
-			var leve := smoothstep(0.13, 0.36, u)
-			cible = sol.lerp(fer, leve) + Vector3.UP * 0.09 * sin(PI * leve)
-	var pied := _dos.basis * Basis.from_euler(Vector3(0.12 + 0.06 * galop - passe * 1.1, -c * 0.1, 0.0))
-	var genou := Vector3(c * 0.78, 0.0, -1.0).lerp(Vector3(c * 0.4, 1.0, 0.2), passe)
-	_plier(s, i * 3, cible - pied * SEMELLE, genou, pied, poids)
-
-
-func _bras(s: Skeleton3D, i: int, c: float, u: float, poids: float, geste: float) -> void:
-	var prise := _dos * Vector3(c * 0.043, 1.66, -0.194)
-	if c != _cote:
-		prise = prise.lerp(_dos * Vector3(_cote * 0.125, 1.565, 0.23), geste)
-	var main := s.get_bone_global_pose(_os[8 + i * 3]).basis
-	var coude := Vector3(c * 0.65, -0.55, 1.0)
-	_plier(s, 6 + i * 3, prise - main * MAIN, coude, main, poids * smoothstep(0.02, 0.26, u))
+		var fer := _dos * Vector3(c * 0.32, 0.815, -0.09)
+		var pied := _dos.basis * Basis.from_euler(Vector3(0.12 + 0.06 * galop, -c * 0.1, 0.0))
+		_plier(s, i * 3, fer - pied * SEMELLE, Vector3(c * 0.78, 0, -1), pied)
+		var prise := _dos * (Vector3(c * 0.03, 1.655, -0.19) + corps.main)
+		var main := s.get_bone_global_pose(_os[8 + i * 3]).basis
+		_plier(s, 6 + i * 3, prise - main * MAIN, Vector3(c * 0.65, -0.55, 1), main)
 
 
 ## Deux segments de longueur constante. Le plan du pli suit le genou ou le coude.
-func _plier(s: Skeleton3D, k: int, cible: Vector3, pole: Vector3, bout: Basis, poids: float) -> void:
+func _plier(s: Skeleton3D, k: int, cible: Vector3, pole: Vector3, bout: Basis) -> void:
 	var haut := _os[k]
 	var milieu := _os[k + 1]
 	var fin := _os[k + 2]
@@ -160,14 +121,14 @@ func _plier(s: Skeleton3D, k: int, cible: Vector3, pole: Vector3, bout: Basis, p
 	var x := (a * a - b * b + d * d) / (2.0 * d)
 	var pli := (pole - axe * pole.dot(axe)).normalized()
 	var premier := axe * x + pli * sqrt(maxf(0.0, a * a - x * x))
-	var q := _orienter(s, haut, premier, poids, s.get_bone_global_pose(s.get_bone_parent(haut)).basis.get_rotation_quaternion())
-	var r := _orienter(s, milieu, axe * d - premier, poids, q)
-	s.set_bone_pose_rotation(fin, s.get_bone_pose_rotation(fin).slerp(r.inverse() * bout.get_rotation_quaternion(), poids))
+	var q := _orienter(s, haut, premier, s.get_bone_global_pose(s.get_bone_parent(haut)).basis.get_rotation_quaternion())
+	var r := _orienter(s, milieu, axe * d - premier, q)
+	s.set_bone_pose_rotation(fin, r.inverse() * bout.get_rotation_quaternion())
 
 
-func _orienter(s: Skeleton3D, i: int, vers: Vector3, poids: float, parent: Quaternion) -> Quaternion:
+func _orienter(s: Skeleton3D, i: int, vers: Vector3, parent: Quaternion) -> Quaternion:
 	var ancien := s.get_bone_pose_rotation(i)
 	var monde := parent * ancien
 	var but := Quaternion(monde * Vector3.DOWN, vers.normalized()) * monde
-	s.set_bone_pose_rotation(i, ancien.slerp(parent.inverse() * but, poids))
+	s.set_bone_pose_rotation(i, parent.inverse() * but)
 	return but

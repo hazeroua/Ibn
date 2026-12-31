@@ -196,6 +196,8 @@ func peser(q: Vector3) -> Dictionary:
 		var k := smoothstep(0.08, 0.4, z)
 		w[&"poitrail"] = k
 		w[&"tronc"] = 1.0 - k
+	var flanc := smoothstep(-0.4, -0.14, z) * smoothstep(0.24, 0.06, z)
+	_verser(w, &"ventre", flanc * smoothstep(1.26, 0.91, y))
 	if z > 0.25 and y > 1.0:
 		var s := Chair.long_cou(y, z)
 		var l := Chair.long_tete(y, z)
@@ -207,6 +209,8 @@ func peser(q: Vector3) -> Dictionary:
 			_verser(w, &"tete", tete)
 			if tete > 0.9:
 				_verser(w, &"machoire", 0.8 * smoothstep(0.28, 0.44, l) * smoothstep(-0.022, -0.04, Chair.haut_tete(y, z)))
+				var nez := Vector2(l - 0.493, Chair.haut_tete(y, z) - 0.019)
+				_verser(w, &"naseaux", smoothstep(0.064, 0.012, nez.length()) * smoothstep(0.016, 0.04, ax))
 			if y > 1.8:
 				_verser(w, &"oreilleG" if q.x > 0.0 else &"oreilleD", smoothstep(1.806, 1.84, y) * smoothstep(0.012, 0.03, ax))
 	if y < 1.42:
@@ -215,15 +219,20 @@ func peser(q: Vector3) -> Dictionary:
 		var m := ("A" if avant else "P") + cote
 		var d := chair.distance_membre(ax, y, z)
 		if avant:
-			var plaque := smoothstep(1.4, 1.12, y) * smoothstep(0.08, 0.22, z) * smoothstep(0.62, 0.5, z)
-			_verser(w, StringName("epaule" + m), 0.8 * plaque * smoothstep(0.03, 0.14, ax) * smoothstep(0.1, 0.0, d))
-		var k := smoothstep(0.055 if avant else 0.09, 0.005, d) * smoothstep(0.0, 0.045, ax)
+			var plaque := smoothstep(1.41, 1.1, y) * smoothstep(0.10, 0.28, z) * smoothstep(0.65, 0.48, z)
+			_verser(w, StringName("epaule" + m), 0.88 * plaque * smoothstep(0.025, 0.15, ax))
+		# Près de l'aisselle et du pli du grasset, la distance à la chair varie
+		# aussi avec le relief du muscle. Fondre sur toute la largeur du pli.
+		var k := smoothstep(0.095 if avant else 0.125, -0.015, d) * smoothstep(0.02, 0.092, ax)
+		k = lerpf(k, 1.0, smoothstep(0.752, 0.66, y))
+		if y <= 0.076:
+			return {StringName("sabot" + m): 1.0}
 		if k > 0.0:
-			_verser(w, StringName("haut" + m), k * (smoothstep(1.08, 0.86, y) if avant else smoothstep(1.36, 0.92, y)))
+			_verser(w, StringName("haut" + m), k * (smoothstep(1.105, 0.80, y) if avant else smoothstep(1.33, 0.895, y)))
 			if avant:
-				_verser(w, StringName("milieu" + m), k * smoothstep(0.55, 0.45, y))
+				_verser(w, StringName("milieu" + m), k * smoothstep(0.562, 0.435, y))
 			else:
-				_verser(w, StringName("milieu" + m), k * smoothstep(0.92, 0.75, y))
+				_verser(w, StringName("milieu" + m), k * smoothstep(0.972, 0.733, y + 0.22 * (z + 0.43)))
 				_verser(w, StringName("canon" + m), k * smoothstep(0.62, 0.5, y))
 			_verser(w, StringName("boulet" + m), k * smoothstep(0.215, 0.15, y))
 			_verser(w, StringName("sabot" + m), k * smoothstep(0.1, 0.074, y))

@@ -23,6 +23,13 @@ var _epaule := 0.32
 var corps_en_retrait := false
 var _ombres: Dictionary[GeometryInstance3D, int] = {}
 var _fondu := 0.0
+const DUREE := 0.38
+var _coupe := 1.0
+var _avant := Vector3.ZERO
+var _encolure := Vector3.ZERO
+var _sens := 1.0
+@onready var _pan := ColorRect.new()
+var _laine := ShaderMaterial.new()
 
 @onready var _sujet: Heros = get_parent()
 
@@ -42,6 +49,29 @@ func _ready() -> void:
 	_sonde.collision_mask = Monde.COUCHE_DECOR
 	add_child(_sonde)
 	Monde.camera = self
+	var couche := CanvasLayer.new()
+	add_child(couche)
+	_laine.shader = preload("res://cheval/manteau.gdshader")
+	_laine.set_shader_parameter(&"laine", preload("res://matieres/laine_couleur.webp"))
+	_pan.material = _laine
+	_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	couche.add_child(_pan)
+	_pan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pan.hide()
+
+
+func balayer(b: CharacterBody3D, monte: bool) -> void:
+	_coupe = 0.0
+	# Profiter du passage opaque pour prendre l'axe du cheval. La souris reste libre.
+	lacet = b.global_rotation.y
+	_cap = lacet
+	_retard = 0.0
+	_avant = _pivot
+	_encolure = b.global_transform * Vector3(0, 1.68, -0.38)
+	_sens = 1.0 if monte else -1.0
+	_laine.set_shader_parameter(&"sens", _sens)
+	_laine.set_shader_parameter(&"temps", 0.0)
+	_pan.show()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -66,7 +96,7 @@ func _process(delta: float) -> void:
 	var cap := atan2(t.basis.z.x, t.basis.z.z)
 	var change := 1.0 - exp(-4.5 * delta)
 	var b := _sujet.monture as Barq if en_selle else null
-	var monte := smoothstep(0.1, 0.95, b.progression()) if b else float(en_selle)
+	var monte := float(en_selle)
 	_selle = lerpf(_selle, monte, change)
 	var galop := smoothstep(3.0, 11.5, vite) * _selle
 	var libre_vue := smoothstep(0.5, 1.45, _repos)
@@ -94,6 +124,15 @@ func _process(delta: float) -> void:
 	var vise := tangage + 0.055 * _selle + _pente * 0.58 - 0.085 * _envol
 	var orientation := Basis.from_euler(Vector3(vise, lacet + _retard, -0.07 * _retard))
 	var bras := orientation * Vector3(_epaule, 0.12 + 0.18 * montee, _voulu)
+	if _coupe < 1.0:
+		_coupe = minf(1.0, _coupe + delta / DUREE)
+		var u := smoothstep(0.0, 1.0, _coupe)
+		var passe := 4.0 * u * (1.0 - u)
+		_pivot = _avant.lerp(_pivot, u).lerp(_encolure, passe)
+		bras += orientation * Vector3(0.38 * _sens, 0.18, -1.78) * passe
+		_laine.set_shader_parameter(&"temps", _coupe)
+		if _coupe >= 1.0:
+			_pan.hide()
 	var libre := bras.length() * _part_libre(bras)
 	_recul = minf(libre, lerpf(_recul, libre, 1.0 - exp(-5.0 * delta)))
 	global_transform = Transform3D(orientation, _pivot + bras.normalized() * _recul)

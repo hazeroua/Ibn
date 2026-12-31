@@ -1,7 +1,7 @@
 class_name AppuisCheval
 extends SkeletonModifier3D
 ## Tient les sabots : un pied posé garde sa place dans le monde et suit la hauteur du sol sous lui.
-## Les deux os du membre sont pliés ici et non par `TwoBoneIK3D` : avec l'interpolation physique, celui-ci lit ses cibles
+## Les leviers du membre sont pliés ici et non par `TwoBoneIK3D` : avec l'interpolation physique, celui-ci lit ses cibles
 ## une image trop tard, soit 13 cm de glissement au trot et 35 au galop (mesuré par outils/essai_barq.gd).
 
 ## Un sabot vient de toucher terre.
@@ -24,6 +24,8 @@ var sols := PackedFloat32Array([0, 0, 0, 0])
 var pinces := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 var poses: Array[bool] = [false, false, false, false]
 
+var _libre := -1
+var _pentes := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 var _ancres := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 ## Pied relevé avant la fin de son appui parce qu'il ne pouvait plus tenir : il refait un petit pas.
 var _releve: Array[bool] = [false, false, false, false]
@@ -43,11 +45,34 @@ func preparer(s: Skeleton3D) -> void:
 
 ## Oublie les appuis : après un déplacement d'un coup.
 func oublier() -> void:
+	_libre = -1
 	for i in 4:
 		poses[i] = false
 		_releve[i] = false
 		_petit_pas[i] = 0.0
 		_ecarts[i] = Vector3.ZERO
+		_pentes[i] = Vector3.UP
+
+
+# Le postérieur déchargé vient sous la masse en deux temps. Changer
+# d'ancre seulement après le petit pas, jamais pendant le transfert du poids.
+func reposer(cote: float, immobile: bool) -> void:
+	var libre := 2 if cote > 0.52 else (3 if cote < -0.52 else -1)
+	if libre == _libre:
+		return
+	if immobile:
+		if _libre >= 0:
+			soutenir(_libre)
+		if libre >= 0:
+			soutenir(libre)
+	_libre = libre
+
+
+func soutenir(i: int) -> void:
+	if poses[i]:
+		_releve[i] = true
+		_depart[i] = pinces[i]
+		_petit_pas[i] = 0.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -57,11 +82,26 @@ func _process_modification_with_delta(delta: float) -> void:
 	var ici := s.get_global_transform_interpolated()
 	var retour := ici.basis.inverse()
 	for i in 4:
-		var pince := s.get_bone_global_pose(_os[i * 4 + 3]) * _PINCE
-		_tenir(i, ici, pince, delta)
-		if _ecarts[i].length_squared() > 1e-8:
-			_plier(s, i * 4, retour * _ecarts[i])
-		pinces[i] = ici * (s.get_bone_global_pose(_os[i * 4 + 3]) * _PINCE)
+		var sabot := _os[i * 4 + 3]
+		var pied := s.get_bone_global_pose(sabot)
+		var pointe := pied.basis * _PINCE
+		_tenir(i, ici, pied.origin + pointe, delta)
+		# Sur le dévers, garder la sole parallèle au terrain même si Barq se couche
+		# en virage. La correction pivote autour de la pince, jamais autour du boulet.
+		var pente := Vector3.UP
+		if au_sol and normales[i].y > 0.65:
+			var locale := retour * normales[i]
+			pente += (locale - Vector3.UP).limit_length(0.35)
+		_pentes[i] = _pentes[i].lerp(pente, 1.0 if poses[i] else 1.0 - exp(-13.0 * delta))
+		var ecart := retour * _ecarts[i]
+		if _pentes[i].distance_squared_to(Vector3.UP) > 0.000004:
+			var tour := Basis(Quaternion(Vector3.UP, _pentes[i].normalized()))
+			var parent := s.get_bone_global_pose(_os[i * 4 + 2]).basis
+			s.set_bone_pose_rotation(sabot, _locale(parent, tour * pied.basis))
+			ecart += pointe - tour * pointe
+		if ecart.length_squared() > 1e-10:
+			_plier(s, i * 4, ecart)
+		pinces[i] = ici * (s.get_bone_global_pose(sabot) * _PINCE)
 
 
 ## Met à jour l'écart voulu entre le mouvement écrit et la place du pied dans le monde.
@@ -69,7 +109,11 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 	var w := ici * pince
 	var precedente := pinces[i]
 	var ecart := _ecarts[i]
-	var relief := clampf(sols[i] - (ici * Vector3(pince.x, 0.0, pince.z)).y, -0.22, 0.22) if au_sol else 0.0
+	var n := normales[i]
+	var sol := sols[i]
+	if au_sol and n.y > 0.6 and w.distance_squared_to(precedente) < 1.0:
+		sol -= Vector2(n.x, n.z).dot(Vector2(w.x - precedente.x, w.z - precedente.z)) / n.y
+	var relief := clampf(sol - (ici * Vector3(pince.x, 0.0, pince.z)).y, -0.22, 0.22) if au_sol else 0.0
 	if not porte[i]:
 		_releve[i] = false
 		_petit_pas[i] = 0.0
@@ -82,7 +126,7 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 		if _petit_pas[i] >= 1.0:
 			_releve[i] = false
 			_petit_pas[i] = 0.0
-			ecart = Vector3.ZERO
+			ecart = -ici.basis.z * 0.115 if i == _libre else Vector3.ZERO
 	if au_sol and porte[i] and not _releve[i]:
 		if not poses[i]:
 			# Il se pose là où il est, écart restant compris : aucun à-coup.
@@ -95,7 +139,6 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 		ecart.z = l.y
 		# La sonde a lu la dernière position dessinée. Projeter le nouvel appui sur
 		# ce plan évite un pas de retard sur une pente et compense le roulis.
-		var n := normales[i]
 		var trajet := _ancres[i] - precedente
 		if n.y > 0.6:
 			relief = clampf(sols[i] - (n.x * trajet.x + n.z * trajet.z) / n.y - w.y, -0.22, 0.22)
@@ -106,17 +149,22 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 		avance = avance.limit_length(RETENUE * 0.9)
 		if _releve[i]:
 			var pas := _petit_pas[i]
-			var vers := _depart[i].lerp(w + avance * 0.5, smoothstep(0.0, 1.0, pas))
+			var but := w + avance * 0.5
+			if i == _libre:
+				but -= ici.basis.z * 0.115
+			var vers := _depart[i].lerp(but, smoothstep(0.0, 1.0, pas))
 			ecart.x = vers.x - w.x
 			ecart.z = vers.z - w.z
-			relief += 0.095 * sin(PI * pas)
+			var soutien := sin(PI * pas)
+			relief += (0.095 if i < 2 else 0.06) * soutien
+			ecart -= ici.basis.z * ((0.075 if i < 2 else 0.012) * soutien)
 		else:
 			ecart.x = lerpf(avance.x, ecart.x, reste)
 			ecart.z = lerpf(avance.z, ecart.z, reste)
-			# Au départ, l'allure est encore fondue avec le repos. Dégager la pince
-			# avant de la ramener sous le corps, même pour une très petite foulée.
+			# Éviter la marche de 5,5 cm au lever et au poser. Le dégagement
+			# est déjà dans la courbe de la pince, même au début du soutien.
 			if au_sol:
-				relief = maxf(relief, clampf(sols[i] + 0.055 - w.y, 0.0, 0.12))
+				relief = maxf(relief, clampf(sol - w.y, -0.22, 0.22))
 	if poses[i] and absf(relief - ecart.y) < 0.12:
 		ecart.y = relief
 	else:
@@ -124,34 +172,54 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 	_ecarts[i] = ecart
 
 
-## Déplace le boulet de `ecart` en pliant les deux os du dessus dans leur plan ; le sabot garde son orientation.
+## Même levier composé qu'à la fabrication. Une correction latérale tourne le plan
+## entier du membre. Recalculer le pôle depuis la cible ferait vriller un carpe tendu.
 func _plier(s: Skeleton3D, k: int, ecart: Vector3) -> void:
-	var haut := s.get_bone_global_pose(_os[k])
-	var milieu := s.get_bone_global_pose(_os[k + 1])
+	var avant := k < 8
+	var sommet := _os[k] if avant else s.get_bone_parent(_os[k])
+	var haut := s.get_bone_global_pose(sommet)
+	var milieu := s.get_bone_global_pose(_os[k + 1] if avant else _os[k])
 	var bout := s.get_bone_global_pose(_os[k + 2])
 	var u := milieu.origin - haut.origin
 	var v := bout.origin - milieu.origin
+	var canon := Transform3D.IDENTITY
+	if not avant:
+		canon = s.get_bone_global_pose(_os[k + 1])
+		u += bout.origin - canon.origin
+		v = canon.origin - milieu.origin
 	var a := u.length()
 	var b := v.length()
-	var vers := bout.origin + ecart - haut.origin
-	var manque := vers.length() - (a + b) * 0.9998
-	var d := clampf(vers.length(), absf(a - b) + 0.01, (a + b) * 0.9998)
-	vers = vers.normalized()
-	var cote := u - vers * u.dot(vers)
-	if cote.length_squared() < 1e-5:
-		cote = Vector3(0.0, 0.0, -1.0 if k < 8 else 1.0)
-		cote -= vers * cote.dot(vers)
-	var x := (a * a - b * b + d * d) / (2.0 * d)
-	var u2 := vers * x + cote.normalized() * sqrt(maxf(a * a - x * x, 0.0))
+	var axe := u + v
+	var vers := axe + ecart
+	var longueur := vers.length()
+	if longueur < 0.01:
+		return
+	vers /= longueur
+	var d := clampf(longueur, absf(a - b) + 0.01, (a + b) * (0.999 if avant else 0.978))
+	if avant:
+		# Sur le pied porteur, la correction de hauteur revient au coude.
+		# Relâchement progressif dès que le carpe commence à fléchir.
+		var verrou := smoothstep(0.94, 0.997, axe.length() / (a + b))
+		d = lerpf(d, axe.length(), verrou)
+	var jeu := clampf(longueur - d, -0.095, 0.115)
+	d = clampf(longueur - jeu, absf(a - b) + 0.01, (a + b) * (0.999 if avant else 0.978))
+	var pivot := Basis(Quaternion(axe.normalized(), vers))
+	var pole := (pivot * haut.basis.x).cross(vers).normalized()
+	var x := (a * a + d * d - b * b) / (2.0 * d)
+	var u2 := vers * x + pole * sqrt(maxf(0.0, a * a - x * x))
 	var v2 := vers * d - u2
-	var b1 := Basis(Quaternion(u / a, u2 / a)) * haut.basis
+	var rotation := Basis(Quaternion(u / a, u2.normalized()))
+	var b1 := rotation * haut.basis
 	var b2 := Basis(Quaternion(v / b, v2.normalized())) * milieu.basis
-	var parent := s.get_bone_global_pose(s.get_bone_parent(_os[k])).basis
-	s.set_bone_pose_rotation(_os[k], _locale(parent, b1))
-	s.set_bone_pose_rotation(_os[k + 1], _locale(b1, b2))
-	# En extension complète, le jeu de l'épaule ou de la hanche absorbe les derniers millimètres.
-	if manque > 0.0:
-		s.set_bone_pose_position(_os[k], s.get_bone_pose_position(_os[k]) + parent.inverse() * vers * minf(manque, 0.035))
+	var parent := s.get_bone_global_pose(s.get_bone_parent(sommet)).basis
+	s.set_bone_pose_rotation(sommet, _locale(parent, b1))
+	s.set_bone_pose_rotation(_os[k + 1] if avant else _os[k], _locale(b1, b2))
+	if not avant:
+		var b3 := rotation * canon.basis
+		s.set_bone_pose_rotation(_os[k + 1], _locale(b2, b3))
+		b2 = b3
+	if absf(jeu) > 0.00001:
+		s.set_bone_pose_position(sommet, s.get_bone_pose_position(sommet) + parent.inverse() * vers * jeu)
 	s.set_bone_pose_rotation(_os[k + 2], _locale(b2, bout.basis))
 
 

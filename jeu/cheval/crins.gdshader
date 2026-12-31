@@ -21,14 +21,18 @@ void fragment() {
 	float large = mix(1.05, 0.25, smoothstep(0.35, 1.0, t / max(fin, 0.05)));
 	// Au loin, on ne découpe plus que la silhouette : les brins fins scintilleraient.
 	float pres = 1.0 - smoothstep(5.0, 14.0, -VERTEX.z);
-	ALPHA = step(t, fin) * mix(1.0, step(f, large), pres);
+	// Les brins plus fins qu'un pixel se regroupent dans la mèche.
+	float detail = pres * (1.0 - smoothstep(0.38, 1.1, fwidth(x)));
+	ALPHA = step(t, fin) * mix(1.0, step(f, large), detail);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 teinte = pow(COLOR.rgb, vec3(2.2));
-	ALBEDO = teinte * mix(1.0, 0.65 + 0.7 * h - 0.35 * f, pres);
+	ALBEDO = teinte * mix(1.06, 0.83 + 0.78 * h - 0.32 * f, detail);
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.35;
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.35;
+	ROUGHNESS = 0.48 + 0.12 * t;
+	SPECULAR = 0.28;
+	RIM = 0.17;
+	RIM_TINT = 0.65;
 	BACKLIGHT = teinte * 0.4;
 	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
 }

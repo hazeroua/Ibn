@@ -17,12 +17,12 @@ void vertex() {
 	q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * q;
 	MODELVIEW_MATRIX = mat4(1.0);
 	VERTEX = (VIEW_MATRIX * vec4(centre, 1.0)).xyz + vec3(q * taille, 0.0);
-	teinte = mix(vec3(0.14, 0.065, 0.025), vec3(0.54, 0.74, 0.83), goutte) * (0.6 + INSTANCE_CUSTOM.z * 0.6);
+	teinte = mix(COLOR.rgb * 0.43, vec3(0.54, 0.74, 0.83), goutte) * (0.6 + INSTANCE_CUSTOM.z * 0.6);
 }
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
-	if (dot(p, p) > 1.0) { discard; }
+	if (dot(p,p) + (1.0 - goutte) * (0.25 * abs(p.x) + 0.3 * sin(p.x * 6.0) * p.y) > 1.0) { discard; }
 	NORMAL = normalize(vec3(p.x, -p.y, 0.72));
 	ALBEDO = teinte;
 	ROUGHNESS = mix(0.96, 0.16, goutte);

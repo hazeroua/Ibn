@@ -17,10 +17,9 @@ var _appuis := 0
 var _selle := 0.0
 var _fer := 0.0
 var _rene := 0.0
-var _passage := 0.0
-var _transfert := false
-var _libre := 0.0
-var _appui := INF
+var _prise := 0.0
+var _hauteur := Vector2(INF, -INF)
+var _bassin := -1
 var _pied := PackedInt32Array()
 var _main := PackedInt32Array()
 
@@ -42,42 +41,41 @@ func jouer() -> void:
 ## Contrôle la botte, la semelle et les paumes sur les os corrigés, des deux côtés.
 func _gestes() -> void:
 	var s := (_h.corps as CorpsAnime).squelette
+	_bassin = s.find_bone("bassin")
 	_pied = PackedInt32Array([s.find_bone("piedG"), s.find_bone("piedD")])
 	_main = PackedInt32Array([s.find_bone("mainG"), s.find_bone("mainD")])
 	for cote: float in [-1.0, 1.0]:
 		await _placer(Vector3(cote * 1.3, Y, 230), Vector3(0, Y, 230))
 		for monter in [true, false]:
-			_passage = 0.0
-			_appui = INF
-			_libre = -cote if monter else 1.0
-			_transfert = true
 			await appuyer(&"monter")
 			if not _b._geste.modification_processed.is_connected(_contacts):
 				_b._geste.modification_processed.connect(_contacts)
-			await secondes(1.13 if monter else 0.55)
-			_transfert = false
-			voir("jambe libre au-dessus de la croupe" if monter else "retour au sol", _passage > 1.53 and _appui < 0.06,
-				"hauteur %.2f m, appui à %.1f cm" % [_passage, _appui * 100.0])
+			var ecart := _h.global_position.distance_to(_b.selle.global_position)
+			var juste := _h.etat == Heros.Etat.EN_SELLE and ecart < 0.05 and _b._geste.active if monter else (
+					_h.etat == Heros.Etat.A_PIED and absf(_h.position.y - Y) < 0.1 and not _b._geste.active)
+			voir("coupe directe en selle" if monter else "coupe directe à pied", juste, _h.global_position)
+			await secondes(0.45)
+			voir("pan passé, contrôle rendu", not _h.camera._pan.visible and _h.forme.disabled == monter, _h.camera._coupe)
 
 
 func _contacts() -> void:
-	if not _mesure and not _transfert:
+	if not _mesure:
 		return
 	var s := (_h.corps as CorpsAnime).squelette
 	var t := _b.corps.get_global_transform_interpolated().affine_inverse() * s.get_global_transform_interpolated()
 	var dos := _b.corps.dos()
+	var hanche := dos.affine_inverse() * (t * s.get_bone_global_pose(_bassin).origin)
+	var y := hanche.y - CorpsCheval.SIEGE.y
+	_hauteur = Vector2(minf(_hauteur.x, y), maxf(_hauteur.y, y))
 	for i in 2:
 		var cote := -1.0 if i == 0 else 1.0
 		var semelle := t * (s.get_bone_global_pose(_pied[i]) * Vector3(0, -0.085, -0.095))
 		var paume := t * (s.get_bone_global_pose(_main[i]) * Vector3(0, -0.085, 0))
 		var ecart := semelle.distance_to(dos * Vector3(cote * 0.32, 0.815, -0.09))
-		if _mesure:
-			_fer = maxf(_fer, ecart)
-			_rene = maxf(_rene, paume.distance_to(dos * Vector3(cote * 0.03, 1.655, -0.19)))
-		elif cote == _libre and absf(semelle.x) < 0.2:
-			_passage = maxf(_passage, semelle.y)
-		elif cote != _libre and semelle.y > 0.5:
-			_appui = minf(_appui, ecart)
+		_fer = maxf(_fer, ecart)
+		var ancre := Vector3(cote * 0.03, 1.655, -0.19)
+		_rene = maxf(_rene, paume.distance_to(dos * ancre))
+		_prise = maxf(_prise, paume.distance_to(dos * (ancre + _b.corps.main)))
 
 
 ## À chaque image dessinée, après toutes les corrections du squelette.
@@ -125,6 +123,8 @@ func _relever(nom: String, s: float, limite := 0.05) -> void:
 	_selle = 0.0
 	_fer = 0.0
 	_rene = 0.0
+	_prise = 0.0
+	_hauteur = Vector2(INF, -INF)
 	_pose.fill(false)
 	var de := _b.global_position
 	_mesure = true
@@ -134,6 +134,8 @@ func _relever(nom: String, s: float, limite := 0.05) -> void:
 	voir("%s, %.1f m/s, %d appuis : glissement" % [nom, v, _appuis], _glisse < limite and _appuis > 3, "%.1f cm (hauteur %.1f cm)" % [_glisse * 100.0, _enfonce * 100.0])
 	voir("%s : cavalier et selle" % nom, _selle < 0.05, "écart %.1f cm" % (_selle * 100.0))
 	voir(nom + " : étriers et rênes", _fer < 0.035 and _rene < 0.06, "écarts max %.1f et %.1f cm" % [_fer * 100.0, _rene * 100.0])
+	voir(nom + " : assiette et prise mobile", _hauteur.x > 0.07 and _hauteur.x < 0.13 and _hauteur.y < 0.18 and _prise < 0.015,
+			"bassin à %.1f–%.1f cm du siège, écart aux rênes %.1f cm" % [_hauteur.x * 100, _hauteur.y * 100, _prise * 100])
 	var os := _b.corps.os
 	var base := os.global_transform.affine_inverse() * Vector3.ZERO
 	var q := os.get_bone_global_pose(os.find_bone("queue5")).origin

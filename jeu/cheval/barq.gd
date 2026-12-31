@@ -14,7 +14,6 @@ const SAUT := 6.2
 const FREIN := 9.0
 const NEZ := 1.25
 const DECOR := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
-const MONTEE := 1.05
 const Cavalier := preload("res://cheval/cavalier.gd")
 const COTES: Array[float] = [1.0, -1.0]
 const DISTANCES: Array[float] = [1.2, 2.2]
@@ -29,7 +28,6 @@ var _appel := 0.0
 var _repos_sol := 0.0
 var _assiette := Vector2.ZERO
 var _retenu := false
-var _duree_montee := MONTEE
 var _derniere_distance := INF
 var _sans_progres := 0.0
 
@@ -53,13 +51,12 @@ var _barre := false
 var _coup_d_oeil := 0.0
 var _saut := -1.0
 var _duree_saut := 1.0
-var _monte := 1.0
-var _depuis := Transform3D.IDENTITY
 var _chemin := PackedVector3Array()
 var _etape := 0
 var _recherche := 0.0
 var _essais := 0
 var _tranquille := 0.0
+var _pause := 5.0
 var _souffle := 12.0
 var _remous := 0.0
 var _penche := Vector2.ZERO
@@ -72,7 +69,6 @@ var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 @onready var corps: CorpsCheval = $Corps
 @onready var _tronc: CollisionShape3D = $Tronc
 @onready var _coiffe: CollisionShape3D = $Coiffe
-@onready var _poussiere: GPUParticles3D = $Poussiere
 
 
 func _ready() -> void:
@@ -93,29 +89,35 @@ func recevoir(h: Heros) -> void:
 	_ordre = Vector3.ZERO
 	corps.broute = false
 	corps.regarder(null)
-	_depuis = global_transform.affine_inverse() * h.global_transform
-	_duree_montee = MONTEE + maxf(0.0, _depuis.origin.length() - 1.3) * 0.38
+	corps.monte = true
+	_appui(to_local(h.global_position).x < 0.0)
 	if not is_instance_valid(_geste) and h.corps is CorpsAnime:
 		_geste = Cavalier.new()
 		_geste.preparer(h, self, (h.corps as CorpsAnime).squelette)
 	if is_instance_valid(_geste):
-		_geste.monter(_depuis)
+		_geste.chevaucher(true)
 	_saute = false
 	_court = false
-	_monte = 0.0
+	selle.transform = corps.transform * corps.assise()
 
 
-func progression() -> float:
-	return _monte
+func _appui(gauche: bool) -> void:
+	if _allure > 1.5:
+		return
+	corps.vie.soutenir(gauche)
+	corps.appuis.soutenir(0 if gauche else 1)
+	var p := global_position + global_basis.x * (-0.33 if gauche else 0.33)
+	_projections.souffler(p, global_basis, _sol)
 
 
-func liberer() -> void:
+func liberer(gauche := true) -> void:
 	if is_instance_valid(_geste):
-		_geste.descendre()
+		_geste.chevaucher(false)
+	corps.monte = false
+	_appui(gauche)
 	cavalier = null
 	_ordre = Vector3.ZERO
 	_coiffe.disabled = true
-	_monte = 1.0
 	_tranquille = 0.0
 
 
@@ -143,9 +145,6 @@ func venir(vers: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	if cavalier == null:
 		_repondre(delta)
-	elif _monte < 1.0:
-		_ordre = Vector3.ZERO
-		_saute = false
 	# Pour avancer, il voit aussi les gens ; pour choisir sa route de loin, seulement le décor.
 	_terrain.balai.collision_mask = DECOR | Monde.COUCHE_PASSANTS
 	_contourner(delta)
@@ -195,10 +194,12 @@ func _contourner(delta: float) -> void:
 	if _recul > 0.0 and not _tient(global_position + global_basis.z * 0.12, global_basis):
 		_recul = 0.0
 	_arret = _arret + delta if absf(_allure) < 0.3 else 0.0
-	if _arret > 0.2 and _recul <= 0.0:
+	if _arret > (0.08 if _gene else 0.2) and _recul <= 0.0:
 		_arret = 0.0
 		if _gene:
-			_recul = 0.7
+			# La croupe a de la place. Reculer d'un pas avant de reprendre le virage.
+			_recul = 1.05
+			_detour = 0.0
 		else:
 			_biais = _ouverture(8, 2.6)
 			if _biais == 0.0 and _isole():
@@ -415,15 +416,9 @@ func _montrer(delta: float) -> void:
 	_penche = _penche.lerp(voulu, 1.0 - exp(-9.0 * delta))
 	corps.rotation = Vector3(_penche.x, 0.0, _penche.y)
 	corps.position.y = lerpf(corps.position.y, _assiette.y, 1.0 - exp(-9.0 * delta))
-	var siege := corps.transform * corps.assise()
-	if _monte < 1.0:
-		_monte = minf(_monte + delta / _duree_montee, 1.0)
-		siege = Cavalier.trajet(_depuis, siege, _monte)
-	elif cavalier and _coiffe.disabled:
+	selle.transform = corps.transform * corps.assise()
+	if cavalier and _coiffe.disabled:
 		_coiffe.disabled = not _terrain.libre(global_position + Vector3.UP * 2.2)
-	selle.transform = siege
-	_poussiere.emitting = _allure > 2.4 and corps.au_sol and _sol == &"terre"
-	_poussiere.amount_ratio = clampf(_allure / GALOP, 0.2, 1.0) * (0.45 if Reglages.qualite < 2 else 1.0)
 
 
 func _poser(membre: int) -> void:
@@ -437,8 +432,7 @@ func _poser(membre: int) -> void:
 		_sol = &"pierre" if absf(global_position.x) < 170.0 and absf(global_position.z) < 150.0 else &"terre"
 	if _allure > 0.3:
 		foulee.emit(membre, _sol)
-		if _sol == &"eau" or _sol == &"terre":
-			_projections.jeter(p, global_basis, _allure, membre % 2 == 0, _sol == &"eau")
+		_projections.jeter(p, global_basis, _allure, membre % 2 == 0, _sol)
 
 
 func _vivre(delta: float) -> void:
@@ -454,8 +448,14 @@ func _vivre(delta: float) -> void:
 		corps.ebrouer()
 		ebroue.emit()
 	_tranquille = 0.0 if _allure > 0.1 or cavalier or _appelant else _tranquille + delta
-	var pause := fmod(_tranquille, 31.0)
-	corps.broute = pause > 7.0 and pause < 24.0 and _sol == &"terre"
+	if _tranquille <= 0.0 or _sol != &"terre":
+		corps.broute = false
+		_pause = 5.0
+	else:
+		_pause -= delta
+		if _pause <= 0.0:
+			corps.broute = not corps.broute
+			_pause = corps.vie.hasard.randf_range(4.0, 14.0) if corps.broute else corps.vie.hasard.randf_range(5.0, 18.0)
 	if _appel > 0.0 and is_instance_valid(_appelant):
 		corps.regarder(_appelant)
 	elif _tranquille > 0.0 and is_instance_valid(Monde.heros) and not corps.broute:

@@ -76,7 +76,8 @@ func _peau(chair: Chair) -> Peau:
 	var peau := Peau.new(chair)
 	var cle := (FileAccess.get_file_as_string("res://cheval/outils/chair.gd") + FileAccess.get_file_as_string("res://cheval/outils/peau.gd")).md5_text()
 	var chemin := "user://barq_peau_%s.bin" % cle
-	if FileAccess.file_exists(chemin):
+	var conserver := not "sans-cache" in OS.get_cmdline_user_args()
+	if conserver and FileAccess.file_exists(chemin):
 		var lu: Array = FileAccess.open(chemin, FileAccess.READ).get_var()
 		peau.points = lu[0]
 		peau.normales = lu[1]
@@ -86,7 +87,9 @@ func _peau(chair: Chair) -> Peau:
 	peau.tirer()
 	_dire("peau tirée : %d triangles" % (peau.triangles.size() / 3))
 	peau.niveaux_tires = peau.niveaux().slice(1)
-	FileAccess.open(chemin, FileAccess.WRITE).store_var([peau.points, peau.normales, peau.niveaux_tires])
+	var cache := FileAccess.open(chemin, FileAccess.WRITE) if conserver else null
+	if cache:
+		cache.store_var([peau.points, peau.normales, peau.niveaux_tires])
 	return peau
 
 
@@ -98,11 +101,14 @@ func _ajouter_peau(b: Morceaux, peau: Peau, tri: PackedInt32Array, gonfle := 0.0
 			var q := peau.points[i]
 			var g := peau.normales[i]
 			var creux := b.chair.degagement(q, g) if gonfle == 0.0 else 1.0
-			rangs[i] = b.sommet(q + g * gonfle, g, Color(1, 1, 1, creux), Vector2.ZERO, Vector2.ZERO, b.peser(q))
+			# Relief musculaire et orientation au repos pour peindre la robe, même en pleine extension.
+			var relief := clampf(b.chair.muscle(q.x, q.y, q.z), -0.03, 0.025)
+			rangs[i] = b.sommet(q + g * gonfle, g, Color(1, 1, 1, creux), Vector2(relief, g.y), Vector2.ZERO, b.peser(q))
 	var liste := PackedInt32Array()
 	for i in tri:
 		liste.append(rangs[i])
-	# Le moteur simplifie sans changer le sens des faces, et `place` tourne sans retourner.
+	# Revérifier les faces des plis fins après simplification et retrait de l’ombre.
+	Peau.orienter(b.p, b.n, liste)
 	b.t.append_array(liste)
 
 

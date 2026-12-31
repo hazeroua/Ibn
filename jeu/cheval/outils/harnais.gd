@@ -8,9 +8,9 @@ const PARTOUT := Vector3(0.0, 1.1, INF)
 var b: Morceaux
 var cuir := _teinte("6a3d24")
 var cuir_sombre := _teinte("4a2a1b")
-var garance := _teinte("b5322d")
-var safran := _teinte("e3a02b")
-var indigo := _teinte("2c3f8c")
+var garance := _teinte("932e27")
+var safran := _teinte("d39847")
+var indigo := _teinte("27335b")
 var ecru := _teinte("d9c7a3")
 var fer := _teinte("6b5f54")
 var laiton := _teinte("a97f3c")
@@ -37,7 +37,7 @@ static func _sur(nom: StringName) -> Callable:
 func yeux() -> void:
 	for s: float in [1.0, -1.0]:
 		var peau := b.chair.poser(Chair.sur_tete(0.156, 0.022, s * 0.085), 0.0, 0.05)
-		var o := peau + b.chair.normale(peau) * -0.0135
+		var o := peau + b.chair.normale(peau) * -0.0105
 		b.boule(o, Vector3(0.0165, 0.0195, 0.0225), 12, 18, Color.WHITE, Morceaux.OEIL, _sur(&"tete"))
 		# Paupières : un bourrelet lourd au-dessus, mobile, un plus fin dessous. Leur bord arrière rentre dans la peau.
 		_paupiere(o, s, 0.36, 1.5, 0.0024, &"paupieres")
@@ -174,17 +174,24 @@ func _etrier(s: float) -> void:
 func _sangle_et_collier() -> void:
 	var sangle := func(i: int, j: int) -> Vector3:
 		return b.sur_corps(0.05 + 0.02 * i, 1.55 + (TAU - 3.1) * j / 18.0, 0.003 if i == 0 or i == 4 else 0.011)
-	b.nappe(4, 18, sangle, _uni(cuir_sombre), Morceaux.CUIR, _sur(&"tronc"), PARTOUT)
+	b.nappe(4, 18, sangle, _uni(cuir_sombre), Morceaux.CUIR, b.peser, PARTOUT)
+	var coller := func(q: Vector3) -> Dictionary:
+		# La sangle ne doit pas suivre le muscle voisin quand l'épaule roule.
+		return b.peser(b.chair.poser(q, 0.0, 0.04))
 	var ligne := func(a: float) -> Vector3:
 		return Vector3(sin(a) * 0.235, 1.2 - 0.13 * cos(a), 0.25 + 0.44 * maxf(0.0, cos(a)) ** 0.8)
 	var collier := func(i: int, j: int) -> Vector3:
 		var q: Vector3 = ligne.call(-1.5 + 3.0 * i / 20.0)
 		q.y += (j - 1.5) * 0.013
-		return b.chair.poser(q, 0.004 if j == 0 or j == 3 else 0.012, 0.3, true)
-	b.nappe(20, 3, collier, _uni(garance), Morceaux.LAINE, b.peser, Vector3(0, 1.1, 0.25))
+		return b.chair.poser(q, 0.014 if j == 0 or j == 3 else 0.022, 0.3)
+	b.nappe(20, 3, collier, _uni(garance), Morceaux.LAINE, coller, Vector3(0, 1.1, 0.25))
 	for k in range(-3, 4):
-		var q := b.chair.poser(ligne.call(k * 0.36), 0.016, 0.3, true)
-		_gland(q, 0.085, 0.02, safran if k % 2 else garance, b.peser)
+		var q := b.chair.poser(ligne.call(k * 0.36), 0.022, 0.3)
+		_gland(q, 0.085, 0.02, safran if k % 2 else garance, _attache(coller.call(q)))
+
+
+static func _attache(poids: Dictionary) -> Callable:
+	return func(_q: Vector3) -> Dictionary: return poids
 
 
 func _gland(q: Vector3, l: float, r: float, teinte: Color, pesee: Callable) -> void:
@@ -206,7 +213,7 @@ func _brides(s: float) -> void:
 	var montant := PackedVector3Array()
 	var r := PackedFloat32Array()
 	for l: float in [0.115, 0.16, 0.21, 0.26, 0.31, 0.36, 0.42]:
-		montant.append(b.sur_tete(l, s * (1.75 - 0.3 * exp(-pow((l - 0.2) / 0.08, 2.0))), 0.004))
+		montant.append(b.sur_tete(l, s * (1.75 + 0.20 * exp(-pow((l - 0.16) / 0.065, 2.0))), 0.006))
 		r.append(0.0095)
 	b.cordon(montant, r, 6, cuir, Morceaux.CUIR, _sur(&"tete"), Vector3.RIGHT, 0.4)
 	_gland(b.sur_tete(0.12, s * 1.72, 0.012), 0.1, 0.016, garance, _sur(&"tete"))
@@ -228,7 +235,7 @@ func _brides(s: float) -> void:
 		rayon.append(0.0068)
 	var pesee := func(q: Vector3) -> Dictionary:
 		var u := clampf((mors.z - q.z) / (mors.z - 0.19), 0.0, 1.0)
-		return {&"tete": (1.0 - u) ** 2, &"cou2": 2.0 * u * (1.0 - u) * 0.5, &"cou1": 2.0 * u * (1.0 - u) * 0.5, &"tronc": u * u}
+		return {&"tete": (1.0 - u) ** 2, &"cou2": 2.0 * u * (1.0 - u) * 0.5, &"cou1": 2.0 * u * (1.0 - u) * 0.5, &"renes": u * u}
 	b.cordon(fin, rayon, 6, cuir_sombre, Morceaux.CUIR, pesee, Vector3.RIGHT, 0.5)
 
 

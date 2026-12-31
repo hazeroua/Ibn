@@ -10,12 +10,12 @@ uniform sampler2D cuir_couleur : source_color, repeat_enable, filter_linear_mipm
 uniform sampler2D cuir_relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D laine_couleur : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D laine_relief : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform vec3 robe : source_color = vec3(0.45, 0.235, 0.12);
-uniform vec3 robe_claire : source_color = vec3(0.66, 0.41, 0.23);
-uniform vec3 robe_sombre : source_color = vec3(0.24, 0.115, 0.07);
-uniform vec3 noir : source_color = vec3(0.165, 0.125, 0.105);
-uniform vec3 blanc : source_color = vec3(0.86, 0.80, 0.70);
-uniform vec3 corne : source_color = vec3(0.24, 0.19, 0.155);
+uniform vec3 robe : source_color = vec3(0.362, 0.204, 0.132);
+uniform vec3 robe_claire : source_color = vec3(0.482, 0.278, 0.163);
+uniform vec3 robe_sombre : source_color = vec3(0.262, 0.142, 0.098);
+uniform vec3 noir : source_color = vec3(0.147, 0.094, 0.082);
+uniform vec3 blanc : source_color = vec3(0.725, 0.682, 0.596);
+uniform vec3 corne : source_color = vec3(0.173, 0.129, 0.114);
 
 const float MOYENNE = 0.6;
 
@@ -59,23 +59,28 @@ vec3 reliefer(vec3 n, vec3 pos, vec2 uv, vec3 carte, float force) {
 	return normalize(n + (t * c.x - b * c.y) * k);
 }
 
-vec3 peindre_robe(vec3 p, out float rugueux) {
+vec3 peindre_robe(vec3 p, vec2 relief, out float rugueux) {
 	float ax = abs(p.x);
-	float b1 = bruit(p * 6.0);
-	float b2 = bruit(p * 22.0);
+	float b1 = bruit(vec3(p.x, 0.8 * p.y - 0.6 * p.z, 0.6 * p.y + 0.8 * p.z) * 5.2 + vec3(3.7, 0., 0.));
+	float b2 = bruit(p * 22.0 + vec3(0., 3.7, 0.));
 	vec3 k = robe;
-	rugueux = 0.56;
+	// Reflet satiné sur les masses rondes de la croupe et de l'épaule.
+	float muscle = smoothstep(0.11, 0.22, ax) * smoothstep(0.82, 1.14, p.y);
+	rugueux = 0.57 - 0.115 * muscle + 0.04 * (b2 - 0.5);
 	// Dos brûlé par le soleil, flancs chauds, ventre et plis plus clairs.
-	k = mix(k, robe_sombre, 0.55 * smoothstep(1.24, 1.44, p.y + 0.05 * b1) * smoothstep(0.75, 0.45, p.z));
-	k = mix(k, robe_claire, 0.55 * smoothstep(0.98, 0.8, p.y) * smoothstep(0.62, 0.78, p.y) + 0.22 * b1 * smoothstep(1.4, 1.1, p.y));
-	k = mix(k, robe_sombre, 0.3 * bosse(p.z - 0.15, 0.09) * smoothstep(1.0, 0.85, p.y));
-	k *= 0.9 + 0.2 * b2;
+	float ny = relief.y;
+	k = mix(k, robe_sombre, 0.5 * smoothstep(1.2, 1.4, p.y) * smoothstep(0.55, 1.0, ny));
+	k = mix(k, vec3(0.17, 0.059, 0.024), 0.4 * b1 * smoothstep(0.6, -0.2, ny));
+	k = mix(k, robe_claire, 0.75 * smoothstep(-0.25, -0.9, ny) + 0.35 * smoothstep(0.35, 0.8, b1) * smoothstep(0.5, 0.0, abs(ny)));
+	k = mix(k, robe_sombre, 0.4 * bosse(p.z - 0.15, 0.09) * smoothstep(1.0, 0.85, p.y) * (0.5 + b2));
+	float cou = dot(p.yz - vec2(1.17, 0.36), vec2(0.78, 0.62));
+	k = mix(k, robe_sombre, 0.3 * bosse(cou - 0.25, 0.16) * b1 * smoothstep(0.42, 0.5, p.z) * smoothstep(1.16, 1.23, p.y));
 	float l = (p.y - 1.795) * -0.8 + (p.z - 0.905) * 0.6;
 	float h = (p.y - 1.795) * 0.6 + (p.z - 0.905) * 0.8;
 	if (p.z > 0.72 && p.y > 1.2) {
 		float tete = smoothstep(0.02, 0.1, l) * smoothstep(0.24, 0.16, abs(h));
 		// Bout du nez noir, tour des yeux nu et sombre.
-		k = mix(k, noir, tete * smoothstep(0.31, 0.45, l + 0.03 * (b2 - 0.5)));
+		k = mix(k, vec3(0.023, 0.010, 0.009), tete * smoothstep(0.31, 0.45, l + 0.03 * (b2 - 0.5)));
 		k = mix(k, noir, 0.85 * tete * bosse(length(vec2(l - 0.157, h - 0.02)), 0.031) * smoothstep(0.05, 0.07, ax));
 		k *= 1.0 - 0.75 * tete * bosse(length(vec2(l - 0.497, h - 0.018)), 0.012) * smoothstep(0.03, 0.045, ax);
 		// Une étoile qui file de travers comme un éclair et s'éteint sur le nez : Barq.
@@ -95,16 +100,16 @@ vec3 peindre_robe(vec3 p, out float rugueux) {
 			float haut = 0.3 + 0.045 * sin(atan(p.x - 0.14, p.z + 0.63) * 2.0 + 1.0) + 0.03 * (b2 - 0.5);
 			k = mix(k, blanc, 0.95 * smoothstep(haut + 0.014, haut - 0.014, p.y));
 		}
-		k = mix(k, vec3(0.36, 0.235, 0.13), (0.12 + 0.3 * b1) * smoothstep(0.42, 0.06, p.y));
+		k = mix(k, vec3(0.27, 0.18, 0.09), (0.12 + 0.3 * b1) * smoothstep(0.42, 0.06, p.y));
 		// Sabots : corne rayée, cernée d'un bourrelet.
 		float pied = avant ? 0.468 : -0.56;
 		float corne_ici = smoothstep(0.082, 0.077, p.y);
 		float a = atan(ax - (avant ? 0.145 : 0.14), p.z - pied);
-		vec3 c = corne * (0.8 + 0.25 * sin(p.y * 210.0) * bruit(vec3(a * 5.0, p.y * 40.0, 1.0)) + 0.3 * bosse(p.y - 0.075, 0.006));
+		vec3 c = ((!avant && p.x > 0.0) ? vec3(0.205, 0.144, 0.084) : corne) * (0.8 + 0.25 * sin(p.y * 210.0) * bruit(vec3(a * 5.0, p.y * 40.0, 1.0)) + 0.3 * bosse(p.y - 0.075, 0.006));
 		k = mix(k, mix(c, vec3(0.36, 0.26, 0.16), 0.4 * smoothstep(0.03, 0.0, p.y)), corne_ici);
 		rugueux = mix(rugueux, 0.48, corne_ici);
 	}
-	return k;
+	return k * (1.0 + 9.0 * relief.x) * (0.9 + 0.2 * b2);
 }
 
 void fragment() {
@@ -115,10 +120,11 @@ void fragment() {
 	AO = creux;
 	AO_LIGHT_AFFECT = 0.25;
 	// Les images se lisent hors des branches : le moteur garde ainsi leur bon niveau de détail.
-	vec2 cote = repos.zy / 0.12;
+	// Orienter le poil vers l'arrière et le bas, puis le long des canons.
+	float tombe = 0.28 + 0.92 * smoothstep(0.94, 0.48, repos.y);
+	vec2 cote = vec2(repos.z - 0.17 * repos.y, repos.y + tombe * repos.z) / 0.14;
 	vec2 dessus = repos.xz / 0.12;
-	vec3 g = abs(normalize(cross(dFdx(repos), dFdy(repos))));
-	float haut = smoothstep(0.55, 0.8, g.y);
+	float haut = smoothstep(0.49, 0.86, abs(UV.y));
 	vec3 poil = mix(texture(poil_couleur, cote).rgb, texture(poil_couleur, dessus).rgb, haut);
 	vec3 poil_n = mix(texture(poil_relief, cote).rgb, texture(poil_relief, dessus).rgb, haut);
 	vec2 uv_cuir = UV / 0.6;
@@ -129,17 +135,17 @@ void fragment() {
 	vec3 laine_n = texture(laine_relief, uv_laine).rgb;
 	// Le grain s'efface au loin : pas de scintillement.
 	float pres = 1.0 - smoothstep(6.0, 22.0, -VERTEX.z);
-	vec3 n_poil = reliefer(n, VERTEX, mix(cote, dessus, step(0.5, haut)), poil_n, 0.45 * pres);
+	vec3 n_poil = reliefer(n, VERTEX, cote, poil_n, 0.31 * pres);
 	vec3 n_cuir = reliefer(n, VERTEX, uv_cuir, cuir_n, 0.8 * pres);
 	vec3 n_laine = reliefer(n, VERTEX, uv_laine, laine_n, pres);
 	SPECULAR = 0.4;
 	METALLIC = 0.0;
 	if (matiere == 0) {
 		float r;
-		ALBEDO = peindre_robe(repos, r) * mix(vec3(1.0), poil / MOYENNE, 0.8) * mix(0.72, 1.0, creux);
+		ALBEDO = peindre_robe(repos, UV, r) * mix(vec3(1.0), poil / MOYENNE, 0.56) * mix(0.72, 1.0, creux);
 		ROUGHNESS = r;
 		NORMAL = n_poil;
-		RIM = 0.12;
+		RIM = 0.16;
 		RIM_TINT = 0.8;
 	} else if (matiere == 1) {
 		ALBEDO = teinte * cuir / MOYENNE;

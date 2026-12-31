@@ -3,7 +3,7 @@ extends RefCounted
 ## donc un pied au sol recule tout droit, à vitesse constante. Repère du jeu : l'avant est -Z.
 
 const A := preload("res://cheval/allures_cheval.gd")
-const CLES := 48
+const CLES := 80
 
 var places: Dictionary[StringName, Vector3] = {}
 var parents: Dictionary[StringName, StringName] = {}
@@ -14,6 +14,7 @@ var _ou := ""
 
 var _pose: Dictionary[StringName, Quaternion] = {}
 var _monde: Dictionary[StringName, Transform3D] = {}
+var _glisse: Dictionary[StringName, Vector3] = {}
 var _y := 0.0
 
 
@@ -28,7 +29,7 @@ func bibliotheque() -> AnimationLibrary:
 	for i in A.LIGNES.size():
 		b.add_animation("allure%d" % i, _ecrire(1.0, CLES, true, _allure.bind(A.LIGNES[i])))
 		_noter("allure%d" % i)
-	b.add_animation(&"arret", _ecrire(8.0, 64, true, _arret))
+	b.add_animation(&"arret", _ecrire(1.0, 1, true, _arret))
 	_noter("arret")
 	b.add_animation(&"broute", _ecrire(9.0, 72, true, _broute))
 	_noter("broute")
@@ -44,15 +45,22 @@ func _ecrire(duree: float, cles: int, boucle: bool, poser: Callable) -> Animatio
 	a.length = duree
 	a.loop_mode = Animation.LOOP_LINEAR if boucle else Animation.LOOP_NONE
 	var pistes: Dictionary[StringName, int] = {}
+	var translations := {}
 	var haut := a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(haut, ^"Os:corps")
 	for k in cles + 1:
 		_pose.clear()
+		_glisse.clear()
 		_monde.clear()
 		_y = 0.0
 		var t := float(k) / cles
 		poser.call(0.0 if boucle and k == cles else t)
 		a.position_track_insert_key(haut, t * duree, places[&"corps"] + Vector3(0, _y, 0))
+		for o in _glisse:
+			if not translations.has(o):
+				translations[o] = a.add_track(Animation.TYPE_POSITION_3D)
+				a.track_set_path(translations[o], NodePath("Os:" + o))
+			a.position_track_insert_key(translations[o], t * duree, places[o] - places[parents[o]] + _glisse[o])
 		for o in _pose:
 			if not pistes.has(o):
 				pistes[o] = a.add_track(Animation.TYPE_ROTATION_3D)
@@ -71,6 +79,7 @@ func _place(o: StringName) -> Transform3D:
 	if not _monde.has(o):
 		var p := parents[o]
 		var ici := places[o] - (places[p] if p != &"" else Vector3.ZERO)
+		ici += _glisse.get(o, Vector3.ZERO)
 		if o == &"corps":
 			ici.y += _y
 		_monde[o] = _place(p) * Transform3D(Basis(_pose.get(o, Quaternion.IDENTITY)), ici)
@@ -78,20 +87,23 @@ func _place(o: StringName) -> Transform3D:
 
 
 ## Pose un membre : place de l'articulation du sabot, angle du paturon, angle du sabot (dans le monde).
-func _membre(m: int, but: Vector3, paturon: float, sabot: float) -> void:
+func _membre(m: int, but: Vector3, paturon: float, sabot: float, tenue := 0.0, mene := 0.0) -> void:
 	var n := OssatureCheval.MEMBRES[m]
 	var avant := m < 2
 	var haut := StringName("haut" + n)
 	var boulet := StringName("boulet" + n)
 	var pied := StringName("sabot" + n)
+	var course := places[pied].z - but.z
 	if avant:
-		# L'omoplate accompagne : elle donne au membre antérieur la moitié de son geste.
-		var df := -(but.z - places[pied].z)
-		_tourner(StringName("epaule" + n), clampf(df * 0.85, -0.36, 0.38))
+		# L'omoplate précède le pied au soutien. Le coude revient sous le garrot à la verticale.
+		var bras := clampf(0.72 * course + mene, -0.41, 0.47)
+		_tourner(StringName("epaule" + n), bras, 0.0, signf(but.x) * bras * 0.045)
 	var p := _place(parents[haut])
 	var hanche := p * (places[haut] - places[parents[haut]])
 	var fin := but + Basis(Vector3.RIGHT, paturon) * (places[boulet] - places[pied])
 	var v := p.basis.inverse() * (fin - hanche)
+	var glisse := Vector3(0, 0, -course * (0.035 if avant else 0.10))
+	v -= glisse
 	var cote := atan2(v.x, -v.y)
 	v = Basis(Vector3.BACK, -cote) * v
 	var genou := places[StringName("milieu" + n)]
@@ -104,6 +116,18 @@ func _membre(m: int, but: Vector3, paturon: float, sabot: float) -> void:
 	var la := Vector2(e.y, e.z).length()
 	var lb := Vector2(b.y, b.z).length()
 	var d := Vector2(v.y, v.z).length()
+	# Un carpe chargé est presque droit. La sangle musculaire suspend le tronc entre
+	# les omoplates, le coude peut donc remonter pendant la compression du boulet.
+	# À l'arrière, garder le jarret en retrait même à l'extension du levier composé.
+	var limite := (la + lb) * (0.9988 if avant else 0.977)
+	var exces := d - limite
+	var jeu := 0.5 * (exces + sqrt(exces * exces + 0.000025))
+	if avant:
+		var droit := 0.998 - 0.0025 * smoothstep(0.05, 0.55, absf(course))
+		jeu = lerpf(jeu, d - (la + lb) * droit, tenue)
+	jeu = clampf(jeu, -0.17, 0.174 if avant else 0.102)
+	_glisse[haut] = glisse + Basis(Vector3.BACK, cote) * v.normalized() * jeu
+	d -= jeu
 	if d - (la + lb) * 0.9995 > manque:
 		manque = d - (la + lb) * 0.9995
 		_ou = "%s, %.2f devant" % [n, places[pied].z - but.z]
@@ -131,16 +155,18 @@ func _allure(t: float, l: PackedFloat32Array) -> void:
 	var c := A.corps_ligne(l, t)
 	_y = c.x
 	_tourner(&"corps", c.y, 0.0, c.z)
-	var dos := l[A.DOS] * cos(a - TAU * 0.93)
-	_tourner(&"bassin", dos)
-	_tourner(&"poitrail", -dos * 0.35)
-	var vite := smoothstep(3.5, 10.0, l[A.VITESSE])
-	var hoche := l[A.HOCHE] * (cos(a - TAU * 0.05) if l[A.BOND1] > 0.0 else cos(2.0 * a - 0.8))
-	# Au galop, l'encolure s'allonge ; la tête compense pour garder les yeux sur la route.
-	_tourner(&"cou1", -0.2 * vite - hoche - c.y * 0.7)
-	_tourner(&"cou2", -0.12 * vite + hoche * 0.25)
-	_tourner(&"tete", 0.26 * vite + hoche * 0.6, 0.0, -c.z * 0.6)
-	_tourner(&"queue1", -0.12 - 0.3 * vite + 0.03 * sin(2.0 * a), 0.05 * sin(a), 0.0)
+	var g := l[A.GALOP]
+	var trot := smoothstep(2.322, 3.078, l[A.VITESSE])
+	var rein := lerpf(0.023 * sin(2.0 * a - 1.0), -0.115 * sin(a - TAU * 0.15), g)
+	var roue := l[A.ROULIS] * sin(a - 0.52)
+	_tourner(&"bassin", rein, roue, -roue * 0.38)
+	_tourner(&"poitrail", -rein * 0.42, -roue * 0.7, roue * 0.65)
+	# Le pas appelle un grand balancier. Au trot, la nuque stabilise le regard.
+	var hoche := lerpf(lerpf(0.095, 0.027, trot) * sin(2.0 * a + 0.58), 0.115 * sin(a - TAU * 0.32), g)
+	var retard := lerpf(0.022 * cos(2.0 * a + 0.58), 0.047 * cos(a - TAU * 0.32), g)
+	_tourner(&"cou1", 0.083 + 0.064 * trot - 0.276 * g - c.y * 0.48 - hoche)
+	_tourner(&"cou2", -0.057 - 0.107 * g - 0.42 * hoche + retard)
+	_tourner(&"tete", -0.189 - 0.035 * trot + 0.335 * g + 0.88 * hoche - 1.38 * retard, 0.0, -c.z * 0.6)
 	for m in 4:
 		_foulee(m, l, fposmod(t - A.instant_poser(l, m), 1.0))
 
@@ -148,26 +174,45 @@ func _allure(t: float, l: PackedFloat32Array) -> void:
 func _foulee(m: int, l: PackedFloat32Array, u: float) -> void:
 	var avant := m < 2
 	var pied := places[StringName("sabot" + OssatureCheval.MEMBRES[m])]
-	pied.x *= lerpf(0.94, 0.72, smoothstep(1.5, 9.0, l[A.VITESSE]))
+	var g := l[A.GALOP]
+	pied.x *= lerpf(0.92, 0.77, g) if avant else lerpf(1.04, 1.06, g)
 	var appui := l[A.APPUI]
 	var course := l[A.FOULEE] * appui
-	var devant := pied.z - course * (0.33 if avant else 0.5)
-	var vite := smoothstep(2.0, 9.0, l[A.VITESSE])
-	const LEVE := -0.75
+	var centre := pied.z - lerpf(0.014 if avant else -0.055, -0.01 if avant else 0.035, g)
+	var devant := centre - 0.5 * course
+	const LEVE := -0.67
+	var attaque := course * (0.29 if avant else 0.34)
 	if u < appui:
 		var s := u / appui
-		var q := LEVE * smoothstep(0.72, 1.0, s) ** 1.4
-		var enfonce := lerpf(0.16, 0.42, vite) * sin(PI * minf(s / 0.85, 1.0))
-		_membre(m, _sur_pince(pied, devant + course * s, q), enfonce + q * 0.55, q)
+		var pousse := smoothstep(0.76, 1.05, s)
+		var q := LEVE * pousse / smoothstep(0.76, 1.05, 1.0)
+		var charge := sin(PI * s)
+		var pli := attaque * (1.0 - 2.0 * s) + (0.205 + 0.15 * g) * charge + q * 0.78
+		_membre(m, _sur_pince(pied, devant + course * s, q), pli, q, 1.0)
 		return
 	var t := (u - appui) / (1.0 - appui)
 	var p := _sur_pince(pied, devant + course, LEVE)
 	var f := _sur_pince(pied, devant, 0.0)
-	var elan := lerpf(0.5, 1.0, vite)
+	var elan := l[A.FOULEE] * (1.0 - appui)
 	var levee := l[A.LEVEE_ANT if avant else A.LEVEE_POST]
-	var q := lerpf(LEVE, 0.0, smoothstep(0.25, 0.95, t)) - (0.75 if avant else 0.45) * sin(PI * minf(t / 0.75, 1.0)) * lerpf(0.6, 1.0, vite)
-	var but := Vector3(pied.x, lerpf(p.y, f.y, smoothstep(0.0, 1.0, t)) + levee * sin(PI * t ** 0.8), _hermite(p.z, f.z, elan * 0.5, elan * 0.7, t))
-	_membre(m, but, q * 0.85, q)
+	# Le pied finit sa poussée derrière, passe plié sous le corps, s'ouvre
+	# avant le poser et revient déjà vers l'arrière à la vitesse du sol.
+	var ferme := smoothstep(0.0, 0.37, t)
+	var ouvre := smoothstep(0.32, 0.76 if avant else 0.88, t)
+	var pli := lerpf(-attaque + LEVE * 0.78, -1.63 if avant else -1.23, ferme)
+	pli = lerpf(pli, attaque + 0.09 * (1.0 - t), ouvre)
+	var q := lerpf(lerpf(LEVE, -1.24 if avant else -0.99, ferme), 0.0, ouvre)
+	# Le diagonal en l'air se déploie de l'avant vers l'arrière. Le postérieur
+	# n'entre dans la trace de l'antérieur qu'une fois le fer dégagé.
+	var vague := sin(PI * t)
+	var retour := t + (0.035 if avant else -0.053) * vague * vague
+	var hauteur := lerpf(p.y, f.y, smoothstep(0.0, 1.0, t)) + levee * sin(PI * pow(t, 0.81 if avant else 1.02))
+	var z := _hermite(p.z, f.z, elan * 0.31, elan * (0.59 if avant else 0.36), retour)
+	# Pendant les derniers centièmes, rejoindre la vitesse exacte de la pince.
+	z += elan * (0.41 if avant else 0.64) * (t - 1.0) * smoothstep(0.945, 1.0, t)
+	var but := Vector3(pied.x, hauteur, z)
+	var tenue := 1.0 - smoothstep(0.0, 0.10, t) + smoothstep(0.62, 0.865, t)
+	_membre(m, but, pli, q, tenue, 0.095 * sin(PI * t))
 
 
 static func _hermite(a: float, b: float, ma: float, mb: float, t: float) -> float:
@@ -176,30 +221,21 @@ static func _hermite(a: float, b: float, ma: float, mb: float, t: float) -> floa
 	return (2.0 * t3 - 3.0 * t2 + 1.0) * a + (t3 - 2.0 * t2 + t) * ma + (3.0 * t2 - 2.0 * t3) * b + (t3 - t2) * mb
 
 
-## Les quatre pieds à leur place de repos ; `repose` : un postérieur se délasse, sur la pince.
-func _debout(repose := 0.0) -> void:
+func _debout() -> void:
 	for m in 4:
 		var pied := places[StringName("sabot" + OssatureCheval.MEMBRES[m])]
-		if m == 3:
-			_membre(m, _sur_pince(pied, pied.z - 0.05 * repose, -0.55 * repose), -0.3 * repose, -0.55 * repose)
-		else:
-			_membre(m, pied, 0.0, 0.0)
+		# Arrêt ouvert : le bipède proche encadre celui du fond.
+		pied.z += (-0.065 if m % 2 else 0.059) * (1.0 if m < 2 else -1.25)
+		_membre(m, pied, 0.0, 0.0, 1.0)
 
 
-func _arret(t: float) -> void:
-	var a := TAU * t
-	var souffle := sin(a * 2.0)
-	var repose := smoothstep(0.15, 0.25, t) * (1.0 - smoothstep(0.82, 0.92, t))
-	_y = -0.008 - 0.006 * repose + 0.002 * souffle
-	_tourner(&"corps", 0.003 * souffle, 0.0, 0.018 * repose)
-	_tourner(&"bassin", 0.0, 0.0, 0.03 * repose)
-	_tourner(&"poitrail", 0.006 * souffle)
-	_tourner(&"cou1", -0.1 - 0.05 * repose + 0.012 * souffle, 0.05 * sin(a))
-	_tourner(&"cou2", -0.05 * repose, 0.09 * sin(a))
-	_tourner(&"tete", 0.02 + 0.03 * sin(a * 3.0), 0.1 * sin(a - 0.5), 0.0)
-	_tourner(&"queue1", 0.0, 0.0, 0.0)
-	_tourner(&"queue2", 0.0, 0.0, 0.32 * sin(a * 5.0) * exp(-pow((t - 0.6) / 0.09, 2.0)))
-	_debout(repose)
+# Pose de référence uniquement. Les décisions de Barq sont prises en jeu.
+func _arret(_t: float) -> void:
+	_y = -0.008
+	_tourner(&"cou1", 0.1)
+	_tourner(&"cou2", -0.06)
+	_tourner(&"tete", -0.183)
+	_debout()
 
 
 ## Le nez au ras de l'herbe : l'encolure descend jusqu'à ce que le bout du nez soit à 4 cm du sol.
@@ -218,7 +254,7 @@ func _broute(t: float) -> void:
 		else:
 			haut = k
 	_tourner(&"machoire", -0.05 + 0.05 * sin(a * 12.0))
-	_tourner(&"queue2", 0.0, 0.0, 0.3 * sin(a * 6.0) * exp(-pow((t - 0.4) / 0.08, 2.0)))
+
 	_debout()
 
 
@@ -248,7 +284,7 @@ func _saut(t: float) -> void:
 	_tourner(&"cou1", -0.35 * sin(PI * t) - tangage * 0.5)
 	_tourner(&"cou2", -0.1 * sin(PI * t))
 	_tourner(&"tete", 0.3 * sin(PI * t))
-	_tourner(&"queue1", -0.5 * sin(PI * t))
+
 	for m in 4:
 		var avant := m < 2
 		var pied := places[StringName("sabot" + OssatureCheval.MEMBRES[m])]
