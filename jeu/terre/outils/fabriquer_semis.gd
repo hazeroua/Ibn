@@ -1,6 +1,7 @@
 extends SceneTree
 ## Sème arbres, haies, murets et rochers d'après les parcelles et les milieux : `donnees/semis.res`.
 ##   node outils/godot.mjs script res://terre/outils/fabriquer_semis.gd
+## Puis fabriquer_route.gd sur ce tirage et le relief de départ, avant les lieux.
 
 const GeoTerre := preload("res://terre/outils/geo.gd")
 const DONNEES := "res://terre/donnees/"

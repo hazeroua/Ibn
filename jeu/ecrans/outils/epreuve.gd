@@ -5,6 +5,7 @@ var feuille := Image.create_empty(1920,1080,false,Image.FORMAT_RGBA8)
 var papier := _ouvrir("tunis")
 var ornement := _ouvrir("ornements")
 var atlas := _ouvrir("miniatures")
+var meules := _ouvrir("meules")
 var fond := _ouvrir("pays")
 var ville := false
 var surplus := Vector2.ZERO
@@ -99,7 +100,7 @@ func prendre(carte: Node2D,nom: String) -> void:
 		var d := spr.scale*spr.region_rect.size
 		if not Rect2(Vector2.ZERO,Vector2(1920,1080)).grow(d.x/2).has_point(spr.global_position):
 			continue
-		_poser(atlas,spr.region_rect,Rect2(spr.global_position-d/2,d))
+		_poser(meules if v.lieu == &"trois_meules" else atlas,spr.region_rect,Rect2(spr.global_position-d/2,d))
 		if v._image and v.self_modulate.a>0:
 			_mot(v._legende,v.global_position.x,v.global_position.y,v._taille,ROUGE if v.indice==0 else ENCRE,v._police,660,false,8)
 	if not ville:

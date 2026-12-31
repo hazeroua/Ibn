@@ -17,6 +17,13 @@ var hasard := RandomNumberGenerator.new()
 
 func _initialize() -> void:
 	hasard.seed = 1347
+	if "--route" in OS.get_cmdline_user_args() or "--route" in OS.get_cmdline_args():
+		var papier := Image.load_from_file("res://ecrans/pays.png")
+		_route(papier)
+		var erreur := papier.save_png("res://ecrans/pays.png")
+		print("Retouche ",error_string(erreur))
+		quit(int(erreur != OK))
+		return
 	var toits: Array = JSON.parse_string(FileAccess.get_file_as_string(SOURCE+"toits.json"))
 	if toits.is_empty():
 		push_error("Lancer d’abord toitures.mjs")
@@ -40,6 +47,7 @@ func _initialize() -> void:
 	_pistes(false)
 	_tirer(carte,cap,0,HAUT,"-3328 -2304 6656 4608")
 	_ville(carte,toits)
+	_route(carte)
 	print("Territoires ",carte.get_size()," ",error_string(carte.save_png("res://ecrans/pays.png")))
 	quit()
 
@@ -134,16 +142,66 @@ func _pistes(ville: bool) -> void:
 			continue
 		var chemin := _chemin(geo.pistes[nom])
 		var largeur: float = geo.TRACES[nom][0]*2
-		if ville:
-			p.forme(chemin,"none",largeur+1.15,"#a6693b")
-			p.forme(chemin,"none",largeur,"#fff1c1")
-			p.forme(chemin,"none",0.82,"#b7512f")
-		else:
-			p.forme(chemin,"none",largeur+11,"#ffeecc")
-			p.forme(chemin,"none",largeur+5,"#952b18")
-			p.forme(chemin,"none",2.4,"#f9b555")
+		_encrer(chemin,largeur,ville)
 	_aqueduc(Geo.AQUEDUC_DEBUT,Geo.AQUEDUC_FIN,0.27 if ville else 1.0)
 	_aqueduc(Vector2(249,66),Vector2(349,66),0.27 if ville else 0.54)
+
+
+func _encrer(chemin: String, largeur: float, ville: bool) -> void:
+	if ville:
+		p.forme(chemin,"none",largeur+1.15,"#a6693b")
+		p.forme(chemin,"none",largeur,"#fff1c1")
+		p.forme(chemin,"none",0.82,"#b7512f")
+	else:
+		p.forme(chemin,"none",largeur+11,"#ffeecc")
+		p.forme(chemin,"none",largeur+5,"#952b18")
+		p.forme(chemin,"none",2.4,"#f9b555")
+
+
+## --route sur la planche de départ. Seul le trait antialiasé modifie le papier.
+func _route(carte: Image) -> void:
+	var route := preload("res://terre/outils/piste.gd").new()
+	hasard.seed = 1764
+	for i in 2:
+		var h := BAS if i else HAUT
+		var y := HAUT if i else 0
+		var fond := carte.get_region(Rect2i(0,y,LARGEUR,h))
+		var avant := fond.duplicate() as Image
+		fond.convert(Image.FORMAT_RGBA8)
+		_encrer(_chemin(route.points),6.0,i==1)
+		_tirer(carte,fond,y,h,route.lieu.cadres[i])
+		var modifie := 0
+		for j in h:
+			for x in LARGEUR:
+				if avant.get_pixel(x,j) != carte.get_pixel(x,j+y):
+					modifie += 1
+		print("Pixels retouchés ",modifie," / ",h*LARGEUR)
+	var icone := Image.create_empty(2*CASE,CASE,false,Image.FORMAT_RGBA8)
+	for i in 2:
+		p.esquisse = i==1
+		p.ovale(0,39,85,19,p.SAFRAN)
+		p.minaret(-22,24,0.93)
+		p.coupole(6,1,0.77,p.CHAUX)
+		p.maison(-42,29,1.22,p.CHAUX)
+		p.maison(7,29,0.87,p.OR)
+		p.maison(39,38,1.14,p.CHAUX)
+		p.arbre(65,40,0.77)
+		p.arbre(-61,42,0.84)
+		p.maison(-12,39,0.9,p.SAFRAN)
+		for k in 3:
+			p.poser(-20+k*18,53-abs(k-1)*5,1,k*18-12)
+			p.ovale(0,0,11,8,p.CHAUX)
+			p.ovale(0,0,3,2,p.OMBRE)
+			p.fin()
+		var img := Image.new()
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-96 -108 192 192"><g stroke-linejoin="round">'+"".join(p.traits)+"</g></svg>"
+		p.traits.clear()
+		if img.load_svg_from_string(svg) != OK:
+			push_error("Dessin des Trois Meules")
+			return
+		icone.blit_rect(img,Rect2i(0,0,CASE,CASE),Vector2i(i*CASE,0))
+	icone.fix_alpha_edges()
+	print("Vignette ",error_string(icone.save_png("res://ecrans/meules.png")))
 
 
 func _aqueduc(a: Vector2,b: Vector2,k: float) -> void:

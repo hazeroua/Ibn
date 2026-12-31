@@ -14,6 +14,7 @@ uniform sampler2DArray couleurs : source_color, filter_linear_mipmap, repeat_dis
 uniform sampler2D chaumes : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pailles : filter_linear_mipmap, repeat_disable;
 // 0 : herbe et cultures ; 1 : cailloux ; 2 : petites plantes scannées ; 3 : chaume serré ; 4 : brins proches ; 5 : chaume sur éventails.
+uniform vec3 halte;
 uniform int sorte = 0;
 uniform float rayon = 30.0;
 // 6 : graminées intermédiaires, deux gerbes croisées.
@@ -62,6 +63,7 @@ void vertex() {
 	float bord = sols.g * 17.0 - 4.0;
 	float present = 0.0;
 	float haut = 1.0;
+	float usage = 0.0;
 	vec3 teinte = vec3(1.0);
 	vec2 q = max(abs(xz) - vec2(170.0, 150.0), vec2(0.0));
 	bool dehors = q.x + q.y > 2.0 && max(abs(xz.x), abs(xz.y)) < DEMI;
@@ -133,6 +135,14 @@ void vertex() {
 			if (c == JACHERE) haut *= 1.08;
 			teinte = ton_du_pre(milieu, bruit.r, h1);
 		}
+		// Un cran d'alpha dans le blé non salé distingue les épis encore debout.
+		// Les mêmes gerbes, le même vent et les mêmes distances que le chaume.
+		if (ble && sols.a > 0.002 && sols.a < 0.005) {
+			float mur = smoothstep(1.5, 3.2, bord);
+			haut = mix(haut, 0.76 + 0.28 * h3 + 0.17 * bruit.g, mur);
+			present = max(present, mur * (sorte == 3 ? 0.42 : 0.88));
+			teinte = mix(teinte, vec3(0.61, 0.43, 0.135) * (0.72 + 0.5 * h1), mur * 0.78);
+		}
 	} else if (sorte == 1) {
 		present = clamp(0.38 + milieu.g * 0.8 + 0.35 * smoothstep(2.5, 0.3, abs(piste - 0.6)) + 0.5 * smoothstep(1.5, 0.2, abs(bord)), 0.0, 1.0) * (1.0 - 0.75 * milieu.r) * (1.0 - sols.a);
 		present *= mix(1.0, 0.25, smoothstep(-0.2, -1.0, piste));
@@ -144,6 +154,11 @@ void vertex() {
 			present = max(present, 0.48 + 0.35 * bruit.g);
 			if (h1 < 0.40) teinte = vec3(0.43, 0.27, 0.16);
 		}
+		// Terre battue. Toute la correction reste au sommet du caillou.
+		usage = 1.0 - smoothstep(0.45 * halte.z, halte.z, distance(xz, halte.xy));
+		present *= mix(1.0, 0.08 + 0.23 * bruit.r, usage);
+		haut *= mix(1.0, 0.38 + 0.76 * h2, usage);
+		teinte = mix(teinte, vec3(0.81 + 0.28 * h1), usage);
 	} else {
 		present = smoothstep(0.45, 0.8, milieu.b + (bruit.b - 0.5) * 0.7) * smoothstep(0.1, 1.0, piste) * (1.0 - smoothstep(1.0, 2.0, bord) * 0.75);
 		haut = mix(0.8, 1.7, h3);
@@ -237,6 +252,7 @@ void vertex() {
 	} else {
 		p = v * haut * taille * grandir;
 		if (sorte == 1) {
+			if (usage > 0.0) n = normalize(mix(n, vec3(pente.x, 1.0, pente.y), 0.64 * usage));
 			p.y *= 0.62 + 0.30 * h1;
 			teinte *= mix(0.77, 1.05, smoothstep(0.0, 0.08, v.y));
 		}

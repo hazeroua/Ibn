@@ -39,6 +39,7 @@ func _initialize() -> void:
 	for m: Vector3 in GeoTerre.MAISONS:
 		_maison_des_champs(m)
 	_reperes()
+	preload("res://terre/outils/trois_meules.gd").new().batir(self)
 	var s := PackedScene.new()
 	s.pack(_racine)
 	var e := ResourceSaver.save(s, DONNEES + "lieux.scn", ResourceSaver.FLAG_COMPRESS)
@@ -73,7 +74,7 @@ func _finir(nom: String, t: Trousse, loin := 900.0) -> void:
 	i.name = nom
 	i.mesh = m
 	i.visibility_range_end = loin
-	i.visibility_range_end_margin = 40.0
+	i.visibility_range_end_margin = minf(40.0, loin*0.1) if nom.begins_with("Meules") else 40.0
 	i.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_ajouter(i)
 	_corps(nom + "Corps", t.solides)
@@ -275,6 +276,12 @@ func _cimetiere() -> void:
 func _puits() -> void:
 	var t := Trousse.new()
 	var o := _sol(-420, 640, 0.5, 0.3)
+	balancier(t, o)
+	_finir("Puits", t)
+	_repere(&"puits", o.translated_local(Vector3(0, 0.3, 1.9)), {&"rayon": 1.35})
+
+
+func balancier(t: Trousse, o: Transform3D) -> void:
 	t.tube(&"pierre", o, 1.35, 1.25, 1.1, 18, PIERRE, false, true)
 	t.tube(&"pierre", o.translated_local(Vector3(0, 1.1, 0)), 1.35, 1.35, 0.14, 18, PIERRE.lightened(0.06))
 	t.tube(&"terre", o.translated_local(Vector3(0, 1.245, 0)), 0.85, 0.85, 0.004, 18, Color("2a211c"))
@@ -289,17 +296,17 @@ func _puits() -> void:
 		var a := o.translated_local(Vector3(-1.4, 0, z)) * Transform3D(Basis(Vector3.UP, 0.15 * signf(z)), Vector3.ZERO)
 		t.boite(&"pierre", a, Vector3(3.6, 0.85, 1.1), PIERRE.darkened(0.04), true, 0.04)
 		t.boite(&"terre", a.translated_local(Vector3(0, 0.851, 0)), Vector3(3.1, 0.004, 0.62), Color("4e6f6a"))
-	_finir("Puits", t)
-	_repere(&"puits", o.translated_local(Vector3(0, 0.3, 1.9)), {&"rayon": 1.35})
 
 
-func _maison(t: Trousse, o: Transform3D, taille: Vector3, teinte: Color, porte: Color) -> void:
+func _maison(t: Trousse, o: Transform3D, taille: Vector3, teinte: Color, porte: Color, details: Trousse = null) -> void:
 	t.boite(&"pierre", o.translated_local(Vector3(0, -1.4, 0)), Vector3(taille.x + 0.25, 1.75, taille.z + 0.25), PIERRE.darkened(0.08), true)
 	t.boite(&"chaux", o.translated_local(Vector3(0, 0.2, 0)), Vector3(taille.x, taille.y, taille.z), teinte, true, 0.06)
 	# Acrotère : le toit est une terrasse.
 	for s: float in [-1.0, 1.0]:
 		t.boite(&"chaux", o.translated_local(Vector3(0, taille.y + 0.2, s * (taille.z * 0.5 - 0.2))), Vector3(taille.x - 0.1, 0.55, 0.28), teinte.lightened(0.02), false, 0.03)
 		t.boite(&"chaux", o.translated_local(Vector3(s * (taille.x * 0.5 - 0.2), taille.y + 0.2, 0)), Vector3(0.28, 0.55, taille.z - 0.1), teinte.lightened(0.02), false, 0.03)
+	if details:
+		t = details
 	_porte(t, o.translated_local(Vector3(-taille.x * 0.18, 0.32, -taille.z * 0.5 - 0.02)), porte)
 	t.boite(&"bois", o.translated_local(Vector3(taille.x * 0.27, 1.75, -taille.z * 0.5 + 0.02)), Vector3(0.6, 0.7, 0.14), porte.darkened(0.15))
 	# Les poutres du plafond dépassent du mur.

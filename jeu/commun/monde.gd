@@ -21,7 +21,9 @@ const DEMI_MONDE := 2000.0
 const DEPART := Vector3(22.0, SOL_TUNIS, -4.0)
 
 ## x, z et rayon en mètres : mêmes lieux que Docs/CONCEPTION.md, section 3.
-const LIEUX: Dictionary[StringName, Vector3] = {
+const IFRIQIYA := preload("res://terre/donnees/lieux_ifriqiya.tres")
+var LIEUX: Dictionary[StringName, Vector3] = {
+	IFRIQIYA.cle: IFRIQIYA.lieu(),
 	&"tunis": Vector3(0, 0, 230), &"lac": Vector3(620, 40, 190), &"carthage": Vector3(1150, -750, 110),
 	&"sebkha": Vector3(-750, -520, 260), &"oliveraie": Vector3(-350, 330, 150), &"village": Vector3(-180, -640, 80),
 	&"puits": Vector3(-420, 640, 45), &"montagne": Vector3(-1000, 1550, 400), &"campement_armee": Vector3(-980, 720, 90),

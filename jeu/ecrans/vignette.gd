@@ -6,7 +6,7 @@ const Veille := preload("res://ecrans/veille.gd")
 const CASE := 192
 const CLES: Array[StringName] = [&"tunis",&"carthage",&"village",&"oliveraie",&"puits",&"montagne",
 	&"campement_armee",&"marabout",&"nomades",&"oasis",&"zitouna",&"place",&"souk",&"bains",
-	&"kasbah",&"bab_el_bhar",&"bab_souika",&"bab_jedid",&"lac",&"sebkha"]
+	&"kasbah",&"bab_el_bhar",&"bab_souika",&"bab_jedid",&"lac",&"sebkha",&"trois_meules"]
 # Diamètre, déport du nom, hauteur du dessin au-dessus du point visé.
 const COTES := [
 	Vector4(149,-158,-16,34), Vector4(110,-38,65,11), Vector4(96,133,-16,18),
@@ -15,7 +15,7 @@ const COTES := [
 	Vector4(126,-9,89,0), Vector4(157,-28,98,8), Vector4(56,133,-35,-23),
 	Vector4(91,149,0,0), Vector4(90,145,0,0), Vector4(158,0,70,19),
 	Vector4(86,152,-45,4), Vector4(84,145,-43,0), Vector4(84,-132,43,0),
-	Vector4(409,35,0,0), Vector4(561,0,0,0)
+	Vector4(409,35,0,0), Vector4(561,0,0,0), Vector4(110,-6,57,17)
 ]
 var lieu: StringName
 var point: Vector2
@@ -48,13 +48,19 @@ func installer(i: int, connu: bool, nouveau: bool, corps: float, images: Texture
 			# Centre du bâtiment dans fabriquer_lieux, à l'intérieur du rayon de visite.
 			point = Vector2(374,459)
 	facteur = minf(corps,1.1)
-	_taille = roundi((50 if i==0 else (36 if urbain or i>=18 else 38))*facteur)
-	_police = italique if i>=18 else gras
+	_taille = roundi((50 if i==0 else (36 if urbain or (i == 18 or i == 19) else 38))*facteur)
+	_police = italique if (i == 18 or i == 19) else gras
 	_demi = Vector2(_police.get_string_size(_legende,HORIZONTAL_ALIGNMENT_LEFT,-1,_taille).x/2,_taille*0.55)
-	_image = _gravure(images,i if connu else i+20)
+	var lavis_i := i
+	var trait_i := i+20
+	if lieu == &"trois_meules":
+		images = load("res://ecrans/meules.png")
+		lavis_i = 0
+		trait_i = 1
+	_image = _gravure(images,lavis_i if connu else trait_i)
 	_laver = connu and nouveau
 	if _laver:
-		_crayon = _gravure(images,i+20)
+		_crayon = _gravure(images,trait_i)
 		_image.material = lavis
 	elif not connu:
 		_crayon = _image
@@ -76,12 +82,12 @@ func situer(origine: Vector2, zoom: float, detail: float, depot: float, cadre: R
 	var opacite := detail if urbain else (1.0-detail if indice==0 else 1.0)
 	var ancre := origine+point*zoom
 	var k := clampf(zoom/(2.55 if urbain else 0.249),0.55,1.28)
-	var taille := _decalage.x*(zoom if indice>=18 else k)
+	var taille := _decalage.x*(zoom if (indice == 18 or indice == 19) else k)
 	visible = opacite>0.001 and cadre.grow(taille*0.65+260).has_point(ancre)
 	if not visible:
 		return
 	var decalage := Vector2(_decalage.y,_decalage.z)*k
-	if indice>=18:
+	if (indice == 18 or indice == 19):
 		decalage.y = -taille*0.4-37
 	elif indice==10:
 		decalage.y = maxf(decalage.y,26.5*zoom+30)

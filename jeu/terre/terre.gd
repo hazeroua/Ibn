@@ -15,6 +15,8 @@ var _semis: SemisTerre
 var _pres: Array[Nappes] = []
 var _tapis: Array[TapisTerre] = []
 var _estive: Estive
+const VieVillage := preload("res://terre/vie_village.gd")
+var _village: VieVillage
 var _tiges: Array[ShaderMaterial] = []
 
 
@@ -58,6 +60,9 @@ func _ready() -> void:
 	_estive.name = "Estive"
 	_estive.bruit = cartes[&"carte_bruit"]
 	add_child(_estive)
+	_village = VieVillage.new()
+	add_child(_village)
+	_village.installer(_estive)
 	add_child((load(DONNEES + "navigation.scn") as PackedScene).instantiate())
 	_suivre(Monde.DEPART, Vector3.LEFT)
 
@@ -93,7 +98,9 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 	if is_instance_valid(cheval):
 		var pied := cheval.global_position
 		sabots = Vector4(pied.x, pied.y, pied.z, 1.42)
-	_estive.suivre(p, h.global_position if is_instance_valid(h) else Vector3(0, -500, 0))
+	var visiteur := h.global_position if is_instance_valid(h) else Vector3(0,-500,0)
+	_estive.suivre(p,visiteur)
+	_village.suivre(p,visiteur)
 	for m in _tiges:
 		m.set_shader_parameter(&"pas", pas)
 		m.set_shader_parameter(&"sabots", sabots)
@@ -137,7 +144,9 @@ func _poser_lieux(cartes: Dictionary) -> void:
 		var m: Mesh = lot.multimesh.mesh if lot else (n as MeshInstance3D).mesh
 		for k in m.get_surface_count():
 			var nom := StringName((m as ArrayMesh).surface_get_name(k))
-			if lot and (String(n.name).begins_with("Aqueduc") or String(n.name).begins_with("ArcadesLac")):
+			if nom == &"marche":
+				m.surface_set_material(k, Ambiance.matiere(nom))
+			elif lot and (String(n.name).begins_with("Aqueduc") or String(n.name).begins_with("ArcadesLac")):
 				var arche := nom == &"pierre_taillee" and ("Tablier" in String(n.name) or "Arcade" in String(n.name).trim_prefix("ArcadesLac"))
 				var cle := String(nom) + ("_arc" if arche else "")
 				if not pierres.has(cle):
@@ -157,6 +166,8 @@ func _poser_lieux(cartes: Dictionary) -> void:
 func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayon: float, densite: float) -> ShaderMaterial:
 	var m := _matiere("res://terre/tapis.gdshader", cartes)
 	m.set_shader_parameter(&"sorte", sorte)
+	if sorte == 1:
+		m.set_shader_parameter(&"halte", Monde.IFRIQIYA.lieu())
 	m.set_shader_parameter(&"couleurs", load("res://terre/flore/couleurs.webp"))
 	if sorte == 0 or sorte == 4 or sorte == 6:
 		var pre := Nappes.new()
@@ -188,7 +199,7 @@ func compter(vue: Callable) -> Dictionary[String, Vector2i]:
 		r["tapis"] += t.compter(vue)
 	for pre in _pres:
 		r["tapis"] += pre.compter()
-	r["estive"] = _estive.compter(vue)
+	r["estive"] = _estive.compter(vue) + _village.compter(vue)
 	r["lieux"] = Vector2i.ZERO
 	for n in get_node(^"Lieux").find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D

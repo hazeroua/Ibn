@@ -15,6 +15,7 @@ const CORPS: Array[Array] = [["Gens", 1, 0.5, 1.75], ["Betes", 2, 1.25, 2.5]]
 
 var _relief: DonneesRelief
 var _geo := GeoTerre.new()
+var _route := preload("res://terre/outils/piste.gd").new()
 var _obstacles: Dictionary[Vector2i, PackedVector3Array] = {}
 var _faits := 0
 
@@ -51,7 +52,7 @@ func _initialize() -> void:
 				n.detail_sample_distance = 48.0
 				n.detail_sample_max_error = 5.0
 				n.border_size = MARGE
-				n.filter_baking_aabb = AABB(Vector3(i * DEMI - 2000.0 - MARGE, -20.0, j * DEMI - 2000.0 - MARGE), Vector3(CARREAU + MARGE * 2.0, 360.0, CARREAU + MARGE * 2.0))
+				n.filter_baking_aabb = AABB(Vector3(i * DEMI - DonneesRelief.DEMI - MARGE, -20.0, j * DEMI - DonneesRelief.DEMI - MARGE), Vector3(CARREAU + MARGE * 2.0, 360.0, CARREAU + MARGE * 2.0))
 				var r := NavigationRegion3D.new()
 				r.name = "%s_%d_%d" % [c[0], i, j]
 				r.navigation_mesh = n
@@ -91,24 +92,30 @@ func _initialize() -> void:
 ## Le relief d un carreau qui commence au demi-carreau (ti, tj), une maille sur deux, là où l'on a le droit d'aller.
 func _terrain(ti: int, tj: int) -> PackedVector3Array:
 	var faces := PackedVector3Array()
-	var c := Vector2((ti + 1) * DEMI - 2000.0, (tj + 1) * DEMI - 2000.0)
+	var c := Vector2((ti + 1) * DEMI - DonneesRelief.DEMI, (tj + 1) * DEMI - DonneesRelief.DEMI)
 	var points := PackedVector2Array()
 	for nom in _geo.pistes:
 		for p in _geo.pistes[nom]:
 			if maxf(absf(p.x - c.x), absf(p.y - c.y)) < CARREAU * 0.5 + COULOIR + MARGE:
 				points.append(p)
-	if points.is_empty() and GeoTerre.distance_mur(c.x, c.y) > TOUR + CARREAU:
+	for p in _route.points:
+		if p.distance_squared_to(c) < pow(CARREAU+MARGE,2):
+			points.append(p)
+	var place := _route.lieu.replat
+	var village := c.distance_to(_route.centre) < place + CARREAU
+	if not village and points.is_empty() and GeoTerre.distance_mur(c.x, c.y) > TOUR + CARREAU:
 		return faces
 	for j in range(maxi(tj * 32 - 2, 0), mini(tj * 32 + 66, DonneesRelief.CASES), 2):
 		for i in range(maxi(ti * 32 - 2, 0), mini(ti * 32 + 66, DonneesRelief.CASES), 2):
-			var x := (i + 1) * DonneesRelief.PAS - 2000.0
-			var z := (j + 1) * DonneesRelief.PAS - 2000.0
+			var x := (i + 1) * DonneesRelief.PAS - DonneesRelief.DEMI
+			var z := (j + 1) * DonneesRelief.PAS - DonneesRelief.DEMI
 			var d := GeoTerre.distance_mur(x, z)
-			if d < 2.0 or not (d < TOUR or _proche(points, Vector2(x, z))):
+			var au_village := village and Vector2(x,z).distance_to(_route.centre) < place
+			if d < 2.0 or not (d < TOUR or au_village or _proche(points, Vector2(x, z))):
 				continue
 			var v: Array[Vector3] = []
 			for q: Vector2i in [Vector2i(0, 0), Vector2i(2, 0), Vector2i(0, 2), Vector2i(2, 2)]:
-				v.append(Vector3((i + q.x) * DonneesRelief.PAS - 2000.0, _relief.hauteurs[(j + q.y) * DonneesRelief.COTE + i + q.x], (j + q.y) * DonneesRelief.PAS - 2000.0))
+				v.append(Vector3((i + q.x) * DonneesRelief.PAS - DonneesRelief.DEMI, _relief.hauteurs[(j + q.y) * DonneesRelief.COTE + i + q.x], (j + q.y) * DonneesRelief.PAS - DonneesRelief.DEMI))
 			if minf(minf(v[0].y, v[1].y), minf(v[2].y, v[3].y)) < -0.3:
 				continue
 			faces.append_array([v[0], v[1], v[2], v[1], v[3], v[2]])
@@ -161,8 +168,8 @@ func _boite(t: Transform3D, taille: Vector3) -> void:
 		f.append_array([p[k], p[q], p[q + 4], p[k], p[q + 4], p[k + 4]])
 	f.append_array([p[4], p[5], p[6], p[4], p[6], p[7]])
 	var r := taille.length() * 0.5 + MARGE
-	for j in range(floori((t.origin.z - r + 2000.0) / DEMI), floori((t.origin.z + r + 2000.0) / DEMI) + 1):
-		for i in range(floori((t.origin.x - r + 2000.0) / DEMI), floori((t.origin.x + r + 2000.0) / DEMI) + 1):
+	for j in range(floori((t.origin.z - r + DonneesRelief.DEMI) / DEMI), floori((t.origin.z + r + DonneesRelief.DEMI) / DEMI) + 1):
+		for i in range(floori((t.origin.x - r + DonneesRelief.DEMI) / DEMI), floori((t.origin.x + r + DonneesRelief.DEMI) / DEMI) + 1):
 			var c := Vector2i(i, j)
 			if not _obstacles.has(c):
 				_obstacles[c] = PackedVector3Array()

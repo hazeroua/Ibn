@@ -2,6 +2,7 @@ extends "res://ecrans/plume.gd"
 ## Le décor et les glyphes sont mis en cache par CanvasItem. Aucune boucle par image.
 
 const LIEUX := {
+	&"trois_meules": "Les Trois Meules",
 	&"tunis": "Tunis", &"lac": "Lac de Tunis", &"carthage": "Carthage",
 	&"sebkha": "La sebkha", &"oliveraie": "L’oliveraie", &"village": "L’Ariana",
 	&"puits": "Le Vieux Puits", &"montagne": "Djebel Zaghouan",
