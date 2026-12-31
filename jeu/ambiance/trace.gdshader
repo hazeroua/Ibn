@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx, depth_draw_never, shadows_disabled;
+render_mode diffuse_lambert, specular_schlick_ggx, depth_draw_never;
 // Voile mince des traces : l'alpha de sommet dit l'épaisseur, une photo de grain ronge le bord. CUSTOM0.x : matière.
 #include "res://ambiance/surface.gdshaderinc"
 

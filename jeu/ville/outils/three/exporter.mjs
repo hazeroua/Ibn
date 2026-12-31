@@ -47,7 +47,6 @@ function lecteur(g, centre, brut) {
 }
 
 const depart = Date.now(), { tunis, scene, ctx } = monter();
-for (let i = 0; i < 6; i++) tunis.decors.maj(new THREE.Vector3(20, 14, 0), 0.1);
 const sortie = { sol: plan.SOL, morceaux: [], series: [], decors: [], formes: [], poses: [], arbres: [], vendeurs: [], solides: [], cylindres: [], lampes: [], mosquees: [], pieces: [] };
 
 // Les quartiers : par tranche, ce qui se voit de près, les objets simples, les murs seuls
@@ -121,7 +120,7 @@ console.log('débord', sortie.formes.length, 'formes', sortie.poses.length, 'lot
 
 // Ce qui jonche les rues (paille, gravier, crottin, noyaux…) : le semeur de Three.js, promené sur toute la ville
 {
-  const { creerMenus } = await import('../../../../src/monde/sol_menus.js'), menus = creerMenus({ hauteur: () => plan.SOL });
+  const { creerMenus } = await import('../../../../src/monde/sol_menus.js'), menus = creerMenus(ctx.terrain);
   const vus = new Set(), genres = new Map(), BOUT = 16, ou = new THREE.Vector3();
   const oeilDroit = { position: ou, fov: 60, aspect: 1.6, getWorldDirection: (v) => v.set(0, -1, 0) };
   for (let x = -168; x <= 192; x += 48) for (let z = -144; z <= 176; z += 48) {
@@ -140,6 +139,16 @@ console.log('débord', sortie.formes.length, 'formes', sortie.poses.length, 'lot
   }
   let combien = 0;
   for (const [nom, { g, cases }] of genres) {
+    // ruban() pose chaque rive à une largeur du centre. Pour la paille, garder cette mesure
+    // (2,4 à 4,2 mm) sur le brin entier. Les deux triangles partagent deux sommets.
+    if (nom === 'paille') {
+      const p = g.attributes.position.array;
+      for (let i = 0; i < p.length; i += 18) for (let axe = 0; axe < 3; axe++) {
+        const j = i + axe, a = (p[j + 6] - p[j]) / 4, b = (p[j + 15] - p[j + 3]) / 4;
+        p[j] += a; p[j + 6] -= a; p[j + 9] -= a;
+        p[j + 3] += b; p[j + 12] += b; p[j + 15] -= b;
+      }
+    }
     const A = g.attributes, f = souder([[0, g.index ? g.index.count : A.position.count, g.index?.array]], (i) => [A.position.getX(i), A.position.getY(i), A.position.getZ(i), A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), oct(A.color.getX(i) / 3), oct(A.color.getY(i) / 3), oct(A.color.getZ(i) / 3), 1]);
     if (!f) continue; const k = sortie.formes.push({ nom, genre: 'menu', f }) - 1;
     for (const [cle, l] of cases) {

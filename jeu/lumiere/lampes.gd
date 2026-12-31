@@ -46,6 +46,8 @@ func _ready() -> void:
 		l.omni_range = PORTEE
 		l.omni_attenuation = CHUTE
 		l.light_specular = 0.4
+		# Ces accents sans ombres ont déjà leur halo et ne doivent pas traverser les murs.
+		l.light_volumetric_fog_energy = 0.0
 		l.shadow_enabled = false
 		l.visible = false
 		add_child(l)

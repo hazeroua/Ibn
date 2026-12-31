@@ -2,7 +2,7 @@ class_name Etalonnage
 ## L'image finale de la version Three.js : un réglage par lieu et par heure, et l'on glisse de l'un à l'autre.
 ## Les tables de couleurs sont calculées d'avance par ville/outils/three/fabriquer_tables.mjs, avec leurs pas intermédiaires.
 
-const OEIL: Array[String] = ["regard", "cible", "regardMin", "regardMax", "vignette", "grain", "eclat"]
+const OEIL: Array[String] = ["regard", "cible", "regardMin", "regardMax", "vignette", "grain", "eclat", "occlusion"]
 
 ## Ce que l'œil vise en ce moment : mêmes noms que dans src/coeur/rendu/ambiances.js.
 var oeil: Dictionary[String, float] = {}

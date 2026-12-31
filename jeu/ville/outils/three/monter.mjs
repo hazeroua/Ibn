@@ -18,12 +18,32 @@ export const THREE = await import('three');
 await import(pathToFileURL(RACINE + '/src/coeur/brume.js').href);
 export const relief = await import(pathToFileURL(RACINE + '/src/coeur/relief.js').href), plan = await import(pathToFileURL(RACINE + '/src/monde/batiments/plan.js').href);
 const { creerTunis } = await import(pathToFileURL(RACINE + '/src/monde/tunis.js').href);
+const { creerCollisions } = await import(pathToFileURL(RACINE + '/src/coeur/collisions.js').href);
+const { micro } = await import(pathToFileURL(RACINE + '/src/monde/sol_micro.js').href);
+const { enVille, lesDistances, placerRegards } = await import(pathToFileURL(RACINE + '/src/monde/sol_micro_ville.js').href);
+const detail = {};
+// terrain.js, hauteur : le pavage et les objets suivent le même petit relief après la pose des murs.
+function hauteur(x, z) {
+  if (!enVille(x, z) || !lesDistances()) return relief.hauteurAnalytique(x, z);
+  return plan.SOL + micro(x, z, plan.SOL, 0, detail).h;
+}
 export const cylindres = [], boites = [];
 const doux = (o) => new Proxy(o, { get: (t, k) => k in t ? t[k] : typeof k === 'symbol' ? undefined : undefined });
 export function monter() {
+  // adosser() et debord.mur() cherchent les façades avec libre(). Sans grille, toute rue devient une esplanade.
+  const grille = creerCollisions(relief.hauteurAnalytique);
+  boites.length = cylindres.length = 0;
+  const collisions = {
+    ...grille,
+    ajouterBoite(b) { boites.push(b); return grille.ajouterBoite(b); },
+    ajouterCylindre(c) { cylindres.push(c); return grille.ajouterCylindre(c); },
+  };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 5000);
   const ctx = doux({ scene, camera, renderer: new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'capabilities' ? { getMaxAnisotropy: () => 4, maxTextureSize: 8192 } : () => null }), temps: { heure: 11, jour: 1, vitesse: 1, dt: 0, ecoule: 0 }, qualite: { niveau: 3, ombres: true, menus: 1 }, ciel: null,
-    terrain: { oublier: rien, enraciner: rien, hauteur: relief.hauteurAnalytique, biome: relief.biome, LIEUX: relief.LIEUX, PISTES: relief.PISTES, normale: (x, z, v) => v.set(0, 1, 0), nappe: { habiller: (m, n) => { globalThis.SOL_MAT = m; }, uniformes: {}, oublier: rien } },
-    collisions: { ajouterBoite: (b) => boites.push(b), ajouterCylindre: (c) => cylindres.push(c), retirer: rien }, evenements: { emettre: rien, sur: rien, on: rien } });
-  return { tunis: creerTunis(ctx), scene, ctx };
+    terrain: { oublier: rien, enraciner: rien, hauteur, biome: relief.biome, LIEUX: relief.LIEUX, PISTES: relief.PISTES, normale: (x, z, v) => v.set(0, 1, 0), nappe: { habiller: (m, n) => { globalThis.SOL_MAT = m; }, uniformes: {}, oublier: rien } },
+    collisions, evenements: { emettre: rien, sur: rien, on: rien } });
+  const tunis = creerTunis(ctx);
+  placerRegards();
+  tunis.decors.maj(camera.position, true);
+  return { tunis, scene, ctx };
 }

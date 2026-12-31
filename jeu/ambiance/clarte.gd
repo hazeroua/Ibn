@@ -1,5 +1,5 @@
 class_name Clarte
-## La carte de lumière de la ville au fil du jour : onze moments calculés d'avance, fondus deux à deux.
+## La carte de lumière de la ville au fil du jour, calculée d'avance et fondue entre deux heures.
 ## Sert aussi à deviner ce que voit l'œil : `en(p)` rend la part du ciel et le soleil renvoyé en un point.
 
 const ORIGINE := Vector3(-177.5, 11.95, -157.5)
@@ -51,10 +51,28 @@ func suivre(heure: float) -> void:
 
 ## x : part du ciel visible ; y : soleil renvoyé ; z : soleil tamisé. (1, 0, 0) hors de la ville.
 func en(p: Vector3) -> Vector3:
-	var q := ((p - ORIGINE) / PAS).floor()
+	# Même filtrage trilinéaire que textureLod() dans am_eclairer, y compris au pied
+	# d'un mur. En dessous de la grille, le nuanceur lit la tranche basse, pas le plein ciel.
+	var q := (p - ORIGINE) / PAS
 	var i := _planches.images[0]
-	if q.x < 0.0 or q.y < 0.0 or q.z < 0.0 or q.x >= i.get_width() or q.y >= i.get_height() or q.z >= _tranches:
+	if q.x <= 0.0 or q.z <= 0.0 or q.x >= i.get_width() or q.y >= i.get_height() or q.z >= _tranches:
 		return Vector3(1.0, 0.0, 0.0)
-	var c := _planches.images[_a * _tranches + int(q.z)].get_pixel(int(q.x), int(q.y))
-	c = c.lerp(_planches.images[_b * _tranches + int(q.z)].get_pixel(int(q.x), int(q.y)), part)
+	q = (q - Vector3.ONE * 0.5).maxf(0.0)
+	var bas := Vector3i(q)
+	var haut := (bas + Vector3i.ONE).min(Vector3i(i.get_width(), i.get_height(), _tranches) - Vector3i.ONE)
+	var f := q - Vector3(bas)
+	var c := _lire(_a, bas, haut, f)
+	if part > 0.0:
+		c = c.lerp(_lire(_b, bas, haut, f), part)
 	return Vector3(c.r * c.r, c.g * c.g, c.b * c.b)
+
+
+func _lire(k: int, a: Vector3i, b: Vector3i, f: Vector3) -> Color:
+	var i := k * _tranches
+	return _plan(_planches.images[i + a.z], a, b, f).lerp(_plan(_planches.images[i + b.z], a, b, f), f.z)
+
+
+func _plan(i: Image, a: Vector3i, b: Vector3i, f: Vector3) -> Color:
+	var u := i.get_pixel(a.x, a.y).lerp(i.get_pixel(b.x, a.y), f.x)
+	var v := i.get_pixel(a.x, b.y).lerp(i.get_pixel(b.x, b.y), f.x)
+	return u.lerp(v, f.y)

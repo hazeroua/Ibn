@@ -10,14 +10,15 @@ const COUVERTURE := 0.42
 ## Teintes de base de batiments/outils.js et sol_ville.js pour la mesure par rayons.
 var _chaux := Color.hex(0xe4d7bfff).srgb_to_linear()
 const PIERRE := Color(0.335, 0.305, 0.262)
-const OUVERTURE_MAX := 2.2
 const SATURATION: Array[float] = [1.0, 1.1, 1.2]
-## Endroits qui ont leur propre image : x0, x1, z0, z1, plafond au-dessus du sol.
-const LIEUX: Dictionary[String, Array] = {
-	"souk": [[22.8, 37.2, 24.0, 88.0, 6.4]],
-	# Salle de la Zitouna, mosquée des Andalous
-	"mosquee": [[-46.0, 9.4, -2.2, 22.0, 11.0], [88.4, 97.2, 16.4, 26.6, 5.2]],
-}
+## atmosphere.js : x0, x1, z0, z1, plafond, étalonnage, poussière et amincissement.
+const LIEUX: Array[Array] = [
+	[22.8, 37.2, 24.0, 88.0, 6.4, "souk", 0.007, 0.02],
+	[-46.0, 9.4, -2.2, 22.0, 11.0, "mosquee", 0.024, 0.01],
+	[88.4, 97.2, 16.4, 26.6, 5.2, "mosquee", 0.02, 0.01],
+]
+const CLAIR := 0.0006
+const DORE := 0.0011
 
 var jour := Jour.new()
 ## Direction instantanée des ombres.
@@ -35,11 +36,14 @@ var _attente_oeil := 0.0
 var _rue: ShaderMaterial
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
-var _rayon := RayCast3D.new()
+var _poussiere := ShaderMaterial.new()
+var _densite := CLAIR
+var _amincir := 0.09
 var _regards := PackedVector3Array()
 var _lumiere := 0.19
 var _visee := 0.19
 
+@onready var _rayon := RayCast3D.new()
 @onready var _astre: DirectionalLight3D = $Astre
 @onready var _lampes: Lampes = $Lampes
 @onready var _bord := ($Bord/Voile as ColorRect).material as ShaderMaterial
@@ -85,11 +89,28 @@ func _preparer_air() -> void:
 	_air.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
 	_air.tonemap_white = BLANC
 	_air.fog_enabled = false
-	_air.ssao_radius = 0.9
-	_air.ssao_intensity = 1.8
-	_air.ssao_power = 1.4
+	# Seul l'astre diffuse dans le volume. La lumière du ciel et les rebonds ont leur propre carte.
+	_air.volumetric_fog_density = 0.0
+	_air.volumetric_fog_length = 55.0
+	_air.volumetric_fog_ambient_inject = 0.0
+	_air.volumetric_fog_gi_inject = 0.0
+	_air.volumetric_fog_anisotropy = 0.0
+	_air.volumetric_fog_sky_affect = 0.0
+	# Phase isotrope de Godot 1/(4π), maximum de la fonction de diffusion de Three.js 1,76.
+	_astre.light_volumetric_fog_energy = 4.0 * PI * 1.76
+	_poussiere.shader = preload("res://lumiere/poussiere.gdshader")
+	var volume := FogVolume.new()
+	volume.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD
+	volume.material = _poussiere
+	add_child(volume)
+	# Occlusion de contact de rendu.js. Garder la lumière des surfaces voisines dans les creux.
+	_air.ssao_radius = 1.0
+	_air.ssao_power = 1.0
 	_air.ssao_detail = 0.3
 	_air.ssao_light_affect = 0.35
+	# Sous le pas de la grille de clarté, les objets visibles renvoient leur propre couleur.
+	_air.ssil_radius = Clarte.PAS.x
+	_air.ssil_normal_rejection = 1.0
 	_air.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	_air.glow_bloom = 0.0
 	_air.glow_hdr_threshold = 2.0
@@ -99,12 +120,20 @@ func _preparer_air() -> void:
 
 func _regler() -> void:
 	var portee: float = Reglages.niveau()["portee"]
+	var belle := Reglages.qualite >= 2
+	var fine := Reglages.qualite >= 3
 	_astre.directional_shadow_max_distance = portee
+	_astre.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if belle else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# La première carte couvre toujours les vingt premiers mètres : c'est là qu'on regarde les gens.
 	_astre.directional_shadow_split_1 = 20.0 / portee
-	_astre.directional_shadow_blend_splits = Reglages.qualite >= 2
+	_astre.directional_shadow_split_2 = minf(44.0 / portee, 0.5)
+	_astre.directional_shadow_split_3 = 0.65
+	_astre.directional_shadow_blend_splits = belle
 	_air.ssao_enabled = Reglages.qualite >= 1
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 35.0, 80.0)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if belle else RenderingServer.ENV_SSAO_QUALITY_LOW, not fine, 0.5, 2, 50.0, 90.0)
+	_air.ssil_enabled = belle
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, not fine, 0.5, 2, 35.0, 55.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size(192 if fine else 128, 128 if belle else 64)
 	_air.glow_enabled = Reglages.qualite >= 1
 	_air.adjustment_saturation = SATURATION[Reglages.couleurs]
 
@@ -128,7 +157,7 @@ func _process(delta: float) -> void:
 	_poser_astre()
 	_derive += Vector2(0.00055, 0.0002) * delta * 0.9
 	_poser_ciel(h)
-	_choisir_image(h, 1.6 if jour.nuit > 0.55 or _lieu() != "" else 4.0)
+	_choisir_image(h, delta)
 	if _image.avancer(delta):
 		_air.adjustment_color_correction = _image.table
 	_lumiere = lerpf(_lumiere, _visee, 1.0 - exp(-delta * (2.8 if _visee > _lumiere else 1.1)))
@@ -218,26 +247,45 @@ func _globale(nom: StringName, c: Color) -> void:
 	RenderingServer.global_shader_parameter_set(nom, Vector3(c.r, c.g, c.b))
 
 
-func _lieu() -> String:
+func _choisir_image(h: float, delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return ""
-	var p := camera.global_position
-	for nom in LIEUX:
-		for l: Array in LIEUX[nom]:
-			if p.x > l[0] and p.x < l[1] and p.z > l[2] and p.z < l[3] and p.y < Monde.SOL_TUNIS + float(l[4]):
-				return nom
-	return ""
-
-
-func _choisir_image(h: float, secondes: float) -> void:
-	var lieu := _lieu()
+	var p := camera.global_position if camera else Vector3.ZERO
 	var basse := (h > 5.4 and h < 8.0) or (h > 16.0 and h < 18.8)
-	_image.aller("nuit_monde" if jour.nuit > 0.55 else lieu if lieu != "" else "dore" if basse else "jour", secondes)
+	var nom := "dore" if basse else "jour"
+	var densite := DORE if basse else CLAIR
+	var amincir := 0.09
+	var secondes := 4.0
+	for l in LIEUX:
+		if p.x > l[0] and p.x < l[1] and p.z > l[2] and p.z < l[3] and p.y < Monde.SOL_TUNIS + float(l[4]):
+			nom = l[5]
+			densite = l[6]
+			amincir = l[7]
+			secondes = 1.6
+			break
+	if jour.nuit > 0.55:
+		nom = "nuit_monde"
+		secondes = 1.6
+	_image.aller(nom, secondes if delta > 0.0 else 0.0)
+	var k := 1.0 - exp(-delta * 1.4) if delta > 0.0 else 1.0
+	_densite = lerpf(_densite, densite * (1.0 - jour.nuit * 0.6), k)
+	_amincir = lerpf(_amincir, amincir, k)
+	# Seuil et raccord de lireAir() : rien à calculer au grand air en plein jour.
+	var d := _densite
+	if d < DORE:
+		d = maxf(0.0, (d - CLAIR * 1.02) * DORE / (DORE - CLAIR * 1.02))
+	var visible_ici := d > 0.0 and Reglages.qualite >= 1 and camera != null
+	if _air.volumetric_fog_enabled != visible_ici:
+		_air.volumetric_fog_enabled = visible_ici
+	if visible_ici:
+		_poussiere.set_shader_parameter(&"regard", Vector4(p.x, p.y, p.z, d))
+		_poussiere.set_shader_parameter(&"astre", Vector4(direction.x, direction.y, direction.z, _amincir))
 
 
 func _ouvrir() -> void:
 	_air.tonemap_exposure = pose
+	var occlusion := _image.oeil["occlusion"]
+	if not is_equal_approx(_air.ssao_intensity, occlusion):
+		_air.ssao_intensity = occlusion
 	# L'éclat déborde autour des sources, plus la nuit que le jour.
 	_air.glow_intensity = _image.oeil["eclat"] * 5.0
 	_bord.set_shader_parameter(&"vignette", _image.oeil["vignette"])
@@ -288,8 +336,7 @@ func _touche(ici: Vector3, trajet: Vector3) -> bool:
 
 func _exposer(luminance: float) -> float:
 	var o := _image.oeil
-	# Sous les voûtes du souk, nos rayons jugent plus sombre que Three.js ne mesurait : l'œil s'y ouvre moins.
-	return clampf(pow(o["cible"] / maxf(luminance, 0.0001), o["regard"]), o["regardMin"], minf(o["regardMax"], OUVERTURE_MAX) if _image.oeil["regard"] == 0.78 else o["regardMax"])
+	return clampf(pow(o["cible"] / maxf(luminance, 0.0001), o["regard"]), o["regardMin"], o["regardMax"])
 
 
 ## Lumière reçue par un mur ou un sol : ciel visible, soleil renvoyé, soleil direct.

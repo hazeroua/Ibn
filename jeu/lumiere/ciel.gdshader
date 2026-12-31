@@ -107,6 +107,12 @@ void sky() {
 		col = mix(col, ciel_nuage, voile);
 		couvert = max(a, voile);
 	}
+	// Voile bas de ciel.js. Quand le soleil rase les toits, la poussière de l'heure dorée
+	// diffuse aussi à l'est. Garder les nuances du milieu du ciel et dégager le zénith.
+	float rasant = (1.0 - smoothstep(0.24, 0.52, ciel_soleil.y)) * jour;
+	float voile_bas = rasant * (1.0 - smoothstep(0.24, 0.52, y));
+	vec3 brume = mix(am_horizon, am_halo, min(1.0, ciel_reglage.x) * pow(clamp(0.5 + 0.5 * cs, 0.0, 1.0), ciel_reglage.y));
+	col = mix(col, brume, voile_bas * (0.55 + 0.35 * tache) * (1.0 - couvert));
 	col += ciel_lumiere * disque_soleil * 42.0 * (1.0 - couvert);
 	col = mix(col, col * 0.2 + lune, vis * disque * (1.0 - couvert * 0.9));
 	// Un grain imperceptible contre les bandes dans les dégradés

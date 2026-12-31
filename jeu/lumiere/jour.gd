@@ -23,8 +23,9 @@ const TEINTES := 9
 const NOMBRES := 7
 const JOUR_DE := 5.3
 const JOUR_A := 18.95
-## Sous trente degrés, les ombres ne s'allongent plus : elles glisseraient en marchant.
-const PENTE_MINI := 0.577
+## À l'horizon seulement, arrêter l'allongement des ombres au seuil de tamiser() de clarte_calcul.js.
+const HAUTEUR_MINI := 0.12
+const PENTE_LUNE := 0.577
 
 var zenith := Color.BLACK
 var milieu := Color.BLACK
@@ -111,5 +112,11 @@ static func direction_lune(h: float) -> Vector3:
 ## Vers l'astre qui éclaire. `h` est l'heure de `Heure`.
 static func direction_astre(h: float) -> Vector3:
 	var d := direction_soleil(h) if fait_jour(h) else direction_lune(h)
-	d.y = maxf(d.y, PENTE_MINI * Vector2(d.x, d.z).length())
+	# Le soleil qui atteint les murs est celui du ciel et du calcul des rebonds. Le plancher
+	# de 30° de ciel.js ramenait l'ombre de la Zitouna en deçà de la fontaine dès 17 h.
+	if fait_jour(h):
+		if d.y < HAUTEUR_MINI:
+			d.y = HAUTEUR_MINI * Vector2(d.x, d.z).length() / sqrt(1.0 - HAUTEUR_MINI * HAUTEUR_MINI)
+	else:
+		d.y = maxf(d.y, PENTE_LUNE * Vector2(d.x, d.z).length())
 	return d.normalized()

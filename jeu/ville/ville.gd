@@ -20,8 +20,15 @@ func _ready() -> void:
 	var ressources := load("res://ville/reliefs.res") as Planches
 	preload("res://ville/grimpantes.gd").planter(self, ressources)
 	_poser_rues(ressources.images[0])
+	# chantier.js : shadowSide = DoubleSide. Les pans de mur et certains toits ne sont
+	# qu'une face. Pour la passe d'ombre seule, inutile de charger la matière du crépi.
+	var masque := StandardMaterial3D.new()
+	masque.cull_mode = BaseMaterial3D.CULL_DISABLED
+	masque.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		var i := n as GeometryInstance3D
+		if i.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			i.material_override = masque
 		if i.visibility_range_end > 0.0 or i.visibility_range_begin > 0.0:
 			_lointains.append(i)
 			_portees.append(Vector2(i.visibility_range_begin, i.visibility_range_end))

@@ -97,7 +97,9 @@ func _naviguer(racine: Node3D) -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(_faces(), Transform3D.IDENTITY)
 	# Les gens (couche 1), puis les bêtes (couche 2), qui veulent plus de place et ne prennent pas les ruelles.
-	for q: Array in [["gens", 1, 0.75, 2.0], ["betes", 2, 1.5, 3.0]]:
+	# Avec les étals adossés aux façades, réserver une seule marge autour des
+	# capsules (0,30 m à pied, 1,10 m pour tourner à cheval), arrondie à la maille.
+	for q: Array in [["gens", 1, 0.5, 2.0], ["betes", 2, 1.25, 3.0]]:
 		var n := NavigationMesh.new()
 		n.cell_size = 0.25
 		n.cell_height = 0.25
