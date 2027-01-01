@@ -6,6 +6,7 @@ const Pluie := preload("res://lumiere/pluie/pluie.gd")
 const Faune := preload("res://faune/faune.gd")
 const Temps := preload("res://lumiere/temps.gd")
 const TAILLE := Vector2i(1600,900)
+const RECUL_TOITS := Vector3(5.65,-.95,6.45)
 
 # Depuis le ciel, conserver les maillages et matériaux des toits, minarets
 # et murs. Les milliers de lots du marché ne sont utiles qu'en partie 2.
@@ -13,6 +14,7 @@ class CadreVille extends "res://ville/ville.gd":
 	var vues: Array[Vector3] = []
 
 	func _ready() -> void:
+		var silhouettes: Dictionary[MeshInstance3D,NodePath] = {}
 		var lots := ["quartiers","mosquees","solides"] if vues.is_empty() else ["quartiers","solides","series","decors"]
 		for nom: String in lots:
 			var chemin := Ambiance.FABRIQUE+nom+".scn"
@@ -24,6 +26,8 @@ class CadreVille extends "res://ville/ville.gd":
 			if nom=="series" or nom=="decors":
 				_trier(morceau,nom=="series")
 			add_child(morceau)
+			if nom=="quartiers":
+				_lier_silhouettes(morceau,silhouettes)
 		if not vues.is_empty():
 			add_child((load("res://ville/marche.scn") as PackedScene).instantiate())
 			var etals := preload("res://ville/etals.scn").instantiate()
@@ -38,6 +42,8 @@ class CadreVille extends "res://ville/ville.gd":
 			for genre in [&"menu", &"rue"]:
 				Ambiance.matiere(genre).set_shader_parameter(&"finesse",Reglages.qualite)
 			preload("res://ville/fontaines.gd").new().poser(self)
+		for niveau: MeshInstance3D in silhouettes:
+			niveau.visibility_parent = silhouettes[niveau]
 
 	# Laisser le nuanceur de la ville trier les instances. Les prises sont
 	# fixes, on peut écarter les cases hors champ sans rapatrier les matrices.
@@ -171,18 +177,23 @@ func _meteo(cible: Vector4, h: float) -> void:
 	echec = true
 
 
+static func passage(ville: Vector3) -> Vector3:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	return ville+Vector3(0,26,(23.+37.*rng.randf())*.8+4.)
+
+
 func _lac() -> void:
 	_meteo(Temps.PUR,8.)
 	var ville := faune.vols[0].position
 	faune.temps = 0.
 	# Focale longue, à plus de quatre mètres du passage réel du premier martinet.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var vif := ville+Vector3(0,26,(23.+37.*rng.randf())*.8+4.)
-	await _cadrer(vif+Vector3(5.65,-.95,6.45),vif-Vector3.UP*.94,29.)
+	var vif := passage(ville)
+	await _cadrer(vif+RECUL_TOITS,vif-Vector3.UP*.94,29.)
 	_sauver(1,_image())
 	await _cadrer(vif+Vector3(-3.15,-2.7,-2.12),vif,6.6)
 	_sauver(2,_image())
+	var rng := RandomNumberGenerator.new()
 	rng.seed = 79
 	var k := rng.randf()
 	var rayon := 19.+23.*k
