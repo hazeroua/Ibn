@@ -1,6 +1,6 @@
 # Reste à faire
 
-État au 1er janvier 2027, commit `4525d35`. À lire avant de reprendre le travail. Relancer `node outils/garde-fous.mjs` pour avoir les chiffres du jour ; les journaux vont dans `.moteur/revue/pluie/controles`.
+État au 1er janvier 2027, après les réparations du soir. À lire avant de reprendre le travail. Relancer `node outils/garde-fous.mjs` pour avoir les chiffres du jour ; les journaux vont dans `.moteur/revue/pluie/controles`.
 
 ## Terminé et enregistré
 - Ville fermée, bassins et puits creux, recoins comblés.
@@ -9,10 +9,9 @@
 - Ordre des habits dans toutes les postures, 19 tenues.
 - Sabots de Barq, pieds nus dans la mosquée.
 
-## 1. Régressions du 1er janvier (en réparation)
-- [ ] `gestes` : signal `mixer_applied` branché deux fois, `jeu/corps/couture/pans.gd`, fonction `_observer`.
-- [ ] `pluie` : aucun bassin relevé (`eaux` vide), `jeu/lumiere/pluie/toitures.gd` et `pays.res`.
-- [ ] `volumes` : 33 « série incomplète » et 23 « portée » depuis `bc769c6`. Vrais manques ou contrôle à adapter : pas encore établi.
+## 1. Régressions du 1er janvier
+- [x] `gestes`, `pluie` et `volumes` : réparés et confirmés par le contrôle général.
+- [ ] `démarches` : rare, un échec sur cinq passages. Deux voisins de la ruelle prennent la même pose à moins de 2,1 m, à 17 h (posture 7, `essai_allures.gd`).
 
 ## 2. Anciennes alertes de la ville
 - [ ] `volumes`, 1 545 cas : 354 appuis, 331 collisions, 325 dos, 255 fentes, 116 revers, 99 trous, 63 rives, 2 attaches.
@@ -36,10 +35,10 @@
 - [ ] Voix, sons et musiques, combats : mis de côté par l'auteur.
 
 ## Ordre conseillé avec peu de moyens
-1. Finir les trois régressions.
-2. Visages à l'ombre.
+1. Visages à l'ombre.
+2. Deux voisins dans la même pose.
 3. Trous et fentes visibles depuis les rues, puis les appuis.
 4. Le reste.
 
 ## Version jouable
-`.jouable/jeu` est encore l'ancienne version. La remplacer demande l'accord de l'auteur tant que les garde-fous ne sont pas tous verts.
+`.jouable/jeu` est encore l'ancienne version ; la nouvelle est prête dans `.jouable/v2`, lancée sans erreur. La remplacer demande l'accord de l'auteur tant que les garde-fous ne sont pas tous verts.
