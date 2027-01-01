@@ -15,6 +15,8 @@ var avant := 0.0
 var TEMPORAIRE := "user://essai_recit_%d.cfg" % OS.get_process_id()
 
 func _ready() -> void:
+	# La ville peut ajouter des enfants à la racine lors de son installation.
+	await get_tree().process_frame
 	if "--basse" in arguments:
 		Reglages.qualite = 0
 		Reglages.appliquer(false)
@@ -89,6 +91,7 @@ func _ready() -> void:
 		return
 	await pas(4)
 	voir(r.donnees.mission2.etapes.size()==14,"mission 2")
+	_reflet()
 	if "--budget" in arguments:
 		await _budget()
 	elif "--contacts" in arguments:
@@ -105,6 +108,18 @@ func _ready() -> void:
 		r.ouvrir(r.lire("m1_prologue"))
 		await _chapitre()
 	_verdict()
+
+func _reflet() -> void:
+	var heure := Heure.heure
+	Heure.regler(Heure.COUCHER-.1)
+	r.mise.reflet_du_jour(.84)
+	voir(r.mise.reflet.visible,"appoint de jour")
+	Heure.regler(Heure.COUCHER+.1)
+	r.mise._process(0.)
+	voir(not r.mise.reflet.visible,"extinction au coucher")
+	r.mise.reflet_du_jour(1.03)
+	voir(not r.mise.reflet.visible,"aucun appoint nocturne")
+	Heure.regler(heure)
 
 func voir(ok: bool, raison: String) -> void:
 	if not ok:

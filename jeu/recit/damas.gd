@@ -1,7 +1,6 @@
 extends CanvasLayer
 ## Un monde séparé de Tunis. Les deux montages partagent le même banc,
 ## les mêmes repères et le même feu. Le récit seul fait avancer l'horloge.
-const IBN := ["silence","figues","reponse","adieu"]
 const RACHID := ["temoin","reconnaissance"]
 const Feux := preload("res://recit/damas_feux.gd")
 const Acteur := preload("res://recit/damas_acteur.gd")
@@ -38,8 +37,9 @@ func installer(decor: Resource,fin: bool,texte: Array,personnes: Dictionary,lett
 	if not configuration is Dictionary or not decor: return false
 	for cle: String in ["salle","plateau","roi"]:
 		if not decor.has_meta(cle) or not decor.get_meta(cle) is ArrayMesh: return false
-	if not configuration.has_all(["personnes","foyers","ouverture","retour"]): return false
+	if not configuration.has_all(["personnes","foyers","torches","chandeliers","ouverture","retour"]): return false
 	if configuration.personnes.size()!=3 or configuration.foyers.size()!=3: return false
+	if configuration.torches.size()!=3 or configuration.chandeliers.size()!=2: return false
 	if not ResourceLoader.exists(Portrait.PORTRAITS): return false
 	var portraits := load(Portrait.PORTRAITS)
 	if not portraits or not portraits.has_meta("relief") or not portraits.has_meta("meches"): return false
@@ -59,12 +59,14 @@ func installer(decor: Resource,fin: bool,texte: Array,personnes: Dictionary,lett
 	_meubler(decor)
 	feux = Feux.new()
 	monde.add_child(feux)
-	feux.installer(configuration.foyers)
+	feux.installer(configuration.foyers,configuration.torches,configuration.chandeliers)
+	var local := Shader.new()
 	for i in 3:
 		var a := Acteur.new()
 		monde.add_child(a)
 		gens.append(a)
 		a.installer(i,configuration.personnes[i],poignee if i==2 else roi,portraits)
+		_isoler(a,local)
 	poignee.global_transform = gens[2].global_transform*Transform3D(Basis.IDENTITY,Vector3(-.099,0,-.364))
 	# Les plis et les doigts ont déjà pris leur place lors de la première coupe.
 	for i in 24: _jouer(1./30.)
@@ -74,6 +76,24 @@ func installer(decor: Resource,fin: bool,texte: Array,personnes: Dictionary,lett
 	ecran.effacer()
 	pas(0.)
 	return true
+
+func _isoler(a: Acteur,local: Shader) -> void:
+	# Le matériau commun lit les volumes de jour de Tunis même dans un
+	# autre World3D. Ne spécialiser que son éclairage, sur une copie locale.
+	var source := a.etoffe as ShaderMaterial
+	if local.code.is_empty():
+		var code := source.shader.code
+		code = code.replace("AM_LUMIERE(NORMAL, ROUGHNESS)","IRRADIANCE = vec4(0.,0.,0.,1.); RADIANCE = vec4(0.,0.,0.,1.);")
+		code = code.replace("AM_TEINT(genre == 16.0)","")
+		code = code.replace("AM_REBOND","")
+		# La cornée peut maintenant refléter les mèches ponctuelles.
+		code = code.replace("LIGHT_IS_DIRECTIONAL && matiere_directe.z>0.0","matiere_directe.z>0.0")
+		code = code.replace("0.19*matiere_directe.z","0.32*matiere_directe.z")
+		local.code = code
+	var mat := source.duplicate() as ShaderMaterial
+	mat.shader = local
+	a.etoffe = mat
+	a.costume.surface_set_material(0,mat)
 
 func _eclairer() -> void:
 	vue = SubViewport.new()
@@ -90,16 +110,20 @@ func _eclairer() -> void:
 	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vue.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	vue.positional_shadow_atlas_size = 1024 if Reglages.qualite==0 else 2048
+	vue.set_positional_shadow_atlas_quadrant_subdiv(0,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 	cadre.add_child(vue)
 	vue.add_child(monde)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("0d1d39")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a6b6d2")
-	env.ambient_light_energy = .31
+	env.background_color = Color("07080d")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.04
+	env.tonemap_exposure = 1.06
+	env.adjustment_enabled = true
+	env.adjustment_contrast = .95
+	env.adjustment_saturation = .89
 	env.glow_enabled = false
 	camera.environment = env
 	camera.attributes = optique
@@ -116,6 +140,8 @@ func _meubler(decor: Resource) -> void:
 		var m := roi if cle=="roi" else MeshInstance3D.new()
 		m.mesh = decor.get_meta(cle)
 		m.name = cle
+		if cle=="salle": _tentures(m)
+		else: m.layers = Feux.COUCHE_JEU
 		if cle=="plateau": m.position = Vector3(0,.05,.13)
 		monde.add_child(m)
 	var sol := MeshInstance3D.new()
@@ -136,6 +162,19 @@ func _meubler(decor: Resource) -> void:
 	_tour(.023,.037,1.128,1.16,"d0a158")
 	_tour(.028,.018,1.16,1.175,"927546")
 	for i in 7: _tour(.0145,.0145,.91+i*.034,.915+i*.034,"926732")
+
+func _tentures(salle: MeshInstance3D) -> void:
+	# Réemployer les images du décor sans modifier le mobilier partagé.
+	for j in salle.mesh.get_surface_count():
+		var origine_tissu := salle.mesh.surface_get_material(j) as StandardMaterial3D
+		if not origine_tissu or not origine_tissu.albedo_texture: continue
+		var nom := origine_tissu.albedo_texture.resource_path.get_file()
+		if nom not in ["satin_couleur.webp","laine_couleur.webp"]: continue
+		var tissu := ShaderMaterial.new()
+		tissu.shader = preload("res://recit/damas_tenture.gdshader")
+		tissu.set_shader_parameter(&"fibres_damas",origine_tissu.albedo_texture)
+		tissu.set_shader_parameter(&"soie_damas",1. if nom.begins_with("satin") else 0.)
+		salle.set_surface_override_material(j,tissu)
 
 func _tour(bas: float,haut: float,a: float,b: float,ton: String) -> void:
 	var piece := CylinderMesh.new()
@@ -172,7 +211,7 @@ func pas(dt: float) -> bool:
 		ecran.dire("","")
 	_jouer(dt)
 	_filer()
-	feux.pas(temps,prise in IBN)
+	feux.pas(temps)
 	return false
 
 func _jouer(dt: float) -> void:

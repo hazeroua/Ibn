@@ -52,6 +52,7 @@ func jouer_tente(parent: Node) -> void:
 		var surface := salle if m.name==&"salle" else plateau
 		surface.create_from_faces((sommets*m.global_transform)*m.mesh.get_faces())
 	_cout(f)
+	_lumieres(f)
 	for i in 2:
 		var id := "m2_tente" if i else "m1_prologue"
 		if i: r.ouvrir(r.lire(id))
@@ -70,6 +71,41 @@ func jouer_tente(parent: Node) -> void:
 	print(controles," contrôles de vêtement sur les poses animées")
 	print("Animation %.0f µs par pas, hors rendu" % (float(temps_pose)/maxi(1,poses)))
 	termine = true
+
+func _lumieres(f: Damas) -> void:
+	var ombres := 0
+	var flammes := 0
+	var ouvertures := 0
+	for l: Light3D in f.monde.find_children("*","Light3D",true,false):
+		if l.shadow_enabled:
+			ombres += 1
+			for objet: MeshInstance3D in [f.roi,f.monde.get_node("plateau"),f.gens[0].chair]:
+				essai.voir((l.shadow_caster_mask&objet.layers)!=0,"ombre du jeu "+objet.name)
+		if l is SpotLight3D and l.get_parent().get_script()==preload("res://recit/nuit.gd"):
+			ouvertures += 1
+		else:
+			flammes += 1
+			essai.voir(l in f.feux.lampes,"lumière sans flamme")
+	essai.voir(ouvertures==1 and flammes==f.feux.lampes.size(),"tous les foyers")
+	essai.voir(f.feux.torches.instance_count==3 and flammes==8,"trois torches, brasero, huiles et chandeliers")
+	# Sans rendu, le pilote ne conserve pas les transformations du MultiMesh.
+	# Mesurer depuis les pieds du mobilier décrits par le décor.
+	var lieu: Dictionary = preload("res://recit/lieux.gd").lire("damas")
+	var places: Array = lieu.foyers+lieu.torches+lieu.chandeliers
+	for i in places.size():
+		var xyz: Array = places[i]
+		var p := Vector3(xyz[0],xyz[1],xyz[2])
+		if i>=3 and i<=5: p.y += 1.27
+		p.y += .41*f.feux.ampleurs[i]
+		essai.voir(p.distance_to(f.feux.foyers[i])<.001,"flamme sur son support %d" % i)
+	essai.voir(ombres>0 and ombres<=3,"nombre d'ombres")
+	essai.voir(f.camera.environment.ambient_light_source==Environment.AMBIENT_SOURCE_DISABLED,"pas d'ambiance uniforme")
+	# Une évolution du matériau partagé ne doit pas réintroduire le ciel
+	# de Tunis, qui ne figure pas dans l’inventaire des Light3D.
+	var local := (f.gens[0].etoffe as ShaderMaterial).shader.code
+	essai.voir(not local.contains("AM_LUMIERE(") and not local.contains("AM_REBOND"),"éclairage propre à Damas")
+	essai.voir(local.contains("if (matiere_directe.z>0.0)"),"reflets des flammes dans les yeux")
+	print(flammes," foyers, ",ouvertures," ouverture, ",ombres," lumière(s) à ombres")
 
 func _secours() -> void:
 	var passage := r.damas
@@ -90,10 +126,11 @@ func _secours() -> void:
 	essai.voir(not ResourceLoader.has_cached(Damas.Portrait.PORTRAITS),"portraits libérés")
 
 func _cout(f: Damas) -> void:
-	var meches := f.feux.flammes
-	var triangles: int = meches.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()
-	triangles = triangles/3*meches.instance_count
-	var surfaces := 1
+	var triangles := 0
+	var surfaces := 0
+	for lot: MultiMesh in [f.feux.flammes,f.feux.torches]:
+		triangles += lot.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3*lot.instance_count
+		surfaces += 1
 	var textures := {}
 	var total := 0.
 	for acteur in f.gens:
@@ -252,12 +289,15 @@ func _sortie(i: int,souvenir: WeakRef) -> void:
 
 func _sonde(f: Damas) -> void:
 	var sondes := []
+	for i in f.feux.lampes.size():
+		var ecart_feu := f.feux.lampes[i].position.distance_to(f.feux.foyers[i])
+		essai.voir(ecart_feu<.04,"source éloignée de sa mèche "+f.prise)
 	if f.prise in ["roi","duo"]:
 		var prince := f.gens[0]
-		var feu := f.feux.retour
-		essai.voir(feu.is_visible_in_tree() and feu.light_energy>0. and (feu.light_cull_mask&prince.chair.layers)!=0,"retour du brasero sur Tamerlan")
-		for p: Vector3 in [prince.geste.regard,prince.geste.contacts[0]]:
-			essai.voir(feu.global_position.distance_to(p)<feu.omni_range*.76,"main et visage à portée du brasero")
+		for feu: OmniLight3D in [f.feux.lampes[0],f.feux.lampes[3]]:
+			essai.voir(feu.is_visible_in_tree() and feu.light_energy>0. and (feu.light_cull_mask&prince.chair.layers)!=0,"brasero et torche du jeu sur Tamerlan")
+			for p: Vector3 in [prince.geste.regard,prince.geste.contacts[0]]:
+				essai.voir(feu.global_position.distance_to(p)<feu.omni_range*.76,"main et visage à portée du feu")
 	for a in f.gens:
 		var sonde := Mesure.new()
 		sondes.append(sonde)

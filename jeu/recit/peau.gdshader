@@ -22,6 +22,10 @@ void fragment() {
 	float tache = (grain.b-0.5)*poids;
 	float nuance = mix(1.0,grain.g/0.79,poids);
 	ALBEDO = COLOR.rgb*nuance*(vec3(1.0)-vec3(0.12,0.20,0.17)*orbite*poids+vec3(0.056,-0.062,-0.13)*tache);
+	// Ombre de contact sous les racines, sur la courbe des joues de peigner.gd.
+	float arcade_barbe = 1551.0+31.0*smoothstep(12.0,45.0,joue)+27.0*smoothstep(50.0,69.0,joue);
+	float duvet_barbe = (1.0-smoothstep(-7.0,8.0,mm.y-arcade_barbe))*poids;
+	ALBEDO *= 1.0-duvet_barbe*(0.24+0.29*tache);
 	// Pente du relief dans le plan tangent, en mètres comme la peau.
 	vec3 axe_u = dFdx(VERTEX);
 	vec3 axe_v = dFdy(VERTEX);
@@ -35,6 +39,6 @@ void fragment() {
 	if (dot(NORMAL,VIEW)<0.0) NORMAL = -NORMAL;
 	float levre = (1.0-smoothstep(17.0,25.0,joue))*(1.0-smoothstep(3.0,10.0,abs(mm.y-1574.0)));
 	float nez = 1.0-smoothstep(5.0,25.0,length(vec2(joue,mm.y-1608.0)));
-	ROUGHNESS = 0.69+0.12*tache-poids*(0.095*nez+0.11*levre);
-	SPECULAR = 0.23;
+	ROUGHNESS = 0.79+0.09*tache-poids*(0.11*nez+0.15*levre);
+	SPECULAR = 0.17;
 }

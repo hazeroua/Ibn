@@ -8,7 +8,13 @@ var nombre := 0
 
 func installer(m: RefCounted) -> bool:
 	size = TAILLE
-	own_world_3d = true
+	world_3d = World3D.new()
+	# Un pixel par sommet, même si le jeu reconstruit sa vue en FSR.
+	scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	scaling_3d_scale = 1.
+	screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	use_taa = false
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var vue := Camera3D.new()
 	add_child(vue)

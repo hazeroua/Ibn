@@ -55,7 +55,16 @@ func tailler(a: Array,source: ArrayMesh) -> ArrayMesh:
 		a[Mesh.ARRAY_INDEX] = lot
 		costume.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},source.surface_get_format(0))
 	var poils: ArrayMesh = traits.poils
-	costume.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,poils.surface_get_arrays(0))
+	var meches := poils.surface_get_arrays(0)
+	# Cinq paires de sommets par mèche. Le canal libre de la couleur
+	# distingue les sourcils sans surface ni texture de plus.
+	var teintes: PackedColorArray = meches[Mesh.ARRAY_COLOR]
+	var types: PackedByteArray = traits.types
+	for i in types.size():
+		if types[i]!=2: continue
+		for j in range(10*i,10*i+10): teintes[j].a = 0.
+	meches[Mesh.ARRAY_COLOR] = teintes
+	costume.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,meches)
 	costume.custom_aabb = source.custom_aabb
 	costume.surface_set_material(0,source.surface_get_material(0))
 	costume.surface_set_material(1,peau)

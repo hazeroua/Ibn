@@ -26,12 +26,19 @@ void fragment() {
 #ifdef MESURE_POILS
 	ALBEDO = ecart_damas<0.00012 ? vec3(0.,1.,0.) : vec3(1.,0.,0.);
 #else
-	vec2 fil = texture(fibres,UV).rg;
-	ALPHA = fil.r;
-	ALPHA_SCISSOR_THRESHOLD = 0.34;
-	ALBEDO = COLOR.rgb*(0.46+fil.g);
-	ROUGHNESS = 0.81;
-	SPECULAR = 0.18;
+	// Les bords de chaque bouquet et les racines se perdent dans la peau.
+	// Le niveau plus fin conserve les fibres dans les petits sourcils.
+	float sourcil_fil = 1.0-COLOR.a;
+	vec2 fil = texture(fibres,UV,-0.95-0.42*sourcil_fil).rg;
+	float bord_fil = abs(fract(8.0*UV.x)*2.0-1.0);
+	float racine_fil = smoothstep(0.035,0.31,UV.y);
+	float bout_fil = smoothstep(0.52,0.89,UV.y);
+	float bordure_fil = smoothstep(0.39-0.18*sourcil_fil,0.96-0.21*sourcil_fil,bord_fil);
+	ALPHA = fil.r*(0.51+0.49*racine_fil)*(1.0-0.48*bout_fil)*(1.0-0.75*bordure_fil)*(1.0-0.13*sourcil_fil);
+	ALPHA_SCISSOR_THRESHOLD = 0.44;
+	ALBEDO = COLOR.rgb*(0.36+0.86*fil.g)*(0.76+0.24*racine_fil);
+	ROUGHNESS = 0.84;
+	SPECULAR = 0.13;
 	if (dot(NORMAL,VIEW)<0.0) NORMAL = -NORMAL;
 #endif
 }

@@ -373,11 +373,14 @@ func _mesurer_meches() -> void:
 	var fond := _xyz(_vecteur(&"arriere"))
 	var repere := s.global_basis*Basis(haut.cross(fond),haut,fond)
 	var jeu := _vecteur(&"mimique")
+	# Comme dans le nuanceur, appliquer la translation du modèle après les os.
+	# La somme des poids quantifiés peut différer de 1 de deux unités sur 65535.
+	var origine := s.global_position
 	for i in p.size():
-		var r := Vector3.ZERO
+		var r := origine
 		var b := 4*i
 		for k in range(b,b+4):
-			if poids[k]>0.: r += (liens[os[k]]*p[i])*poids[k]
+			if poids[k]>0.: r += (liens[os[k]]*p[i]-origine)*poids[k]
 		var bouche := Vector3(u[b]-128,u[b+1]-128,u[b+2]-128)
 		var mot := Vector3(u[b+3]-128,v[b]-128,v[b+1]-128)
 		var joie := Vector3(v[b+2]-128,v[b+3]-128,w[b]-128)

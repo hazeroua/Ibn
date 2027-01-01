@@ -23,6 +23,7 @@ void fragment() {
 	float nuit_graine = relief_damas(floor(nuit_rang));
 	vec2 nuit_delta = vec2((fract(nuit_rang)-0.18-0.63*nuit_graine)/2.35,nuit_y+0.18-0.35*nuit_graine);
 	float nuit_feu = smoothstep(0.23,0.46,nuit_graine)*(0.86+0.14*sin(4.0*TIME+67.0*nuit_graine));
-	nuit_ton += vec3(1.0,0.41,0.12)*nuit_feu*(2.5*exp(-1900.0*dot(nuit_delta,nuit_delta))+0.12*exp(-19.0*length(nuit_delta)));
+	nuit_ton *= vec3(0.31,0.26,0.23);
+	nuit_ton += vec3(1.0,0.37,0.085)*nuit_feu*(1.12*exp(-2400.0*dot(nuit_delta,nuit_delta))+0.056*exp(-22.0*length(nuit_delta)));
 	ALBEDO = nuit_ton;
 }

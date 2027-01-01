@@ -107,8 +107,7 @@ func pas(dt: float) -> void:
 		if escorte:
 			escorte.pas(t,dt,troupe.premier,camera)
 			r.mise.reflet.global_position = troupe.premier+Vector3(1.53,2.62,1.86)
-			r.mise.reflet.light_energy = .84
-			r.mise.reflet.show()
+			r.mise.reflet_du_jour(.84)
 	elif voyageur and r.dialogue[r.ligne].qui=="vieux":
 		var sujet := voyageur.vieux.global_position+Vector3.UP*1.45
 		var place := Vector3(1.61,.71,2.25) if r.ligne!=7 else Vector3(2.24,.2,2.8)
@@ -149,8 +148,7 @@ func _panorama(t: float) -> void:
 			var cote := Vector3(7.8,6.2,5.4) if plan==6 else Vector3(4.3,1.62,3.8)
 			_cadre(sol+cote,sol+Vector3.UP*1.26,32.)
 			r.mise.reflet.global_position = sol+Vector3(1.4,2.31,1.2)
-			r.mise.reflet.light_energy = .83
-			r.mise.reflet.show()
+			r.mise.reflet_du_jour(.83)
 
 func _dire(phrase: Dictionary) -> void:
 	r.ligne = prochain
@@ -164,8 +162,7 @@ func _dire(phrase: Dictionary) -> void:
 		voyageur.vieux.corps.exprimer(&"parole" if phrase.qui=="vieux" else &"repos",.55)
 	if phrase.qui=="vieux":
 		if r.mise.mouvement: r.mise.mouvement.kill()
-		r.mise.reflet.show()
-		r.mise.reflet.light_energy = 1.03
+		r.mise.reflet_du_jour(1.03)
 		return
 	var yeux := (h.global_position if ibn else ami.global_position)+Vector3.UP*1.5
 	var cote := -1. if ibn and temps>35.8 and temps<44.4 else 1.

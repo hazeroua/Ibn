@@ -42,6 +42,18 @@ func installer(heros: Heros, acteurs: Dictionary) -> void:
 	reflet.light_color = Color("ffe6bc")
 	reflet.hide()
 	add_child(reflet)
+	set_process(false)
+
+func reflet_du_jour(force: float) -> void:
+	reflet.light_energy = force
+	reflet.visible = force>0. and not Heure.est_nuit()
+	set_process(reflet.visible)
+
+func _process(_delta: float) -> void:
+	# La réplique peut commencer au jour et finir après le coucher.
+	if not reflet.visible or Heure.est_nuit():
+		reflet.hide()
+		set_process(false)
 
 func _exit_tree() -> void:
 	if is_instance_valid(pose_ibn):
@@ -111,8 +123,7 @@ func viser(de: Vector3, vers: Vector3, angle: float, duree: float, force: float)
 	camera.look_at(vers)
 	camera.make_current()
 	reflet.global_position = vers.lerp(de,.58)+Vector3.UP*.38
-	reflet.light_energy = force
-	reflet.visible = force>0
+	reflet_du_jour(force)
 	mouvement = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	mouvement.tween_property(camera,"global_position",de.lerp(vers,.057),duree)
 
