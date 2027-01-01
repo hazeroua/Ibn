@@ -98,13 +98,24 @@ func installer(c: CorpsAnime,m: MeshInstance3D,source: ArrayMesh,detail: int) ->
 
 func _observer(noeud: Node) -> void:
 	if noeud is SkeletonModifier3D and noeud.get(&"pans")==self and noeud.has_method(&"_lecture"):
+		if is_instance_valid(relais) and relais!=noeud:
+			_detacher()
 		relais=noeud
+		if not relais.tree_exiting.is_connected(_detacher):
+			relais.tree_exiting.connect(_detacher)
 		# Lire la consigne de la scène avant les verrous temporaires du clip.
-		sujet.arbre.mixer_applied.connect(_consigne)
+		if not sujet.arbre.mixer_applied.is_connected(_consigne):
+			sujet.arbre.mixer_applied.connect(_consigne)
 	if noeud is Serment:
 		serment=noeud
 	if noeud is Teinture:
 		teinture=noeud
+
+func _detacher() -> void:
+	relais.tree_exiting.disconnect(_detacher)
+	relais=null
+	if is_instance_valid(sujet.arbre) and sujet.arbre.mixer_applied.is_connected(_consigne):
+		sujet.arbre.mixer_applied.disconnect(_consigne)
 
 func _consigne() -> void:
 	_plan_scene=sujet.get_meta(&"plan_rapproche",false)
