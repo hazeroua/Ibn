@@ -272,7 +272,7 @@ func se_mettre_en_rang() -> void:
 	etat = Etat.RANG
 	corps.rang = true
 	corps.reinitialiser()
-	global_transform = Transform3D(Basis(Vector3.UP, cap), Vector3(poste.x, global_position.y, poste.z))
+	global_transform = Transform3D(Basis(Vector3.UP, cap), Vector3(poste.x, maxf(salle.nattes,global_position.y), poste.z))
 	agent.avoidance_enabled = false
 	velocity = Vector3.ZERO
 	corps.ne_plus_regarder()

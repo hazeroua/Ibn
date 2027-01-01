@@ -20,6 +20,7 @@ var places: Array[Transform3D] = []
 var orants: Array[StaticBody3D] = []
 var meneurs: Array[CorpsAnime] = []
 var salle := Vector3.INF
+var nattes := -INF
 var gens: Array[PassantFoule] = []
 ## Pour les mesures.
 var appeles := 0
@@ -161,6 +162,7 @@ func preparer(f: Foule, rangs: Array[Transform3D] = []) -> void:
 	_preparer_protections(mini(ORANTS+Foule.RESERVE,places.size()))
 	for i in mini(ORANTS, places.size()):
 		_fabriquer(i)
+	f.add_child(preload("res://corps/naturel/dechaussement.gd").new())
 
 
 func _preparer_protections(nombre: int) -> void:
@@ -278,7 +280,7 @@ func _emplir() -> void:
 			continue
 		# Posé au sol de la salle, et seulement là où l'on ne regarde pas.
 		var o := orants[_suivant]
-		t.origin.y = Monde.sol_sous(t.origin, 1.0, 2.0)
+		t.origin.y = maxf(nattes,Monde.sol_sous(t.origin,1.,2.))
 		o.global_transform = t
 		o.reset_physics_interpolation()
 		o.visible = true
