@@ -298,6 +298,7 @@ func _prier() -> void:
 		t += 1.0
 	voir("au dhuhr, les appelés sont dans les rangs", pr.appeles > 0 and pr.arrives >= pr.appeles * 0.7, "%d arrivés sur %d appelés, %.0f s après ; %d dans la salle" % [pr.arrives, pr.appeles, t, pr.presents()])
 	voir("la salle est pleine", pr.presents() >= 45, pr.presents())
+	_passer_a_cote(pr)
 	await secondes(23.0)
 	var hauteurs: Array[float] = []
 	for m in pr.meneurs:
@@ -444,3 +445,37 @@ func _panorama() -> void:
 					triangles += (indices if indices > 0 else mesh.surface_get_array_len(i)) / 3
 					surfaces += 1
 	print("Réserve complète, LOD0 hors ombres : ", triangles, " triangles, ", surfaces, " surfaces. Qualité ", Reglages.qualite)
+
+## Quatre marches à vitesse constante vers le centre du premier îlot.
+## Sans détour on traverserait le rang, avec un mur on s'arrêterait.
+func _passer_a_cote(pr: PriereFoule) -> void:
+	pr._contours()
+	if pr._ilots.is_empty():
+		voir("rangs à contourner",false,0)
+		return
+	var r := pr._ilots[0]
+	for autre in pr._ilots:
+		if autre.get_area()>r.get_area():
+			r = autre
+	var sorties := 0
+	var arrets := 0
+	var traversees := 0
+	var monde := pr._cadre.affine_inverse()
+	for avance: Vector2 in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]:
+		var rayon := absf(r.size.dot(avance))*.5
+		var point := r.get_center()-avance*(rayon+2)
+		for j in 1500:
+			var p := monde*Vector3(point.x,0,point.y)
+			var direction := monde.basis*Vector3(avance.x,0,avance.y)
+			var v := pr._cadre.basis*pr.freiner(p,direction*2.35,6)
+			if v.length()<.05:
+				arrets+=1
+				break
+			point+=Vector2(v.x,v.z)/60
+			if r.has_point(point):
+				traversees+=1
+				break
+			if (point-r.get_center()).dot(avance)>rayon+.25:
+				sorties+=1
+				break
+	voir("quatre approches des rangs, sorties / arrêts / traversées",sorties==4,[sorties,arrets,traversees])

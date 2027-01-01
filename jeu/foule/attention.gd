@@ -4,15 +4,14 @@ const Rencontre := preload("res://foule/liens.gd").Rencontre
 const Etat := PassantFoule.Etat
 const BASSIN := Vector3(30, 12, -14)
 const CHALEUR := 11.0
-const OUTILS := {&"tissus": &"plier", &"tapis": &"tisser", &"epices": &"peser", &"fruits": &"peser",
-	&"dattes": &"peser", &"olives": &"peser", &"menthe": &"peser", &"parfums": &"peser"}
+const OUTILS := preload("res://foule/donnees/boucles.gd").OUTILS
 var lampes := PackedVector3Array()
 var bassin := PackedVector3Array()
 var abris := PackedVector3Array()
 var minaret := Vector3.INF
 var sonde := RayCast3D.new()
 var soleil := Vector3.UP
-var _curieux: PassantFoule
+
 
 func preparer(f: Foule) -> void:
 	for i in 24:
@@ -60,8 +59,6 @@ func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> v
 	if d > 64 or p.appele or p.etat == Etat.RANG or p.geste.importance == 6:
 		l.cheval = false
 		l.suivi = 0
-		if _curieux == p:
-			_curieux = null
 		return
 	var allure := vitesse.length_squared()
 	var cou := b.global_position + b.global_basis * Vector3(signf(q.x)*0.23,1.33,-0.73)
@@ -74,7 +71,7 @@ func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> v
 		return
 	if d > 10:
 		l.cheval = false
-	if p.etat == Etat.VENDEUR or p.assis or p.rentre or p.s_ecarte():
+	if l.tache or p.etat == Etat.VENDEUR or p.assis or p.rentre or p.s_ecarte():
 		if l.suivi > 0:
 			l.suivi = maxf(0, l.suivi - dt)
 		return
@@ -102,15 +99,18 @@ func barq(p: PassantFoule, b: CharacterBody3D, vitesse: Vector3, dt: float) -> v
 		if l.delai <= 0 and d > 4:
 			l.delai = 0.48
 			var cote := 1.0 if q.x >= 0 else -1.0
-			var but := b.global_position + b.global_basis * Vector3(cote * 1.26, 0, 1.65 if allure > 0.16 else -0.6)
+			var but := b.global_position + b.global_basis * Vector3(cote * (1.22+.12*(p.numero%3)), 0, 1.45+.24*(p.numero%4))
 			if p.etat == Etat.MARCHE:
 				p.agent.target_position = but
 			else:
 				p.marcher_vers(but)
-	elif d < 26 and l.curiosite <= 0 and allure < 19 and (_curieux == null or _curieux.lien.suivi <= 0):
+	elif d < 26 and l.curiosite <= 0 and allure > .16 and allure < 19 and not l.partenaire:
+		# La curiosité ne se réserve pas à l’autre bout de la place.
+		# Un enfant libre peut emboîter le pas à distance, hors de la trajectoire.
+		if q.z < -.4 or absf(q.x) < .68:
+			return
 		if not libre(p.tete(), cou):
 			return
-		_curieux = p
 		l.suivi = randf_range(3.2, 5.6)
 		l.curiosite = randf_range(19, 34)
 		l.delai = 0.25
@@ -122,8 +122,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 	var l := p.lien
 	if p.protege() or p.corps.equilibre._impact>0 or p.rentre or p.s_ecarte() or l.suivi > 0 or l.partenaire or l.occupation > 0 or not p.distrait():
 		return
-	if p.etat == Etat.VENDEUR:
-		_travailler(p)
+	if l.tache or p.etat == Etat.VENDEUR:
 		return
 	if p.etat == Etat.FLANEUR and not p.place.spectateur and p.place.gens.size() >= 2:
 		return
@@ -147,9 +146,6 @@ func observer(f: Foule, p: PassantFoule) -> void:
 				pres = d.length_squared()
 	if voisin and not libre(p.tete(), voisin.tete()):
 		voisin = null
-	if voisin and voisin.etat == Etat.FLANEUR and p.etat == Etat.MARCHE and not p.local and l.curiosite <= 0 and not p.s_ecarte() and not p.sans_but and p.numero < Foule.RESERVE:
-		if voisin.place.accueillir(p):
-			return
 	if voisin and voisin.geste._charge!=&"" and voisin.etat==Etat.MARCHE and l.delai<=0 and randf()<0.38:
 		p.voir(voisin.tete()-Vector3.UP*0.44,randf_range(0.55,1.15))
 		l.delai = 4
@@ -185,9 +181,8 @@ func observer(f: Foule, p: PassantFoule) -> void:
 	if not voisin and p.etat==Etat.PAUSE and randf()<0.43:
 		p.poser(&"attendre")
 		p.geste.jouer(&"front",randf_range(1.3,2.1),1)
-	elif voisin:
+	elif voisin and p.etat!=Etat.MARCHE:
 		p.voir(voisin.tete(), 0.74)
-		l.voisin = voisin
 	elif p.etat == Etat.FLANEUR:
 		p.voir(Vector3(38,13.55,11.6) if ici.distance_squared_to(Vector3(38,12,11.6)) < 36 else ici - p.global_basis.z * 1.6 + Vector3.UP, 1.4)
 	elif p.etat == Etat.MARCHE:
@@ -196,7 +191,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 		p.voir(ici - p.global_basis.z * 3 + p.global_basis.x * randf_range(-1.7, 1.7) + Vector3.UP * 1.35, 1.36)
 
 func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
-	if p.sans_but or g.sans_but or g.lien.partenaire or g.s_ecarte() or g.lien.occupation > 0 or g.rentre or g.lien.suivi > 0:
+	if p.sans_but or g.sans_but or (g.lien.tache and g.etat!=Etat.VENDEUR) or g.lien.partenaire or g.s_ecarte() or g.lien.occupation > 0 or g.rentre or g.lien.suivi > 0:
 		return false
 	var etal := g.etat == Etat.VENDEUR
 	if not etal and g.etat != Etat.MARCHE and g.etat != Etat.PAUSE:
@@ -210,7 +205,7 @@ func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
 	var duo := p.etat==Etat.MARCHE and g.etat==Etat.MARCHE and p.global_basis.z.dot(g.global_basis.z)>0.84 and absf(p.to_local(g.position).x)>0.68
 	if not duo and g.to_local(p.global_position).z>-0.18:
 		return false
-	if not etal and randf()>0.56:
+	if not etal and not duo and randf()>0.08:
 		return false
 	var scene := randi_range(Rencontre.SALUER,Rencontre.RIRE)
 	if duo:
@@ -221,40 +216,23 @@ func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
 		scene = Rencontre.AIDER
 	elif randf()<0.27:
 		scene = Rencontre.MONTRER
+	if not duo:
+		var presents := 0
+		var debout := int(not p.assis)+int(not g.assis)
+		for voisin in f.gens:
+			if not voisin.visible or voisin.protege() or voisin.position.distance_squared_to(Monde.heros.position)>484:
+				continue
+			presents += 1
+			if voisin.lien.partenaire and not voisin.assis and voisin.etat!=Etat.MARCHE:
+				debout += 1
+		if debout*6>presents:
+			return false
 	if PlaceFoule.occupe(f,scene,p.position):
 		return false
-	p.lien.curiosite = randf_range(16, 29)
-	g.lien.curiosite = randf_range(16, 29)
+	p.lien.curiosite = randf_range(32, 54)
+	g.lien.curiosite = randf_range(32, 54)
 	p.lien.rencontrer(p,g,scene)
 	return true
-
-func _travailler(p: PassantFoule) -> void:
-	var l := p.lien
-	if l.delai > 0:
-		return
-	l.voisin = null
-	var q := p.global_position - p.global_basis.z * 0.58 + Vector3.UP * (0.63 if p.assis else 1.0)
-	if l.outil != &"":
-		l.outil = &""
-		l.delai = randf_range(1.35, 4.15)
-		if not p.assis:
-			p.poser(&"attendre" if randf() < 0.54 else &"ecouter")
-		p.voir(q - p.global_basis.z * 1.5 + Vector3.UP * 0.46, 0.88)
-		return
-	var nom := p.geste._outil if p.geste._outil != &"" else &"vendre"
-	var manuel := nom == &"marteler" or nom == &"petrir"
-	if (manuel and p.assis) or nom == p.geste.dernier:
-		nom = &"offre" if p.geste.dernier != &"offre" else &"oui"
-		manuel = false
-	var duree := randf_range(2.5, 4.25)
-	if manuel:
-		duree = (1.1 if nom == &"marteler" else 1.7) * randi_range(1, 3) / p.corps.rythme
-	var accepte := p.geste.jouer(nom, duree, 1)
-	if not p.assis:
-		p.poser(&"travail" if manuel and accepte else (&"vendre" if nom == &"vendre" else &"ecouter"))
-	l.outil = nom
-	l.delai = duree
-	p.voir(q, duree * 0.77)
 
 ## Aux heures chaudes, sonder une destination déjà connue, au plus quatre essais par départ.
 func fraicheur(f: Foule, p: PassantFoule) -> Vector3:

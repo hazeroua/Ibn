@@ -24,7 +24,7 @@ static func installer(c: CorpsAnime) -> void:
 		var films := AnimationLibrary.new()
 		for nom in source.get_animation_list():
 			var a := source.get_animation(nom).duplicate() as Animation
-			_alleger(a,c.traine)
+			_alleger(a,c.traine,nom in [&"parler",&"vendre",&"ecouter"])
 			if BALANCIER.has(nom) or nom in REPOS:
 				if cle.contains("voute") and nom!=&"monter" and nom!=&"tomber":
 					_redresser(a)
@@ -53,7 +53,7 @@ static func installer(c: CorpsAnime) -> void:
 	var gauche := ((choix>>2)&3)+4*floori(paire/3.0)
 	for nom in _films[cle].get_animation_list():
 		var a := _films[cle].get_animation(nom)
-		if nom in REPOS:
+		if nom in REPOS and nom not in [&"parler",&"vendre",&"ecouter"]:
 			a = a.duplicate()
 			_pistes(a,1,nom,1,large,droit)
 			_pistes(a,-1,nom,1,large,gauche)
@@ -140,11 +140,13 @@ static func _pistes(a: Animation, sens: int, nom: StringName, gain: float, large
 
 # La pose des phalanges persiste entre deux intentions. Ne pas la remélanger
 # avec chaque allure, même à vingt mètres. Les gestes de métier gardent leur prise.
-static func _alleger(a: Animation, cape: bool) -> void:
+static func _alleger(a: Animation, cape: bool, garder: bool) -> void:
 	for voie in range(a.get_track_count()-1,-1,-1):
 		var os := String(a.track_get_path(voie).get_subname(0))
 		if not cape and os.begins_with("cape"):
 			a.remove_track(voie)
+		elif garder:
+			continue
 		elif os.begins_with("pouce") or os.begins_with("index") or os.begins_with("majeur") or os.begins_with("annulaire") or os.begins_with("auriculaire"):
 			a.remove_track(voie)
 

@@ -55,6 +55,11 @@ func jouer() -> void:
 	f.gens.append(p)
 	f._ecoules.resize(f.gens.size())
 	await pas(18)
+	if p.geste.nom!=&"caresse":
+		print("Au cou ",b.to_local(p.position)," état ",p.etat," occupation ",p.lien.occupation," cheval ",p.lien.cheval," écart ",p.s_ecarte()," dernier ",p.geste.dernier)
+		for autre in f.gens:
+			if autre.geste.nom==&"caresse":
+				print("Autre main ",autre.position)
 	voir("main tendue vers Barq à l'arrêt", p.geste.nom == &"caresse" and p.geste.applique == p.geste.serie, p.geste.nom)
 	p.ranger()
 	p.paraitre(debut + Vector3(6,0,0.83), PI/2)

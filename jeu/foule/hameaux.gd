@@ -196,9 +196,9 @@ func suivre(delta: float, tour: int) -> bool:
 	_horloge += delta
 	for p in _foule.gens:
 		if p.etat != Etat.RESERVE and p.global_position.distance_squared_to(_vue) >= PORTEE*PORTEE:
-			if p.local:
+			if p.local and not p.protege() and not _foule.protege(p.global_position):
 				_ranger(p)
-			elif not _foule.protege(p.global_position):
+			elif not p.local and not p.protege() and not _foule.protege(p.global_position):
 				_foule.disparu.emit(p)
 				p.ranger()
 	if tour % 6 == 0:
@@ -225,6 +225,9 @@ func _choisir_postes() -> void:
 		return
 	lieu.bande = bande
 	lieu.effectif = _hasard.randi_range(int(h[bande].y), int(h[bande].z))
+	# Laisser une veille au hameau, même lorsque les champs sont fermés.
+	if Heure.heure>=19 or Heure.heure<5:
+		lieu.effectif = maxi(2,lieu.effectif)
 	# Fisher-Yates dans la réserve des postes, sans allocation au fil des pas.
 	for i in range(lieu.ordre.size()-1, 0, -1):
 		var j := _hasard.randi_range(0, i)
@@ -241,6 +244,13 @@ func _choisir_postes() -> void:
 			if places_prises + p.gens.size() <= lieu.effectif:
 				places_prises += p.gens.size()
 				p.voulu = true
+	if places_prises==0:
+		for p in lieu.ordre:
+			if p.options[&"nom"] in [&"veille_maison",&"veille_cour",&"banc"]:
+				p.voulu = true
+				places_prises += p.gens.size()
+				if places_prises>=2:
+					break
 	lieu.effectif = places_prises
 
 func _peupler_lieu() -> void:
@@ -325,14 +335,13 @@ func _tenir(p: PassantFoule, poste: Poste, i: int, sur_place: bool) -> void:
 	var place := poste.place
 	p.tenir(place, place.postes[i], place.caps[i], place.assis[i], sur_place)
 	place.gens.append(p)
-	var travail: StringName = poste.options.get(&"travail", &"")
-	p.geste.equiper(poste.options.get(&"metier", &""), poste.options.get(&"objet", &""))
-	if travail != &"":
-		p.lien.delai = _hasard.randf_range(0.1, 1.5)
+	_foule.vie.occuper(p,place,i,sur_place)
 
 func _marcher(p: PassantFoule, q: Vector3, objet: StringName) -> void:
 	p.marcher_vers(q)
-	p.geste.equiper(&"", objet)
+	if _foule.vie.marchandise(objet):
+		objet = _foule.vie.choisir(p,objet)
+	p.geste.equiper(&"", objet if objet!=&"" else &"libre")
 	p.geste.amorcer()
 
 func _ranger(p: PassantFoule) -> void:
@@ -353,8 +362,6 @@ func _suivre_postes(l: Lieu) -> void:
 	if l.priere:
 		l.priere.compter_arrives()
 	for poste in l.postes:
-		if poste.place.gens.size() > 1 and poste.place.centre.distance_squared_to(_vue) < 1600:
-			poste.place.converser(0.1)
 		for i in poste.gens.size():
 			var p := poste.gens[i]
 			if not p:
@@ -373,7 +380,12 @@ func _suivre_postes(l: Lieu) -> void:
 					continue
 				poste.sorties[i] = Vector3.INF
 			if p.place:
-				_travailler(poste, p)
+				if p.lien.tache and p.lien.tache.fini:
+					var q := _seuil(l,p.position,false)
+					if q.is_finite():
+						poste.sorties[i] = q
+						poste.etapes[i] = -1
+						p.marcher_vers(q)
 			elif not p.s_ecarte() and p.lien.suivi <= 0:
 				_avancer(poste, i, p)
 
@@ -401,9 +413,9 @@ func _avancer(poste: Poste, i: int, p: PassantFoule) -> void:
 		poste.etapes[i] += 1
 		p.marcher_vers(trajet[etape+1])
 	elif poste.options.get(&"halte", false):
-		p.etat = Etat.PAUSE
-		p.poser(&"attendre")
-		p.sans_but = false
+		poste.etapes[i] = -1
+		p.marcher_vers(poste.place.postes[i])
+		p.geste.jouer(&"charger",2.5,3)
 	elif not poste.options.get(&"boucle", false) and not _foule.protege(p.global_position):
 		_ranger(p)
 		poste.gens[i] = null
@@ -412,22 +424,6 @@ func _avancer(poste: Poste, i: int, p: PassantFoule) -> void:
 		# Une halte irréductible reste vivante ; l'enfant repart vers son jeu.
 		poste.etapes[i] = -1
 		p.marcher_vers(poste.place.postes[i])
-
-func _travailler(poste: Poste, p: PassantFoule) -> void:
-	if p.global_position.distance_squared_to(_vue) > 1600 or p.lien.delai > 0 or p.geste.importance > 0:
-		return
-	var travail: StringName = poste.options.get(&"travail", &"")
-	if travail == &"":
-		return
-	var nom: StringName = travail if p.geste.dernier != travail else poste.options.get(&"pause_geste", &"")
-	var duree := _hasard.randf_range(2.4, 4.7)
-	var cible := _repere(poste.options[&"cible"]) + Vector3.UP*0.65
-	if nom == &"":
-		p.poser(&"ecouter")
-		p.geste.dernier = &""
-	elif p.geste.jouer(nom, duree, 3, cible):
-		p.poser(poste.options.get(&"pose", &"ecouter"))
-	p.lien.delai = duree + _hasard.randf_range(0.3, 2.4)
 
 func appel() -> void:
 	if not lieu or not lieu.priere or lieu.priere.temps != PriereFoule.Temps.RIEN:
@@ -439,6 +435,13 @@ func appel() -> void:
 				continue
 			if p.global_position.distance_squared_to(lieu.priere.salle) < 1225:
 				_appel.append(p)
+	# Si les hommes des champs sont loin, un voisin assis peut se lever
+	# pour accompagner le premier, sans mobiliser toute la cour.
+	if _appel.size()<2:
+		for poste in lieu.postes:
+			for p in poste.gens:
+				if p and p.local and p.homme and not p.protege() and not _appel.has(p) and _appel.size()<2:
+					_appel.append(p)
 	if _appel.is_empty():
 		return
 	var centre := lieu.priere.salle

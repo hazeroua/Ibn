@@ -12,6 +12,8 @@ var _apparitions := 0
 var _portee := 0.0
 var _temoin := "--temoin-foule" in OS.get_cmdline_user_args()
 
+var bref := "--bref" in OS.get_cmdline_user_args()
+
 func _ready() -> void:
 	_jouer.call_deferred()
 
@@ -55,7 +57,7 @@ func _jouer() -> void:
 		_verifier("nouveau tirage au retour", retour.size() >= 10 and retour.size() <= 14 and retour != premiere)
 		print("Entrées en vue ", _apparitions, ", portée maximale ", _portee, " m")
 		_verifier("portée et apparition", _apparitions == 0 and _portee <= 90.0)
-	print("essai village terminé, ", _erreurs, " écart(s)")
+	print("VERDICT village ", "OK" if _erreurs==0 else "ÉCHEC", " ", _erreurs, " écart(s)")
 	get_tree().quit(int(_erreurs > 0))
 
 func _distribution() -> PackedInt32Array:
@@ -152,7 +154,7 @@ func _village() -> void:
 				_verifier("banc ombragé à 13 h", not _foule.attention.libre(tete, tete + Heure.direction_soleil()*30))
 			r += int(not sain)
 	_verifier("postes atteignables et dégagés", r == 0)
-	for heure: float in [9.0, 13.0, 16.0, 18.25, 22.0]:
+	for heure: float in [9.0, 13.0, 16.0, 17.0, 18.25, 20.0, 22.0]:
 		Heure.regler(heure)
 		await _pas(210)
 		var n := 0
@@ -160,11 +162,17 @@ func _village() -> void:
 			for p in poste.gens:
 				n += int(p != null and p.local and p.visible)
 		print("À ", heure, " h, effectif ", n, "/", l.effectif)
-		_verifier("effectif horaire", n == l.effectif and (n >= 10 and n <= 14 if heure == 9.0 or heure == 16.0 else n <= 6))
+		_verifier("effectif horaire", n == l.effectif and (n >= 10 and n <= 14 if heure in [9.0,16.0,17.0] else n >= 1 and n <= 6))
 	Heure.regler(14.9)
 	await _pas(350)
 	Heure.priere.emit(&"asr")
-	await _pas(5300)
+	if bref:
+		# Même durée de prière. La route et le galop restent à 60 Hz.
+		Engine.physics_ticks_per_second = 24
+		await _pas(2120)
+		Engine.physics_ticks_per_second = 60
+	else:
+		await _pas(5300)
 	var salle: PriereFoule = l.priere
 	if not salle:
 		_verifier("oratoire", false)

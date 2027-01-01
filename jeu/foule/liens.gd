@@ -3,6 +3,8 @@ extends RefCounted
 const SALUT := [&"coeur", &"bonjour", &"oui"]
 const HEURT := [&"refuse", &"proteste", &"surpris"]
 enum Rencontre { SALUER, BAVARDER, RIRE, MARCHANDER, DUO, MONTRER, AIDER }
+const Vie := preload("res://foule/activites.gd")
+var tache: Vie.Poste
 var scene := -1
 var precedent := -1
 var dernier := &""
@@ -28,6 +30,7 @@ var regard := 0.0
 var oriente := 0.0
 
 func oublier() -> void:
+	tache = null
 	rompre()
 	voisin = null
 	cheval = false
@@ -85,6 +88,8 @@ func temps(p: PassantFoule, dt: float) -> void:
 				rompre()
 			elif prochain<=0:
 				p.voir(partenaire.tete(),0.53)
+				if not p.enfant and not p.geste._deux:
+					p.geste.jouer(&"offre" if meneur else &"oui",1.24,2)
 				prochain = randf_range(1.7,3.8)
 			else:
 				prochain -= dt
@@ -145,6 +150,11 @@ func accorder(p: PassantFoule, v: Vector3) -> Vector3:
 		return v
 	var vers := (partenaire.position-p.position)*Vector3(1,0,1)
 	var cap := -partenaire.global_basis.z
+	if p.enfant!=partenaire.enfant:
+		if not p.enfant:
+			return v.normalized()*minf(1.34,p.allure)
+		var file := vers-cap*1.12
+		return (cap*minf(1.34,partenaire.allure)+file.limit_length(.72)).limit_length(1.86)
 	var ecart := vers.slide(cap)
 	var allure_commune := minf(p.allure,partenaire.allure)
 	var ajustement := clampf(vers.dot(cap)*0.84,-0.4,0.4)
@@ -163,7 +173,7 @@ func rencontrer(p: PassantFoule, g: PassantFoule, choix: int) -> void:
 	if scene==Rencontre.SALUER:
 		fin = randf_range(1.2,2.4)
 	elif scene==Rencontre.DUO:
-		fin = randf_range(2.6,7.3)
+		fin = randf_range(8.7,17.4)
 	g.lien.fin = fin
 	phase = 0
 	prochain = 0

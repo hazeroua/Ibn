@@ -52,21 +52,26 @@ func _derouler() -> void:
 		pieds = Vector2i(s.find_bone("piedG"),s.find_bone("piedD"))
 	await _longer(1.0)
 	await _longer(0.6)
+	var serie := range(N)
+	if "--bref" in OS.get_cmdline_user_args():
+		# Conserver les deux distances et les trois modes, un quart des silhouettes.
+		serie = [0,1,3,5,8,14,18,23,26,31]
+	var n := serie.size()
 	for essai in 3:
 		scene = essai
-		for i in N:
+		for i in serie:
 			p = f.gens[i]
 			await _percuter(i,essai)
 		print("Série ",essai," contacts ",chocs[essai]," dérive cumulée max mm ",glisse*1000)
 	voir("déplacements sans contact",ecarts==0,ecarts)
-	voir("route coupée, marche, course",chocs==Vector3i(N,N,N),chocs)
+	voir("route coupée, marche, course",chocs==Vector3i(n,n,n),chocs)
 	voir("traversées",traversees==0,traversees)
-	voir("retours à l'activité",reprises==N*3,reprises)
-	voir("appuis, dérives ≥ 2 cm, maximum mm",poses>N*3 and derapes==0,[poses,derapes,glisse*1000])
+	voir("retours à l'activité",reprises==n*3,reprises)
+	voir("appuis, dérives ≥ 2 cm, maximum mm",poses>n*3 and derapes==0,[poses,derapes,glisse*1000])
 	voir("panier, prises au choc, pertes et jeu maximal en mm",prises>0 and pertes==0 and jeu_panier<0.02,[prises,pertes,jeu_panier*1000])
-	voir("vendeurs et assis restés à leur poste",immobiles==16,immobiles)
-	voir("pas de rattrapage",pas_libres>=60,pas_libres)
-	voir("déviations du héros, perte maximale m/s",deviations>=70 and perte>2,[deviations,perte])
+	voir("vendeurs et assis restés à leur poste",immobiles*N==16*n,immobiles)
+	voir("pas de rattrapage",pas_libres*N>=60*n,pas_libres)
+	voir("déviations du héros, perte maximale m/s",deviations*N>=70*n and perte>2,[deviations,perte])
 	bloc(ICI+Vector3(0,1,-0.42),Vector3(4,2,0.2))
 	await _mur()
 	finir()

@@ -1,7 +1,7 @@
 class_name Foule
 extends Node3D
 ## Les gens de Tunis : une réserve de corps fabriqués une fois, posés autour du joueur là où il ne regarde pas.
-## Vendeurs à leur étal, groupes qui bavardent, passants qui marchent ; à l'appel, une part d'entre eux va prier.
+## Vendeurs à leur étal, travaux aux seuils, passants qui marchent ; à l'appel, une part d'entre eux va prier.
 ## Pour les sons : groupe `passant` (visibles seulement s'ils sont là), un vendeur se tient sur le repère de son étal.
 
 ## Quelqu'un vient d'être posé, ou va être retiré (mesures).
@@ -11,7 +11,7 @@ signal disparu(qui: Node3D)
 
 const RESERVE := 48
 const VENDEURS := 14
-const FLANEURS := 24
+const FLANEURS := 14
 ## On peuple jusque-là, on retire au-delà (m).
 const RAYON := 60.0
 const SOSIES := 14.0
@@ -25,7 +25,8 @@ const CHEMIN_PRIERE := 115.0
 const SANS_COMPTOIR: Array[Vector2] = [Vector2(-88, -61), Vector2(-69, 29)]
 const METIERS: Array[StringName] = [&"cuivres", &"pain", &"epices", &"tissus", &"cuir", &"fruits", &"poteries", &"menthe", &"babouches", &"olives", &"lanternes", &"tapis", &"parfums", &"dattes"]
 ## Heure, part du monde dehors.
-const RYTHME: Array[Vector2] = [Vector2(0, 0.1), Vector2(4.8, 0.1), Vector2(6.5, 0.5), Vector2(8.5, 1.0), Vector2(18.0, 1.0), Vector2(20.0, 0.55), Vector2(22.0, 0.15), Vector2(24, 0.1)]
+const RYTHME := preload("res://foule/donnees/boucles.gd").HEURES
+var vie := preload("res://foule/activites.gd").new()
 
 var gens: Array[PassantFoule] = []
 var _ecoules := PackedFloat32Array()
@@ -58,7 +59,6 @@ var _circulation := preload("res://foule/circulation.gd").new()
 var rues := preload("res://foule/rues.gd").new()
 var _buts: Array[Vector3] = []
 var _proches: Array[Vector3] = []
-var _dedans: Array[PlaceFoule] = []
 var _hasard := RandomNumberGenerator.new()
 @onready var attention := preload("res://foule/attention.gd").new()
 var _tour := 0
@@ -70,6 +70,8 @@ var _partants: Array[PassantFoule] = []
 var _coiffes: Dictionary[StringName, int] = {}
 var _voisins: Dictionary[StringName, int] = {}
 var _croisements: Dictionary[StringName, int] = {}
+# Corps déjà équipés pour la pose en tailleur.
+var _tailleurs := PackedByteArray()
 var _choix := 0
 @onready var _visibilite := preload("res://foule/visibilite_foule.gd").new()
 var _obstacle_barq: NavigationObstacle3D
@@ -85,6 +87,7 @@ func _ready() -> void:
 		return
 	_hasard.seed = 1347
 	Corps.precharger()
+	_tailleurs.resize(RESERVE)
 	var variantes := {}
 	for i in RESERVE:
 		var p := PassantFoule.new()
@@ -113,6 +116,22 @@ func _ready() -> void:
 	hameaux.preparer(self)
 	hameaux.ouvrir()
 	preload("res://foule/preparation.gd").charger(self)
+	vie.disposer(self)
+	_preparer_assises()
+
+# Le premier passage en tailleur fabrique les six maillages de la pose.
+# Le faire avec les autres formes au chargement, avant la première image.
+func _preparer_assises() -> void:
+	var commerces := {}
+	for pl in places:
+		if pl.vendeur and pl.assis[0]:
+			commerces[pl.metier] = true
+	for p in gens:
+		if not commerces.has(p.metier) and p.numero not in [14,17,19,21,25,29,33,42,44]:
+			continue
+		p.poser(&"assis")
+		p.poser(&"debout")
+		_tailleurs[p.numero] = 1
 
 func _sondes() -> void:
 	_sol.enabled = false
@@ -154,23 +173,21 @@ func _physics_process(delta: float) -> void:
 			continue
 		# Regrouper les horloges des postes fixes à la cadence de leur pose.
 		# Toute impulsion, alerte ou convocation reprend les 60 pas par seconde.
-		if p.au_loin() and (_tour+i)%6:
+		var cadence := 3 if p.etat==PassantFoule.Etat.MARCHE and p.corps.distance<30 and not p.corps._hors_champ else 6
+		if (_tour+i)%cadence and p.au_loin():
 			_ecoules[i] += delta
 			continue
 		if _ecoules[i]>0 and not p._proche:
-			p.corps._tour += 5-p.corps._tour%6
+			p.corps._tour += 5-p.corps._tour%6 if cadence==6 else 2
 		if not p.local and p.appele and p.etat != PassantFoule.Etat.VERS_RANG and p.etat != PassantFoule.Etat.RANG:
 			p.attente -= delta
 			if p.attente <= 0.0:
 				var t := priere.rang_de(p)
 				p.aller_au_rang(t.origin, t.basis.get_euler().y)
+		if p.lien.tache and (_tour+i)%6==0 and p.corps.distance<38:
+			vie.avancer(p,delta*6)
 		p.vivre(delta+_ecoules[i])
 		_ecoules[i] = 0
-	for pl in _quartiers.foyers:
-		if not pl.gens.is_empty() and pl.centre.distance_squared_to(Monde.heros.global_position) < 1600.0:
-			pl.converser(delta)
-	for pl in _dedans:
-		pl.converser(delta)
 	var milieu := Time.get_ticks_usec()
 	pires[6] = maxi(pires[6], milieu - debut)
 	# Un seul travail d'intendance par pas, chacun à son tour.
@@ -201,16 +218,16 @@ func part_dehors() -> float:
 	var h := Heure.heure
 	for i in range(1, RYTHME.size()):
 		if h <= RYTHME[i].x:
-			return remap(h, RYTHME[i - 1].x, RYTHME[i].x, RYTHME[i - 1].y, RYTHME[i].y)
+			return minf(1,1.22*remap(h, RYTHME[i - 1].x, RYTHME[i].x, RYTHME[i - 1].y, RYTHME[i].y))
 	return RYTHME[0].y
 func _quota(etats: Array[PassantFoule.Etat]) -> int:
 	var k := part_dehors() * float(Reglages.niveau()["foule"])
 	if etats.has(PassantFoule.Etat.VENDEUR):
 		return roundi(VENDEURS * k) if Heure.heure > 7.0 and Heure.heure < 19.6 else 0
 	if etats.has(PassantFoule.Etat.FLANEUR):
-		return roundi(FLANEURS * k)
+		return roundi(FLANEURS * k) if Heure.heure < 19.6 else 0
 	# Les meneurs de la prière comptent parmi les corps animés.
-	return maxi(2, roundi((RESERVE - VENDEURS - FLANEURS) * k) - (priere.meneurs.size() if priere.temps != PriereFoule.Temps.RIEN else 0))
+	return maxi(2, roundi(11 * k) + (5 if Heure.heure>=19.6 and Heure.heure<20.8 else 0) - (priere.meneurs.size() if priere.temps != PriereFoule.Temps.RIEN else 0))
 
 const VENDRE: Array[PassantFoule.Etat] = [PassantFoule.Etat.VENDEUR]
 const FLANER: Array[PassantFoule.Etat] = [PassantFoule.Etat.FLANEUR]
@@ -227,10 +244,6 @@ func _trier() -> void:
 		pl.distance = pl.centre.distance_to(h)
 	places.sort_custom(func(a: PlaceFoule, b: PlaceFoule) -> bool: return a.distance < b.distance)
 	_curseurs.fill(0)
-	_dedans.clear()
-	for pl in places:
-		if not pl.gens.is_empty() and not pl.vendeur:
-			_dedans.append(pl)
 	_proches.clear()
 	for b in _buts:
 		if b.distance_to(h) < RAYON + 15.0:
@@ -240,7 +253,7 @@ func _trier() -> void:
 func _peupler(libre: bool) -> void:
 	for vendre: bool in ORDRE:
 		var etats := VENDRE if vendre else FLANER
-		if _compter(etats) >= _quota(etats):
+		if _compter(etats) >= _quota(etats) or (not vendre and _compter(MARCHER)>_quota(MARCHER)+2):
 			continue
 		# Du plus proche au plus loin ; peu de places par pas, la recherche reprend là où elle s'est arrêtée.
 		var regardees := 0
@@ -264,12 +277,15 @@ func _place_vue(pl: PlaceFoule) -> bool:
 			return true
 	return false
 func _occuper(pl: PlaceFoule) -> bool:
+	if pl.refusee or not pl.gens.is_empty() or not vie.disponible(pl):
+		return false
 	if not pl.vendeur and not rues.disponible(self, pl.centre, pl.postes.size(), pl):
 		return false
 	var l := _choisis
 	l.clear()
 	for i in pl.postes.size():
-		var p := _libre(pl.vendeur, pl.postes[i], l, pl.metier)
+		var natte := pl.assis[i] and (pl.au_sol or pl.vendeur)
+		var p := _libre(pl.vendeur, pl.postes[i], l, pl.metier, false, natte)
 		if p == null:
 			return false
 		l.append(p)
@@ -279,14 +295,15 @@ func _occuper(pl: PlaceFoule) -> bool:
 			return false
 	for i in l.size():
 		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
+		if pl.assis[i] and (pl.au_sol or pl.vendeur):
+			_tailleurs[l[i].numero] = 1
 		pl.gens.append(l[i])
+		vie.occuper(l[i],pl,i)
 		apparu.emit(l[i])
-	if not pl.vendeur and not _dedans.has(pl):
-		_dedans.append(pl)
 	return true
 
 ## Quelqu'un de la réserve pour cet endroit : du métier, et sans son sosie à côté. À défaut, éviter le sosie passe avant.
-func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &"", marche := false) -> PassantFoule:
+func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &"", marche := false, tailleur := false) -> PassantFoule:
 	var bon: PassantFoule = null
 	var note := -1
 	var depart := _hasard.randi() % RESERVE
@@ -304,7 +321,7 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 			_croisements[g.profil] = _choix
 	for i in RESERVE:
 		var p := gens[(depart + i) % RESERVE]
-		if not marche and p.profil == &"porteur":
+		if (tailleur and not _tailleurs[p.numero]) or (not marche and p.profil == &"porteur"):
 			continue
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
 			continue
@@ -356,12 +373,12 @@ func _degage(p: Vector3, rayon: float) -> bool:
 func _retirer() -> void:
 	@warning_ignore("integer_division")
 	var p := gens[(_tour / 6) % gens.size()]
-	if p.etat == PassantFoule.Etat.RESERVE or p.appele or p.etat == PassantFoule.Etat.RANG or (p.numero >= RESERVE and p.place != null):
+	if p.etat == PassantFoule.Etat.RESERVE or p.protege() or p.lien.suivi>0:
 		return
 	var d := p.global_position.distance_to(Monde.heros.global_position)
 	var etats := VENDRE if p.etat == PassantFoule.Etat.VENDEUR else (FLANER if p.etat == PassantFoule.Etat.FLANEUR else MARCHER)
-	if not p.rentre and p.numero < RESERVE and d < OUBLI and p.bloque < 3 and _compter(etats) <= _quota(etats) and p.global_position.y > -20.0:
-		if d < 32.0 or not p.place or (p.place.vendeur and p.assis) or not _place_proche_libre(p.place.vendeur):
+	if not p.rentre and d < OUBLI and p.bloque < 3 and _compter(etats) <= _quota(etats) and p.global_position.y > -20.0:
+		if d < 32.0 or (not p.place and d < 39.0) or (p.place and ((p.place.vendeur and p.assis) or not _place_proche_libre(p.place.vendeur))):
 			return
 	# Un groupe s'en va d'un bloc : jamais quelqu'un qui parle à personne.
 	var partants := _partants
@@ -370,8 +387,10 @@ func _retirer() -> void:
 	if p.etat == PassantFoule.Etat.FLANEUR and p.place:
 		partants.assign(p.place.gens)
 	for g in partants:
+		if g.protege():
+			return
 		if protege(g.global_position):
-			if part_dehors() < 0.3:
+			if part_dehors() < 0.3 or (p.etat==PassantFoule.Etat.VENDEUR and _quota(VENDRE)==0):
 				for voisin in partants:
 					_quartiers.rentrer(self, voisin)
 			return
@@ -398,11 +417,13 @@ func protege(p: Vector3) -> bool:
 func _donner_un_but() -> void:
 	_eviter_un_sosie()
 	for p in gens:
-		if p.etat == PassantFoule.Etat.FLANEUR and p.place and not p.place.spectateur and p.place.gens.size() < 2 and not p.assis and not p.appele:
+		if p.etat == PassantFoule.Etat.FLANEUR and p.place and not p.lien.tache and not p.place.spectateur and p.place.gens.size() < 2 and not p.assis and not p.appele:
 			# Son compagnon est parti : il s'en va aussi, plutôt que de rester seul face au vide.
 			p.sans_but = true
-		if p.appele or p.corps.equilibre._impact>0 or p.lien.suivi > 0 or p.lien.partenaire or not p.sans_but:
+		if not p.sans_but or p.local or p.appele or p.corps.equilibre._impact>0 or p.lien.suivi > 0 or p.lien.partenaire:
 			continue
+		if _circulation.arriver(self,p):
+			return
 		p.sans_but = false
 		var but := _circulation.but_pour(self, p)
 		if but != Vector3.INF:
@@ -416,7 +437,7 @@ func _eviter_un_sosie() -> void:
 	for k in 10:
 		_garde = (_garde + 1) % gens.size()
 		var p := gens[_garde]
-		if p.etat != PassantFoule.Etat.MARCHE or p.appele:
+		if p.etat != PassantFoule.Etat.MARCHE or p.appele or p.lien.partenaire or p.lien.suivi>0:
 			continue
 		var g := _sosie_devant(p)
 		if g:
@@ -481,10 +502,10 @@ func _suivre_barq(delta: float) -> void:
 			p.proximite(distance_heros)
 			if distance_heros>16:
 				p.lien.croise = false
-			elif distance_heros<4 and not p.lien.croise and not p.protege() and Monde.heros.velocity.length_squared()>0.5:
+			elif distance_heros<1.21 and not p.lien.croise and not p.protege() and Monde.heros.velocity.length_squared()>0.5:
 				p.lien.croise = true
 				_passes += 1
-				if _passes%8==0 and p.distrait() and not p.lien.voisin and not p.lien.partenaire and p.to_local(hp).z<0:
+				if _passes%5==0 and p.distrait() and not p.lien.voisin and not p.lien.partenaire and p.to_local(hp).z<0:
 					p.voir(hp+Vector3.UP*1.58,0.34)
 		if not b or (q.distance_squared_to(bp)> (225 if galop else 64) and p.lien.suivi<=0 and not p.lien.cheval) or p.protege():
 			continue
@@ -502,6 +523,10 @@ func _suivre_barq(delta: float) -> void:
 func _sur_remous(ou: Vector3, force: float, _cause: StringName) -> void:
 	for p in gens:
 		if p.etat == PassantFoule.Etat.RESERVE or p.protege() or not p.distrait():
+			continue
+		if _cause==&"siffler":
+			if p.global_position.distance_squared_to(ou)<1.21:
+				p.voir(ou+Vector3.UP*1.58,.3)
 			continue
 		if p.global_position.distance_to(ou) < 18.0 * force and _hasard.randf() < 0.35:
 			p.voir(ou + Vector3.UP * 1.6, _hasard.randf_range(0.6, 1.6))

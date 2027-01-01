@@ -1,10 +1,49 @@
 extends RefCounted
 ## Chaque marcheur examine son couloir à 10 Hz. Pour deux trajectoires
 ## opposées, prendre sa droite donne deux directions monde opposées.
+var _contre: PassantFoule
+var _duree := 0.0
+
+# Une épaule touchée une fois garde son mouvement d'origine. Si les deux
+# continuent à se pousser, ouvrir la voie du côté libre après le choc.
+func _ceder(h: CharacterBody3D, dt: float) -> void:
+	var proche: PassantFoule
+	if h.is_on_wall() and Input.is_action_pressed(&"avancer"):
+		for i in h.get_slide_collision_count():
+			var passant := h.get_slide_collision(i).get_collider() as PassantFoule
+			if passant and not passant.assis and not passant.protege() and passant.etat!=PassantFoule.Etat.VENDEUR:
+				proche = passant
+				break
+	if _contre!=proche:
+		_contre = proche
+		_duree = 0.0
+	if not proche:
+		return
+	_duree += dt
+	if _duree < .21 or proche._fuite_reste>0:
+		return
+	var face := -h.global_basis.z.slide(Vector3.UP).normalized()
+	var cote := face.cross(Vector3.UP)
+	if cote.dot(proche.global_position-h.global_position)<0:
+		cote = -cote
+	var depart := proche.global_transform.translated(Vector3.UP*.075)
+	for dir: Vector3 in [cote,-cote,face]:
+		if proche.test_move(depart,dir*.68):
+			continue
+		proche._retard = -1
+		proche._fuite = dir*1.67
+		proche._axe = Vector3.ZERO
+		proche._fuite_reste = .46
+		proche._dernier_ecart = 1.0
+		proche._cote_fixe = dir
+		break
+	_duree = 0.0
+
 func prevoir(f: Foule, tour: int) -> void:
+	_ceder(Monde.heros, f.get_physics_process_delta_time())
 	for i in range(tour%6,f.gens.size(),6):
 		var p := f.gens[i]
-		if p.etat!=PassantFoule.Etat.MARCHE or p.protege() or p._fuite_reste>0 or p.corps.equilibre._impact>0:
+		if p.etat!=PassantFoule.Etat.MARCHE or p.corps.distance>20 or p.protege() or p._fuite_reste>0 or p.corps.equilibre._impact>0:
 			continue
 		var origine := p.global_position
 		var vitesse := p.velocity*Vector3(1,0,1)

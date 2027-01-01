@@ -22,6 +22,7 @@ static func verifier(jeu: Node) -> bool:
 	var rho := l._air_commun.w
 	var cosinus := Vector3.FORWARD.dot(Jour.direction_soleil(11.0))
 	var fond := j.horizon.lerp(j.soleil, minf(j.halo,1.0)*pow(0.5+0.5*cosinus,j.exposant))
+	print("Densité observée ",rho," attendue ",zone[6])
 	var bon := is_equal_approx(rho, zone[6])
 	print("Voile à 11 h : mur / habit noir / lanterne éteinte. Luminances linéaires.")
 	for d: float in [5,15,30,40,45]:
@@ -43,6 +44,7 @@ static func verifier(jeu: Node) -> bool:
 		bon = bon and apres.x == avant.x and apres.y > avant.y and apres.z > avant.z
 	Reglages.qualite = 0
 	l._tout_refaire(11.0)
+	print("Rais simples ",l._air_commun.w," attendus ",-rho,". Voile commun ",bon)
 	bon = bon and is_equal_approx(l._air_commun.w, -rho)
 	Reglages.qualite = qualite
 	cam.free()

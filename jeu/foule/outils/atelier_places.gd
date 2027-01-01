@@ -6,7 +6,7 @@ const Appuis := preload("res://foule/appuis.gd")
 const Hameaux := preload("res://foule/hameaux.gd")
 const COMMUN := ["terre/donnees/relief.res", "terre/donnees/rives.res",
 	"foule/appuis.gd", "foule/plateaux.gd", "foule/marchandises.gd"]
-const URBAIN := ["ville/ville.tscn", "ville/ville.gd", "ville/assemblage.gd", "ville/assemblage.res",
+const URBAIN := ["foule/donnees/vie.cfg", "ville/ville.tscn", "ville/ville.gd", "ville/assemblage.gd", "ville/assemblage.res",
 	"ville/debris.gd", "ville/grimpantes.gd",
 	"ville/fontaines.gd", "ville/tunis_fontaines.gd", "ville/outils/plan_tunis.gd",
 	"foule/rues.gd", "foule/place_foule.gd", "foule/quartiers.gd", "foule/outils/description.gd"]

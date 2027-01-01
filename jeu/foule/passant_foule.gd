@@ -39,17 +39,13 @@ var corps: CorpsAnime
 var profil: StringName
 var agent: NavigationAgent3D
 var numero := 0
-## Vendeur : il a le tablier et les gestes d'un métier.
 var metier := &""
-## Homme adulte : lui seul peut être appelé dans les rangs.
 var homme := false
 var allure := 1.3
 var place: PlaceFoule
-## Où il doit se tenir quand il ne marche pas, et vers où il se tourne.
 var poste := Vector3.ZERO
 var cap := 0.0
 var assis := false
-## Sa place est un siège.
 var siege := false
 ## Demande une nouvelle destination à Foule.
 var sans_but := false
@@ -127,6 +123,7 @@ func protege() -> bool:
 	return appele or etat==Etat.VERS_RANG or etat==Etat.RANG or corps.pose==&"priere" or is_in_group(&"orant")
 func ranger() -> void:
 	geste.effacer()
+	geste.dernier = &""
 	lien.oublier()
 	tramer(0.0)
 	_obstacle.avoidance_enabled = false
@@ -202,21 +199,21 @@ func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool, sur_place 
 	agent.avoidance_enabled = false
 	agent.avoidance_priority = 1.0
 	if pl.vendeur:
-		geste.equiper(pl.metier)
+		if not get_parent() is Foule or not (get_parent() as Foule).vie.postes.has(pl): geste.equiper(pl.metier)
 		corps.travail = Corps.GESTES.get(pl.metier, &"vendre")
 		corps.vente_assise = assis
-		if corps.travail == &"marteler" and not assis:
-			poser(&"travail")
 		poser(&"assis" if assis else &"ecouter")
 	else:
 		_reprendre_pose()
-	geste.amorcer()
+	if not get_parent() is Foule or not (get_parent() as Foule).vie.postes.has(pl):
+		geste.amorcer()
 func _reprendre_pose() -> void:
 	if assis:
 		poser(&"assis" if place.au_sol else &"assis_siege")
 	else:
 		poser(&"attendre" if place.spectateur else &"ecouter")
 func marcher_vers(p: Vector3) -> void:
+	lien.tache = null
 	lien.rompre()
 	lien.voisin = null
 	lien.oriente = 0
@@ -304,7 +301,7 @@ func poser(nom: StringName) -> void:
 func tete() -> Vector3:
 	return global_position + Vector3.UP * (1.18 if assis else 1.58) * corps.echelle
 func au_loin() -> bool:
-	return (etat==Etat.VENDEUR or etat==Etat.FLANEUR) and not _proche and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not corps.voisin
+	return not _proche and (etat==Etat.VENDEUR or etat==Etat.FLANEUR or ((etat==Etat.MARCHE or etat==Etat.PAUSE) and not local and corps.distance>18 and not agent.avoidance_enabled)) and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not corps.voisin
 
 func vivre(delta: float) -> void:
 	var reserve := protege()
@@ -449,7 +446,7 @@ func _suivre_chemin(delta: float) -> void:
 	if agent.is_navigation_finished():
 		if etat == Etat.MARCHE:
 			etat = Etat.PAUSE
-			attente = randf_range(1.5, 7.0)
+			attente = randf_range(.27, 1.24)
 			agent.avoidance_priority = 1.0
 			poser(&"attendre")
 		_immobile(delta)
@@ -459,8 +456,8 @@ func _suivre_chemin(delta: float) -> void:
 	var direction := d.normalized()
 	if lien.repos <= 0 and not appele:
 		lien.repos = randf_range(2.4, 6.8)
-		lien.allure = randf_range(0.74, 1.32)
-	var vitesse := 2.28 if lien.suivi > 0 else allure * lien.allure
+		lien.allure = randf_range(0.98, 1.17)
+	var vitesse := 2.28 if lien.suivi > 0 else maxf(1.04,allure) * lien.allure
 	var voulu := atan2(-direction.x, -direction.z)
 	# Anticiper le virage avec une foulée courte suivant l'arc du changement de cap.
 	var angle := absf(angle_difference(_cap_marche, voulu))
@@ -503,11 +500,14 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 	var plan := horizontal.move_toward(v, (19.0 if _fuite_reste>0 else 7.0)*delta)
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
 	var avant := global_position
+	var pas := maxf(1,delta/get_physics_process_delta_time())
+	velocity *= pas
 	move_and_slide()
+	velocity /= pas
 	if not protege():
 		Croisements.retenir(self, avant, _fuite_reste > 0.0 or _dechu)
 		corps.equilibre.contacts(corps,self,plan)
-	corps.animer(global_basis.inverse()*get_real_velocity(),is_on_floor(),delta)
+	corps.animer(global_basis.inverse()*(get_real_velocity()/pas),is_on_floor(),delta)
 ## Quelqu'un vient sur lui : `v` sa vitesse, `large` l'espace qu'il prend, `horizon` l'avance avec laquelle on le voit (s).
 func contourner(p: Vector3, v: Vector3, large: float, horizon: float, vif: float, pieton := false) -> void:
 	if assis or protege() or corps.equilibre._impact>0 or (_dernier_ecart>0 and pieton) or _fuite_reste>0 or _retard>=0 or etat==Etat.VENDEUR:
@@ -586,7 +586,6 @@ func _s_ecarter(delta: float) -> bool:
 		if etat == Etat.PAUSE:
 			poser(&"attendre")
 	return true
-## Pose les yeux quelque part pour un moment ; rien d'autre ne les détourne avant.
 func voir(point: Vector3, duree: float) -> void:
 	if protege():
 		return

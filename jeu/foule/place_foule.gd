@@ -1,6 +1,6 @@
 class_name PlaceFoule
 extends RefCounted
-## Une place à occuper : un étal et son vendeur, ou un endroit où l'on bavarde à deux ou trois.
+## Une place à occuper : un étal et son vendeur, un seuil, une halte ou un banc.
 
 var repere: Node3D
 var vendeur := false
@@ -16,17 +16,6 @@ var gens: Array[PassantFoule] = []
 var distance := INF
 ## Aucune place saine ici : on n'y revient pas.
 var refusee := false
-
-var _parleur := 0
-var _tic := 0.0
-var _tours := 0
-const Rencontre := preload("res://foule/liens.gd").Rencontre
-const SCENES := [Rencontre.SALUER,Rencontre.MONTRER,Rencontre.RIRE,Rencontre.MARCHANDER,Rencontre.SALUER,Rencontre.BAVARDER,Rencontre.AIDER]
-var _theme := -1
-var _invite: PassantFoule
-var _depart := 0
-var _montre := Vector3.ZERO
-
 
 static func etal(n: Node3D) -> PlaceFoule:
 	var p := PlaceFoule.new()
@@ -84,147 +73,13 @@ func quitter(p: PassantFoule) -> void:
 	for autre in gens:
 		if autre.lien.voisin == p:
 			autre.lien.voisin = null
-			_tic = 0
-	if _invite == p:
-		_invite = null
-	if gens.is_empty():
-		_tours = 0
-		_tic = 0
-		_theme = -1
 
-
-## Le côté ouvert accueille un marcheur, sans changer la destination des autres.
-func accueillir(p: PassantFoule) -> bool:
-	if vendeur or spectateur or _invite or gens.size() < 2 or gens.size() >= 3 or p.appele:
-		return false
-	var d := p.global_position - centre
-	if d.length_squared() < 0.68 or d.length_squared() > 2.44 or d.dot(p.global_basis.z) < 0.45:
-		return false
-	for g in gens:
-		if g.protege() or g.corps.equilibre._impact>0 or g.global_position.distance_squared_to(p.global_position) < 0.8:
-			return false
-	_invite = p
-	p.etat = PassantFoule.Etat.FLANEUR
-	p.poste = p.global_position
-	p.cap = _vers(p.poste, centre)
-	p.place = self
-	p.agent.velocity = Vector3.ZERO
-	p.agent.avoidance_priority = 1.0
-	p.lien.curiosite = 19.0
-	p.sans_but = false
-	gens.append(p)
-	_depart = _tours + randi_range(2, 4)
-	_tic = 0
-	return true
-
-## Même contrôle pour les groupes et les couples de passage. Aucune
-## réservation permanente, seuls les gens encore présents comptent.
-static func occupe(f: Foule, scene: int, ici: Vector3, sauf: PlaceFoule=null) -> bool:
+## Une seule rencontre du même genre à portée de voix.
+static func occupe(f: Foule, scene: int, ici: Vector3) -> bool:
 	for p in f.gens:
-		if not p.visible or p.position.distance_squared_to(ici)>=100:
-			continue
-		if p.lien.scene==scene:
-			return true
-		var groupe := p.place
-		if groupe and groupe!=sauf and groupe._theme>=0 and groupe._tic>0 and groupe.gens.size()>=2 and SCENES[groupe._theme]==scene:
+		if p.visible and p.lien.scene==scene and p.position.distance_squared_to(ici)<100:
 			return true
 	return false
-
-func converser(delta: float) -> void:
-	_tic -= delta
-	if spectateur or gens.size() < 2 or _tic > 0.0:
-		return
-	for g in gens:
-		if g.geste.importance>0:
-			_tic = maxf(.12,g.geste.duree-g.geste.temps+.1)
-			return
-	var precedent := _parleur
-	_tours += 1
-	_tic = randf_range(1.86, 4.12)
-	if _invite and _tours >= _depart and not _invite.appele:
-		_invite.sans_but = true
-		return
-	var premier := _tours == 1 or (_invite and _invite.lien.curiosite > 18.5)
-	var n := gens.size()
-	_parleur = (_parleur + randi_range(1, n - 1)) % n
-	var enfant: PassantFoule
-	var porteur: PassantFoule
-	for i in n:
-		var g := gens[i]
-		if g.enfant:
-			enfant = g
-		if g.geste._charge == &"panier":
-			porteur = g
-		if i!=precedent and g.profil == &"ancien" and _theme != 5 and randf() < 0.46:
-			_parleur = i
-	var parle := gens[_parleur]
-	if parle.protege() or parle.corps.equilibre._impact>0 or parle.s_ecarte() or parle.lien.occupation > 0:
-		_tic = 0.42
-		return
-	var autre := gens[(_parleur + 1) % n]
-	if premier:
-		_theme = 0
-	elif parle.profil == &"ancien":
-		_theme = 5
-		_tic += 1.15
-	elif porteur and gens.find(porteur)!=precedent and _theme != 6 and randf() < 0.31:
-		_theme = 6
-		parle = porteur
-		_parleur = gens.find(parle)
-		autre = gens[(gens.find(parle)+1) % n]
-	elif enfant and parle != enfant and _theme != 4 and randf() < 0.31:
-		_theme = 4
-		autre = enfant
-	else:
-		var choix := randi_range(1, 3)
-		_theme = (choix % 3 + 1) if choix == _theme else choix
-	var f := parle.get_parent() as Foule
-	if f and occupe(f,SCENES[_theme],parle.position,self):
-		_theme = -1
-		_tic = randf_range(0.55,1.3)
-		return
-	var voix := &""
-	var reponse := &""
-	match _theme:
-		0:
-			voix = &"coeur"
-			reponse = &"oui"
-		1:
-			voix = &"montre"
-			_montre = cible(parle)
-		2:
-			voix = &"rire"
-			reponse = &"rire"
-		3:
-			voix = &"offre"
-			reponse = &"oui"
-		4:
-			voix = &"appel"
-			reponse = &"oui"
-		5:
-			voix = &"offre"
-		6:
-			voix = &"charger"
-			reponse = &"aider"
-	for g in gens:
-		if g.protege() or g.corps.equilibre._impact>0 or g.s_ecarte() or g.lien.occupation > 0 or g.lien.partenaire:
-			continue
-		var dirige := g == parle
-		var ponctuation := voix if dirige else (reponse if g == autre or _theme == 2 else &"")
-		var retard := 0.0 if dirige else randf_range(0.28, 0.72)
-		if _theme == 5 and not dirige and g.geste.importance < 4:
-			g.geste.effacer()
-		g.lien.preter_attention(g, autre if dirige else parle, dirige, ponctuation, retard)
-		if _theme == 1:
-			if dirige:
-				g.geste.but = _montre
-			g.lien.suivre_du_regard(_montre, 0.39 if dirige else retard + 0.56)
-		elif _theme == 6:
-			g.lien.suivre_du_regard(parle.tete() - Vector3.UP * 0.51, 0.47)
-	# Quand la discussion s'épuise, un des badauds reprend la rue.
-	if _tours >= 6 and not _invite and not autre.siege and autre.numero < Foule.RESERVE and not autre.appele and not autre.s_ecarte() and randf() < 0.24:
-		autre.sans_but = true
-		_tours = 1
 
 static func cible(p: PassantFoule) -> Vector3:
 	var q := p.tete() - p.global_basis.z * 3.8
@@ -244,10 +99,11 @@ static func peupler_place(places: Array[PlaceFoule], chemins: Array[Vector3]) ->
 		p.centre = Vector3(cercle.x, Monde.SOL_TUNIS, cercle.y)
 		p.entree = cercle.x > 43.0
 		var n := int(cercle.z)
+		p.au_sol = n==4 and not p.entree
 		for k in n:
 			var a := cercle.w + TAU * k / n + 0.25 * sin(k * 5 + cercle.x)
 			var r := (0.55 + n * 0.07) * (0.9 + 0.2 * absf(sin(k * 3 + cercle.y)))
-			p._ajouter(p.centre + Vector3(sin(a), 0, cos(a)) * r, a, false)
+			p._ajouter(p.centre + Vector3(sin(a), 0, cos(a)) * r, a, p.au_sol)
 		places.append(p)
 	for a: float in [0.4, 1.9, 3.2, 4.7]:
 		_halte(places, Vector3(30, 12, -14) + Vector3(sin(a), 0, cos(a)) * 2.95, a)

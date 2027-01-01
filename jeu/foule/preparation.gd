@@ -64,9 +64,8 @@ func poser_ville(f: Foule) -> void:
 		f.places.append(pl)
 	var q := f._quartiers
 	for i in range(q.foyers.size()-1,-1,-1):
-		if i >= voisins.size() or voisins[i].refusee or voisins[i].postes.size() != q.voisins[i].size():
+		if i >= voisins.size() or voisins[i].refusee or voisins[i].postes.size() != q.foyers[i].postes.size():
 			q.foyers.remove_at(i)
-			q.voisins.remove_at(i)
 		else:
 			restaurer(q.foyers[i], voisins[i])
 	f._buts.assign(buts)
