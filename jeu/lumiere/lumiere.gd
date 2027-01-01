@@ -11,12 +11,8 @@ const Temps := preload("res://lumiere/temps.gd")
 var _chaux := Color.hex(0xe4d7bfff).srgb_to_linear()
 const PIERRE := Color(0.335, 0.305, 0.262)
 const SATURATION: Array[float] = [1.0, 1.1, 1.2]
-## atmosphere.js : x0, x1, z0, z1, plafond, étalonnage, poussière et amincissement.
-const LIEUX: Array[Array] = [
-	[22.8, 37.2, 24.0, 88.0, 6.4, "souk", 0.007, 0.02],
-	[-46.0, 9.4, -2.2, 22.0, 11.0, "mosquee", 0.024, 0.01],
-	[88.4, 97.2, 16.4, 26.6, 5.2, "mosquee", 0.02, 0.01],
-]
+const PLAN := preload("res://lumiere/donnees/tunis.tres")
+static var LIEUX: Array[Array] = PLAN.ambiances
 const CLAIR := 0.0006
 const DORE := 0.0011
 
@@ -49,6 +45,9 @@ var _lumiere := 0.19
 var _visee := 0.19
 var _direct := 0.0
 var _diffus := Color.BLACK
+var _salle := preload("res://lumiere/salle.gd").new()
+var _plein := Color.BLACK
+var _plein_pose := Color.BLACK
 
 @onready var _rayon := RayCast3D.new()
 @onready var _vols := preload("res://lumiere/vols.gd").new()
@@ -59,6 +58,7 @@ var _diffus := Color.BLACK
 
 ## Les variables `ciel_*` et `am_*` des nuanceurs sont déclarées dans project.godot, section [shader_globals].
 func _ready() -> void:
+	_salle.preparer(PLAN)
 	_clarte = Clarte.new()
 	_image = Etalonnage.new()
 	_rue = Ambiance.matiere(&"rue")
@@ -253,7 +253,7 @@ func _poser_couleurs(h: float) -> void:
 	_globale(&"am_nuit", _diffus)
 	# Entre chien et loup, la voûte claire continue à éclairer les ombres.
 	var soir := 1.0 + 2.0 * maxf(0.0, 1.0 - (haut / 0.2 if haut > 0.0 else -haut / 0.45)) * (1.0 - 0.6 * n)
-	_globale(&"am_plein", (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n))
+	_plein = (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n)
 	_globale(&"am_bord", (c * 0.13 + Color(0.024, 0.03, 0.042) * n) * (1.0 - 0.5 * n))
 	_cote = Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized()
 	RenderingServer.global_shader_parameter_set(&"am_feux", n)
@@ -299,6 +299,14 @@ func _globale(nom: StringName, c: Color) -> void:
 func _choisir_image(h: float, delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var p := camera.global_position if camera else Vector3.ZERO
+	var part_avant := _salle.poids
+	_salle.suivre(p, delta)
+	if part_avant != _salle.poids:
+		_lampes.huile(_salle.volume, _salle.poids)
+	var plein := _salle.retour(_plein, jour.nuit)
+	if plein != _plein_pose:
+		_globale(&"am_plein", plein)
+		_plein_pose = plein
 	var basse := (h > 5.4 and h < 8.0) or (h > 16.0 and h < 18.8)
 	var nom := "dore" if basse else "jour"
 	var densite := DORE if basse else CLAIR
@@ -353,7 +361,7 @@ func _ouvrir() -> void:
 	if not is_equal_approx(_air.ssao_intensity, occlusion):
 		_air.ssao_intensity = occlusion
 	# L'éclat déborde autour des sources, plus la nuit que le jour.
-	_air.glow_intensity = _image.oeil["eclat"] * 5.0
+	_air.glow_intensity = _image.oeil["eclat"] * 5.0 * (1.0 - 0.56 * _salle.poids * jour.nuit)
 	_bord.set_shader_parameter(&"vignette", _image.oeil["vignette"])
 	_bord.set_shader_parameter(&"grain", _image.oeil["grain"])
 
@@ -406,7 +414,8 @@ func _touche(ici: Vector3, trajet: Vector3) -> bool:
 
 func _exposer(luminance: float) -> float:
 	var o := _image.oeil
-	return clampf(pow(o["cible"] / maxf(luminance, 0.0001), o["regard"]), o["regardMin"], o["regardMax"])
+	var mesure := clampf(pow(o["cible"] / maxf(luminance, 0.0001), o["regard"]), o["regardMin"], o["regardMax"])
+	return _salle.exposer(mesure, jour)
 
 
 ## Lumière reçue par un mur ou un sol : ciel visible, soleil renvoyé, soleil direct.

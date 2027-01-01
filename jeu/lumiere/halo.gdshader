@@ -4,6 +4,8 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 global uniform float ciel_lampes;
 uniform vec3 teinte : source_color = vec3(1.0, 0.69, 0.40);
+uniform float huile = 0.0;
+uniform vec4 enceinte;
 varying float eclat;
 
 void vertex() {
@@ -12,6 +14,12 @@ void vertex() {
 	vec4 v = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0);
 	float loin = length(v.xyz);
 	eclat = ciel_lampes * vacille * (1.0 - smoothstep(220.0, 420.0, loin));
+	vec2 foyer = MODEL_MATRIX[3].xz;
+	if (huile > 0.0 && all(greaterThan(foyer, enceinte.xy)) && all(lessThan(foyer, enceinte.zw))) {
+		// Petite flamme de mèche sous le verre, sans disque blanc.
+		VERTEX.xy *= mix(vec2(1.0), vec2(0.48, 0.75), huile);
+		eclat *= 1.0 - 0.55 * huile;
+	}
 	// Un peu vers le regard, pour que le mur ne coupe pas le halo.
 	v.xyz -= normalize(v.xyz) * min(0.25, loin * 0.3);
 	v.xy += VERTEX.xy * (0.9 + loin * 0.012) * step(0.001, eclat);

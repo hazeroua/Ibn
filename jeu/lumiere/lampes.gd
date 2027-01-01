@@ -37,6 +37,13 @@ var _endroit := PhysicsPointQueryParameters3D.new()
 @onready var _halos: MultiMeshInstance3D = $Halos
 
 
+func huile(salle: AABB, poids: float) -> void:
+	var feu := _halos.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	var limites := Vector4(salle.position.x, salle.position.z, salle.end.x, salle.end.z)
+	feu.set_shader_parameter(&"enceinte", limites)
+	feu.set_shader_parameter(&"huile", poids)
+
+
 func _ready() -> void:
 	_rayon.collision_mask = Monde.COUCHE_DECOR
 	_endroit.collision_mask = Monde.COUCHE_DECOR

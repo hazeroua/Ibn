@@ -10,6 +10,40 @@
 #endif
 varying vec3 v_teinte;
 
+#ifndef AM_ANCIEN
+// Axe, seuil, demi-largeur de la nef centrale et pas des portes latérales.
+uniform vec4 nef_portes;
+uniform vec3 nef_taille;
+uniform float nef_adaptation = 0.0;
+
+// Remplace le second rebond de rue. Premier trajet, soleil à travers
+// les claustras et huile des lampes restent ceux de la carte commune.
+vec3 nef_retour(vec3 nef_point, vec3 nef_normale) {
+	float nef_x = abs(nef_point.x - nef_portes.x);
+	float nef_z = nef_point.z - nef_portes.y;
+	float nef_demi = nef_portes.z;
+	float nef_pas = nef_portes.w;
+	float nef_local = nef_x < nef_demi ? nef_x / nef_demi :
+		2.0 * fract((nef_x - nef_demi) / nef_pas) - 1.0;
+	float nef_ecart = abs(nef_local);
+	float nef_fond = nef_z / nef_taille.z;
+	// La tache s'élargit et se fond dans l'ombre avec la distance au seuil.
+	float nef_baie = 1.0 - smoothstep(0.20, 0.72 + nef_fond * 2.0, nef_ecart);
+	float nef_ouvert = 1.0 / (1.0 + 26.0 * nef_fond * nef_fond);
+	float nef_cour = nef_ouvert * (0.25 + 0.75 * nef_baie);
+	// Aux piédroits les deux baies se compensent. Pas de rupture de direction.
+	float nef_lateral = -sign(nef_point.x - nef_portes.x) * nef_local * (1.0 - nef_ecart) * 2.8;
+	float nef_face = max(dot(nef_normale, vec3(nef_lateral, 0.46, -0.89)), 0.0);
+	float nef_haut = max(dot(nef_normale, vec3(nef_lateral, 0.72, 0.69)), 0.0);
+	float nef_jour = nef_cour * (0.08 + nef_face) + nef_fond * nef_fond * nef_haut * 0.29;
+	float nef_nattes = (0.74 - 0.53 * nef_normale.y) * (0.048 + 0.16 * nef_cour);
+	vec3 nef_chaux = am_ciel * (0.085 + 0.18 * nef_face + 0.75 * nef_jour);
+	vec3 nef_jonc = am_rebond * (nef_nattes + 0.43 * nef_jour);
+	vec3 nef_huile = am_feux * vec3(0.095, 0.045, 0.016) * (1.0 - 0.33 * nef_normale.y);
+	return (nef_chaux + nef_jonc * vec3(1.0, 0.93, 0.82) + nef_huile) / PI;
+}
+#endif
+
 void vertex() {
 #if defined(MQ_PIECE)
 	float m = INSTANCE_CUSTOM.x;
@@ -49,4 +83,10 @@ void fragment() {
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * delta);
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE(NORMAL, ROUGHNESS)
+#ifndef AM_ANCIEN
+	if (nef_adaptation > 0.0 && abs(vMqP.x - nef_portes.x) <= 0.5 * nef_taille.x &&
+			vMqP.z >= nef_portes.y && vMqP.z <= nef_portes.y + nef_taille.z) {
+		rb_diffus = mix(rb_diffus, nef_retour(vMqP, mat3(INV_VIEW_MATRIX) * NORMAL), nef_adaptation);
+	}
+#endif
 }

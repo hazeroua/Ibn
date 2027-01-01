@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://lumiere/lieu_lumiere.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cle = &"tunis"
+ambiances = Array[Array]([
+[22.8, 37.2, 24.0, 88.0, 6.4, "souk", 0.007, 0.02],
+[-46.0, 9.4, -2.2, 22.0, 11.0, "mosquee", 0.024, 0.01],
+[88.4, 97.2, 16.4, 26.6, 5.2, "mosquee", 0.02, 0.01]
+])
+salle = AABB(-45.2, 0, -1.2, 53.8, 6.3, 22.4)
+nefs = 15
+largeur_axiale = 4.6
