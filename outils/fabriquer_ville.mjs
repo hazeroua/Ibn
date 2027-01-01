@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process'; import { existsSync, mkdirSync } from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const RACINE = fileURLToPath(new URL('..', import.meta.url)), VERS = path.join(RACINE, 'jeu/fabrique'), OU = 'jeu/ville/outils/three/';
 const TOUT = ['quartiers.scn', 'series.scn', 'decors.scn', 'mosquees.scn', 'solides.scn', 'ecrans.scn', 'reperes.scn', 'arbres.res', ...['matieres_couleurs', 'matieres_reliefs', 'scans_couleurs', 'scans_reliefs', 'clarte', 'feux', 'bruit', 'rues', 'pierres', 'tables', 'mosquee_couleurs', 'mosquee_reliefs', 'mosquee_sculpture', 'mosquee_suie', 'mosquee_nuage'].map((n) => n + '.res')];
-if (process.argv.includes('--manque') && ['assises.scn','assemblage.res','quartiers_lies.scn','decors_lies.scn'].every(f => existsSync(path.join(RACINE,'jeu/ville',f))) && TOUT.every((f) => existsSync(path.join(VERS, f)))) process.exit(0);
+if (process.argv.includes('--manque') && ['assises.scn','assemblage.res','quartiers_lies.scn','decors_lies.scn','series_liees.scn'].every(f => existsSync(path.join(RACINE,'jeu/ville',f))) && TOUT.every((f) => existsSync(path.join(VERS, f)))) process.exit(0);
 mkdirSync(VERS, { recursive: true }); mkdirSync(path.join(RACINE, '.moteur/export'), { recursive: true });
 const GODOT = ['outils/godot.mjs', 'script', 'res://ville/outils/three/'], godot = (f) => [...GODOT.slice(0, 2), GODOT[2] + f];
 const lancer = (nom, args) => new Promise((fini) => {

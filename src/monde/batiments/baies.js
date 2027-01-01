@@ -88,11 +88,14 @@ function basDePorte(B, x, l, h, coul, pierre, creuse, g, t) {
   }
   d.seul((m) => marcheUsee(m, x, 0, 0.17 + z * 0.5, l + 0.5, 0.12, 0.5 - z, ton(pierre, 0.9))); d.lointain((m) => m.boite(x, 0, 0.2, l + 0.7, 0.12, 0.42, ton(pierre, 0.95), { faces: 'SH' }));
   d.seul((m) => ais(m, x, R, z, coul, g, (q) => 0.115 + 0.012 * Math.abs(q), () => h, 0.6));
-  const guichet = g > 0.62 ? 1 : 0, zv = z + 0.036, FER = de(0x4a4038, 'metal'); // parfois un guichet dans le grand battant
+  const guichet = g > 0.62 ? 1 : 0, zv = z + 0.036, FER = de(0x716050, 'metal'); // parfois un guichet dans le grand battant
   B.f.seul((m) => {
     m.boite(x, 0.12, zv, 0.055, h - 0.12, 0.035, ton(coul, 0.75), { faces: 'EOS', arr: 0.013 }); // battement
-    for (const s of [-1, 1]) for (const Y of [0.42, 1.02, h - 0.12]) { m.boite(x + s * R * 0.55, Y, zv + 0.004, R * 0.84, 0.05, 0.012, FER, { faces: 'SHB', arr: 0 }); for (let i = 0; i < 4; i++) clou(m, x + s * R * (0.22 + i * 0.22), Y + 0.025, zv + 0.012, 0.021, FER); }
+    for (const s of [-1, 1]) for (const Y of [0.42, 1.02, h - 0.12]) { m.boite(x + s * R * 0.55, Y, zv + 0.004, R * 0.84, 0.05, 0.018, FER, { faces: 'SHB', arr: .004, haut:ton(FER,1.32) }); for (let i = 0; i < 4; i++) clou(m, x + s * R * (0.22 + i * 0.22), Y + 0.025, zv + 0.016, 0.021, FER); }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (const Y of [0.72, h - 0.42 + 0.0]) if (Math.sin(i * 9 + s * 3 + Y * 7 + g * 50) > -0.8) clou(m, x + s * R * (0.3 + i * 0.24), Y + (i === 1 ? 0.07 : 0), zv + 0.004, 0.024, FER);
+    for (const s of [-1,1]) for(const Y of [.42,h-.12]) {
+      m.tour(x+s*R*.964,Y-.034,zv+.014,[[.019,0],[.028,.01],[.028,.11],[0,.125]],6,FER);
+    }
     if (guichet) { const u = x + R * 0.5, w = R * 0.62; for (const [X, Y, a, b] of [[u - w / 2, 0.3, 0.022, 1.12], [u + w / 2, 0.3, 0.022, 1.12], [u, 1.41, w + 0.022, 0.022]]) m.boite(X, Y, zv + 0.002, a, b, 0.014, ton(coul, 0.45), { faces: 'EOSHB', arr: 0 }); }
     // Heurtoir : platine et anneau de laiton, un seul des deux est encore là une fois sur trois
     for (const s of t > 0.66 ? [1] : [-1, 1]) { const X = x + s * R * 0.24, Y = 1.24, L = C.laiton; m.pose(X, Y, zv, 0, PI / 2); m.tour(0, 0, 0, [[0.05, 0, ton(L, 0.6)], [0.044, 0.014, L], [0, 0.03, ton(L, 1.2)]], 7, L); m.fin(); const q = (i) => { const a = (i / 7) * 2 * PI; return [X + Math.sin(a) * 0.052, Y - 0.045 + Math.cos(a) * 0.052, zv + 0.034 - 0.008 * Math.cos(a)]; }; for (let i = 0; i < 7; i++) m.poutre(q(i), q(i + 1), 0.018, L, L); }

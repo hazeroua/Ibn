@@ -222,13 +222,19 @@ for(const entree of priorites.sort((a,b)=>Number(!a.place)-Number(!b.place))){
   const {w,candidat}=entree,{x,y,z,n,g,h,l,i,a}=w,c=Math.sin(a),s=Math.cos(a);
   const place=entree.place??ancrer(w,candidat,false);
   const nouveau=place.g;
+  const flanc=S[i-3],profondeur=flanc[5];
+  const rive=(place.x-S[i-5][0])*(-place.v)+(place.z-S[i-5][2])*place.u;
+  const largeur=Math.abs(Math.cos(place.a-a))>.5?S[i-5][3]-2*flanc[3]:profondeur;
+  const joint=largeur/2-Math.abs(rive)-l/2;
   const nb=modifier(x,y,z,g*n+1,(dx,dy,dz)=>{
     const t=-c*dx-s*dz,q=s*dx-c*dz;
     if(Math.abs(Math.abs(q)-l/2)>.009||dy<-.002||dy>h+.004||t<-.01||t>n*g+.01)return;
     const cote=Math.round(t/g)*g;
     if(Math.min(Math.abs(t-cote),Math.abs(t-cote-.045))>.01)return;
     const r=nouveau*cote/g+(t-cote);
-    return [place.x-x-place.v*q+place.u*r,place.y-y+dy*place.hauteur/h,place.z-z+place.u*q+place.v*r,place.a-a];
+    // Fermer la joue sur la rive sans changer le profil du nez.
+    const bord=q+(q*rive>0 && joint>=0 && joint<.035 ? Math.sign(q)*(joint+.006) : 0);
+    return [place.x-x-place.v*bord+place.u*r,place.y-y+dy*place.hauteur/h,place.z-z+place.u*bord+place.v*r,place.a-a];
   },true);
   if(nb<100)throw Error('Escalier sans dessin '+i+' '+nb);
   Object.assign(w,place,{approche:.55});
@@ -365,5 +371,8 @@ if(process.argv.includes('--raccorder')){
     raccorder(suite('vides'),suite('grille'),fs.readFileSync(dossier+'suite_retours.bin'),vols,bloc);
   }
 }
-fs.writeFileSync(dossier+'liaisons.json',JSON.stringify(sortie));
+// Le relevé du moteur peut être en attente pendant la préparation.
+const plan=dossier+'liaisons.json';
+fs.writeFileSync(plan+'.tmp',JSON.stringify(sortie));
+fs.renameSync(plan+'.tmp',plan);
 fs.writeFileSync(dossier+'volees.json',JSON.stringify(vols));

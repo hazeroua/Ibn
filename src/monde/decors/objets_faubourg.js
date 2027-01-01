@@ -55,14 +55,53 @@ export function abri_roseaux(A, { l = 2.8, p = 2.2, h = 2.1 } = {}) {
   A.matiere(m.cuir); for (const y of [0.5, 1.15]) A.tube([[-l * 0.47, y, -p * 0.44, 0.013], [l * 0.47, y + 0.04, -p * 0.44, 0.013]], 4, CORDE);
 }
 /** Puits de jardin : margelle usée par la corde, deux piles et leur poulie, auge de pierre. */
-export function puits_rural(A) {
-  A.matiere(m.pierre_lisse); const c = 0x9a8c74; for (let j = 0; j < 3; j++) for (let i = 0; i < 14; i++) { const a = ((i + (j % 2) * 0.5) / 14) * PI2; if (j === 2 && A.r() < 0.12) continue; A.poser(Math.cos(a) * 0.92, j * 0.24 - 0.08, Math.sin(a) * 0.92, -a); A.boite(0, 0, 0, 0.32, 0.235, 0.43, ton(c, A.r(0.65, 1.05)), { k: 0.035 }); A.fin(); }
-  A.matiere(m.oeil).nappe(20, 1, (u, v) => [Math.cos(u * PI2) * 0.8 * v, 0.02, Math.sin(u * PI2) * 0.8 * v], 0x07090a, { envers: true }); A.matiere(m.pise); for (const s of [-1, 1]) A.boite(s * 1.12, -0.1, 0, 0.42, 1.85, 0.46, ton(PISE, 0.95), { k: 0.09, n: 3 }); A.matiere(m.bois).tube([[-1.25, 1.62, 0, 0.065], [0, 1.6, 0.01, 0.06], [1.25, 1.63, 0, 0.055]], 8, BOIS); A.poser(0, 1.6, 0, 0, 0, Math.PI / 2); A.tour(0, -0.06, 0, [[0.07, 0], [0.16, 0.015], [0.11, 0.06], [0.16, 0.105], [0.07, 0.12]], 16, 0x4a3826); A.fin();
-  A.matiere(m.cuir).tube([[0, 1.72, 0.1, 0.012], [0.02, 1.1, 0.28, 0.012], [0.06, 0.66, 0.82, 0.012], [0.3, 0.3, 1.2, 0.012], [0.55, 0.012, 1.35, 0.012], [0.25, 0.012, 1.6, 0.012], [0.65, 0.012, 1.75, 0.012]], 5, CORDE, { corde: 9, sub: 3 });
-  A.poser(-1.9, 0, 0.95, 0.5); A.matiere(m.pierre_lisse); A.boite(0, -0.05, 0, 0.6, 0.18, 1.7, ton(c, 0.8), { k: 0.04 }); for (const s of [-1, 1]) { A.boite(s * 0.25, 0.1, 0, 0.12, 0.3, 1.7, ton(c, A.r(0.8, 1)), { k: 0.035, n: 2 }); A.boite(0, 0.1, s * 0.79, 0.42, 0.3, 0.12, ton(c, 0.9), { k: 0.035 }); } A.matiere(m.oeil).nappe(1, 1, (u, v) => [(u - 0.5) * 0.42, 0.33, (v - 0.5) * 1.5], 0x1a1f1c, { envers: true }); A.fin();
+export function puits_rural(A, {sol=()=>0, seau=null}={}) {
+  const c=0x9a8c74, fin=A.finesse<2;
+  A.matiere(m.pierre_lisse);
+  // Claveaux à joints rayonnants. Les deux voisins partagent leur angle,
+  // les lits changent de main et le premier descend sous le sol en pente.
+  for(let j=0;j<3;j++){
+    const n=[14,13,15][j], k=PI2/n;
+    const angle=i=>i*k+j*.247+.058*Math.sin(i*k*5+j);
+    for(let i=0;i<n;i++){
+      const teinte=ton(c,A.r(.77,1.08)), a=angle(i), b=angle(i+1);
+      const dehors=1.078+.016*Math.sin(i*13.4+j), dedans=.753+.012*Math.sin(9*i);
+      const profil=fin ? [[dehors-.014,0],[dehors,.075],[dehors,.9],[dehors-.021,1],
+        [dedans+.023,1],[dedans,.91],[dedans,0]] : [[dehors,0],[dehors,1],[dedans,1],[dedans,0]];
+      const point=(u,v)=>{
+        const [r,t]=profil[Math.round(v*(profil.length-1))];
+        const q=b+(a-b)*u, x=r*Math.cos(q), z=r*Math.sin(q);
+        const lit=l=>.24*l-.08+.012*Math.sin(5*q+2*l)+.005*Math.sin(q*13-l);
+        const bas=j ? lit(j)-.003 : Math.min(lit(0),sol(x,z)-.06);
+        const usure=j===2 && z>0 ? .032*Math.exp(-x*x*80) : 0;
+        return [x,bas+(lit(j+1)-usure-bas)*t,z];
+      };
+      A.nappe(fin?4:2,profil.length-1,point,teinte);
+      for(const bord of [0,1]) A.nappe(1,1,(u,v)=>point(bord,(u ? profil.length-1-v*(fin?2:1) : v*(fin?3:1))/(profil.length-1)),ton(teinte,.7));
+    }
+  }
+  A.matiere(m.oeil).nappe(24,1,(u,v)=>[Math.cos(u*PI2)*.79*v,.28,Math.sin(u*PI2)*.79*v],0x182122);
+  A.matiere(m.pise);
+  for(const s of [-1,1]){
+    const y=Math.min(-.1,sol(s*1.12,0)-.12);
+    A.boite(s*1.12,y,0,.42,1.75-y,.46,ton(PISE,.95),{k:.09,n:3});
+  }
+  A.matiere(m.bois).tube([[-1.25,1.62,0,.065],[0,1.6,.01,.06],[1.25,1.63,0,.055]],8,BOIS);
+  A.poser(0,1.6,0,0,0,Math.PI/2);
+  A.tour(0,-.06,0,[[.07,0],[.16,.015],[.11,.06],[.16,.105],[.07,.12]],16,0x4a3826);
+  A.fin();
+  const fil=[[0,.25,-.119],[0,1.6,-.119]];
+  for(let i=1;i<=7;i++)fil.push([0,1.6+.12*Math.sin(i*Math.PI/9),-.12*Math.cos(i*Math.PI/9)]);
+  if(seau){
+    const [x,z]=seau;
+    fil.push([0,.635,.77],[.02,.627,.94],[.06,.609,1.08],[x,sol(x,z)+.29,z]);
+  }else fil.push([0,1.6,.119],[0,.25,.119]);
+  A.matiere(m.cuir).tube(fil.map(p=>[...p,.012]),fin?7:4,CORDE,{corde:9});
+  const base=sol(-1.9,.95);
+  A.poser(-1.9, base, 0.95, 0.5); A.matiere(m.pierre_lisse); A.boite(0, -0.18, 0, 0.6, 0.31, 1.7, ton(c, 0.8), { k: 0.04 }); for (const s of [-1, 1]) { A.boite(s * 0.25, 0.1, 0, 0.12, 0.3, 1.7, ton(c, A.r(0.8, 1)), { k: 0.035, n: 2 }); A.boite(0, 0.1, s * 0.79, 0.42, 0.3, 0.12, ton(c, 0.9), { k: 0.035 }); } A.matiere(m.oeil).nappe(1, 1, (u, v) => [(u - 0.5) * 0.42, 0.33, (v - 0.5) * 1.5], 0x1a1f1c, { envers: true }); A.fin();
 }
 /** Linge en travers : corde de -l/2 à l/2 le long de x, à hauteur h. */
-export function linge(A, { l = 3.4, h = 3.6, n = 4 } = {}) { const y = (t) => h - 0.3 * Math.sin(t * Math.PI); A.matiere(m.cuir).tube(Array.from({ length: 11 }, (_, i) => [(i / 10 - 0.5) * l, y(i / 10), 0, 0.008]), 4, CORDE); for (let i = 0; i < n; i++) { const t = (i + 0.7) / (n + 0.5), w = Math.min((l / n) * A.r(0.6, 0.85), 1.1); A.poser((t - 0.5) * l, 0, 0); tissu_pendu(A, { h: y(t), l: w, avant: A.r(0.45, 1.05), arriere: A.r(0.3, 0.9), couleur: ton(A.parmi(LINGE), 1.7), raies: A.r() < 0.35 ? 0x5a2f24 : null }); A.fin(); } }
+export function linge(A, { l = 3.4, h = 3.6, n = 4 } = {}) { const y = (t) => h - 0.3 * Math.sin(t * Math.PI); A.matiere(m.cuir).tube(Array.from({ length: 11 }, (_, i) => [(i / 10 - 0.5) * l, y(i / 10), 0, 0.008]), 4, CORDE); for (let i = 0; i < n; i++) { const t = (i + 0.7) / (n + 0.5), w = Math.min((l / n) * A.r(0.6, 0.85), 1.1); A.poser((t - 0.5) * l, 0, 0); tissu_pendu(A, { h: y(t), ligne: X=>y(t+X/l), l: w, avant: A.r(0.45, 1.05), arriere: A.r(0.3, 0.9), couleur: ton(A.parmi(LINGE), 1.7), raies: A.r() < 0.35 ? 0x5a2f24 : null }); A.fin(); } }
 /** Pots crus qui sèchent sur des planches, l'un s'est affaissé. */
 export function sechoir(A, { n = 9, l = 2.2 } = {}) { A.matiere(m.bois); for (const z of [-0.2, 0.2]) A.boite(0, 0.16, z, l, 0.03, 0.3, ton(BOIS, A.r(0.8, 1.1)), { k: 0.006 }); A.matiere(m.pierre_taillee); for (const x of [-0.42, 0.42]) A.boite(x * l, 0, 0, 0.16, 0.16, 0.7, 0x6e5644, { k: 0.02 }); for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * l * 0.9, z = (i % 2 ? 0.2 : -0.2) + A.r(-0.04, 0.04), t = A.r(0.8, 1.15), mou = A.r() < 0.18 ? 0.35 : 0, g = A.r(0, 6); if (A.r() < 0.1) continue; A.matiere(m.terre).tour(x, 0.19, z, [[0.05, 0], [0.09, 0.05], [0.115, 0.13], [0.09, 0.2 - mou * 0.12], [0.055, 0.25 - mou * 0.2], [0.075, 0.29 - mou * 0.25], [0.05, 0.25 - mou * 0.22]].map(([a, b]) => [a * t, b * t]), 16, ton(0xa08464, A.r(0.7, 1)), { sub: 2, relief: (a, v) => 1 + mou * v * Math.sin(a + g) }); } }
 /** Planche de jardin : terre binée, rangs de fèves, de choux ou de menthe, l'un a séché. */

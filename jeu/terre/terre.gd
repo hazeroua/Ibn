@@ -163,6 +163,21 @@ func _poser_lieux(cartes: Dictionary) -> void:
 	add_child(lieux)
 
 
+## Les touffes groupées ont un décalage par pied dans UV2. Pour les petits
+## lots unitaires le pied est l’origine, avec la même déclaration de sommets.
+func _pied_unique(source: Mesh) -> Mesh:
+	var copie := ArrayMesh.new()
+	for i in source.get_surface_count():
+		var a := source.surface_get_arrays(i)
+		var pieds := PackedVector2Array()
+		pieds.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		pieds.fill(Vector2.ZERO)
+		a[Mesh.ARRAY_TEX_UV2] = pieds
+		copie.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		copie.surface_set_material(i, source.surface_get_material(i))
+	return copie
+
+
 func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayon: float, densite: float) -> ShaderMaterial:
 	var m := _matiere("res://terre/tapis.gdshader", cartes)
 	m.set_shader_parameter(&"sorte", sorte)
@@ -182,7 +197,7 @@ func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayo
 	var t := TapisTerre.new()
 	t.relief = relief
 	t.matiere = m
-	t.maille = maille
+	t.maille = _pied_unique(maille)
 	t.carreau = carreau
 	t.rayon = rayon
 	t.densite = densite

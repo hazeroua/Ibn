@@ -19,7 +19,18 @@ export function garnir(A, S, sol = () => 0, graine = 1) {
   S.objets.forEach(([nom, x, z, o = {}, rang], ici) => {
     const i = rang ?? ici; // une scène coupée en deux garde le même tirage au sort
     const { a, y = 0, t = 1, rx = 0, rz = 0, sale, ...options } = o; A.graine(graine * 131 + i * 17 + 3); const dx = a === undefined ? 0 : A.r(-0.05, 0.05), wx = S.x + x * c + z * s, wz = S.z - x * s + z * c;
-    A.salir(...(sale ?? S.sale ?? [0.15, 0, 0])); A.poser(wx, sol(wx, wz) + (S.y ?? 0) + y, wz, (S.a ?? 0) + (a ?? A.r(0, 6.28)) + dx, rx, rz); if (t !== 1) A.taille(t); if (nom === 'mur_pise' || nom === 'talus') { const ca = Math.cos((S.a ?? 0) + (a ?? 0)), sa = Math.sin((S.a ?? 0) + (a ?? 0)), y0 = sol(wx, wz); options.pente = (u) => sol(wx + u * ca, wz - u * sa) - y0; } objet(A, nom, options); A.fin();
+    A.salir(...(sale ?? S.sale ?? [0.15, 0, 0])); A.poser(wx, sol(wx, wz) + (S.y ?? 0) + y, wz, (S.a ?? 0) + (a ?? A.r(0, 6.28)) + dx, rx, rz); if (t !== 1) A.taille(t); if (nom === 'mur_pise' || nom === 'talus') { const ca = Math.cos((S.a ?? 0) + (a ?? 0)), sa = Math.sin((S.a ?? 0) + (a ?? 0)), y0 = sol(wx, wz); options.pente = (u) => sol(wx + u * ca, wz - u * sa) - y0; } if (nom === 'puits_rural') {
+      // Même repère pour les fondations, le brin de corde et le seau indépendant.
+      const e = A.M.elements;
+      const [cx,sx,cz,sz] = [e[0], e[2], e[8], e[10]];
+      options.sol = (u,v) => sol(wx+cx*u+cz*v,wz+sx*u+sz*v)-sol(wx,wz);
+      const seau = S.objets.find(q=>q[0]==='seau');
+      if (seau) {
+        const X=(seau[1]-x)*c+(seau[2]-z)*s, Z=(seau[2]-z)*c-(seau[1]-x)*s;
+        options.seau = [(X*cx+Z*sx)/(t*t),(X*cz+Z*sz)/(t*t)];
+      }
+    }
+    objet(A, nom, options); A.fin();
   });
   return A;
 }

@@ -21,10 +21,13 @@ const { creerTunis } = await import(pathToFileURL(RACINE + '/src/monde/tunis.js'
 const { creerCollisions } = await import(pathToFileURL(RACINE + '/src/coeur/collisions.js').href);
 const { micro } = await import(pathToFileURL(RACINE + '/src/monde/sol_micro.js').href);
 const { enVille, lesDistances, placerRegards } = await import(pathToFileURL(RACINE + '/src/monde/sol_micro_ville.js').href);
+import { terrain } from './relief.mjs';
+let dehors;
 const detail = {};
 // terrain.js, hauteur : le pavage et les objets suivent le même petit relief après la pose des murs.
 function hauteur(x, z) {
-  if (!enVille(x, z) || !lesDistances()) return relief.hauteurAnalytique(x, z);
+  if (!enVille(x, z)) return (dehors ??= terrain())(x, z);
+  if (!lesDistances()) return relief.hauteurAnalytique(x, z);
   return plan.SOL + micro(x, z, plan.SOL, 0, detail).h;
 }
 export const cylindres = [], boites = [];

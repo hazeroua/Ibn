@@ -9,6 +9,7 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 // Valeurs consultables par les outils historiques. Le rendu lit am_cle comme tous les objets.
 uniform float poussiere_souk = 0.0;
 uniform bool rais_simples = false;
+#include "res://ambiance/artisanat.gdshaderinc"
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -27,6 +28,7 @@ void vertex() {
 }
 
 void fragment() {
+	float pas_surface = length(fwidth(v_p));
 	vec4 a = MAT_A[v_mat], b = MAT_B[v_mat], c = MAT_C[v_mat], couleur, relief;
 	vec3 delta;
 	float ombre, rude = 0.0, fond = -VERTEX.z;
@@ -39,6 +41,13 @@ void fragment() {
 		patine_rempart(v_p, v_n, dehors, relief, teinte, delta, rude);
 	}
 	float r = min(1.0, mat_rugosite(relief, b, ombre) + rude);
+	if (v_mat == 4) {
+		teinte = mix(v_teinte,teinte,.17);
+		delta *= .11;
+	}
+	if (v_mur > .5 && fond < 4. && abs(v_n.y)<.8 && (v_mat==0 || v_mat==1 || v_mat==23))
+		grain_enduit(v_p,v_n,relief,pas_surface,teinte,delta);
+	if (v_mur < .5) fibres_objet(v_mat,v_p,v_n,fond,pas_surface,teinte,delta);
 	ALBEDO = teinte;
 	METALLIC = b.z;
 	ROUGHNESS = r;

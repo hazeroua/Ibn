@@ -22,7 +22,7 @@ export function lesMatieres() {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float vent; uniform float temps; uniform vec4 uVent;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 w = (modelMatrix * vec4(position, 1.)).xyz; float o = sin(temps*2.1 + w.x*.9 + w.z*1.3) + .5*sin(temps*4.7 + w.x*2.1 - w.y*1.7);
-        float f = .35 + .65*min(uVent.w, 3.2), p = .22*clamp(uVent.w - .8, 0., 2.)*(.7 + .3*o); transformed += vent * (f*vec3(.16*o, .07*sin(temps*3.1 + w.z*1.9 + w.x), .13*sin(temps*2.6 + w.x*1.1 + w.y)) + vec3(uVent.x*p, .25*p, uVent.y*p)); }`);
+        float f = .35 + .65*min(uVent.w, 3.2), p = .22*clamp(uVent.w - .8, 0., 2.)*(.7 + .3*o); transformed += (vent < 0. ? -1. - vent : vent) * (f*vec3(.16*o, .07*sin(temps*3.1 + w.z*1.9 + w.x), .13*sin(temps*2.6 + w.x*1.1 + w.y)) + vec3(uVent.x*p, .25*p, uVent.y*p)); }`);
   };
   tissu.customProgramCacheKey = () => 'tissu-vent'; habiller(tissu, { matiere: MATIERES.toile, simple: true, relief: 0.7 });
   // Fenêtres : l'attribut `vent` porte ici l'heure du coucher (0 : veille toute la nuit) ; les lève-tôt rallument avant l'aube

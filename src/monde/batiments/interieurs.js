@@ -83,7 +83,7 @@ function bibliotheque(B, P, x1, z0, H, r) {
   for (const [z, c, a] of [[57, C.blanc, 0.2], [57.6, C.sable, -0.3]]) { B.pose(74.6, 0.43, z, a); B.d.boite(0, 0, 0, 0.4, 0.05, 0.34, c); B.fin(); }
   B.d.cylindre(74.8, 0.42, 58, 0.05, 0.1, 6, C.indigo); B.d.poutre([74.8, 0.5, 58], [74.9, 0.72, 58.1], 0.02, C.blanc);
   lutrin(B, 72.6, 0.05, 55, 1.2); coussin(B, 73.8, 0.04, 57.3, C.safran); coussin(B, 73.4, 0.05, 50.6, C.turquoise); coussin(B, 74.2, 0.05, 51.6, C.grenat);
-  B.d.poutre([73.4, 3, 55], [73.4, H - 0.3, 55], 0.03, C.fer); B.d.tronc(73.4, 2.95, 55, 0.4, 0.25, 0.4, 0, C.laiton); E.verre(B, 73.4, 2.65, 55, 0.26, 0.3, 0.26, 0xffc061);
+  B.d.poutre([73.4, 3, 55], [73.4, H - 0.3, 55], 0.03, C.fer); E.suspendue(B,73.4,3.04,55,.98,0xffc061);
 }
 
 function terrasseFamiliale(B, H, r) {

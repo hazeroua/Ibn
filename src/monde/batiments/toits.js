@@ -98,18 +98,23 @@ export function toits(B, sol, r) {
 function serment(B, h, r) {
   B.ici(-87, 78).pose(0, h, 0);
   E.tapis(B, -91.2, 0.01, 77.5, 2.6, 3.8, C.grenat, C.safran); E.tapis(B, -88.4, 0.01, 74.6, 1.8, 2.8, C.bleu, C.sable, 0.4);
-  B.bloc(-93.1, 0, 73.4, 0.9, 0.42, 3, ton(C.chaux, 0.8), { haut: C.blanc }); for (const [z, c] of [[72.6, C.terre], [73.6, C.safran], [74.4, C.turquoise]]) B.d.boite(-93.1, 0.42, z, 0.7, 0.13, 0.7, c, { haut: ton(c, 1.15) });
+  B.bloc(-93.1, 0, 73.4, 0.9, 0.42, 3, ton(C.chaux, 0.8), { haut: C.blanc }); for (const [z, c] of [[72.6, C.terre], [73.6, C.safran], [74.4, C.turquoise]]) B.d.coussin(-93.1, 0.42, z, .348, .154 + .018*Math.sin(z*12), c);
   // Pavillon à quatre arcs, coupole blanche, au sud-est : visible de toute la ville
   B.pose(-83.4, 0, 83.4); const w = 4.2;
   for (let i = 0; i < 4; i++) { B.pose(0, 0, 0, i * Math.PI / 2); B.pose(0, 0, w / 2 - 0.2); B.g.murArc({ l: w, h: 3.5, e: 0.4, ouv: 2.8, hn: 1.7, coul: ton(C.chaux, 0.82), haut: C.blanc }); E.zellige(B, -2, 2, 3.05, 0.21, 0.34, {}); B.fin(); B.solide(w / 2 - 0.3, 0, w / 2 - 0.3, 0.6, 3.5, 0.6); B.fin(); }
   B.g.boite(0, 3.5, 0, w + 0.3, 0.2, w + 0.3, C.tuile, { faces: 'EOSNHB' }); B.g.coupole(0, 3.7, 0, 1.9, 1.9, 14, 5, C.chaux, C.blanc); B.d.tour(0, 5.6, 0, [[0.05, 0], [0.18, 0.25], [0.05, 0.5], [0, 0.9]], 6, C.laiton); B.solide(0, 3.5, 0, w, 1.6, w);
-  E.verre(B, 0, 2.5, 0, 0.24, 0.3, 0.24, 0xffc061); B.d.tronc(0, 2.8, 0, 0.36, 0.2, 0.36, 0, C.laiton); B.d.poutre([0, 3, 0], [0, 3.6, 0], 0.03, C.fer); B.fin();
+  E.suspendue(B,0,3,0,1.15,0xffc061); B.d.poutre([0,2.96,0],[0,3.6,0],.014,C.boisClair); B.fin();
   // Voile d'ombre, plateau de cuivre et coussins, trois lanternes pendues à une corde : leur royaume
   B.t.tissu([-85.4, 3.3, 81.2], [-85.4, 3.3, 85.4], [-90.4, 2.5, 84.6], [-90.4, 2.5, 81.8], 6, 5, i => (i % 2 ? C.sable : C.terre), 0.3, (u, v) => Math.sin(Math.PI * u) * 0.5 * v);
   for (const z of [81.8, 84.6]) B.d.poutre([-90.4, 0, z], [-90.4, 2.55, z], 0.09, C.bois);
   E.tapis(B, -88, 0.01, 83.2, 2.6, 3.2, 0x4f3d3c, C.safran, Math.PI / 2); B.d.tour(-88, 0.05, 83.2, [[0.3, 0, C.boisSombre], [0.3, 0.26, C.bois], [0.5, 0.28, C.cuivre], [0.52, 0.33, C.laiton], [0, 0.31, C.laiton]], 24, C.laiton); E.jarre(B, -88.1, 0.34, 83.3, 0.34, C.turquoise);
   for (const [x, z, c] of [[-89.2, 82.6, C.grenat], [-89, 84.1, C.turquoise], [-86.8, 84.2, C.safran], [-90.6, 76.4, C.terre], [-90.4, 78.8, C.bleu]]) B.d.coussin(x, 0.03, z, 0.36, 0.23, c);
-  for (let i = 0; i <= 8; i++) { const t = i / 8, z = 69 + 17 * t, y = 4.2 - Math.sin(Math.PI * t) * 1.1, z2 = 69 + 17 * Math.min(1, t + 0.125), y2 = 4.2 - Math.sin(Math.PI * Math.min(1, t + 0.125)) * 1.1; B.d.poutre([-93.4, y, z], [-93.4, y2, z2], 0.02, C.fer); if (i && i < 8 && i % 2 === 0) { E.verre(B, -93.4, y - 0.32, z, 0.15, 0.2, 0.15, ton(0xffb04a, 2)); B.d.tronc(-93.4, y - 0.12, z, 0.22, 0.12, 0.22, 0, C.laiton); } }
+  const fil = t => [-93.4,4.2-Math.sin(Math.PI*t)*1.1,69+17*t];
+  const corde = (m,n) => {
+    for (let i=0;i<n;i++) m.poutre(fil(i/n),fil((i+1)/n),.009,C.boisClair,C.paille);
+  };
+  B.d.seul(m=>corde(m,32)).lointain(m=>corde(m,8));
+  for (const i of [1,2,3]) E.suspendue(B,...fil(i/4),i===2?.84:.78,ton(0xffb04a,2));
   for (const [z, c] of [[69, C.safran], [86, C.grenat]]) { B.d.poutre([-93.4, 0, z], [-93.4, 5.2, z], 0.1, C.bois); B.t.tissu([-93.4, 5.2, z], [-91.4, 5.1, z], [-91.6, 4.5, z], [-93.4, 4.35, z], 4, 1, c, 0, u => u * 1.8); }
   for (let i = 0; i < 3; i++) E.jarre(B, -80 - i * 0.7, 0, 68.9, 0.9 + (i % 2) * 0.3, i % 2 ? C.turquoise : C.terre); E.caisse(B, -86.5, 0, 69, 0.9, 0.6, 0.7, C.bois, 0.2);
   B.fin();

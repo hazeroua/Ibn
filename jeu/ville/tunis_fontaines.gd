@@ -16,8 +16,15 @@ const CYPRES := {
 ## Les deux triangles horizontaux du masque plein couvrent aussi l'eau.
 const COUVERCLES := {331: [19602,19608]}
 ## Dans l'ordre : près, objets moyens, murs communs au moyen, au loin et à l'ombre.
-const DECOUPES := [
+const DECOUPES_AVANT := [
 	[[13137,0,1512,2511,3351],[1146,0,840],[2202,0,1512]],
 	[[107631,75021,75111,104436,104673],[15618,15444,15618],[20574,19578,19608]],
 	[[59955,9540,12396,18246,20652],[12831,1848,1953],[4878,2490,2826]]
+]
+
+## Mêmes triangles de bassin, retrouvés par leur suite de positions.
+const DECOUPES := [
+	[[13137,0,1512,2511,3351],[1146,0,840],[2202,0,1512]],
+	[[115803,81783,81873,112608,112845],[15618,15444,15618],[20574,19578,19608]],
+	[[73386,12888,15744,21594,24000],[12225,1848,1953],[4878,2490,2826]]
 ]

@@ -37,11 +37,37 @@ export function rouleau_soie(A, { l = 0.75, k = 0.07, couleur = A.parmi(SOIES), 
 /** Étoffe abandonnée par terre, en boule molle. */
 export function tissu_jete(A, { l = 0.9, p = 0.7, couleur = A.parmi(LAINES), soie = false, h = 0.09 } = {}) { const g = A.r(0, 90), c = lin(couleur); A.matiere(soie ? m.satin : m.laine).drap(0, 0, l, p, (x, y) => ton(c, 0.6 + 0.6 * lisse(0, h, y)), { sur: (x, z) => h * Math.max(0, fbm(x * 3.2 + g, z * 3.2, 2) + 0.25) * Math.max(0, 1 - (x * x) / (l * l * 0.2) - (z * z) / (p * p * 0.2)), plis: h * 0.5, nu: 22, nv: 20 }); }
 /** Étoffe jetée sur une corde ou une perche placée à la hauteur h, le long de x ; `fourrure` : manteau de peau. */
-export function tissu_pendu(A, { l = 0.8, h = 1.8, avant = 0.9, arriere = 0.6, couleur = A.parmi(LAINES), soie = false, raies = null } = {}) {
-  const g = A.r(0, 50), c = lin(couleur), t = avant + arriere; const pt = (u, v, e = 0) => { const s = v * t - arriere, b = Math.abs(s), pl = Math.sin(u * 16 + g + 1.5 * Math.sin(u * 5 + g)) * 0.03 * lisse(0, 0.5, b), X = (u - 0.5) * l * (1 - 0.1 * lisse(0, 0.6, b)); return [X, h + 0.015 - b * (1 - 0.02 * Math.sin(u * 9 + g)) - 0.02 * Math.sin(u * 3.14), Math.sign(s) * (0.012 + 0.03 * lisse(0, 0.4, b)) + pl + e]; }, teint = (k) => (x, y, z, u) => ton(k, 0.75 + 0.3 * Math.sin(u * 16 + g));
-  A.matiere(soie ? m.satin : m.laine).nappe(34, 18, pt, teint(c));
-  // Bandes tissées près des deux bouts, visibles des deux côtés
-  if (raies) { const d = lin(raies); for (const [q, w] of [[0.035, 0.012], [0.075, 0.035], [0.12, 0.012], [0.3, 0.02], [0.33, 0.008]]) for (const f of t > 1.6 ? [q, 1 - q] : [1 - q]) for (const e of [-0.004, 0.004]) A.nappe(34, 1, (u, v) => pt(u, f + (v - 0.5) * w, e), teint(d)); }
+export function tissu_pendu(A, { l=.8,h=1.8,avant=.9,arriere=.6,couleur=A.parmi(LAINES),soie=false,raies=null,ligne=null }={}) {
+  const phase=A.r(0,50), c=lin(couleur), loin=A.finesse>1;
+  // Deux nappes de longueur indépendante, raccordées par trois rangs
+  // au sommet. Le pli embrasse la corde, même au point le plus bas.
+  const largeur=loin?10:20, hauteur=loin?4:8, pas=hauteur*2+2;
+  const point=(u,v)=>{
+    const i=Math.round(v*pas)-hauteur-1, s=Math.sign(i);
+    const t=Math.max(0,Math.abs(i)-1)/hauteur;
+    const longueur=i<0?arriere:avant;
+    const q=phase+u*17+1.4*Math.sin(u*7+phase)+.78*t;
+    const plis=Math.sin(q)+.3*Math.sin(q*2.35);
+    const X=(u-.5)*l*(1-.055*t)+.014*t*Math.sin(phase+t);
+    const Y=(ligne?ligne(X):h)+(i?0:.013)-t*longueur*(1+.022*Math.sin(u*8+phase)+.012*plis);
+    const Z=s*(.013+.033*t)+(.004+.042*t)*plis+.018*t*t*Math.sin(phase);
+    return [X,Y,Z];
+  };
+  const tissu=(x,y,z,u,v)=>{
+    const i=Math.round(v*pas), d=Math.min(i,pas-i);
+    const bord=raies && (d===1 || d===3 && !loin);
+    return ton(bord ? raies : c,(d===0?.73:.97)+.09*Math.sin(u*17+phase+v));
+  };
+  A.rond=true;
+  A.matiere(soie?m.satin:m.laine).nappe(largeur,pas,point,tissu);
+  A.rond=false;
+  if(!loin) for(const bord of [0,1]){
+    A.nappe(largeur,1,(u,v)=>{
+      const p=point(u,bord);
+      p[1]+=v*.014; p[2]+=(2*bord-1)*.003;
+      return p;
+    },ton(c,1.19));
+  }
 }
 /** Manteau pendu à une patère : épaules, manches vides. */
 export function manteau_pendu(A, { h = 1.75, couleur = A.parmi(LAINES), poil = 0x3a2c20 } = {}) {

@@ -19,7 +19,16 @@ export function eau(A, { k = 0.2, y = 0 } = {}) { A.matiere(m.oeil).nappe(16, 2,
 /** Grande jarre à provisions, faite par le code pour ses formes : pansue, à anses, épaulée ; cordée, coulures. Grain fin : `terre`, matière de sol, y faisait des poils en lumière rasante. */
 export function grande_jarre(A, { h = A.r(0.75, 1.1), couleur = A.parmi(TERRES), couvercle = A.r() < 0.4, forme = Math.floor(A.r(0, 3)) } = {}) {
   const P = [[[0.14, 0], [0.3, 0.3], [0.35, 0.58], [0.26, 0.83], [0.16, 0.92], [0.19, 1], [0.15, 0.97], [0.13, 0.86]], [[0.1, 0], [0.22, 0.25], [0.27, 0.62], [0.2, 0.82], [0.12, 0.9], [0.15, 1], [0.12, 0.97], [0.1, 0.85]], [[0.2, 0], [0.3, 0.2], [0.33, 0.5], [0.3, 0.78], [0.23, 0.9], [0.26, 1], [0.22, 0.97], [0.2, 0.85]]][forme].map(([a, b]) => [a * h, b * h]), c = ton(couleur, 1), g = A.r(0, 9);
-  A.matiere(m.pierre_lisse).tour(0, 0, 0, P, 30, (x, y, z, u) => { const n = Math.max(0, fbm(u * 26 + g, y * 1.3, 2) - 0.1) * lisse(h, h * 0.55, y); return meler(ton(c, 0.85 + 0.2 * fbm(x * 7 + g, y * 7, 2)), 0xa89a7c, n * 1.4 + (Math.abs(y - h * 0.7) < 0.03 && Math.sin(u * 90) > 0 ? 0.25 : 0)); }, { sub: 2, relief: (a, v) => 1 + 0.012 * Math.sin(a * 2 + g) + 0.006 * Math.sin(v * 70) });
+  if (A.finesse < 2) {
+    // Conserver les changements de direction de la lèvre, adoucir la panse.
+    for (let i=3;i>0;i--) {
+      const q = k => P[Math.max(0,k)];
+      P.splice(i,0,[0,1].map(j=>(9*(q(i-1)[j]+q(i)[j])-q(i-2)[j]-q(i+1)[j])/16));
+    }
+    const r=P[8][0];
+    P.splice(8,1,[r,.98*h],[r, .995*h],[r-.012*h,h]);
+  }
+  A.matiere(m.chaux_lisse).tour(0, 0, 0, P, 44, (x, y, z, u) => { const n = Math.max(0, fbm(u * 26 + g, y * 1.3, 2) - 0.1) * lisse(h, h * 0.55, y); return meler(ton(c, 0.85 + 0.2 * fbm(x * 7 + g, y * 7, 2)), 0xa89a7c, n * 1.4 + (Math.abs(y - h * 0.7) < 0.03 && Math.sin(u * 90) > 0 ? 0.25 : 0)); }, { sub: 2, relief: (a, v) => 1 + 0.012 * Math.sin(a * 2 + g) + 0.006 * Math.sin(v * 70) });
   if (forme < 2) for (const s of [-1, 1]) A.tube([[s * 0.13 * h, 0.9 * h, 0, 0.026 * h], [s * 0.21 * h, 0.935 * h, 0, 0.022 * h], [s * 0.29 * h, 0.925 * h, 0, 0.021 * h], [s * 0.335 * h, 0.875 * h, 0, 0.021 * h], [s * 0.335 * h, 0.81 * h, 0, 0.022 * h], [s * 0.3 * h, 0.755 * h, 0, 0.024 * h], [s * (forme ? 0.21 : 0.26) * h, 0.715 * h, 0, 0.032 * h]], 7, ton(c, 0.9), { sub: 2 });
   if (couvercle) { // quatre planches coupées au rond, inégales, tenues par une traverse
     const R = 0.21 * h, n = 4, w = (2 * R) / n; A.poser(0, h, 0, g, 0, 0.03 * Math.sin(g * 3)).matiere(m.bois);

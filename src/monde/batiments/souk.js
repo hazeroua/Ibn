@@ -116,7 +116,9 @@ const MARCHANDISES = {
   epices(B, r) { for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) E.sac(B, -1.45 + i * 0.72, -0.12 + (j ? 0 : 0.14), 0.3 - j * 0.62, 1.05, POUDRES[(i * 2 + j * 5 + r.entier(0, 1)) % POUDRES.length]); },
   tissus(B, r) {
     for (let i = 0; i < 6; i++) for (let j = 0; j < r.entier(2, 4); j++) { const q = des(i * 17 + j * 5 + B.q.j), c = r.parmi(E.COULEURS_TISSUS), x = -1.5 + i * 0.6 + (q - 0.5) * 0.05, y = j * 0.13; B.d.lointain((d) => d.boite(x, y, 0.05, 0.52, 0.125, 0.9, c)); B.d.seul((d) => d.empiler([[0, 0.9], [0.022, 1], [0.05, 1], [0.062, 0.955], [0.074, 1], [0.105, 1], [0.128, 0.88], [0.13, 0]].map(([h, k], n) => ({ y: y + h, lx: (0.5 + 0.05 * q) * k, lz: 0.88 * k, r: 0.05 * Math.max(k, 0.01), c: ton(c, n === 3 ? 0.55 : 0.8 + 0.25 * k) })), x, 0.05 + 0.04 * (q - 0.5), 1)); }
-    for (let i = 0; i < 5; i++) { const x = -1.5 + i * 0.75, k = r.parmi(E.COULEURS_TISSUS), l = r.parmi(E.COULEURS_TISSUS); B.t.tissu([x - 0.28, 2.45, 0.35], [x + 0.28, 2.45, 0.35], [x + 0.27, 1.25 + 0.09 * des(i * 3 + 1), 0.38], [x - 0.27, 1.22 + 0.09 * des(i * 5), 0.38], 2, 14, (a, b) => ton(b === 11 || b === 9 ? l : k, a ? 1 : 0.9), 0, (u, v) => v * 0.3, 0.045); }
+    for (let i = 0; i < 5; i++) { const x = -1.5 + i * 0.75, k = r.parmi(E.COULEURS_TISSUS), l = r.parmi(E.COULEURS_TISSUS);
+      const largeur = .21+.12*des(i+3.073), bas = 1.09+.39*des(i*7+1);
+      B.t.tissu([x-largeur, 2.45, 0.35], [x+largeur, 2.45, 0.35], [x+largeur*.95, bas + 0.07 * des(i * 3 + 1), 0.38], [x-largeur*.97, bas - 0.06 * des(i * 5), 0.38], 2, 14, (a, b) => ton(b === 11 || b === 9 ? l : k, a ? 1 : 0.9), 0, (u, v) => v * 0.3, 0.045); }
   },
   tapis(B, r) { for (let i = 0; i < 4; i++) { const c = r.parmi([C.grenat, C.terre, C.bleu, C.safran]); B.pose(-1.3 + i * 0.85, 0.18, 0); E.rouleauTapis(B, 1.1 + 0.12 * des(i * 7 + B.q.i), 0.16 + 0.03 * des(i + B.q.j), c); B.fin(); } for (const s of [-1, 1]) B.t.tissu([s * 1 - 0.6, 2.5, 0.42], [s * 1 + 0.6, 2.5, 0.42], [s * 1 + 0.6, 0.9, 0.45], [s * 1 - 0.6, 0.9, 0.45], 9, 15, motifTapis(s > 0 ? 1 : 0), 0, (u, v) => v * 0.12, 0.018); },
   poteries(B, r) { for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) E.jarre(B, -1.5 + i * 0.6, 0, 0.32 - j * 0.6, r.entre(0.45, 0.75), r.parmi([C.terre, C.turquoise, C.sable, C.bleu, C.brique, 0xd9c07a])); },
@@ -124,7 +126,7 @@ const MARCHANDISES = {
     for (let i = 0; i < 6; i++) { const c = i % 2 ? C.cuivre : C.laiton, x = -1.5 + i * 0.6; B.d.tour(x, 0, 0.2, [[0.1, 0, ton(c, 0.6)], [0.22, 0.14, c], [0.12, 0.3, ton(c, 0.8)], [0.17, 0.42, ton(c, 1.25)], [0.03, 0.4, C.ombre]], 24, c); }
     for (let i = 0; i < 5; i++) { const x = -1.4 + i * 0.7, c = i % 2 ? C.laiton : C.cuivre; B.pose(x, 1.95, 0.38, 0, Math.PI / 2); B.d.tour(0, 0, 0, [[0, 0, ton(c, 1.3)], [0.13, 0.015, ton(c, 0.75)], [0.28, 0, ton(c, 1.15)], [0.3, -0.05, c]], 24, c); B.fin(); }
   },
-  lanternes(B, r) { for (let i = 0; i < 9; i++) { const x = -1.6 + i * 0.4, y = 1.35 + (i % 3) * 0.32, z = 0.3 - (i % 2) * 0.35, c = i % 2 ? C.laiton : C.cuivre; B.d.poutre([x, y + 0.4, z], [x, 2.55, z], 0.02, C.fer); B.d.tronc(x, y + 0.24, z, 0.26, 0.18, 0.26, 0, c, ton(c, 1.3)); E.verre(B, x, y, z, 0.18, 0.24, 0.18, ton(r.parmi([0xffb04a, 0xe8a55c, 0xd99650]), 3)); B.d.boite(x, y - 0.05, z, 0.24, 0.05, 0.24, c, { faces: 'EOSNB' }); } },
+  lanternes(B, r) { for (let i = 0; i < 9; i++) { const x = -1.6 + i * 0.4, y = 1.35 + (i % 3) * 0.32, z = 0.3 - (i % 2) * 0.35, c = i % 2 ? C.laiton : C.cuivre; B.d.poutre([x,y+.4,z],[x,2.55,z],.011,C.boisClair); E.suspendue(B,x,y+.4,z,.94,ton(r.parmi([0xffb04a,0xe8a55c,0xd99650]),3),c); } },
   figues(B, r) {
     for (let i = 0; i < 4; i++) { // grands plateaux inclinés de figues de Djerba, sur feuilles
       const x = -1.35 + i * 0.86; B.pose(x, 0.02, 0.1, 0, 0.22);

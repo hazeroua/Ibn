@@ -296,21 +296,35 @@ func _remplir(mm: MultiMesh, n: MultiMeshInstance3D, t: PackedFloat32Array, nomb
 	n.custom_aabb = AABB(Vector3(oeil.x - rayon, -30.0, oeil.y - rayon), Vector3(rayon * 2.0, 400.0, rayon * 2.0))
 
 
-## Troncs et gros blocs : des cylindres partagés, par cases, sans un nœud chacun.
+## Le lot de rendu et le corps reprennent la même pose, pente et échelle comprises.
+static func pose(v: PackedFloat32Array, i: int) -> Transform3D:
+	var b := Basis(Vector3(v[i], v[i+4], v[i+8]), Vector3(v[i+1], v[i+5], v[i+9]), Vector3(v[i+2], v[i+6], v[i+10]))
+	return Transform3D(b, Vector3(v[i+3], v[i+7], v[i+11]))
+
+
 func _poser_troncs() -> void:
 	var formes: Dictionary[int, CylinderShape3D] = {}
 	var corps: Dictionary[Vector2i, StaticBody3D] = {}
+	var rochers: Dictionary[Vector3, bool] = {}
+	for nom: StringName in [&"muret", &"bloc_a", &"bloc_c", &"bloc_d"]:
+		if not semis.places.has(nom):
+			continue
+		var v: PackedFloat32Array = semis.places[nom]
+		var modele: Mesh = flore.formes[nom][0]
+		var forme := modele.create_convex_shape(true, true)
+		_garder.append(forme)
+		for i in range(0, v.size(), 12):
+			var t := pose(v, i)
+			if nom != &"muret":
+				rochers[t.origin] = true
+				# Les cailloux plus bas qu'une marche restent dans le sol.
+				if (t * modele.get_aabb()).end.y - t.origin.y < 0.3:
+					continue
+			var s := _corps(corps, t.origin)
+			PhysicsServer3D.body_add_shape(s.get_rid(), forme.get_rid(), t)
 	for t in semis.troncs:
-		_ajouter(corps, formes, t)
-	var murets := semis.places.get(&"muret", PackedFloat32Array()) as PackedFloat32Array
-	var boite := BoxShape3D.new()
-	boite.size = Vector3(3.0, 1.0, 0.5)
-	for i in range(0, murets.size(), 12):
-		var b := Basis(Vector3(murets[i], murets[i + 4], murets[i + 8]), Vector3(murets[i + 1], murets[i + 5], murets[i + 9]), Vector3(murets[i + 2], murets[i + 6], murets[i + 10])).orthonormalized()
-		var o := Vector3(murets[i + 3], murets[i + 7], murets[i + 11])
-		var s := _corps(corps, o)
-		PhysicsServer3D.body_add_shape(s.get_rid(), boite.get_rid(), Transform3D(b, o + b.y * 0.22))
-	_garder.append(boite)
+		if not rochers.has(Vector3(t.x, t.y, t.z)):
+			_ajouter(corps, formes, t)
 	for c in corps:
 		add_child(corps[c])
 
@@ -324,7 +338,7 @@ func _ajouter(corps: Dictionary[Vector2i, StaticBody3D], formes: Dictionary[int,
 	if not formes.has(cran):
 		var f := CylinderShape3D.new()
 		f.radius = cran / 10.0
-		f.height = 3.0 if cran < 10 else cran / 10.0 * 1.9
+		f.height = 3.0
 		formes[cran] = f
 		_garder.append(f)
 	var forme := formes[cran]

@@ -26,11 +26,31 @@ export function jarre(B, x, y, z, e = 1, coul = C.terre) {
 function faconner(B, x, y, z, e, coul, verni) {
   const g = grain(B, x, y, z), h = grain(B, x, y, z, 1), c = cuite(coul), cru = verni ? cuite(0xb58a66) : c, v = 0.92 + 0.16 * h, k = 0.94 + 0.12 * g;
   B.d.lointain((m) => m.tour(x, y, z, [[0.13 * e, 0, ton(c, 0.55)], [0.29 * e * k, 0.4 * e, c], [0.12 * e, 0.74 * e, ton(c, 1.05)], [0.17 * e, 0.88 * e, ton(c, 1.2)], [0, 0.82 * e, C.ombre]], e > 0.55 ? 7 : 5, c));
-  const petit = e < 0.45, n = petit ? 10 : 15;
+  const petit = e < 0.45, n = petit ? 16 : 24;
   B.d.seul((m) => {
-    const P = [[0.125, 0, 0.5, 0], [0.14, 0.03, 0.72, 0], [0.225, 0.18, 0.86, 0], [0.285 * k, 0.34, 0.98, 1], [0.298 * k, 0.45, 1, 1], [0.262 * k, 0.58, 1.06, 1], [0.16, 0.7, 1.02, 1], [0.112, 0.755, 0.9, 1], [0.12, 0.8, 0.98, 1], [0.172, 0.85, 1.12, 1], [0.182, 0.872, 1.22, 1], [0.166, 0.885, 1.1, 1], [0.122, 0.85, 0.5, 1], [0.085, 0.74, 0.18, 1]];
+    const P = [[0.125, 0, 0.5, 0], [0.14, 0.03, 0.72, 0], [0.219, 0.17, 0.86, 0], [0.259*k, 0.253, 0.93, 1], [0.285 * k, 0.34, 0.98, 1], [0.298 * k, 0.45, 1, 1], [0.285*k, 0.527, 1.04, 1], [0.247 * k, 0.611, 1.06, 1], [0.16, 0.7, 1.02, 1], [0.112, 0.755, 0.9, 1], [0.12, 0.8, 0.98, 1], [0.166, 0.846, 1.04, 1], [0.172, 0.871, 1.16, 1], [0.147, 0.885, 1.1, 1], [0.125, 0.865, 0.6, 1], [0.085, 0.74, 0.18, 1], [0, 0.68, 0.055, 1]];
     tourne(m, x, y, z, P.map(([r, Y, t, haut]) => [r * e, Y * e, ton(haut ? c : cru, t * v)]), n, c, (a, t) => 1 + 0.012 * Math.sin(a * 2 + g * 9) + (t > 0.7 ? 0.02 * Math.sin(a + h * 6) : 0), 1);
-    if (e > 0.42) for (const s of h > 0.86 && e > 0.6 ? [1] : [-1, 1]) { const A = g * 6, q = (r, Y) => [x + s * Math.cos(A) * r * e, y + Y * e, z + s * Math.sin(A) * r * e], L = [q(0.118, 0.8), q(0.2, 0.822), q(0.262, 0.77), q(0.272, 0.68), q(0.235, 0.6)]; for (let i = 0; i < 4; i++) m.poutre(L[i], L[i + 1], 0.047 * e, ton(c, 1.04 * v), ton(c, 0.96 * v)); }
+    // Un boudin d'argile continu, comprimé et élargi aux deux soudures.
+    if (!petit) for (const sens of [-1,1]) {
+      const angle = g*6, cx = Math.cos(angle)*sens, cz = Math.sin(angle)*sens;
+      const arc = [[.106,.788,.032],[.161,.805,.025],[.211,.806,.022],
+        [.26,.776,.021],[.277,.721,.021],[.274,.661,.022],[.25,.618,.024],[.211*k,.585,.034]];
+      const courbe = arc.map(([r,Y,w],i)=>{
+        const a = arc[Math.max(0,i-1)], b = arc[Math.min(i+1,arc.length-1)];
+        const t = Math.atan2(b[1]-a[1],b[0]-a[0]);
+        return Array.from({length:6},(_,j)=>{
+          const u=j*PI2/6, q=Math.cos(u), s=Math.sin(u);
+          const R = -Math.sin(t)*q, H = Math.cos(t)*q;
+          const N = [cx*R-cz*s,H,cz*R+cx*s];
+          return {p:[x+e*(cx*r+w*N[0]),y+e*(Y+w*H),z+e*(cz*r+w*N[2])],N};
+        });
+      });
+      for(let i=1;i<courbe.length;i++) for(let j=0;j<6;j++){
+        const a=courbe[i-1], b=courbe[i], l=(j+1)%6;
+        const q=[a[j],a[l],b[l],b[j]];
+        m.pan(...q.map(o=>o.p),...q.map(o=>o.N),ton(c,v*(.88+.12*Math.sin(i*.45))));
+      }
+    }
   });
 }
 /** Sac de grosse toile, ventru, au bord roulé, avec son tas de poudre ou de grain. */
@@ -54,7 +74,8 @@ export function panier(B, x, y, z, rr, h, coul, contenu) {
   const g = grain(B, x, y, z), q = grain(B, x, y, z, 1), bas = h / rr < 0.95, H = bas ? 0.24 : 0.36; B.series.poser(B, `panier${bas ? ' bas' : ''}`, { x, y, z, ry: g * 6.28, ech: [rr / 0.3, h / H, (rr / 0.3) * (0.95 + 0.1 * q)], variantes: 2, hasard: q }, ton(coul, 0.93 + 0.14 * g), contenu, (b, c, d) => tresser(b, 0, 0, 0, 0.3, H, c, d));
 }
 function tresser(B, x, y, z, rr, h, coul, contenu) {
-  const g = grain(B, x, y, z), q = grain(B, x, y, z, 1), s = ton(coul, 0.66), k = rvb(contenu);
+  coul=de(coul,'tapis');
+  const g = grain(B, x, y, z), q = grain(B, x, y, z, 1), s = ton(coul, 0.78), k = rvb(contenu);
   B.d.lointain((d) => d.tour(x, y, z, [[rr * 0.74, 0, ton(coul, 0.7)], [rr, h, coul], [0, h * 1.14, contenu]], 6, coul));
   B.d.seul((d) => {
     const p = [[rr * 0.7, 0, ton(s, 0.8)]], n = Math.max(4, Math.min(7, Math.round(h / 0.045))); for (let i = 1; i <= n; i++) { const t = i / (n + 1); p.push([rr * (0.72 + 0.3 * Math.sin(t * 1.5)) * (i % 2 ? 1.012 : 0.985), h * t, i % 2 ? ton(coul, 1.05) : s]); }

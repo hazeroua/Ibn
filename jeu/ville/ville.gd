@@ -17,14 +17,17 @@ var _simple: ShaderMaterial
 
 func _ready() -> void:
 	var corriger: bool = not get_meta(&"temoin",false) and ResourceLoader.exists("res://ville/assemblage.res")
-	for fichier: String in LIES.values():
+	var lies := LIES.duplicate()
+	if ResourceLoader.exists("res://ville/series_liees.scn"):
+		lies["series"] = "series_liees"
+	for fichier: String in lies.values():
 		corriger = corriger and ResourceLoader.exists("res://ville/"+fichier+".scn")
 	# Lire et décompresser en parallèle. Instancier dans l'ordre initial, sur le fil principal.
 	var en_cours := {}
 	var planches := {}
 	if corriger:
 		for nom in MORCEAUX:
-			var fichier := "res://ville/"+str(LIES[nom])+".scn" if LIES.has(nom) else Ambiance.FABRIQUE+nom+".scn"
+			var fichier := "res://ville/"+str(lies[nom])+".scn" if lies.has(nom) else Ambiance.FABRIQUE+nom+".scn"
 			if ResourceLoader.load_threaded_request(fichier, "PackedScene") == OK:
 				en_cours[fichier] = true
 		# La décompression des planches se recouvre avec l'instanciation des rues.
@@ -34,8 +37,8 @@ func _ready() -> void:
 				planches[chemin] = null
 	for nom in MORCEAUX:
 		var chemin := Ambiance.FABRIQUE + nom + ".scn"
-		if corriger and LIES.has(nom):
-			chemin = "res://ville/"+str(LIES[nom])+".scn"
+		if corriger and lies.has(nom):
+			chemin = "res://ville/"+str(lies[nom])+".scn"
 		var scene := (ResourceLoader.load_threaded_get(chemin) if en_cours.has(chemin) else load(chemin)) as PackedScene
 		if scene:
 			var morceau := scene.instantiate()
@@ -158,6 +161,9 @@ func _poser_rues(nappe: Image) -> void:
 	var relief := ImageTexture.create_from_image(nappe)
 	mat.set_shader_parameter(&"nappe", relief)
 	var menus := Ambiance.matiere(&"menu")
+	# Les petits objets au sol emploient le même pavage que la rue.
+	for cle: StringName in [&"bruit_ciel", &"bancs_ciel"]:
+		menus.set_shader_parameter(cle, mat.get_shader_parameter(cle))
 	menus.set_shader_parameter(&"nappe", relief)
 	menus.set_shader_parameter(&"sol_tunis", Monde.SOL_TUNIS)
 	# Les quatre grilles de sol_nappe.js suivent la caméra dans le nuanceur.

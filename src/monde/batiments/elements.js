@@ -54,29 +54,40 @@ export function moucharabieh(B, x, y, { l = 1.5, h = 1.8, p = 0.62, coul = C.boi
   d.boite(x, y + h * 0.44, p + 0.03, l + 0.06, 0.13, 0.07, coul, { faces: 'EOSHB' });
 }
 
-/** Verre bombé d'une lampe, base en y, largeur l, hauteur h. */
-export const verre = (B, x, y, z, l, h, p, coul) => B.lampe(x, y + h / 2, z, 25 * l * l).l.tour(x, y, z, [[l * 0.3, 0, ton(coul, 0.8)], [l * 0.56, h * 0.35, coul], [l * 0.52, h * 0.65, coul], [l * 0.3, h, ton(coul, 0.8)]], 5, coul, 0.3);
-/** Lanterne à six pans : flamme au cœur du verre, cage de laiton noirci percée en croisillons, toit à gradins. e : échelle. */
-export function corpsLanterne(B, x, y, z, e = 1, feu = 0xffb45a, metal = C.laiton) {
-  if (B.series) { B.series.poser(B, 'lanterne', { x, y, z, ech: [e, e, e] }, metal, null, (b, c) => cage(b, 0, 0, 0, 1, c)); B.d.seul(() => flamme(B, x, y, z, e, feu)); } else { cage(B, x, y, z, e, metal); B.d.seul(() => flamme(B, x, y, z, e, feu)); }
-  B.lampe(x, y + 0.1 * e, z, 1.7 * e);
-}
-const pans = (x, y, z, e) => (k, r, h) => { const a = k * Math.PI / 3; return [x + Math.cos(a) * r * e, y + h * e, z - Math.sin(a) * r * e]; };
-function flamme(B, x, y, z, e, feu) {
-  const P = pans(x, y, z, e), verres = [[0.066, 0, ton(feu, 0.22)], [0.074, 0.07, ton(feu, 2.6)], [0.074, 0.12, ton(feu, 1.5)], [0.064, 0.24, ton(feu, 0.16)]];
-  for (let k = 0; k < 6; k++) for (let j = 0; j < 3; j++) { const [r, h, c] = verres[j], [s, i, d] = verres[j + 1]; B.l.quad(P(k, r, h), P(k + 1, r, h), P(k + 1, s, i), P(k, s, i), c, c, d, d); }
+import { points, faces } from './cuivre.js';
+
+// Les verrines vont dans le lot des feux. La monture conserve l'ombre du métal.
+// Y local va de -55 à 480 mm. Le centre de l'anneau est à 426 mm.
+function cuivre(m, x, y, z, e, couleur, verre) {
+  const teintes = verre ? [null, null, null, couleur] :
+    [ton(couleur,.46), ton(couleur,.83), ton(couleur,1.22)];
+  const p = points.map(([u,v,w]) => [x+u*e*.0001,y+v*e*.0001,z+w*e*.0001,verre ? -1 : 0]);
+  m.seul(d => {
+    for (const [t,a,b,c] of faces) if ((t===3)===verre)
+      d.tri(p[a],p[b],p[c],teintes[t]);
+  });
 }
 function cage(B, x, y, z, e, metal) {
-  const P = (k, r, h) => { const a = k * Math.PI / 3; return [x + Math.cos(a) * r * e, y + h * e, z - Math.sin(a) * r * e]; }, noirci = ton(metal, 0.34), vif = ton(metal, 0.7);
-  B.d.lointain((m) => m.tour(x, y - 0.05 * e, z, [[0.02 * e, 0, noirci], [0.09 * e, 0.045 * e, vif], [0.088 * e, 0.29 * e, noirci], [0.11 * e, 0.3 * e, noirci], [0, 0.5 * e, vif]], 4, noirci));
-  B.d.seul((D) => { for (let k = 0; k < 6; k++) {
-    for (const [h, l] of [[-0.012, 0.034], [0.205, 0.045]]) D.quad(P(k, 0.088, h), P(k + 1, 0.088, h), P(k + 1, 0.088, h + l), P(k, 0.088, h + l), noirci);
-    D.poutre(P(k, 0.086, -0.01), P(k, 0.086, 0.25), 0.013 * e, vif);
-    B.f.poutre(P(k, 0.081, 0.02), P(k + 1, 0.081, 0.205), 0.007 * e, noirci); B.f.poutre(P(k + 1, 0.081, 0.02), P(k, 0.081, 0.205), 0.007 * e, noirci);
-  }
-  D.tour(x, y + 0.245 * e, z, [[0.112 * e, 0, noirci], [0.1 * e, 0.018 * e, vif], [0.052 * e, 0.07 * e, noirci], [0.046 * e, 0.1 * e, vif], [0.058 * e, 0.115 * e, noirci], [0.016 * e, 0.17 * e, noirci], [0, 0.235 * e, vif]], 6, noirci);
-  D.tour(x, y - 0.055 * e, z, [[0, -0.02 * e, vif], [0.03 * e, 0.01 * e, noirci], [0.09 * e, 0.045 * e, noirci]], 6, noirci); });
+  const patine = ton(metal,.55);
+  B.d.lointain(m => m.tour(x,y,z,[[.02,-.05],[.092,0],[.092,.25],[.045,.34],[.008,.46]]
+    .map(([r,h])=>[r*e,h*e,patine]), 5, patine));
+  cuivre(B.d,x,y,z,e,metal,false);
 }
+
+export function corpsLanterne(B, x, y, z, e = 1, feu = 0xffb45a, metal = C.laiton, lot = true) {
+  if (lot && B.series)
+    B.series.poser(B,'lanterne',{x,y,z,ech:[e,e,e]},metal,null,(b,c) => cage(b,0,0,0,1,c));
+  else cage(B,x,y,z,e,metal);
+  cuivre(B.l,x,y,z,e,feu,true);
+  B.lampe(x,y+.1*e,z,1.7*e);
+}
+
+// Suspension sur un fil traversant l'anneau. Les pièces isolées rejoignent
+// directement le lot du quartier, sans ouvrir de cellule d'instances.
+export function suspendue(B,x,y,z,e=1,feu=0xffb45a,metal=C.laiton) {
+  corpsLanterne(B,x,y-.464*e,z,e,feu,metal,false);
+}
+
 /** Lanterne de laiton accrochée au mur : ne brille que la nuit. */
 export function lanterne(B, x, y, z = 0.35) {
   B.chez(x, z, () => {
@@ -129,13 +140,25 @@ export function linge(B, a, b, r, n = 4) {
   B.d.lointain(d => { for (let i = 0; i < 4; i++) d.poutre(pt(i / 4), pt((i + 1) / 4), 0.025, C.paille); });
   B.f.seul(d => { for (let i = 0; i < 8; i++) d.poutre(pt(i / 8), pt((i + 1) / 8), 0.022, C.paille); });
   for (let i = 0; i < n; i++) {
-    const t0 = (i + 0.14) / n, t1 = (i + 0.84) / n, p = pt(t0), q = pt(t1), h = r.entre(0.6, 1.15);
-    B.t.tissu(p, q, [q[0], q[1] - h, q[2]], [p[0], p[1] - h, p[2]], 2, 2, r.parmi(COULEURS_TISSUS), 0, (u, v) => v, 0.045);
+    const marge=.095+.145*Math.sin(i*2.3+a[0])**2;
+    const t0 = (i + marge) / n, t1 = (i + .93 - .68*marge) / n, p = pt(t0), q = pt(t1), h = r.entre(0.6, 1.15);
+    const teinte=r.parmi(COULEURS_TISSUS), fin=h*(1+.045*Math.cos(i*12+h*7));
+    B.t.tissu(p,q,[q[0],q[1]-fin,q[2]],[p[0],p[1]-h,p[2]],2,3,teinte,0,(u,v)=>v*.56,.048);
+    for(const t of [t0+.025/n,t1-.025/n]){
+      const [x,y,z]=pt(t);
+      B.f.poutre([x,y-.054,z],[x+.013,y+.033,z],.024,C.boisClair);
+    }
   }
 }
 /** Treille : poteaux, lattes et feuillage. */
 export function treille(B, x, y, z, l, p, h, r, vert = true) {
   for (const s of [-1, 1]) for (const t of [-1, 1]) B.d.poutre([x + s * l / 2, y, z + t * p / 2], [x + s * l / 2, y + h, z + t * p / 2], 0.12, C.bois);
+  // Les chevrons intérieurs portaient dans le vide. Asseoir toutes les
+  // extrémités sur deux traverses encastrées dans les têtes des poteaux.
+  for (const t of [-1,1]) {
+    const Z = z + t*p/2;
+    B.d.poutre([x-l/2-.07,y+h-.054,Z],[x+l/2+.07,y+h-.054,Z],.116,C.bois);
+  }
   const n = Math.round(l / 0.5);
   for (let i = 0; i <= n; i++) B.d.poutre([x - l / 2 + (i / n) * l, y + h + 0.04, z - p / 2 - 0.25], [x - l / 2 + (i / n) * l, y + h + 0.04, z + p / 2 + 0.25], 0.08, C.boisClair);
   if (vert) for (let i = 0; i < l * p * 0.7; i++) feuillage(B, x + r.entre(-l / 2, l / 2), y + h + 0.05, z + r.entre(-p / 2, p / 2), r.entre(0.3, 0.6), r, 0.5);
@@ -198,18 +221,58 @@ export function tapis(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
 function tisser(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
   B.pose(x, y, z, ry);
   const a = l / 2, b = p / 2, f1 = B.rang === undefined ? x * 2.3 + z : B.rang * 4.1 + l, fane = melange(c2, c1, 0.45);
-  const onde = (u, v) => 0.011 * (1 + 0.6 * Math.sin(v * 2.6 + f1 + u * 0.7) + 0.4 * Math.sin(u * 3.7 - v * 1.3 + f1 * 2)), nor = (u, v) => { const q = 0.05; return [onde(u - q, v) - onde(u + q, v), 2 * q, onde(u, v - q) - onde(u, v + q)]; };
-  B.d.lointain(m => { const pose = (u, v, h, c) => m.quad([-u, h, v], [u, h, v], [u, h, -v], [-u, h, -v], c); pose(a, b, 0.02, c1); pose(a - 0.09, b - 0.09, 0.026, fane); pose(a - 0.14, b - 0.14, 0.032, ton(c1, 0.85)); });
-  B.d.seul(m => {
-    const plaque = (u0, u1, v0, v1, h, c) => { const nu = Math.max(1, Math.ceil((u1 - u0) / 0.45)), nv = Math.max(1, Math.ceil((v1 - v0) / 0.36)), P = (i, j) => { const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv; return [u, h + onde(u, v), v]; }, k = rvb(c); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = P(i, j), D = P(i + 1, j), E = P(i + 1, j + 1), F = P(i, j + 1); m.pan(F, E, D, A, nor(F[0], F[2]), nor(E[0], E[2]), nor(D[0], D[2]), nor(A[0], A[2]), k); } };
-    plaque(-a, a, -b, b, 0.004, ton(c1, 0.7));
-    // Le dessin, rang par rang : bordure, filet, médaillons en escalier, semis ; chaque bain de teinture change un peu la couleur
-    const NU = Math.max(9, Math.round(l / 0.045) | 1), NV = Math.max(9, Math.round(p / 0.052) | 1), pas = 23 + (Math.abs(Math.round(f1 * 3)) % 3) * 4, centre = (NV - 1) / 2, sombre = melange(c1, C.indigo, 0.55), ecru = melange(C.sable, c1, 0.25), des = (i, j) => Math.abs(Math.sin(i * 17.3 + j * 41.7 + f1) * 951.3) % 1;
-    const nuance = (i, j) => { const u = Math.min(i, NU - 1 - i), v = Math.min(j, NV - 1 - j), q = Math.min(u, v); if (q < 2) return 0; if (q < 4) return ((i >> 1) + (j >> 1)) % 4 ? 1 : 2; if (q < 5) return 3; const x0 = Math.abs(((i - (NU - 1) / 2 + pas * 20.5) % pas) - pas / 2) | 0, d = x0 + Math.abs(j - centre); return d < 2 ? 3 : d < 4 ? 2 : d < 6 ? 0 : d < 9 ? 1 : d < 11 ? 0 : u > 6 && v > 6 && (x0 >> 1) % 4 === 0 && ((j >> 1) + (x0 >> 1)) % 6 === 0 ? 2 : 4; };
-    const T = [sombre, fane, ecru, ton(c1, 0.6), c1];
-    for (let j = 0; j < NV; j++) { const v0 = -b + p * j / NV, v1 = -b + p * (j + 1) / NV, bain = 0.9 + 0.16 * Math.sin(j * 0.55 + f1 * 3) ** 2; for (let i = 0; i < NU;) { const n = nuance(i, j); let e = i + 1; while (e < NU && e - i < 12 && nuance(e, j) === n) e++; const u0 = -a + l * i / NU, u1 = -a + l * e / NU, k = ton(T[n], bain * (0.95 + 0.1 * des(i, j))), P = (u, v) => [u, 0.012 + onde(u, v), v]; m.pan(P(u0, v1), P(u1, v1), P(u1, v0), P(u0, v0), nor(u0, v1), nor(u1, v1), nor(u1, v0), nor(u0, v0), k); i = e; } }
-    // Franges : des brins fins, inégaux, couchés comme on a marché dessus
-    const H = [0, 1, 0], k0 = ton(C.sable, 0.72), k1 = ton(C.sable, 0.95); for (const t of [-1, 1]) for (let i = 0, n = Math.round(l / 0.042); i < n; i++) { const h = des(i, t * 7); if (h < 0.1) continue; const u = -a + (i + 0.5) * l / n, v = t * b, y0 = onde(u, v) + 0.008, d = 0.035 * Math.sin(i * 0.7 + f1) + 0.02 * (h - 0.5), g = 0.05 + 0.06 * h; m.facette([u - 0.009, y0, v], [u + 0.009, y0, v], [u + d, 0.004, v + t * g], H, H, H, k0, k0, k1); }
+  const H=[0,1,0], indigo=melange(c1,C.indigo,.6), ecru=melange(C.sable,c1,.2);
+  const fil=(c,k=1)=>de(ton(c,k),'laine');
+  // Un support continu, des filets en biais et des mèches nouées aux deux bouts.
+  const point=(u,v,h=0)=>{
+    const g=f1+3.4*u-2.1*v;
+    const bord=Math.max((u/a)**8,(v/b)**8);
+    return [u+.008*Math.sin(6*v+f1),.006+h+.003*Math.sin(g)+.005*bord*(1+Math.sin(g*3)),v+.009*Math.sin(4*u+f1)];
+  };
+  B.d.lointain(m => m.quad([-a,.012,b],[a,.012,b],[a,.012,-b],[-a,.012,-b],c1));
+  B.d.seul(m=>{
+    const pan=(A,B,C,D,c)=>m.pan(A,B,C,D,H,H,H,H,c);
+    const n=Math.max(6,Math.ceil(l/.21)), q=Math.max(6,Math.ceil(p/.21));
+    for(let i=0;i<n;i++)for(let j=0;j<q;j++){
+      const u=i*l/n-a,v=j*p/q-b;
+      pan(point(u,v),point(u+l/n,v),point(u+l/n,v+p/q),point(u,v+p/q),fil(c1,.93+.05*Math.sin(j+f1)));
+    }
+    const contour=(t,w,c,k,h)=>{
+      for(let j=0;j<t.length;j++){
+        const A=t[j],B=t[(j+1)%t.length];
+        const P=(u,s)=>point((A[0]+(B[0]-A[0])*u)*s,(A[1]+(B[1]-A[1])*u)*s,h);
+        for(let i=0;i<k;i++)pan(P(i/k,1),P((i+1)/k,1),P((i+1)/k,w),P(i/k,w),fil(c));
+      }
+    };
+    for(const [d,w,c] of [[0,.042,indigo],[.05,.011,ecru],[.073,.027,fane],[.109,.013,indigo]]){
+      const U=a-d,V=b-d;
+      if(Math.min(U,V)<.04)continue;
+      for(const s of [-1,1]) {
+        for(let i=0;i<n;i++){
+          const u=U*(2*i/n-1),r=u+2*U/n;
+          pan(point(u,s*V,.004),point(r,s*V,.004),point(r,s*(V-w),.004),point(u,s*(V-w),.004),fil(c));
+        }
+        for(let i=0;i<q;i++){
+          const v=(V-w)*(2*i/q-1),r=v+2*(V-w)/q;
+          pan(point(s*U,v,.004),point(s*U,r,.004),point(s*(U-w),r,.004),point(s*(U-w),v,.004),fil(c));
+        }
+      }
+    }
+    const R=Math.min(a,b)*.72;
+    for(const [r,w,c] of [[1,.944,indigo],[.912,.883,ecru],[.86,.68,fane],[.64,.52,indigo],[.34,.08,ecru]]){
+      const U=r*R;
+      contour([[0,U],[U,0],[0,-U],[-U,0]],w,c,Math.max(2,Math.ceil(U*7)),.005);
+    }
+    for(const s of [-1,1])for(const t of [-1,1]){
+      const u=s*a*.66,v=t*b*.66,r=Math.min(.09,R*.17);
+      pan(point(u-r,v,.005),point(u,v-r,.005),point(u+r,v,.005),point(u,v+r,.005),fil(ecru));
+    }
+    for(const t of [-1,1]) for(let i=0,N=Math.round(l/.017);i<N;i++){
+      const u=(i+.5)*l/N-a,v=t*b, phase=7*i+f1;
+      const A=point(u-.006,v,.003),B=point(u+.006,v,.003);
+      const D=[u+.017*Math.sin(phase*.12),.001,v+t*(.065+.017*Math.sin(phase))];
+      m.facette(A,B,D,H,H,H,fil(ecru,.62),fil(ecru,.84),fil(ecru));
+    }
   });
   B.fin();
 }

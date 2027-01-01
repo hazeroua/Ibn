@@ -96,6 +96,17 @@ func _poser(p: Vector2) -> Vector3:
 	return Vector3(p.x, Monde.hauteur(p.x, p.y), p.y)
 
 
+## Même repère que le poitrail, avec l'axe long tourné vers +Z.
+func _volume(parent: Node3D, t: Transform3D, espece: int) -> void:
+	var forme := CapsuleShape3D.new()
+	forme.radius = [0.26, 0.21, 0.175][espece]
+	forme.height = [1.12, 1.0, 0.94][espece]
+	var c := CollisionShape3D.new()
+	c.shape = forme
+	c.transform = t * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.53 if espece != 2 else 0.39, 0.035))
+	parent.add_child(c)
+
+
 func _paturer(i: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 713 + i * 143
@@ -105,6 +116,10 @@ func _paturer(i: int) -> void:
 	_troupeaux.append(groupe)
 	groupe.position = _poser(PACAGES[i])
 	var k := 0
+	var enclos := StaticBody3D.new()
+	enclos.collision_layer = Monde.COUCHE_DECOR
+	enclos.collision_mask = 0
+	groupe.add_child(enclos)
 	var mere := 0.0
 	for espece in 3:
 		var mm := MultiMesh.new()
@@ -123,6 +138,12 @@ func _paturer(i: int) -> void:
 			# Un seul chien : déplacer le lot lui-même pour conserver une boîte serrée.
 			lot.planter(Transform3D.IDENTITY)
 			mm.set_instance_custom_data(0, Color(r.randf(), 2.0, 2.0, 0.92))
+			var chien := AnimatableBody3D.new()
+			chien.collision_layer = Monde.COUCHE_DECOR
+			chien.collision_mask = 0
+			chien.sync_to_physics = false
+			lot.add_child(chien)
+			_volume(chien, Transform3D.IDENTITY, espece)
 			_ronde(i, 6.7 * i)
 			continue
 		for j in mm.instance_count:
@@ -141,6 +162,7 @@ func _paturer(i: int) -> void:
 			var taille := r.randf_range(0.95, 1.14) if k != 2 else 0.73
 			var pose := Transform3D(axe.scaled(Vector3.ONE * taille), _poser(p))
 			lot.planter(Transform3D(pose.basis, pose.origin - groupe.position))
+			_volume(enclos, lot.poses.back(), espece)
 			var graine := r.randf()
 			var ton := r.randf_range(0.12, 1.0)
 			if espece == 1:

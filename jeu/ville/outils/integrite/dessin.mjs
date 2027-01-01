@@ -1,3 +1,4 @@
+import {terrain as reliefPays} from '../three/relief.mjs';
 import fs from 'node:fs';
 export function lire(prefixe,source) {
   const d=JSON.parse(fs.readFileSync(prefixe+'.json')),b=fs.readFileSync(prefixe+'.bin');
@@ -9,7 +10,12 @@ export function lire(prefixe,source) {
   for(const q of source.decors)noms.set('Decors/d'+(++i),q.nom);
   for(const l of source.poses)noms.set('Decors/p'+(++i),source.formes[l.f].nom);
   const sol=d.nappes.find(a=>a.length===7);
-  const terrain=sol?hauteurs(...sol):()=>source.sol;
+  const rue=sol?hauteurs(...sol):()=>source.sol;
+  const dehors= d.relief ? reliefPays() : null;
+  const terrain=(x,z)=>{
+    const h=rue(x,z);
+    return Number.isFinite(h)||!dehors?h:dehors(x,z);
+  };
   function hauteurs(o,w,h,x,y,z,e){
     const t=tableau(o,w*h);
     return (X,Z)=>{
@@ -33,7 +39,7 @@ export function lire(prefixe,source) {
       }
     }
   }
-  return {...d,terrain,surfaces};
+  return {...d,terrain,surfaces,solPays:dehors};
 }
 export function racine(parents,i){
   while(parents[i]!==i)i=parents[i]=parents[parents[i]];

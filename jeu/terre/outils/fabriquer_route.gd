@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_normales()
 	_semer()
 	_voir()
+	preload("res://terre/outils/enraciner.gd").ajuster(plantes,relief)
 	var ok := ResourceSaver.save(relief, DOSSIER+"relief.res", ResourceSaver.FLAG_COMPRESS) == OK
 	ok = ok and ResourceSaver.save(plantes, DOSSIER+"semis.res", ResourceSaver.FLAG_COMPRESS) == OK
 	print("Route ", route.longueur, " m, rayon ", route.rayon, " m, écriture ", ok)

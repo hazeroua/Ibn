@@ -109,7 +109,7 @@ function toiture(B, A) {
   const E = EMPRISE, { z0, z1, plafond } = SALLE, a = E.z0 + 28, b = E.z1, g1 = NEFS[7].x0, g2 = NEFS[7].x1;
   for (const n of NEFS) {
     B.chez(n.cx, 10, () => {
-      const g = B.g, gd = n.axiale ? 1.5 : 0, y = H + 0.1 + gd, f = y + 1.2, u = n.l / 2 - 0.12, za = a + 0.4, zb = b - 0.8, t = ton(gd ? C.tuile : 0xb07e5f, 0.86 + (Math.round(n.cx * 3) % 3 + 2) * 0.05);
+      const g = B.g, gd = n.axiale ? 1.5 : 0, y = H + gd - 0.008, f = H + gd + 1.3, u = n.l / 2 - 0.12, za = a + 0.4, zb = b - 0.8, t = ton(gd ? C.tuile : 0xb07e5f, 0.86 + (Math.round(n.cx * 3) % 3 + 2) * 0.05);
       g.boite(n.cx, H - 0.25, (a + b) / 2, n.l, 0.25, b - a, PIERRE, { dessus: ton(PIERRE, 0.9), faces: n.axiale ? '' : 'H', arr: 0 });
       if (gd) g.boite(n.cx, H - 0.6, (za + zb) / 2, n.l, gd + 0.6, zb - za, PIERRE, { haut: CLAIR, faces: 'EOSN', arr: 0.04 });
       g.quad([n.cx + u, y, zb], [n.cx + u, y, za], [n.cx, f, za], [n.cx, f, zb], ton(t, 0.85), ton(t, 0.85), ton(t, 1.2), ton(t, 1.2));

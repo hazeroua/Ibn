@@ -41,11 +41,32 @@ export function bassinRond(B, x, z, R, h) {
 }
 /** Vantail ouvert, vu par ses deux faces : cinq ais à jours, trois pentures de fer clouées, une barre en écharpe. Plan yz, épaisseur e autour de x. */
 export function vantail(B, x, y, z, l, h, e, coul, dedans) {
-  const FER = de(0x40372f, 'metal'), n = 5, w = l / n;
+  const FER = de(0x746556, 'metal'), n = 5, w = l / n;
   B.d.lointain((m) => m.boite(x, y, z, e, h, l, coul));
   B.d.seul((m) => { for (let i = 0; i < n; i++) { const q = Math.sin(i * 4.3 + x * 5); m.boite(x + 0.006 * q, y + 0.012 * Math.abs(q), z - l / 2 + (i + 0.5) * w, e * 0.6, h - 0.02 * Math.abs(q), w - 0.008, ton(coul, 0.8 + 0.14 * q), { haut: ton(coul, 1 + 0.12 * q), faces: 'EOSNH', arr: 0.014 }); } });
   B.f.seul((m) => {
-    for (const s of [-1, 1]) for (const Y of [0.3, h * 0.5, h - 0.35]) { m.boite(x + s * e * 0.36, y + Y, z, 0.02, 0.06, l * 0.94, s === dedans ? FER : ton(coul, 0.62), { faces: 'EOHBSN', arr: 0 }); if (s === dedans) for (let i = 0; i < n; i++) m.poutre([x + s * (e * 0.36 + 0.008), y + Y + 0.03, z - l / 2 + (i + 0.5) * w], [x + s * (e * 0.36 + 0.022), y + Y + 0.03, z - l / 2 + (i + 0.5) * w], 0.034, FER, ton(FER, 1.6)); }
+    for (const s of [-1,1]) for (const Y of [.3,h*.5,h-.35]) {
+      const t=y+Y+.03, X=x+s*(e*.36+.008);
+      if(s!==dedans){
+        m.boite(X,t-.03,z,.023,.06,l*.94,ton(coul,.68),{arr:.006});
+        continue;
+      }
+      // Fer aminci en feuille, épaule roulée autour de l'axe du gond.
+      const Z=z+l*.49;
+      m.boite(X,t-.032,z+.055,.027,.064,l*.84,FER,{arr:.006,haut:ton(FER,1.42)});
+      const rive=z-l*.35;
+      m.poutre([X,t,rive],[X,t+.052,rive-.052],.024,FER);
+      m.poutre([X,t,rive],[X,t-.052,rive-.052],.024,FER);
+      m.poutre([X,t+.052,rive-.052],[X,t,rive-.108],.024,FER);
+      m.poutre([X,t-.052,rive-.052],[X,t,rive-.108],.024,FER);
+      m.tour(X,t-.094,Z,[[.019,0],[.034,.015],[.034,.066],[.026,.071],
+        [.036,.076],[.036,.15],[.027,.158],[.027,.18],[0,.189]],10,FER);
+      for(let i=1;i<=n;i++){
+        m.pose(X+s*.01,t+.004*Math.sin(7*i+Y),Z-i*l*.145,0,0,-s*Math.PI/2);
+        m.tour(0,0,0,[[.019,0,ton(FER,.68)],[.016,.01,FER],[0,.018,ton(FER,1.9)]],7,FER);
+        m.fin();
+      }
+    }
     m.poutre([x - dedans * e * 0.36, y + 0.34, z - l * 0.42], [x - dedans * e * 0.36, y + h * 0.5, z + l * 0.42], 0.05, ton(rvb(coul), 0.62));
   });
 }

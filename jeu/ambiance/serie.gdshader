@@ -5,6 +5,7 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://ambiance/surface.gdshaderinc"
 #include "res://ambiance/matieres.gdshaderinc"
 
+#include "res://ambiance/artisanat.gdshaderinc"
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -31,6 +32,7 @@ void vertex() {
 }
 
 void fragment() {
+	float pas_surface = length(fwidth(v_p));
 	if (v_presence < 1.0) {
 		float seuil = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 		if (seuil >= v_presence) discard;
@@ -42,6 +44,11 @@ void fragment() {
 	vec3 teinte = mat_teindre(v_teinte, couleur, a, ombre);
 	vieillir(teinte, v_p, v_n, 0.0, a, c, couleur, relief, fond, delta, rude);
 	float r = min(1.0, mat_rugosite(relief, b, ombre) + rude);
+	if (v_mat == 4) {
+		teinte = mix(v_teinte,teinte,.17);
+		delta *= .11;
+	}
+	fibres_objet(v_mat,v_p,v_n,fond,pas_surface,teinte,delta);
 	ALBEDO = teinte;
 	METALLIC = b.z;
 	ROUGHNESS = r;

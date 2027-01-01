@@ -4,13 +4,17 @@
  *
  * Couleurs : racine(c / 3) sur huit bits, assez fine dans les ombres ; alpha : matière, plus 128 pour un mur qui vieillit.
  */
-import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import { existsSync, statSync, closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { boites, cylindres, messages, monter, plan, RACINE, THREE } from './monter.mjs';
 
 // Après monter.mjs, qui apprend à Node où trouver Three.js
 const { installerInterieurs } = await import('../../../../src/monde/batiments/mosquee_atelier.js'), { lesUniformes } = await import('../../../../src/monde/batiments/mosquee_matieres.js');
 const { GENRES_E, GENRES_O } = await import('../../../../src/monde/batiments/souk.js'), { placerVendeur, VENDEURS } = await import('../../../../src/personnages/ville/vendeurs.js');
-const OU = RACINE + '/.moteur/export'; mkdirSync(OU, { recursive: true });
+import { execFileSync } from 'node:child_process';
+const carte = RACINE + '/jeu/ville/.banc/relief.bin';
+if (!existsSync(carte) || statSync(carte).mtimeMs < statSync(RACINE+'/jeu/terre/donnees/relief.res').mtimeMs)
+  execFileSync(process.execPath, ['outils/godot.mjs','script','res://ville/outils/three/relief.gd'], { cwd: RACINE, stdio: 'inherit' });
+const OU = RACINE + (process.argv.includes('--formes') ? '/jeu/ville/.banc' : '/.moteur/export'); mkdirSync(OU, { recursive: true });
 const bin = openSync(OU + '/tunis.bin', 'w'); let place = 0;
 const ranger = (t) => { const b = Buffer.from(t.buffer, t.byteOffset, t.byteLength); writeSync(bin, b); const r = [place, b.length]; place += b.length; return r; };
 const oct = (v) => Math.round(Math.sqrt(Math.min(1, Math.max(0, v))) * 255) / 255;

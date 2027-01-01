@@ -221,6 +221,21 @@ export class Maille {
     const bordure = [[-R, 0, 1, 0]];
     for (let i = 0; i <= N; i++) { const a = Math.PI - (i / N) * Math.PI, c = Math.cos(a), s = Math.sin(a), m = Math.hypot(c * brise, s) || 1; bordure.push([c * R, Math.min(h - 0.06, hn + s * R * brise), -c * brise / m, -s / m]); }
     bordure.push([R, 0, -1, 0]);
+    // Un même contour pour les deux rives, sans fente entre le pan
+    // et l'intrados. L'usure s'éteint au pied et à la naissance.
+    if (b) {
+      const e0 = this.repere.e, phase = e0[12]*3.7+e0[14]*1.3;
+      for(let i=2;i<=N;i++) {
+        const p=bordure[i], usure=.108*b*Math.sin(i*8.6+phase);
+        p[0]+=p[2]*usure;
+        p[1]+=p[3]*usure;
+      }
+      for(const s of [-1,1]){
+        const pied=Array.from({length:5},(_,i)=>[s*(R-.006*Math.abs(Math.sin(8*i+phase+s))),hn*(i+1)/6,-s,0]);
+        if(s<0)bordure.splice(1,0,...pied);
+        else bordure.splice(-1,0,...pied.reverse());
+      }
+    }
     const recul = p => [p[0] - p[2] * b, p[1] - p[3] * b];
     for (let i = 0; i < bordure.length - 1; i++) { // intrados et jambages
       const p = bordure[i], q = bordure[i + 1], u = [p[2], p[3], 0], v = [q[2], q[3], 0], g = f - b; if (Math.abs(p[1] - q[1]) + Math.abs(p[0] - q[0]) < 1e-5) continue;
@@ -230,7 +245,14 @@ export class Maille {
     for (const s of dos ? [1, -1] : [1]) {
       const w = [0, 0, s], Q = (x0, y0, x1, y1, x2, y2, x3, y3) => this.pan([x0, y0, s * f], [x1, y1, s * f], [x2, y2, s * f], [x3, y3, s * f], w, w, w, w, k(y0), k(y1), k(y2), k(y3)), r = R + b;
       if (l > ouv + 0.01) { Q(-A2, 0, -r, 0, -r, H, -A2, H); Q(r, 0, A2, 0, A2, H, r, H); }
-      for (let i = 1; i < bordure.length - 2; i++) { const [a, c] = recul(bordure[i]), [d, o] = recul(bordure[i + 1]); Q(a, Math.min(c, H), d, Math.min(o, H), d, H, a, H); }
+      for (let i = 1; i < bordure.length - 2; i++) {
+        if (b && (i<6 || i>=bordure.length-7)) {
+          const p=bordure[i],q=bordure[i+1];
+          const x=p[0]<0?-r:r;
+          Q(x,p[1],recul(p)[0],p[1],recul(q)[0],q[1],x,q[1]);
+          continue;
+        }
+        const [a, c] = recul(bordure[i]), [d, o] = recul(bordure[i + 1]); Q(a, Math.min(c, H), d, Math.min(o, H), d, H, a, H); }
       if (b && dessus) this.pan([-A2, H, s * f], [A2, H, s * f], [A2, h, s * (f - b)], [-A2, h, s * (f - b)], w, w, [0, 1, 0], [0, 1, 0], ch, ch, ton(ch, 1.06), ton(ch, 1.06));
       if (b && cotes) for (const q of [-1, 1]) this.pan([q * A2, 0, s * f], [q * A2, H, s * f], [q * A, H, s * (f - b)], [q * A, 0, s * (f - b)], w, w, [q, 0, 0], [q, 0, 0], c0, ch, ch, c0);
     }
@@ -248,13 +270,21 @@ export class Maille {
     this.loin?.tissu(a, b, c, d, nu, nv, coul, creux, vent, 0);
     const largeur = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), chute = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
     const drapeau = !!vent && vent(1, 0.5) - vent(0, 0.5) > 0.5, P = this.simple ? 0 : pli ?? (drapeau ? 0.1 * Math.min(1.4, largeur * 0.5) : 0);
-    const su = this.simple ? 1 : Math.max(1, Math.ceil((P ? borne(largeur / (drapeau ? 0.3 : 0.17), 5, 13) : creux || vent ? borne(largeur / 0.45, 2, 10) : 1) / nu)), sv = this.simple ? 1 : Math.max(1, Math.ceil((P || creux || vent ? borne(chute / 0.6, 2, 6) : 1) / nv)), NU = nu * su, NV = nv * sv;
+    const su = this.simple ? 1 : Math.max(1, Math.ceil((P ? borne(largeur / (drapeau ? 0.3 : 0.17), 5, 13) : creux || vent ? borne(largeur / 0.45, 2, 10) : 1) / nu)), sv = this.simple ? 1 : Math.max(1, Math.ceil((P || creux || vent ? borne(chute / 0.6, 2, 6) : 1) / nv)), NU = drapeau && !this.simple ? nu * 6 : nu * su, NV = drapeau && !this.simple ? nv * 12 : nv * sv;
     const n0 = unite([(b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])]), phase = a[0] * 3.1 + a[2] * 1.7;
     const pts = [], nor = [];
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      const u = i / NU, v = j / NV, m = q => (a[q] * (1 - u) + b[q] * u) * (1 - v) + (d[q] * (1 - u) + c[q] * u) * v;
+      // Deux rangs resserrés sur les lisières pour le repli de couture.
+      const bord = (i,n) => i===0 ? 0 : i===n ? 1 : .014 + .972*(i-1)/(n-2);
+      const ourlet = !this.simple && drapeau;
+      const u = ourlet ? bord(i,NU) : i/NU, v = ourlet ? bord(j,NV) : j/NV, m = q => (a[q] * (1 - u) + b[q] * u) * (1 - v) + (d[q] * (1 - u) + c[q] * u) * v;
       const o = P ? P * (drapeau ? u * Math.sin(u * largeur * 2.6 + v * 1.1 + phase) : (0.25 + 0.75 * v) * (Math.sin(u * largeur * 9 + phase) + 0.4 * Math.sin(u * largeur * 15.7 + v * 2 + phase * 2))) : 0;
-      pts.push([m(0) + n0[0] * o, m(1) + n0[1] * o - creux * 4 * u * (1 - u), m(2) + n0[2] * o, vent ? vent(u, v) : 0]);
+      const coin = Math.pow(Math.abs(2*v-1),12) * Math.pow(u,42);
+      const use = drapeau ? (.02 + .014*Math.sin(37*v+phase) + .009*Math.sin(82*v) + .048*coin) * u**25 : 0;
+      const revers = ourlet && (j===1 || j===NV-1 || i===NU-1) ? .005*u : 0;
+      const chuteLibre = drapeau ? .13*u*u + .045*u*Math.sin(6*u+phase+v) + .03*coin*(1-2*v) : 0;
+      pts.push([m(0) + n0[0] * o - use, m(1) + n0[1] * o - creux * 4 * u * (1 - u) - chuteLibre,
+        m(2) + n0[2] * o + revers, drapeau ? -1-u : vent ? vent(u, v) : 0]);
     }
     const L = NU + 1, pt = (i, j) => pts[borne(j, 0, NV) * L + borne(i, 0, NU)];
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
@@ -262,15 +292,50 @@ export class Maille {
       nor.push(Math.abs(k[0]) + Math.abs(k[1]) + Math.abs(k[2]) < 1e-9 ? [-n0[0], -n0[1], -n0[2]] : k);
     }
     for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
-      const K = rvb(typeof coul === 'function' ? coul(Math.floor(i / su), Math.floor(j / sv)) : coul), q0 = ton(K, 1.08 - 0.12 * j / NV), q1 = ton(K, 1.08 - 0.12 * (j + 1) / NV), A = j * L + i, D = A + L;
+      const couture = drapeau && !this.simple && (i===0 || j===0 || j===NV-1 || i===NU-1);
+      const couleur = typeof coul === 'function' ? coul(Math.floor(i*nu/NU), Math.floor(j*nv/NV)) : coul;
+      const K = ton(couleur, couture ? (i===0 ? .6 : 1.28) : 1), q0 = ton(K, 1.08 - 0.12 * j / NV), q1 = ton(K, 1.08 - 0.12 * (j + 1) / NV), A = j * L + i, D = A + L;
       this.pan(pts[D], pts[D + 1], pts[A + 1], pts[A], nor[D], nor[D + 1], nor[A + 1], nor[A], q1, q1, q0, q0);
+    }
+    if (drapeau && !this.simple) {
+      // Trois brides sans poids de vent, fermées sur la hampe.
+      for (const t of [.055,.51,.944]) {
+        const y = a[1]*(1-t)+d[1]*t, x = a[0], z = a[2];
+        const boucle = (i,h) => [x+.019+.094*Math.cos(i*Math.PI/6),y+h,z+.078*Math.sin(i*Math.PI/6)];
+        for (let i=0;i<12;i++)
+          this.quad(boucle(i,0),boucle(i+1,0),boucle(i+1,.022),boucle(i,.022),0xab8657);
+      }
     }
     return this;
   }
 
-  /** Coussin rond et mou, posé en (x, y, z). */
-  coussin(x, y, z, r, h, coul, clair = 1.18) {
-    return this.tour(x, y, z, [[r * 0.6, 0, ton(coul, 0.5)], [r * 0.96, h * 0.28, ton(coul, 0.78)], [r, h * 0.5, coul], [r * 0.82, h * 0.84, ton(coul, clair)], [r * 0.4, h, ton(coul, clair)], [0, h * 0.93, ton(coul, 0.9)]], 9, coul, 0.4, 2);
+  /** Deux pans bombés, pincés sous un passepoil. La piqûre centrale tire le dessus. */
+  coussin(x, y, z, r, h, coul, clair = 1.12) {
+    const n=24, phase=x*1.7+z*2.7;
+    const c=ton(coul,.85); c.m=MATIERES.laine;
+    this.lointain(m => m.tour(x,y,z,[[r*.73,0],[r,h*.47],[r*.75,h*.9],[0,h*.84]],8,c));
+    const profil=[[.04,0,.54],[.66,0,.63],[.87,.13,.8],[.97,.35,.92],
+      [.96,.445,.69],[1.01,.46,1.21],[1.01,.5,1.31],[.953,.52,.78],
+      [.924,.67,1],[.79,.86,clair],[.56,.975,clair],[.32,.975,1.04],
+      [.15,.89,.93],[.056,.76,.62],[.035,.8,1.1],[0,.8,1.05]];
+    const rangs = profil.map(([k,t,f])=>Array.from({length:n},(_,i)=>{
+      const a=i*2*Math.PI/n,u=Math.cos(a),v=Math.sin(a);
+      const coin=4*u*u*v*v, pli=Math.sin(9*a+phase+4*t)+.47*Math.sin(11*a-phase);
+      const rayon=k*r*(1+.275*coin**2+.023*Math.sin(3*a+phase)+.014*pli*k);
+      const creux=k*(.055*coin+.034*pli+.035*Math.sin(a+phase));
+      return {p:[x+u*rayon,y+h*t*(1-creux),z+v*rayon*.94],c:ton(c,f*(1-.055*k*pli))};
+    }));
+    const point=(i,j)=>rangs[borne(j,0,rangs.length-1)][(i+n)%n];
+    for(let j=0;j<rangs.length;j++)for(let i=0;i<n;i++){
+      const u=point(i+1,j).p.map((v,k)=>v-point(i-1,j).p[k]);
+      const v=point(i,j+1).p.map((v,k)=>v-point(i,j-1).p[k]);
+      point(i,j).n=j===rangs.length-1?[0,1,0]:unite([v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]]);
+    }
+    for(let j=1;j<rangs.length;j++)for(let i=0;i<n;i++){
+      const t=[point(i,j-1),point(i,j),point(i+1,j),point(i+1,j-1)];
+      this.pan(...t.map(o=>o.p),...t.map(o=>o.n),...t.map(o=>o.c));
+    }
+    return this;
   }
 
   /** Géométrie prête à dessiner, couleurs à trois composantes. */

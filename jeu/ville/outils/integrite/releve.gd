@@ -63,8 +63,19 @@ func _ready() -> void:
 	if "--marche" in args:
 		get_tree().quit()
 		return
+	if not preload("res://ville/outils/three/relief.gd").ecrire():
+		get_tree().quit(1)
+		return
 	flux = FileAccess.open(DOSSIER + "dessin.bin", FileAccess.WRITE)
-	for o in ville.find_children("*", "GeometryInstance3D", true, false):
+	var objets := ville.find_children("*", "GeometryInstance3D", true, false)
+	if "--pays" in args:
+		# La marche et le secours ci-dessus gardent le périmètre urbain.
+		# Les lots fixes du pays fournissent leurs poses même hors champ.
+		for nom in ["lieux","camp"]:
+			var lieu_fixe := (load("res://terre/donnees/"+nom+".scn") as PackedScene).instantiate()
+			add_child(lieu_fixe)
+			objets.append_array(lieu_fixe.find_children("*","GeometryInstance3D",true,false))
+	for o in objets:
 		var g := o as GeometryInstance3D
 		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or not g.is_visible_in_tree():
 			continue
@@ -88,7 +99,13 @@ func _ready() -> void:
 				var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 				var nom := (m as ArrayMesh).surface_get_name(k) if m is ArrayMesh else ""
-				faces.append([nom,flux.get_position(),p.size(),indices.size()])
+				var niveaux := []
+				if m is ArrayMesh:
+					var maillage := RenderingServer.mesh_get_surface(m.get_rid(), k)
+					for lod: Dictionary in maillage.get("lods", []):
+						var nombre := (lod["index_data"] as PackedByteArray).size() / (2 if p.size() <= 65536 else 4)
+						niveaux.append([lod["edge_length"], nombre])
+				faces.append([nom,flux.get_position(),p.size(),indices.size(),niveaux])
 				flux.store_buffer(p.to_byte_array())
 				flux.store_buffer(indices.to_byte_array())
 			formes[id] = faces
@@ -107,7 +124,7 @@ func _ready() -> void:
 		lots.append([str(ville.get_path_to(g)),g.visibility_range_begin,formes[id],[
 			t.basis.x.x,t.basis.y.x,t.basis.z.x,t.origin.x,
 			t.basis.x.y,t.basis.y.y,t.basis.z.y,t.origin.y,
-			t.basis.x.z,t.basis.y.z,t.basis.z.z,t.origin.z],place,pas,n])
+			t.basis.x.z,t.basis.y.z,t.basis.z.z,t.origin.z],place,pas,n,g.visibility_range_end,g.visibility_range_end_margin,g.visibility_range_begin_margin])
 	for o: CollisionShape3D in ville.find_children("*", "CollisionShape3D", true, false):
 		if o.disabled or not o.get_parent() is StaticBody3D:
 			continue
@@ -134,7 +151,7 @@ func _ready() -> void:
 		volumes.append([p.x,p.y-taille.y/2,p.z,taille.x,taille.y,taille.z,t.basis.get_euler().y,genre])
 	flux.close()
 	var rapport := FileAccess.open(DOSSIER + "dessin.json", FileAccess.WRITE)
-	rapport.store_string(JSON.stringify({"lots":lots,"solides":volumes,"nappes":nappes,"triangles":triangles,"appels":appels}))
+	rapport.store_string(JSON.stringify({"relief":true,"lots":lots,"solides":volumes,"nappes":nappes,"triangles":triangles,"appels":appels}))
 	rapport.close()
 	for argument in args:
 		if argument.begins_with("--jeton=pret-") and argument.trim_prefix("--jeton=pret-").is_valid_int():

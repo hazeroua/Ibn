@@ -19,6 +19,26 @@ function touche(a,b){
 }
 const cle=(x,z)=>x+z*1048576;
 const ecart=(a,b)=>Math.max(a.x-b.X,b.x-a.X,0)**2+Math.max(a.y-b.Y,b.y-a.Y,0)**2+Math.max(a.z-b.Z,b.z-a.Z,0)**2;
+// Une grappe de pièces peut se tenir et pourtant être tout entière sous
+// le terrain. Contrôler aussi le repère des scènes ancrées hors des rues.
+export function socles(d,lieu,signaler){
+  if(!d.relief||!lieu.bornes)return;
+  const [x,z,X,Z]=lieu.bornes;
+  let total=0,rates=0;
+  for(const [nom,de,,t] of d.lots){
+    if(de>0||!/^Decors\/d\d+$/.test(nom))continue;
+    const a=t[3],b=t[11];
+    if(a>=x&&a<=X&&b>=z&&b<=Z)continue;
+    const ecart=t[7]-d.solPays(a,b);
+    total++;
+    if(Math.abs(ecart)>.03){
+      signaler(1,nom+(ecart>0?' surélevé':' enterré'),a,t[7],b,Math.abs(ecart));
+      rates++;
+    }
+  }
+  console.log(total,'origines hors les murs,',rates,'à plus de 3 cm du relief');
+}
+
 export function appuis(d,signaler,sabotage=false){
   const groupes=new Map(),pieces=[],cellules=new Map();
   const appui=new Set(),murs=[],attaches=[],ais=[],bras=[],fils=[],plafonds=[];

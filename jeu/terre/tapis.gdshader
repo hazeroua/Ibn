@@ -174,6 +174,12 @@ void vertex() {
 	float fin = pre ? rayon * (0.80 + 0.20 * alea(graine + 12.6)) : rayon;
 	float grandir = 1.0 - smoothstep(fin * (pre ? 0.67 : 0.78), fin, loin);
 	if (sorte == 0) grandir *= smoothstep(6.0 + largeur * 2.0, 12.5 + largeur * 2.0, loin / echelle);
+	// À hauteur de tige, le bord est un triangle. Les éventails découpés
+	// prennent le relais par touffes avant la fin des vrais brins.
+	if (sorte == 5 || sorte == 6) {
+		float reprise_brins = (.62 + .61 * largeur) * echelle;
+		grandir *= smoothstep(reprise_brins, reprise_brins + 1.48 * echelle, loin);
+	}
 	grandir *= dehors && present > 0.0 ? smoothstep(tirage - 0.04, tirage + 0.04, present * 1.04) : 0.0;
 
 	float a = (ble ? alea(graine + 88.5) : h1) * 6.2831853;
@@ -192,7 +198,7 @@ void vertex() {
 		float ampleur = taille * mix(0.57, 1.13, largeur);
 		if (sorte == 3) {
 			// Élargir seulement la base du triangle, sans écarter les pieds.
-			float demi = max(0.0024, loin * 0.00042);
+			float demi = max(0.00178, loin * 0.00042);
 			vec2 transversal = vec2(-n.z, n.x);
 			v.xz += transversal * (2.0 * UV.x - 1.0) * (1.0 - t) * (demi / ampleur - 0.0024);
 			teinte *= 0.88 + 0.28 * COLOR.r;
@@ -208,11 +214,12 @@ void vertex() {
 			epi = COLOR.g;
 			float large = COLOR.b;
 			float courbe = (0.25 + 0.75 * brin * brin) * (1.36 - 0.89 * epi) + large * 0.6;
-			float co = courbe * t * t;
+			float co = courbe * t * t * (1.14 - .22 * brin);
+			n.xz = mat2(vec2(1.0, .32*t),vec2(-.32*t,1.0)) * n.xz;
 			float h = haut * (0.46 + 0.68 * brin) * (1.0 + epi * 0.50 - large * 0.37);
 			float fuseau = smoothstep(0.68, 0.79, t) * (1.0 - smoothstep(0.88, 1.0, t));
-			float profil = mix(1.0 - t * t * 0.92, 0.49 + 2.6 * fuseau, epi);
-			float demi = max(mix(0.0025, 0.0045, large) * (0.75 + 0.7 * brin), loin * 0.00042);
+			float profil = mix(1.0 - t * t * 0.92, 0.58 + 2.18 * fuseau, epi);
+			float demi = max(mix(0.00165, 0.0031, large) * (0.75 + 0.7 * brin), loin * 0.00042);
 			vec2 transversal = vec2(-n.z, n.x);
 			vec2 face = INV_VIEW_MATRIX[0].xz;
 			transversal = normalize(transversal + face * (dot(transversal, face) < 0.0 ? -0.8 : 0.8));

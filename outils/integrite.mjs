@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {lire} from '../jeu/ville/outils/integrite/dessin.mjs';
 import {retour} from '../jeu/ville/outils/integrite/retour.mjs';
 import {mesurer} from '../jeu/ville/outils/integrite/rayons.mjs';
-import {appuis} from '../jeu/ville/outils/integrite/appuis.mjs';
+import {appuis,socles} from '../jeu/ville/outils/integrite/appuis.mjs';
 import {volees} from '../jeu/ville/outils/integrite/volees.mjs';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const cpu=process.cpuUsage(), debut=performance.now(), args=process.argv.slice(2), option=k=>args.includes('--'+k);
@@ -13,9 +13,12 @@ const D='jeu/ville/.banc/', dossier='jeu/ville/outils/integrite/';
 fs.mkdirSync(D,{recursive:true});
 const json=f=>JSON.parse(fs.readFileSync(f+'.json','utf8'));
 const lieu=json(args.find(x=>x.startsWith('--lieu='))?.slice(7)??'jeu/ville/lieux/tunis');
+if(option('formes'))lieu.source=D+lieu.cle;
 const source=lieu.source?json(lieu.source):{sol:lieu.sol,series:[],decors:[],poses:[],solides:[]};
 function lancer(...a){
-  const r=spawnSync(process.execPath,a,{stdio:'inherit',windowsHide:true});
+  let r;
+  do r=spawnSync(process.execPath,a,{stdio:'inherit',windowsHide:true});
+  while(r.status===3 && option('formes') && a[0]==='outils/godot.mjs');
   if(r.status!==0)process.exit(r.status||1);
 }
 // Le moteur conserve son verrou jusqu’à sa fermeture. Dès que les deux
@@ -29,7 +32,12 @@ async function relever(){
   let termine=false;
   fin=new Promise(ok=>moteur.once('exit',code=>{termine=true;ok(code);}));
   while(!fs.existsSync(fichier)){
-    if(termine)process.exit((await fin)||1);
+    if(termine){
+      const code=await fin;
+      // Une fabrication en trois passes peut attendre les autres ateliers.
+      if(code===3 && option('assembler') && option('formes'))return relever();
+      process.exit(code||1);
+    }
     await new Promise(ok=>setTimeout(ok,80));
   }
   fs.unlinkSync(fichier);
@@ -71,6 +79,7 @@ if(!avant&&!sabotage){
 console.log('Parcours',Math.round(performance.now()-debut),'ms');
 mesurer(d,carte,lieu,signaler);
 if(!avant&&!sabotage)fs.writeFileSync(D+'parois.json',JSON.stringify(d.passoires));
+socles(d,lieu,signaler);
 appuis(d,signaler,sabotage);
 for(const [i,sens,x,y,z] of json(D+(archive?'avant':'passages')))
   signaler(6,(sens>0?'montée ':'descente ')+i,x,y,z,1);
@@ -93,7 +102,9 @@ if(sabotage){
       fs.copyFileSync(D+fin,D+prefixe+fin);
     lancer('outils/integrite.mjs',...args.filter(x=>!x.startsWith('--tour=')&&x!=='--releve'),'--tour='+(tour+1));
   }else{
-    lancer('outils/godot.mjs','integrite','--grille','--seul');
+    // Dans le banc de formes, relire la grille définitive et les maillages
+    // ensemble, avec le même contrôle que « godot.mjs integrite ».
+    lancer('outils/godot.mjs','integrite','--grille',...(option('formes')?[]:['--seul']));
     if(comptes[6])throw Error("Une volée n’est pas praticable, voir passages.json");
     if(lieu.parcours)fs.writeFileSync(lieu.parcours,'[\n'+json(D+'volees').map(v=>JSON.stringify(v)).join(',\n')+'\n]\n');
   }

@@ -97,7 +97,9 @@ func _corps(nom: String, solides: Array[Array]) -> void:
 	_ajouter(corps)
 	for s in solides:
 		var c := CollisionShape3D.new()
-		if s[1] is Vector3:
+		if s[1] is Shape3D:
+			c.shape = s[1]
+		elif s[1] is Vector3:
 			var b := BoxShape3D.new()
 			b.size = s[1]
 			c.shape = b
@@ -159,6 +161,17 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 	var pente := Basis.IDENTITY
 	if not double_etage:
 		pente.x.y = 3.0 / (baies * BAIE)
+	# Deux moules partagés. Le cisaillement du canal est cuit dans la forme
+	# et non dans la transformation du corps physique.
+	var cintres := {}
+	for modele: String in ["Tablier", "Arcade"]:
+		var faces := (mailles[modele] as Mesh).get_faces()
+		if modele == "Tablier":
+			for j in faces.size():
+				faces[j] = pente * faces[j]
+		var forme := ConcavePolygonShape3D.new()
+		forme.set_faces(faces)
+		cintres[modele] = forme
 	var arches := 0
 	for k in baies + 1:
 		var p := de + u * (k * BAIE)
@@ -180,10 +193,10 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 		if naissance - sol > 0.5:
 			if not ruine.has(k) and not ruine.has(k + 1):
 				_lot(lots, "Tablier", lot, Transform3D(base * pente, Vector3(c.x, naissance + pente.x.y * BAIE * 0.5, c.y)))
-				solides.append([Transform3D(base, Vector3(c.x, naissance + 5.3, c.y)), Vector3(BAIE, 3.4, EPAIS)])
+				solides.append([Transform3D(base, Vector3(c.x, naissance + pente.x.y * BAIE * 0.5, c.y)), cintres.Tablier])
 				if double_etage:
 					_lot(lots, "Arcade", lot, Transform3D(base, Vector3(c.x, naissance - 8.0, c.y)))
-					solides.append([Transform3D(base, Vector3(c.x, naissance - 3.0, c.y)), Vector3(BAIE, 1.5, EPAIS)])
+					solides.append([Transform3D(base, Vector3(c.x, naissance - 8.0, c.y)), cintres.Arcade])
 					arches += 1
 				arches += 1
 		elif not ruine.has(k) and not ruine.has(k + 1):
@@ -304,8 +317,8 @@ func _maison(t: Trousse, o: Transform3D, taille: Vector3, teinte: Color, porte: 
 	t.boite(&"chaux", o.translated_local(Vector3(0, 0.2, 0)), Vector3(taille.x, taille.y, taille.z), teinte, true, 0.06)
 	# Acrotère : le toit est une terrasse.
 	for s: float in [-1.0, 1.0]:
-		t.boite(&"chaux", o.translated_local(Vector3(0, taille.y + 0.2, s * (taille.z * 0.5 - 0.2))), Vector3(taille.x - 0.1, 0.55, 0.28), teinte.lightened(0.02), false, 0.03)
-		t.boite(&"chaux", o.translated_local(Vector3(s * (taille.x * 0.5 - 0.2), taille.y + 0.2, 0)), Vector3(0.28, 0.55, taille.z - 0.1), teinte.lightened(0.02), false, 0.03)
+		t.boite(&"chaux", o.translated_local(Vector3(0, taille.y + 0.2, s * (taille.z * 0.5 - 0.2))), Vector3(taille.x - 0.1, 0.55, 0.28), teinte.lightened(0.02), true, 0.03)
+		t.boite(&"chaux", o.translated_local(Vector3(s * (taille.x * 0.5 - 0.2), taille.y + 0.2, 0)), Vector3(0.28, 0.55, taille.z - 0.1), teinte.lightened(0.02), true, 0.03)
 	if details:
 		t = details
 	_porte(t, o.translated_local(Vector3(-taille.x * 0.18, 0.32, -taille.z * 0.5 - 0.02)), porte)

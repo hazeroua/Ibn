@@ -85,6 +85,7 @@ func _assembler() -> void:
 	atelier.free()
 	_garder(quartiers,"quartiers","res://ville/quartiers_lies.scn")
 	_garder(decors,"decors","res://ville/decors_lies.scn")
+	_garder(_series(),"series","res://ville/series_liees.scn")
 	plan.changements.clear()
 	plan.poses.clear()
 	plan.partages.clear()
@@ -120,7 +121,7 @@ func _lire(r: Array) -> PackedByteArray:
 
 
 ## `f` : une forme rangée par exporter.mjs. Le nom de la surface est celui de sa matière.
-func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null) -> ArrayMesh:
+func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null, intermediaires := false) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _lire(f["pos"]).to_vector3_array()
@@ -139,9 +140,34 @@ func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null) -> ArrayMesh:
 		a[Mesh.ARRAY_CUSTOM0] = _lire(f["extra"])
 		forme |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var m := vers if vers else ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, forme)
+	var niveaux := _simplifier(a) if intermediaires else {}
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], niveaux, forme)
 	m.surface_set_name(m.get_surface_count() - 1, genre)
 	return m
+
+
+## Les deux index intermédiaires réemploient les sommets et la matière de
+## la pièce. La grande relève par lot à 18 m reste celle de la ville.
+func _simplifier(a: Array) -> Dictionary:
+	var brut := a.duplicate()
+	brut[Mesh.ARRAY_CUSTOM0] = null
+	var modele := ImporterMesh.new()
+	modele.add_surface(Mesh.PRIMITIVE_TRIANGLES, brut)
+	modele.generate_lods(60.0, 60.0, [])
+	var niveaux := {}
+	var complet: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var precedent := complet.size()
+	for seuil: float in [0.003,0.008]:
+		var but := complet.size() * (0.50 if seuil < 0.005 else 0.24)
+		var choix := complet
+		for i in modele.get_surface_lod_count(0):
+			var indices := modele.get_surface_lod_indices(0, i)
+			if not indices.is_empty() and absf(indices.size()-but) < absf(choix.size()-but):
+				choix = indices
+		if choix.size() < precedent:
+			niveaux[seuil] = choix
+			precedent = choix.size()
+	return niveaux
 
 
 func _montrer(racine: Node3D, maille: Mesh, nom: String, p: Vector3, de: float, a: float, ombre: GeometryInstance3D.ShadowCastingSetting) -> void:
@@ -213,7 +239,9 @@ func _series() -> Node3D:
 	var racine := Node3D.new()
 	var k := 0
 	for s: Dictionary in _dit["series"]:
-		var maille := _maille(s["forme"], "serie")
+		var famille := String(s.nom).get_slice("|", 0).get_slice(" ", 0)
+		var fin := not bool(s.loin) and famille in ["jarre", "pot", "lanterne", "panier", "sac", "porte", "arc", "tapis"]
+		var maille := _maille(s["forme"], "serie", null, fin)
 		for d: Dictionary in s["lots"]:
 			k += 1
 			_semer(racine, maille, d, "s%d" % k, true, Vector2(36.0, 66.0) if s["loin"] else Vector2(0.0, 36.0), not s["loin"])
@@ -236,7 +264,8 @@ func _decors() -> Node3D:
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	var formes: Array[Mesh] = []
 	for f: Dictionary in _dit["formes"]:
-		formes.append(_maille(f["f"], f["genre"]))
+		var fin: bool = int(f.f.tri) >= 800 and String(f.nom) in ["jarres_eau","huile","poteries","robes_m","linge_a","linge_b","souk_tapis","s_tapis"]
+		formes.append(_maille(f["f"], f["genre"], null, fin))
 	for d: Dictionary in _dit["poses"]:
 		k += 1
 		var portee := Vector2(0.0, 34.0) if d["pres"] else Vector2(34.0, 50.0 if d["menu"] else 74.0)

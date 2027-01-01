@@ -92,7 +92,8 @@ func poser(ville: Node3D) -> void:
 	for i in PLAN.BASSINS.size():
 		var b: Array = PLAN.BASSINS[i]
 		var pans: int = PLAN.FORMES[i]
-		if not _retirer(ville.get_node(^"Quartiers"),b[2],PLAN.DECOUPES[i]):
+		var quartiers := ville.get_node(^"Quartiers")
+		if not _retirer(quartiers,b[2],PLAN.DECOUPES[i]) and not _retirer(quartiers,b[2],PLAN.DECOUPES_AVANT[i]):
 			push_error("Quartier réimporté, contrôler les découpes du bassin")
 			continue
 		for marque: Node3D in ville.get_tree().get_nodes_in_group(&"fontaine"):

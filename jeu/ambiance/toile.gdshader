@@ -19,7 +19,18 @@ void vertex() {
 	float o = sin(t * 2.1 + w.x * 0.9 + w.z * 1.3) + 0.5 * sin(t * 4.7 + w.x * 2.1 - w.y * 1.7);
 	float f = 0.35 + 0.65 * min(am_vent.w, 3.2);
 	float p = 0.22 * clamp(am_vent.w - 0.8, 0.0, 2.0) * (0.7 + 0.3 * o);
-	VERTEX += UV.x * (f * vec3(0.16 * o, 0.07 * sin(t * 3.1 + w.z * 1.9 + w.x), 0.13 * sin(t * 2.6 + w.x * 1.1 + w.y)) + vec3(am_vent.x * p, 0.25 * p, am_vent.y * p));
+	// Les bannières codent la distance à la hampe par -1-u.
+	if (UV.x < -0.5) {
+		float libre = clamp(-1.0 - UV.x,0.0,1.0);
+		float souffle = smoothstep(0.06,1.65,am_vent.w);
+		float onde = libre * 8.3 - t * (2.1 + souffle) + w.z * 1.7 + w.y * 1.6;
+		float poids = libre * libre * (1.0 - souffle);
+		VERTEX.z += libre * (0.03 + 0.15 * souffle) * (sin(onde) + .26*sin(2.4*onde+w.y));
+		VERTEX.y += libre * .055 * souffle * sin(onde-.86) - .56 * poids;
+		VERTEX.x -= .24 * poids + .07 * libre * souffle * (1.0 - cos(onde));
+		NORMAL.x += NORMAL.z * libre * (.14 + .55 * souffle) * cos(onde);
+		NORMAL = normalize(NORMAL);
+	} else VERTEX += UV.x * (f * vec3(0.16 * o, 0.07 * sin(t * 3.1 + w.z * 1.9 + w.x), 0.13 * sin(t * 2.6 + w.x * 1.1 + w.y)) + vec3(am_vent.x * p, 0.25 * p, am_vent.y * p));
 }
 
 void fragment() {
@@ -32,6 +43,9 @@ void fragment() {
 	float plis = textureLod(mat_reliefs, vec3(plan * vec2(0.42, 0.06), 13.0), 4.6).a;
 	v_trame = clamp(0.5 + (plis - 0.5) * 3.0 + 0.5 * couleur.g, 0.45, 1.5);
 	ALBEDO = mat_teindre(v_teinte, couleur, a, 1.0);
+	// Trame seulement tant que deux fils couvrent plus d'un pixel.
+	float fil_visible = 1.0 - smoothstep(.0008,.003,length(fwidth(plan)));
+	ALBEDO *= 1.0 + .07 * fil_visible * sin(plan.x*1710.0)*sin(plan.y*1430.0);
 	ROUGHNESS = mat_rugosite(relief, MAT_B[TOILE], 1.0);
 	SPECULAR = 0.5 * sqrt(c.y);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * delta * a.z * 0.56);
