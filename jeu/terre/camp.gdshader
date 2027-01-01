@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 #include "res://terre/poussiere.gdshaderinc"
 

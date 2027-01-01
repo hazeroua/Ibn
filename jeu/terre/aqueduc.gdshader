@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 #include "res://terre/paysage.gdshaderinc"
 

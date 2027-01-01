@@ -1,5 +1,7 @@
 shader_type spatial;
+#define AM_CREUX
 render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schlick_ggx;
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 #include "res://terre/poussiere.gdshaderinc"
 // Tout ce qui pousse et toutes les pierres scannées. Une seule matière par niveau de détail ;
@@ -138,6 +140,7 @@ void fragment() {
 	BACKLIGHT = couleur * vec3(0.95, 1.05, 0.45) * feuille * (0.35 + 0.65 * v_jour) * 0.6;
 	NORMAL = n;
 	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_CONTACT(mix(0.6 + 0.4 * creux, 1.0, feuille), AO)
 	vec3 dir = mat3(INV_VIEW_MATRIX) * (-VIEW);
 	float d = length(VERTEX);
 	FOG = poussiere_doree(FOG, dir, d, oeil.xz + dir.xz * d);

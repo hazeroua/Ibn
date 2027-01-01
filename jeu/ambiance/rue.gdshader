@@ -9,6 +9,4 @@ void vertex() {
 	VERTEX = sommet_rue(VERTEX, cible, niveau, raccord);
 	raccord_nappe = raccord;
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_reflet = 0.6;
-	v_lustre = 0.0;
 }

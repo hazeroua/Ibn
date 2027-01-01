@@ -51,7 +51,11 @@ void fragment() {
 void light() {
 	float nl = dot(NORMAL, LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
+#ifdef AM_ANCIEN
 		DIFFUSE_LIGHT += am_retour(v_p.xz, nl, ATTENUATION) * v_trame;
+#else
+		AM_REBOND
+#endif
 	}
 	vec3 serre = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.02);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (vec3(max(nl, 0.0)) + mix(vec3(1.0), serre, 0.6) * (max(-nl, 0.0) * v_trame * 0.34));

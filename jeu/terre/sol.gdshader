@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_back, diffuse_burley, specular_schlick_ggx;
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 // Le sol du dehors. Les tuiles se raccordent sans fissure : à l'approche de son bord, chaque tuile prend
 // exactement la forme de la tuile deux fois plus grosse qui la suit.

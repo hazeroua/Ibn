@@ -24,7 +24,8 @@ struct Pose {
 	vec2 gy;
 	float dalle;
 	float terre;
-	float niveau;
+	float niveau_pierre;
+	float taille_pierre;
 };
 struct Couche {
 	vec3 c;
@@ -58,14 +59,14 @@ vec2 tourner(vec2 p, Pose o) { return vec2(p.x * o.sens.x + p.y * o.sens.y, p.y 
 
 vec4 lire_pierre(vec2 p, Pose o) {
 	vec2 q = tourner(p, o);
-	float t = o.dalle > 0.5 ? 8.0 : 6.0;
+	float t = o.taille_pierre;
 	return textureGrad(pierres, vec3(q / t, o.dalle), o.gx / t, o.gy / t);
 }
 
 /** Hauteur seule, au niveau de détail du point : la marche du regard la lit dix fois. */
 float creux(vec2 p, Pose o) {
 	vec2 q = tourner(p, o);
-	return max(o.dalle > 0.5 ? textureLod(pierres, vec3(q / 8.0, 1.0), o.niveau - 3.0).r : textureLod(pierres, vec3(q / 6.0, 0.0), o.niveau - 2.585).r, o.terre);
+	return max(textureLod(pierres, vec3(q / o.taille_pierre, o.dalle), o.niveau_pierre).r, o.terre);
 }
 
 /** Chaque chantier de paveur (une quinzaine de mètres) a sa pose ; la terre remplit leurs raccords. Rend la distance au raccord. */
@@ -75,7 +76,8 @@ float chantier(vec2 p, out vec2 sens, out vec2 dec) {
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 g = vec2(float(x), float(y)), c = i + g;
-			float d = length(g + vec2(hasard(c + 0.5), hasard(c + 7.5)) - f);
+			vec2 pv_ecart = g + vec2(hasard(c + 0.5), hasard(c + 7.5)) - f;
+			float d = dot(pv_ecart, pv_ecart);
 			if (d < a) {
 				b = a;
 				a = d;
@@ -88,7 +90,7 @@ float chantier(vec2 p, out vec2 sens, out vec2 dec) {
 	float t = floor(hasard(mg + 3.0) * 4.0) * 1.5708 + (hasard(mg + 5.0) - 0.5) * 0.5;
 	sens = vec2(cos(t), sin(t));
 	dec = vec2(hasard(mg + 11.0), hasard(mg + 13.0)) * 40.0;
-	return (b - a) * 7.0;
+	return (sqrt(b) - sqrt(a)) * 7.0;
 }
 
 float boite(vec2 p, vec4 r, float f) {
@@ -112,11 +114,13 @@ void fragment() {
 	float raccord = chantier(p, o.sens, o.dec);
 	o.gx = vec2(dx.x * o.sens.x + dx.y * o.sens.y, dx.y * o.sens.x - dx.x * o.sens.y);
 	o.gy = vec2(dy.x * o.sens.x + dy.y * o.sens.y, dy.y * o.sens.x - dy.x * o.sens.y);
-	o.niveau = 0.25 * log2(max(dot(dx, dx) * dot(dy, dy), 1e-24)) + 11.0;
 	vec4 fin = niveau < 3.5 ? lire_fin(p) : vec4(0.0, 0.0, -1.0, 0.0);
 	if (niveau < 2.5 && fin.b > -0.045 && finesse > 0) fin = lire_rive(p);
 	float bloc = smoothstep(0.35, 0.65, fin.a + (moyen - 0.5) * 0.5 + (petit - 0.5) * 0.35);
 	o.dalle = max(step(0.5, k.b + (petit - 0.5) * 0.2), step(0.5, bloc));
+	// Une adresse et un seul échantillonnage par pas, pour les deux couches.
+	o.taille_pierre = o.dalle > 0.5 ? 8.0 : 6.0;
+	o.niveau_pierre = 0.25 * log2(max(dot(dx, dx) * dot(dy, dy), 1e-24)) + 11.0 - (o.dalle > 0.5 ? 3.0 : 2.585);
 	// Niveau de la terre entre les pierres : haute au pied des murs et dans les trous, balayée là où l'on marche
 	o.terre = 0.30 + 0.62 * exp(-mur * 3.0) + (moyen - 0.5) * 0.62 + (grand - 0.5) * 0.42 - usure * 0.20 + (0.95 - k.g) * 1.35 + 0.55 * exp(-raccord * 5.0);
 	o.terre += o.dalle * (1.0 - bloc) * (0.16 + 0.55 * smoothstep(0.55, 0.85, moyen * 0.6 + grand * 0.5));
@@ -312,6 +316,7 @@ void fragment() {
 	vec3 irr, rad;
 	float ciel;
 	am_eclairer(v_p, normale_sol, vue, r, irr, rad, ciel);
+	AM_CIEL_DIRECT(ciel, irr, normale_sol)
 	IRRADIANCE = vec4(irr, 1.0);
 	RADIANCE = vec4(rad * (1.0 - 0.6 * eau), 1.0);
 	FOG = am_voiler(v_p, CAMERA_POSITION_WORLD);

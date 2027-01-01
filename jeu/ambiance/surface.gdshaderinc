@@ -3,9 +3,10 @@
 #include "res://ambiance/ambiance.gdshaderinc"
 
 varying vec2 position_nuage;
+#ifndef SOL_VILLE
 varying flat float v_reflet;
 varying flat float v_lustre;
-#ifdef SOL_VILLE
+#else
 // De fragment à light : le joint intercepte l'astre seul. Le film d'eau
 // augmente le reflet rasant et laisse passer moins de lumière de la pierre.
 varying float ombre_joint;
@@ -22,7 +23,10 @@ void light() {
 		e *= 1.0 - am_ombre_nuage(position_nuage);
 #ifdef SOL_VILLE
 		e *= ombre_joint;
-#else
+#endif
+#ifndef AM_ANCIEN
+		AM_REBOND
+#elif !defined(SOL_VILLE)
 		DIFFUSE_LIGHT += am_retour(position_nuage, dot(NORMAL, LIGHT), ATTENUATION);
 #endif
 	}
@@ -38,11 +42,12 @@ void light() {
 		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
 		float d = nh * nh * (a2 - 1.0) + 1.0;
 		float v = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 1e-6);
-		float reflet = v_reflet;
 		float transmission = 1.0;
 #ifdef SOL_VILLE
-		reflet = mix(reflet, 1.0, eau_rue);
+		float reflet = mix(0.6, 1.0, eau_rue);
 		transmission -= 0.6 * eau_rue;
+#else
+		float reflet = v_reflet;
 #endif
 		vec3 f0 = mix(vec3(0.04 * reflet), ALBEDO, METALLIC);
 		vec3 f = f0 + (vec3(mix(reflet, 1.0, METALLIC)) - f0) * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
@@ -59,10 +64,12 @@ void light() {
 		DIFFUSE_LIGHT += e * nl * (1.0 - f) / PI;
 #endif
 	}
+#ifndef SOL_VILLE
 	if (v_lustre > 0.0) {
 		float bord = 1.0 - nv;
 		float dos = clamp(dot(-LIGHT, VIEW), 0.0, 1.0);
 		float l = clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0);
 		DIFFUSE_LIGHT += e * (l * bord * bord * bord * (0.35 + 1.3 * dos * dos) * v_lustre / PI) * (0.7 + 0.035 / max(ALBEDO, vec3(0.02)));
 	}
+#endif
 }

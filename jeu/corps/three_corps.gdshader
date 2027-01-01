@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #define AM_A_DIRECT
+#define AM_HABITE
+#define AM_PEAU
 #include "res://ambiance/ambiance.gdshaderinc"
 varying vec2 position_nuage;
 varying flat float v_reflet;
@@ -384,7 +386,9 @@ void fragment() {
 		ALBEDO += (sqrt(ALBEDO) * 0.11 + 0.013) * ras * ras * (0.45 + laine);
 	}
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+	if (genre == 5.0 || genre == 6.0) ALBEDO = am_tissu(ALBEDO);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_TEINT(genre == 16.0)
 	matiere_directe = vec3(v_reflet,0.0,0.0);
 	cornee = carte;
 	if (genre == 19.0 && UV.y > 0.05) {
@@ -410,7 +414,11 @@ void light() {
 	float brut = dot(NORMAL,LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
 		e *= 1.0-am_ombre_nuage(position_nuage);
+#ifdef AM_ANCIEN
 		DIFFUSE_LIGHT += am_retour(position_nuage,brut,ATTENUATION);
+#else
+		AM_REBOND
+#endif
 	}
 	float nl = max(0.0,brut);
 	float diffus = mix(nl,max(0.0,(brut+0.2)/1.2),matiere_directe.y);

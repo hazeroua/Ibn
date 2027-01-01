@@ -25,6 +25,9 @@ void fragment() {
 void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
+#ifndef AM_ANCIEN
+		AM_REBOND
+#endif
 		float cj = max(dot(-VIEW, LIGHT), 0.0);
 		DIFFUSE_LIGHT += LIGHT_COLOR * cj * cj * cj * 0.3 * (1.0 - am_feux) * (0.45 + 0.55 * (1.0 - abs(NORMAL.z))) * 0.55;
 	}

@@ -1,5 +1,8 @@
 shader_type spatial;
+#define AM_CREUX
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#define AM_HABITE
+#define AM_PEAU
 #include "res://ambiance/surface.gdshaderinc"
 // La chair : peau, yeux, barbe et cheveux dans une seule surface. UV et UV2.x : place sur le visage de référence, en mètres.
 // COLOR : creux, densité de barbe, hauteur du brin, nature. CUSTOM0 à 3 : écarts des expressions, en centimètres, repère du sommet.
@@ -122,5 +125,7 @@ void fragment() {
 		BACKLIGHT = teint * vec3(0.30, 0.09, 0.05);
 	}
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_TEINT(nature == 0.0)
+	AM_CONTACT(nature == 0.0 ? mix(0.51, 1.0, smoothstep(0.15, 0.95, COLOR.r)) : 1.0, AO)
 }

@@ -310,5 +310,10 @@ void fragment() {
 // Les deux faces partagent la lumière reçue par le pré. Pas de second
 // soleil vers l'œil, même en lumière rasante ou au clair de lune.
 void light() {
+#ifndef AM_ANCIEN
+	if (LIGHT_IS_DIRECTIONAL) {
+		AM_REBOND
+	}
+#endif
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(NORMAL, LIGHT), 0.0) / PI);
 }

@@ -1,4 +1,5 @@
 // L'intérieur des mosquées. COLOR : couleur rangée en racine ; alpha : matière. Les pierres sculptées ont tout dans INSTANCE_CUSTOM.
+#define AM_MACONNERIE
 #include "res://ambiance/surface.gdshaderinc"
 #include "res://ambiance/matieres.gdshaderinc"
 #include "res://ambiance/mosquee.gdshaderinc"

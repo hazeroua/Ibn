@@ -1,7 +1,10 @@
 shader_type spatial;
+#define AM_CREUX
 // Barq en un seul objet : poil, sabots, yeux et harnais. La robe est peinte point par point d'après la place au repos,
 // donc elle reste nette quand le moteur retire des triangles. Mêmes images et même calcul que `Matieres`.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#define AM_HABITE
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 
 uniform sampler2D poil_couleur : source_color, repeat_enable, filter_linear_mipmap;
@@ -170,5 +173,6 @@ void fragment() {
 		SPECULAR = 0.6;
 		AO = 1.0;
 	}
-	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_CONTACT(matiere == 0 ? mix(0.72, 1.0, creux) : 1.0, AO)
 }

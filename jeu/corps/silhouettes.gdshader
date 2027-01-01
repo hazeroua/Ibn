@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#define AM_HABITE
 #include "res://ambiance/surface.gdshaderinc"
 
 // À trente mètres, le pas se lit dans le balancement du bas de la robe.
@@ -19,5 +20,6 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.84;
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+	if (round(UV.x) == 5.0 || round(UV.x) == 6.0) ALBEDO = am_tissu(ALBEDO);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
 }

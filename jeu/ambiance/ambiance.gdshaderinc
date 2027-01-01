@@ -8,7 +8,7 @@ global uniform vec3 am_rebond;     // soleil renvoyé par les murs et le sol
 global uniform vec3 am_sol;        // hors de la ville : ce que le sol au soleil renvoie vers le haut
 global uniform vec3 am_nuit;       // lumière qui a fait le tour des murs
 global uniform vec3 am_toile;      // soleil tamisé par les toiles tendues
-global uniform vec3 am_plein;      // ce que l'air proche rend aux corps
+global uniform vec3 am_plein;      // diffusion du ciel proche
 global uniform vec3 am_bord;       // duvet de la laine du héros, éclairé par le ciel
 global uniform vec4 am_cle;        // côté clair du ciel ; w : poussière signée (négative pour les rais simples)
 global uniform float am_feux;      // force des lanternes
@@ -32,6 +32,9 @@ const vec3 AM_ECHELLE = vec3(1.0 / 355.0, 1.0 / 15.4, 1.0 / 315.0);
 const vec3 AM_LANTERNE = vec3(1.0, 0.62, 0.3);
 const float AM_FORCE_MAX = 14.0;
 
+#include "res://ambiance/rebond.gdshaderinc"
+#ifdef AM_ANCIEN
+uniform bool temoin_ancien = true;
 // Second rebond diffus de la chaux, dans les creux où la grille de 1,25 m
 // tombe dans la maçonnerie. Le test d'ombre du soleil est connu dans light().
 // Une face éclairée, même en lumière rasante, conserve exactement son exposition.
@@ -41,6 +44,8 @@ vec3 am_retour(vec2 p, float face, float ombre) {
 	float abri = face <= 0.0 ? 1.0 : 1.0 - smoothstep(0.0, 0.45, ombre);
 	return am_rebond * vec3(1.0, 1.06, 1.15) * (0.078 * matin * ville * abri / PI);
 }
+
+#endif
 
 /** Lumière reçue de partout sauf du soleil : ce qui éclaire (irr) et ce qui se reflète (rad). p, n, vue : repère du monde. */
 void am_eclairer(vec3 p, vec3 n, vec3 vue, float rugosite, out vec3 irr, out vec3 rad, out float ciel) {
@@ -77,9 +82,9 @@ void am_eclairer(vec3 p, vec3 n, vec3 vue, float rugosite, out vec3 irr, out vec
 
 // Sans grille volumétrique, projeter le regard sur les deux premières voûtes
 // ajourées devant l'œil. souk.js : deux oculus de 2,45 × 1,4 m tous les 16 m.
-float am_rais(vec3 oeil, vec3 dir, float distance_vue) {
+float am_rais(vec3 am_origine_vue, vec3 dir, float distance_vue) {
 	vec2 pente = am_soleil.xz / max(am_soleil.y, 0.25);
-	vec2 depart = oeil.xz + (19.25 - oeil.y) * pente;
+	vec2 depart = am_origine_vue.xz + (19.25 - am_origine_vue.y) * pente;
 	vec2 axe = dir.xz - dir.y * pente;
 	if (abs(axe.y) < 0.12) return 0.0;
 	float sens = sign(axe.y);
@@ -89,7 +94,7 @@ float am_rais(vec3 oeil, vec3 dir, float distance_vue) {
 		float z = milieu + 16.0 * sens * float(i);
 		vec2 t = (vec2(z - 2.0, z + 2.0) - depart.y) / axe.y;
 		vec2 x = abs(depart.x + t * axe.x - 30.0);
-		vec2 haut = oeil.y + t * dir.y;
+		vec2 haut = am_origine_vue.y + t * dir.y;
 		vec2 k = (1.0 - smoothstep(vec2(0.90), vec2(1.38), x)) * (1.0 - smoothstep(vec2(18.2), vec2(19.25), haut));
 		k *= smoothstep(vec2(0.6), vec2(4.0), t) * smoothstep(vec2(-0.7), vec2(0.7), distance_vue - t);
 		if (z >= 32.0 && z <= 80.0) s += k.x + k.y;
@@ -98,8 +103,8 @@ float am_rais(vec3 oeil, vec3 dir, float distance_vue) {
 }
 
 /** Brume : plus chaude vers le soleil, plus légère en altitude, nappe basse à l'aube. */
-vec4 am_voiler(vec3 p, vec3 oeil) {
-	vec3 v = p - oeil;
+vec4 am_voiler(vec3 p, vec3 am_origine_vue) {
+	vec3 v = p - am_origine_vue;
 	float d = length(v);
 	vec3 dir = v / max(d, 0.001);
 	float alt = max(p.y, 0.0);
@@ -112,10 +117,10 @@ vec4 am_voiler(vec3 p, vec3 oeil) {
 		// Diffusion indirecte dans les parties à l'ombre. Arrêter l'intégration
 		// à la sortie du souk même si la façade au fond est bien plus loin.
 		vec3 bord = mix(vec3(22.8, 12.0, 24.0), vec3(37.2, 19.3, 88.0), step(vec3(0.0), dir));
-		vec3 trajet = abs(bord - oeil) / max(abs(dir), vec3(0.001));
+		vec3 trajet = abs(bord - am_origine_vue) / max(abs(dir), vec3(0.001));
 		float fin = min(d, min(trajet.x, min(trajet.y, trajet.z)));
 		float s = max(0.0, fin - 1.5) * 0.60;
-		if (am_cle.w < 0.0) s += 4.0 * am_rais(oeil, dir, fin);
+		if (am_cle.w < 0.0) s += 4.0 * am_rais(am_origine_vue, dir, fin);
 		float tau = abs(am_cle.w) * s;
 		teinte = mix(teinte, vec3(0.92, 0.68, 0.40), tau / max(od + tau, 0.00001));
 		od += tau;
@@ -163,19 +168,9 @@ float am_dehors(vec3 p, inout vec3 irr, inout vec3 rad) {
 	vec3 am_irr, am_rad; float am_c; \
 	am_eclairer(am_p, am_n, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), RUG, am_irr, am_rad, am_c); \
 	ALBEDO *= am_dehors(am_p, am_irr, am_rad); \
+	AM_CIEL_DIRECT(am_c, am_irr, am_n) \
+	AM_INDIRECT \
 	IRRADIANCE = vec4(am_irr, 1.0); \
-	RADIANCE = vec4(am_rad, 1.0); \
-	FOG = am_voiler(am_p, CAMERA_POSITION_WORLD); \
-}
-
-/** Pour les gens et les bêtes : l’air proche les éclaire un peu plus que les murs, on lit toujours un visage. */
-#define AM_LUMIERE_CORPS(N, RUG) { \
-	vec3 am_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; \
-	vec3 am_n = normalize((INV_VIEW_MATRIX * vec4(N, 0.0)).xyz); \
-	vec3 am_irr, am_rad; float am_c; \
-	am_eclairer(am_p, am_n, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), RUG, am_irr, am_rad, am_c); \
-	ALBEDO *= am_dehors(am_p, am_irr, am_rad); \
-	IRRADIANCE = vec4(am_irr + am_plein * (0.6 + 0.7 * am_c) / PI, 1.0); \
 	RADIANCE = vec4(am_rad, 1.0); \
 	FOG = am_voiler(am_p, CAMERA_POSITION_WORLD); \
 }

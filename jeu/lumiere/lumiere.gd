@@ -76,9 +76,16 @@ func _ready() -> void:
 	_preparer_air()
 	($Air as WorldEnvironment).environment = _air
 	Reglages.change.connect(_regler)
+	Monde.pret.connect(_habiller_pays, CONNECT_ONE_SHOT)
 	Monde.pret.connect(_ouvrir_l_oeil)
 	_regler()
 	_tout_refaire(Heure.heure)
+
+
+func _habiller_pays() -> void:
+	var terre := get_node_or_null(^"../Terre")
+	if terre:
+		preload("res://ambiance/pays.gd").new().installer(terre)
 
 
 func _preparer_air() -> void:
@@ -244,7 +251,7 @@ func _poser_couleurs(h: float) -> void:
 	var k := jour.hemi * (1.0 - n) * 0.21
 	_diffus = Color(0.036, 0.061, 0.119) * n + Color(1.0, 0.88, 0.74) * k
 	_globale(&"am_nuit", _diffus)
-	# Entre chien et loup, le ciel encore clair éclaire les visages plus que les murs.
+	# Entre chien et loup, la voûte claire continue à éclairer les ombres.
 	var soir := 1.0 + 2.0 * maxf(0.0, 1.0 - (haut / 0.2 if haut > 0.0 else -haut / 0.45)) * (1.0 - 0.6 * n)
 	_globale(&"am_plein", (c * (0.42 * soir) + Color(0.02, 0.026, 0.04) * n) * (1.0 + 1.6 * n))
 	_globale(&"am_bord", (c * 0.13 + Color(0.024, 0.03, 0.042) * n) * (1.0 - 0.5 * n))

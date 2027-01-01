@@ -1,5 +1,7 @@
 shader_type spatial;
+#define AM_CREUX
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#define AM_HABITE
 #include "res://ambiance/surface.gdshaderinc"
 // Les habits d'une personne dans une seule surface. UV et UV2.x : point de l'étoffe au repos, en mètres.
 // COLOR : creux, zone (par pas de 32), ourlet, force des plis.
@@ -69,5 +71,7 @@ void fragment() {
 	AO = COLOR.r * mix(1.0, 0.7 + 0.3 * plis, COLOR.a);
 	AO_LIGHT_AFFECT = 0.25;
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
-	AM_LUMIERE_CORPS(NORMAL, ROUGHNESS)
+	ALBEDO = am_tissu(ALBEDO);
+	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_CONTACT(mix(0.45, 1.0, COLOR.r), AO)
 }

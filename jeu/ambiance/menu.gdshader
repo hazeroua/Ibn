@@ -23,6 +23,4 @@ void vertex() {
 	// Les deux facteurs sont linéaires. Décoder avant l'interpolation.
 	teinte_menu = mat_deplier(COLOR.rgb);
 	raccord_nappe = 0.0;
-	v_reflet = 0.0;
-	v_lustre = 0.0;
 }

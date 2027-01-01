@@ -1,5 +1,7 @@
 shader_type spatial;
+#define AM_CREUX
 render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schlick_ggx;
+#define AM_NATIF
 #include "res://ambiance/ambiance.gdshaderinc"
 #include "res://terre/poussiere.gdshaderinc"
 
@@ -113,6 +115,7 @@ void fragment() {
 	SPECULAR = 0.22;
 	BACKLIGHT = ALBEDO*vec3(0.47,0.54,0.31)*feuille;
 	AM_LUMIERE(NORMAL, ROUGHNESS)
+	AM_CONTACT(0.49 + 0.51 * jour, AO)
 	vec3 dir = mat3(INV_VIEW_MATRIX)*(-VIEW);
 	float d = length(VERTEX);
 	FOG = poussiere_doree(FOG,dir,d,oeil.xz+dir.xz*d);

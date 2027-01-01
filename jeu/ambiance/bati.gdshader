@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 // Les murs et ce qui y tient. COLOR : couleur rangée en racine ; alpha : matière, plus 128 pour un mur qui vieillit.
+#define AM_MACONNERIE
 #include "res://ambiance/surface.gdshaderinc"
 #include "res://ambiance/matieres.gdshaderinc"
 #include "res://ambiance/rempart.gdshaderinc"
@@ -49,6 +50,7 @@ void fragment() {
 	vec3 irr, rad;
 	float ciel;
 	am_eclairer(v_p + vec3(0.0, 12.0, 0.0), n, vue, r, irr, rad, ciel);
+	AM_CIEL_DIRECT(ciel, irr, n)
 	IRRADIANCE = vec4(irr, 1.0);
 	RADIANCE = vec4(rad, 1.0);
 	FOG = am_voiler((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
