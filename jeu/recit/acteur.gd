@@ -141,7 +141,7 @@ func _viser() -> void:
 		return
 	var nom := route[indice]
 	lien = reseau.liens.get(route[indice-1]) if indice > 0 else null
-	var rue: bool = nom in l.ville.rue or nom in l.ville.entree
+	var rue: bool = nom in l.ville.rue or nom in l.ville.entree or nom.begins_with("mur_")
 	var carte := get_world_3d().navigation_map if rue else reseau.carte
 	if agent.get_navigation_map()!=carte:
 		agent.set_navigation_map(carte)

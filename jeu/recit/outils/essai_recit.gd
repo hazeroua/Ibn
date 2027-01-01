@@ -29,6 +29,12 @@ func _ready() -> void:
 		if arg.begins_with("--nombre="):
 			nombre = int(arg.trim_prefix("--nombre="))
 	for arg in arguments:
+		if arg.begins_with("--mur=") or arg in ["--armee","--fin","--chapitre4","--cout4"]:
+			var dernier := preload("res://recit/outils/essai_fin.gd").new()
+			await dernier.lot(self,arg,nombre)
+			voir(dernier.fait,"suite complète")
+			_verdict()
+			return
 		if arg in ["--aller3","--retour3","--route3","--joute","--reprises3","--budget3"] or arg.begins_with("--preuves="):
 			var enquete := preload("res://recit/outils/essai_preuves.gd").new()
 			await enquete.jouer(self,arguments.find(arg),1)

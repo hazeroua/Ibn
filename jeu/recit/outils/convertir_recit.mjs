@@ -22,7 +22,7 @@ registerHooks({
     }
     if (nom === source("recit/objets").href) {
       const texte = lire(new URL(nom));
-      const debut = texte.indexOf("let cuir"), fin = texte.indexOf("/** La paire");
+      const debut = texte.indexOf("let cuir"), fin = texte.indexOf("/** Le même, fermé");
       assert.ok(debut>0 && fin>debut);
       return {format:'module', shortCircuit:true, source:
         "import * as THREE from '../../vendor/three/three.module.js';\n"+texte.slice(debut,fin)};
@@ -83,13 +83,18 @@ for (const fichier of readdirSync(url('../../../src/recit/donnees/')).filter(x=>
   }
 }
 
-// Les deux films contiennent leurs phrases dans des appels, sans module de données.
-for (const nom of ['prologue','serment']) {
+// Les films contiennent leurs phrases dans des appels, sans module de données.
+for (const nom of ['prologue','serment','arrivee','mule','tente']) {
   const texte = lire(source('recit/scenes/'+nom));
   const phrases = [...texte.matchAll(/k\.dire\([^,]+,\s*(?:'([^']+)'|null),\s*'([^']+)'/g)]
     .map(([,qui,texte])=>({qui:qui||'',texte}));
   assert.equal(phrases.length,texte.split('k.dire(').length-1);
   assert.ok(phrases.length);
+  if (nom==='mule' || nom==='arrivee') {
+    const dates = [...texte.matchAll(/k\.dire\((?:T\()?([\d.]+)\)?,\s*'[^']+',\s*'[^']+',\s*([\d.]+)/g)];
+    assert.equal(dates.length,phrases.length);
+    phrases.forEach((p,i)=>Object.assign(p,{seconde:Number(dates[i][1]),duree:Number(dates[i][2])}));
+  }
   exporter(nom,phrases);
 }
 
@@ -116,7 +121,11 @@ assert.ok(ecole.salle);
 const places = {lecon_place:ecole.place,maitre:ecole.maitre};
 ecole.voisins.forEach((v,i)=>places[['younes','eleve1','eleve2','eleve3'][i]]=v);
 exporter('ecole',{salle:SALLE,places});
-const {babouche} = await import(source('recit/objets'));
+const {babouche,livre} = await import(source('recit/objets'));
+exporter('lecture',livre().children.flatMap(aile=>aile.children.map(o=>{
+  const {width,height,depth}=o.geometry.parameters;
+  return {angle:aile.rotation.z,centre:o.position.toArray(),taille:[width,height,depth],couleur:o.material.color.getHexString()};
+})));
 const arrondir = a=>Array.from(a,x=>+x.toFixed(5));
 exporter('babouche',babouche().children.map(({geometry:g,material:m})=>({
   points:arrondir(g.attributes.position.array), normales:arrondir(g.attributes.normal.array),
@@ -131,7 +140,9 @@ for (const [prefixe,liste] of [['descente',descente],['toit',parcours]]) liste.f
 exporter('ancres',ancres);
 exporter('chemins',{maison_descente:descente.map((_,i)=>'descente'+i),parcours:parcours.map((_,i)=>'toit'+i)});
 console.log('Textes contrôlés, choix inclus',totaux,'Ancres',Object.keys(ancres).length);
-console.log('Premier chapitre',totaux.prologue + totaux.mission1 + totaux.serment);
+console.log('Première mission',totaux.prologue + totaux.mission1 + totaux.serment);
+const annonces = paroles(JSON.parse(lire(new URL('mission2.json',sortie))).etapes.find(e=>e.id==='m2_tambours').annonce);
+console.log('De la rumeur à Damas',annonces.length + totaux.arrivee + totaux.mule + totaux.tente);
 console.log('De la maison à Bab Jedid',matin + totaux.lecon);
 console.log('Enquête et joute par mots, choix compris',enquete + totaux.duel + totaux.preuves);
 

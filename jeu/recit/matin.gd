@@ -1,6 +1,6 @@
 extends RefCounted
 ## Seules les entrées jouables sont accessibles depuis le signet.
-const ETAPES := ["m2_matin","m2_lecon","m2_conteur","m2_envoi","m2_barq","m2_porte","m2_revelation","m2_preuves","m2_retour","m2_convaincre"]
+const ETAPES := ["m2_matin","m2_lecon","m2_conteur","m2_envoi","m2_barq","m2_porte","m2_revelation","m2_preuves","m2_retour","m2_convaincre","m2_tambours","m2_armee","m2_tente","libre"]
 const Acteur := preload("res://recit/acteur.gd")
 const Cercle := preload("res://recit/cercle.gd")
 var cercle := Cercle.new()

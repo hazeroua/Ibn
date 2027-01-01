@@ -43,7 +43,8 @@ func _titre() -> String:
 	var f := ConfigFile.new()
 	if sauvegarde.is_empty() or f.load(sauvegarde)!=OK:
 		return ""
-	_deuxieme = str(f.get_value("chapitre","etape","")).begins_with("m2_")
+	var etape := str(f.get_value("chapitre","etape",""))
+	_deuxieme = etape=="libre" or etape.begins_with("m2_")
 	if f.has_section_key("chapitre","titre"):
 		return str(f.get_value("chapitre","titre"))
 	# Les premiers signets ne portaient que l'identifiant d'étape.

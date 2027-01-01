@@ -37,13 +37,13 @@ func jouer(parent: Node, premier: int, _nombre: int) -> void:
 		await _voyage(mode)
 	termine = true
 
-func _preuves(n: int) -> void:
+func _preuves(n: int, reprendre := true) -> void:
 	if n<0 or n>=ORDRES.size():
 		essai.voir(false,"ordre de 1 à 6")
 		return
 	var ordre: String = ORDRES[n]
 	print("Ordre ",ordre," · ",e.camp.points.size()," foyers, ",e.camp.lots.back().multimesh.instance_count," fumées")
-	essai.voir(e.camp.points.size()==60 and e.camp.lots.size()==5 and e.camp.lots.back().multimesh.instance_count==16,"camp")
+	essai.voir(e.camp.points.size()==60 and e.camp.lots.size()==5 and e.camp.lots.back().multimesh.instance_count==t.fumants.size(),"camp")
 	for chiffre: String in ordre:
 		var i := int(chiffre)
 		var touche := InputEventKey.new()
@@ -59,8 +59,8 @@ func _preuves(n: int) -> void:
 		site.y = Monde.hauteur(site.x,site.z)+.09
 		h.placer(site,.91)
 		await essai.pas(15)
-		if not await _visite(i,n): return
-		if r.id=="m2_preuves":
+		if not await _visite(i,n,reprendre): return
+		if reprendre and r.id=="m2_preuves":
 			var place := h.global_position
 			r.ouvrir(r.lire())
 			await essai.pas(8)
@@ -71,17 +71,18 @@ func _preuves(n: int) -> void:
 	await _parler()
 	essai.voir(r.id=="m2_convaincre","retour au maître")
 
-func _visite(i: int, n: int) -> bool:
+func _visite(i: int, n: int, reprendre := true) -> bool:
 	essai.voir(e.lieu==i,"zone "+e.CLES[i]+" à "+str(e.sites[i]))
 	if e.lieu!=i: return false
 	if i==1:
+		var debut := Engine.get_physics_frames()
 		Input.action_press(&"regarder")
 		await essai.pas(37)
 		Input.action_release(&"regarder")
 		await essai.pas(4)
 		var deja := e.camp.nombre
 		essai.voir(deja>0 and deja<60 and not e.observer,"interruption du comptage")
-		if not h.monture:
+		if reprendre and not h.monture:
 			r.ouvrir(r.lire())
 			await essai.pas(10)
 			essai.voir(e.lieu==1 and e.camp.nombre==deja,"foyers retenus")
@@ -90,7 +91,9 @@ func _visite(i: int, n: int) -> bool:
 			if r.ligne>=0: break
 			await essai.pas(1)
 		Input.action_release(&"regarder")
-		essai.voir(e.camp.nombre==60,"comptage "+str(e.camp.nombre))
+		var total := (Engine.get_physics_frames()-debut)/float(Engine.physics_ticks_per_second)
+		print("Balayage avec interruption et reprise ",total," s")
+		essai.voir(e.camp.nombre==60 and total<30,"comptage "+str(e.camp.nombre))
 	else: r.avancer()
 	var choix := false
 	var attendu := ""
@@ -153,13 +156,13 @@ func _joute(erreurs: bool) -> void:
 		r.avancer()
 	if not erreurs: essai.voir(places==7,"les trois bonnes réponses changent de place")
 	essai.voir(reponses==(9 if erreurs else 3) and duel.convaincus==9,"chaque réponse et tout le cercle")
-	essai.voir(r.matin.carton and r.traces.has("duel_rire" if erreurs else "duel_net"),"sortie de la joute")
+	essai.voir(r.demande>=0 and r.traces.has("duel_rire" if erreurs else "duel_net"),"sortie de la joute")
 	r.avancer()
 	await essai.pas(8)
-	essai.voir(r.libre and h.is_physics_processing(),"après le carton")
+	essai.voir(r.id=="m2_tambours","après la joute")
 	r.ouvrir(r.lire())
 	await essai.pas(8)
-	essai.voir(r.id=="m2_convaincre" and r.libre,"signet du débat terminé")
+	essai.voir(r.id=="m2_tambours" and r.traces.has("joute_finie"),"signet du débat terminé")
 	print(reponses," réponses, ",duel.ratees," moqueries, ",duel.convaincus," convaincus")
 
 func _reprises_suite() -> void:
@@ -170,7 +173,7 @@ func _reprises_suite() -> void:
 	essai.voir(e.revelation and r.id=="m2_revelation","ancien signet de la porte")
 	await essai.pas(747)
 	essai.voir(r.id=="m2_preuves" and h.is_physics_processing(),"révélation entière")
-	for nom: String in r.Matin.ETAPES.slice(6):
+	for nom: String in r.Matin.ETAPES.slice(6,10):
 		await _ouvrir(nom)
 		var rang := r.lire()
 		essai.voir(rang==r.index,"signet "+nom)

@@ -73,7 +73,7 @@ func ouvrir() -> void:
 	locuteur = ""
 	effet = ""
 	var places: Dictionary = r.donnees.mission2.etapes[0].monde.acteurs
-	rue = lecon or r.id=="m2_conteur" or r.id=="m2_envoi" or r.id=="m2_retour" or r.id=="m2_convaincre"
+	rue = lecon or r.id=="m2_conteur" or r.id=="m2_envoi" or r.id=="m2_retour" or r.id=="m2_convaincre" or r.id=="m2_tambours" or r.id=="libre"
 	for nom: String in PLACE:
 		var a := gens[nom]
 		a.visible = rue

@@ -2,7 +2,7 @@
 
 Au menu, **Histoire** ouvre le manuscrit. Si la partie est commencée, le titre du chapitre apparaît dessous. Le premier choix devient **Reprendre** à la deuxième mission. **Balade libre** démarre sans charger le récit. Si la balade a un signet, **Continuer** le retrouve.
 
-E ou X pour parler et prendre les figues. Les flèches ou la croix directionnelle choisissent la réponse, Entrée ou A la confirme. Espace ou A passe une page ou une réplique. En pause, **Histoire** permet de recommencer l’étape ou d’abandonner en gardant son signet. Après le carton de la joute, on peut rejouer l’histoire depuis la pause.
+E ou X pour parler et prendre les figues. Les flèches ou la croix directionnelle choisissent la réponse, Entrée ou A la confirme. Espace ou A passe une page ou une réplique. En pause, **Histoire** permet de recommencer l’étape ou d’abandonner en gardant son signet. Après le carton de fin, on peut rejouer l’histoire depuis la pause.
 
 Les arguments de jeu sont `--histoire` et `--etape=m1_figues` (ou une étape jouable des deux missions). L’ouverture directe enregistre la nouvelle étape. Les essais utilisent un fichier temporaire distinct et le reportage n’enregistre aucune progression.
 
@@ -66,7 +66,7 @@ Ouvrir `photos_recit2.tscn` seule pour les huit vues `mis-1.jpg` à `mis-8.jpg` 
 
 Après `m2_revelation`, les trois visites de `m2_preuves` sont libres, à pied ou à cheval. Tab ou la droite de la croix ouvre le manuscrit. Monter ou descendre dans la page puis valider choisit la prochaine destination. Approcher un autre lieu suffit pour y agir. Au camp, maintenir V ou LB. Chaque marque correspond à un foyer dans le champ et en vue directe. Relâcher permet de partir et de reprendre le compte plus tard.
 
-À `m2_retour`, revenir par le chemin et à l'allure de son choix. Pour parler au maître et pour `m2_convaincre`, descendre de cheval. La joute utilise la variante par mots du récit. Chaque manche gagnée est enregistrée. Après le carton, le signet conserve la joute achevée et rend la main dans le monde libre.
+À `m2_retour`, revenir par le chemin et à l'allure de son choix. Pour parler au maître et pour `m2_convaincre`, descendre de cheval. La joute utilise la variante par mots du récit. Chaque manche gagnée est enregistrée. Une fois la joute terminée, les premières têtes se tournent vers l’ouest.
 
 Les positions de départ des foyers viennent du bivouac d’origine. Les écarts, l’emplacement des tentes et les trajets d’essai sont dans `tunis.json`. Le récit réutilise les pierres, les tentes, les collisions et les matériaux de la terre. Les groupes de fumée ont une portée et un nombre réduits en qualité basse.
 
@@ -82,4 +82,30 @@ node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 100 --budget3
 
 Utiliser les numéros de 1 à 6 pour les permutations de l’enquête. Chaque essai garde son propre signet temporaire. Les visites isolées commencent sur place. Le trajet complet `--route3` monte en selle une seule fois, recueille les trois preuves et rentre par la porte. Il vérifie la continuité de la position de Barq à chaque pas, même pendant les répliques. Les plafonds du lanceur sont en secondes simulées.
 
-Ouvrir `photos_recit3.tscn` seule avec `VUES` pour écrire `preu-1.jpg` à `preu-8.jpg`. Les trois reportages refusent une réplique si le locuteur est masqué ou si sa silhouette occupe moins d’un tiers de la hauteur. Sans fenêtre, ils contrôlent la projection et les obstacles, sans écrire d’image.
+Ouvrir `photos_recit3.tscn` seule avec `VUES` pour écrire `preu-1.jpg` à `preu-8.jpg`. Les reportages refusent une réplique si le locuteur est masqué ou si sa silhouette occupe moins d’un tiers de la hauteur. Sans fenêtre, ils contrôlent la projection et les obstacles, sans écrire d’image.
+
+## Le rempart et le lendemain
+
+À `m2_tambours`, la rumeur part de la place. Rachid conduit Ibn à pied par la Kasbah et l’escalier ouest. Tant que les annonces ne sont pas finies, le signet ramène devant le tapis. Ensuite, il ramène au pied de la montée. Les anciennes sauvegardes de la joute achevée commencent par les annonces.
+
+À `m2_armee`, E ou X passe au plan ou à la phrase suivante. Les temps des répliques et les silences viennent des scènes d'origine. Le livre ouvert est celui du muletier. La tente de Damas (`m2_tente`) occupe une page du manuscrit. Une touche tourne la page. Après le carton, le signet `libre` ramène au même matin. En approchant de Bou Saïd, sa réponse dépend de la joute.
+
+La colonne est chargée au rempart et libérée à la page de Damas. Dans les deux plans rapprochés, deux vrais passants montent les chevaux de la fabrique de Barq. Leurs selles emploient le même réglage des étriers, des rênes et des pans de robe que le héros. La deuxième file utilise huit poses du cavalier habillé sous quatre angles. Pour refaire `donnees/escorte.res` et les indices des niveaux de détail après une modification de corps ou de monture, ouvrir `outils/graver_escorte.tscn` seule, sans fenêtre.
+
+Dans le panorama, les premiers cavaliers et les chameaux gardent leur relief. Les files suivantes partagent huit poses et deux angles de vue par robe. Les porte-étendards et les trois hauteurs de poussière avancent avec la colonne. La qualité basse réduit les effectifs, les étoffes, les voiles et la résolution de la planche. Pour refaire `donnees/cortege.res` après un changement de Barq ou des passants, ouvrir `outils/graver.tscn` seule, sans fenêtre. Cette scène écrit la ressource.
+
+```sh
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 100 --mur=0
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 165 --mur=1 --nombre=2
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 125 --armee
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 125 --armee --basse
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 90 --fin
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 550 --chapitre4
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 95 --cout4
+```
+
+Le départ 0 fait le trajet depuis le tapis. Pour les dix variantes de la montée, lancer les paires 1, 3, 5, 7 et 9 ou chaque numéro seul. Le pilote presse les touches et vérifie les déplacements successifs du héros ainsi que l’arrivée de Rachid. Les parties sont indépendantes. `--armee` garde la durée des plans et contrôle la visibilité, les pieds dans les étriers, les hampes, les oreilles et les deux prises du livre. Une silhouette simplifiée ne doit jamais couvrir plus de 6 % de la hauteur du cadre, des sabots à la coiffe. `--fin` vérifie les signets, le passage rapide, le retour au matin et les souvenirs. `--chapitre4` enchaîne toutes les étapes sans recharger. Pour raccourcir la partie, cet essai place les visiteurs aux lieux de l’enquête et passe les films. `--route3` contrôle séparément le galop continu.
+
+`--cout4` compare le souk et la colonne dans la ville chargée. Il compte les triangles et les appels de couleur des personnages et de la colonne, hors décor, ombres et interface. Les octets comptent les deux planches et la poussière, niveaux réduits compris. Ici, le temps par pas est la médiane de neuf séries de 60 pas sans rendu. Dans `--armee`, la comparaison porte sur deux séquences de 300 pas dans la seule scène du récit, avant et pendant le plan rapproché.
+
+Ouvrir `photos_recit4.tscn` seule avec `VUES` pour enregistrer `fin-1.jpg` à `fin-8.jpg`. Le plan rapproché est pris avant le plan large, dans l’ordre du film. Le délai de 170 secondes comprend le chargement. Sans fenêtre, les contrôles des lieux, des visages et du champ sont actifs et aucune image n’est écrite.

@@ -19,6 +19,7 @@ static func visible(r: Node, detail := false) -> bool:
 	if not r or r.ligne<0: return true
 	var nom: String = r.dialogue[r.ligne].qui
 	var sujet: Node3D = r.h if nom=="ibn" else r.acteurs.get(nom)
+	if nom=="passant" and r.id=="m2_tambours": sujet = r.matin.cercle.gens.auditeur1
 	if not sujet and r.deux: sujet = r.matin.cercle.gens.get(nom)
 	if not sujet or not sujet.is_visible_in_tree(): return false
 	var chair: MeshInstance3D = sujet.corps.squelette.get_node(^"Chair")

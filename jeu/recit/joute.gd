@@ -90,7 +90,7 @@ func suite() -> void:
 		r.traces.joute_finie = 1
 		r.sauver()
 		r.ligne = -1
-		r.matin._carton(r.donnees.mission2.titre,r.donnees.intrigues[0].texte)
+		r._suite()
 		return
 	if etat=="juste":
 		manche += 1

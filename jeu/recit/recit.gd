@@ -132,6 +132,8 @@ func lire(depart := "") -> int:
 		var faits: Variant = f.get_value("chapitre","traces",{})
 		if faits is Dictionary:
 			traces = faits
+	if depart=="m2_convaincre" and traces.has("joute_finie"):
+		depart = "m2_tambours"
 	if depart=="m2_porte" and traces.has("bab_jedid"):
 		depart = "m2_revelation"
 	return maxi(0,_rang(depart))
@@ -491,6 +493,7 @@ func _physics_process(dt: float) -> void:
 		ouvrir(demande,index<0)
 	temps += dt
 	if deux:
+		if libre and id=="libre": enquete.fin.souvenirs(dt)
 		if not libre:
 			if suite:
 				enquete.pas(dt)

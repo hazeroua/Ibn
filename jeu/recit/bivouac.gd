@@ -76,21 +76,10 @@ func installer(l: Lieux) -> void:
 		visibility_changed.connect(_presence)
 		_presence()
 	else: toiles.free()
-	var disque := CylinderMesh.new()
-	disque.top_radius = .49
-	disque.bottom_radius = .59
-	disque.height = .07
-	disque.radial_segments = 10
-	disque.rings = 0
-	var feu := StandardMaterial3D.new()
-	feu.albedo_color = Color("98390f")
-	feu.emission_enabled = true
-	feu.emission = Color("ff6415")
-	feu.emission_energy_multiplier = 1.65
-	_lot(disque,braises,0,480,feu)
+	_lot(_cendres(),braises,0,290)
 	var voile := QuadMesh.new()
-	voile.size = Vector2(7,12)
-	voile.center_offset = Vector3(0,6,0)
+	voile.size = Vector2(3.1,5.6)
+	voile.center_offset = Vector3(0,2.875,0)
 	var cendre := ShaderMaterial.new()
 	cendre.shader = preload("res://recit/fumee.gdshader")
 	_lot(voile,colonnes,0,840,cendre)
@@ -98,12 +87,38 @@ func installer(l: Lieux) -> void:
 	Reglages.change.connect(_qualite)
 	_qualite()
 
+func _cendres() -> ArrayMesh:
+	# La cendre retombe entre les rondins. Seuls les derniers filets de
+	# fumée portent encore leur petite pointe de lumière.
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 413
+	for i in 23:
+		var angle := i*2.4
+		var rayon := .11+.42*sqrt(i/23.)
+		var p := Vector3(cos(angle)*rayon,-.035,sin(angle)*rayon)
+		var sommet := p+Vector3.UP*hasard.randf_range(.04,.115)
+		var teinte := Color("292328") if i%3==0 else Color("afa79e").darkened(hasard.randf_range(.02,.48))
+		for j in 5:
+			s.set_color(teinte)
+			s.add_vertex(sommet)
+			for k in [j+1,j]:
+				s.add_vertex(p+Vector3(.19,0,.0).rotated(Vector3.UP,k*TAU/5+angle))
+	s.generate_normals()
+	s.index()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	s.set_material(mat)
+	return s.commit()
+
 func _presence() -> void:
 	toiles.collision_layer = Monde.COUCHE_DECOR if is_visible_in_tree() else 0
 
 func _qualite() -> void:
 	var basse := Reglages.qualite==0
-	fumee.multimesh.visible_instance_count = 8 if basse else -1
+	fumee.multimesh.visible_instance_count = 3 if basse else -1
 	fumee.visibility_range_end = 560 if basse else 840
 
 func _foyer(modele: MeshInstance3D, origine: Vector3) -> ArrayMesh:

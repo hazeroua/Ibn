@@ -15,6 +15,8 @@ var invites: Array[String] = []
 var p: Dictionary[String,Vector3]
 var indices: Array
 var mots: Dictionary
+var fin := preload("res://recit/denouement.gd").new()
+var dernier := false
 var joute := preload("res://recit/joute.gd").new()
 var camp := preload("res://recit/bivouac.gd").new()
 var sites := PackedVector3Array()
@@ -48,6 +50,8 @@ func installer(recit: Node) -> void:
 	indices = r.donnees.mission2.etapes[7].preuves
 	mots = Lieux.lire("preuves")
 	joute.installer(r,mots)
+	add_child(fin)
+	fin.installer(r)
 	axe_vue.collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_BETES | Monde.COUCHE_PASSANTS
 	axe_vue.hit_from_inside = true
 	add_child(camp)
@@ -89,6 +93,7 @@ func _present(i: int) -> bool:
 	return (proches[i] & (2 if h.monture==b else 1))!=0
 
 func ranger(quitter := true) -> void:
+	if dernier: fin.ranger()
 	camp.hide()
 	carnet = false
 	observer = false
@@ -113,6 +118,10 @@ func ouvrir(reprise: bool) -> void:
 	temps = 0
 	pause = false
 	ligne_du_carnet = -1
+	dernier = r.id in ["m2_tambours","m2_armee","m2_tente","libre"]
+	if dernier:
+		fin.ouvrir(reprise)
+		return
 	touches = "X   " if r.menu.manette_recit() else "E   "
 	choix_carnet = ("→   " if r.menu.manette_recit() else "Tab   ")+r.donnees.mission2.etapes[7].note
 	for a in zones: a.monitoring = true
@@ -168,7 +177,7 @@ func ouvrir(reprise: bool) -> void:
 		r.rachid.poser("duel_rachid")
 		r.rachid.regard(p.conteur+Vector3.UP*1.4,1)
 		if r.traces.has("joute_finie"):
-			_fin()
+			r._suite()
 			return
 		vise = 3 if r.id=="m2_retour" else 4
 	_objectif()
@@ -207,10 +216,6 @@ func _rendre() -> void:
 	r.matin.guide.lu = ""
 	r.ligne = -1
 
-func _fin() -> void:
-	ranger()
-	r.matin._libre()
-
 func _carnet() -> void:
 	carnet = true
 	_figer()
@@ -223,7 +228,8 @@ func _carnet() -> void:
 	r.ecran.encre.queue_redraw()
 
 func entree(e: InputEvent) -> bool:
-	if revelation or observer or r.ligne>=0 or r.matin.carton or pause: return false
+	if dernier: return false
+	if revelation or observer or r.ligne>=0 or pause: return false
 	var tab: bool = (e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_TAB) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_DPAD_RIGHT)
 	if tab:
 		if carnet: avancer()
@@ -238,9 +244,10 @@ func entree(e: InputEvent) -> bool:
 	return false
 
 func avancer() -> bool:
-	if r.matin.carton:
-		_fin()
-	elif revelation:
+	if dernier:
+		fin.avancer()
+		return true
+	if revelation:
 		revelation = false
 		_rendre()
 		r._suite()
@@ -404,12 +411,12 @@ func _interrompre() -> void:
 	_rendre()
 
 func pas(dt: float) -> void:
+	if dernier:
+		fin.pas(dt)
+		return
 	temps += dt
 	if revelation:
 		_plan(dt)
-		return
-	if r.matin.carton:
-		if r.temps>5: _fin()
 		return
 	if carnet: return
 	if vise>=3 and r.matin._priere():

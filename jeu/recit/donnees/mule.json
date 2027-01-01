@@ -1,0 +1,14 @@
+[
+  {"qui":"vieux","texte":"Toi, là-haut. Tu remues les lèvres.","seconde":8.3,"duree":2.6},
+  {"qui":"ibn","texte":"… Je compte.","seconde":11.3,"duree":2},
+  {"qui":"vieux","texte":"Combien ?","seconde":13.9,"duree":2},
+  {"qui":"ibn","texte":"Trente mille.","seconde":16.5,"duree":2.1},
+  {"qui":"vieux","texte":"Tu en as oublié un.","seconde":19.3,"duree":2.6},
+  {"qui":"ibn","texte":"Qui ?","seconde":22.7,"duree":1.5},
+  {"qui":"vieux","texte":"Moi.","seconde":25.4,"duree":2},
+  {"qui":"vieux","texte":"Pas par là. … Bon. Par là.","seconde":28.2,"duree":2.7},
+  {"qui":"ibn","texte":"Attendez ! Vous êtes qui ?","seconde":31.1,"duree":1.7},
+  {"qui":"vieux","texte":"Recompte !","seconde":32.9,"duree":1.4},
+  {"qui":"rachid","texte":"À qui tu parles ?","seconde":35,"duree":1.9},
+  {"qui":"ibn","texte":"À trente mille et un.","seconde":37.6,"duree":3}
+]
