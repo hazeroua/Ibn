@@ -23,6 +23,7 @@ func _ready() -> void:
 	for fichier: String in lies.values():
 		corriger = corriger and ResourceLoader.exists("res://ville/"+fichier+".scn")
 	# Lire et décompresser en parallèle. Instancier dans l'ordre initial, sur le fil principal.
+	var silhouettes: Dictionary[MeshInstance3D,NodePath] = {}
 	var en_cours := {}
 	var planches := {}
 	if corriger:
@@ -47,6 +48,8 @@ func _ready() -> void:
 				for region in morceau.find_children("*", "NavigationRegion3D", true, false):
 					region.free()
 			add_child(morceau)
+			if nom == "quartiers":
+				_lier_silhouettes(morceau,silhouettes)
 	add_child((load("res://ville/marche.scn") as PackedScene).instantiate())
 	var etals := preload("res://ville/etals.scn").instantiate()
 	add_child(etals)
@@ -83,8 +86,31 @@ func _ready() -> void:
 	for n in find_children("*", "NavigationRegion3D", true, false):
 		NavigationServer3D.region_set_use_async_iterations((n as NavigationRegion3D).get_rid(), false)
 	preload("res://ville/fontaines.gd").new().poser(self)
+	# Les bassins viennent de remplacer des maillages. Lier les niveaux
+	# seulement une fois leur base définitive installée dans le moteur.
+	for niveau: MeshInstance3D in silhouettes:
+		niveau.visibility_parent = silhouettes[niveau]
 	Reglages.change.connect(_regler)
 	_regler()
+
+
+# Un seul arbitre par seuil. Deux plages indépendantes laissent un trou
+# à froid (marges inversées), même si les deux boîtes ont le même centre.
+# Le parent lointain est sans limite. Quand Godot le juge trop proche,
+# il rend la main au niveau suivant, en conservant sa propre hystérésis.
+func _lier_silhouettes(quartiers: Node, liens: Dictionary[MeshInstance3D,NodePath]) -> void:
+	for loin: MeshInstance3D in quartiers.get_children():
+		if not loin.name.begins_with("loin_"):
+			continue
+		var cle := loin.name.trim_prefix("loin_")
+		var parent := loin
+		for prefixe: String in ["moyen_", "pres_"]:
+			var n := quartiers.get_node_or_null(prefixe + cle) as MeshInstance3D
+			if n:
+				n.visibility_range_end = 0.0
+				n.visibility_range_end_margin = 0.0
+				liens[n] = n.get_path_to(parent)
+				parent = n
 
 
 func _regler() -> void:
