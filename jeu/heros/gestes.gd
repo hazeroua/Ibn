@@ -106,6 +106,9 @@ func _process_modification_with_delta(_dt: float) -> void:
 				var fin := .97 if proche else .855
 				serre -= .55*sin(PI*smoothstep(debut,fin,_h.passage.phase))
 			pli = lerpf(pli,serre,prise)
+		if _h.escalade.actif:
+			var u := _h.escalade.phase
+			pli = lerpf(pli,.03,smoothstep(.04,.18,u)*(1.-smoothstep(.59,.85,u)))
 		_main(s,i,cote,pli)
 
 func _tourner(s: Skeleton3D, os: int, v: Vector3) -> void:

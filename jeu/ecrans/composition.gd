@@ -41,7 +41,7 @@ func ligne(i: int) -> float:
 		Page.COMMANDES:
 			return 955.0
 		Page.PAUSE:
-			return 609.0 + i*94.0
+			return 604.0 + i*77.0 if choix.size()>4 else 609.0 + i*94.0
 	return 601.0 + i*96.0 + (4-choix.size())*(28.0+i*19.0)
 
 
@@ -113,6 +113,8 @@ func _action(i: int) -> void:
 			fleur(centre-197*facteur,y,46)
 			fleur(centre+197*facteur,y,46)
 		return
+	if page == Page.PAUSE and choix.size()>4:
+		corps = 59 if actif else 54
 	if page == Page.REGLAGES:
 		corps = 62 if actif else 55
 	var l := ecrire(choix[i], centre, y, corps, ROUGE if actif else ENCRE,

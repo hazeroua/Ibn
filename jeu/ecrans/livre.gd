@@ -77,7 +77,7 @@ func _adapter() -> void:
 	for i in _boutons.size():
 		var b := _boutons[i]
 		var reglage := _page.page == Page.REGLAGES and i < TRAITS.size()
-		var hauteur := 68.0 if reglage else 90.0
+		var hauteur := 68.0 if reglage else (76.0 if _page.page==Page.PAUSE else 90.0)
 		var largeur := 640.0 if _partie else 712.0
 		b.size = Vector2(largeur, hauteur)*_page.scale
 		b.position = _page.position+Vector2(_page.centre, _page.ligne(i))*_page.scale-b.size*0.5
@@ -135,7 +135,7 @@ func _reprendre() -> void:
 	await get_tree().physics_frame
 	var h := Monde.heros as Heros
 	if h:
-		h.placer(_marque.position, _marque.angle)
+		h.placer(h.secours.reprise(_marque.position), _marque.angle)
 		if Monde.barq:
 			var p := h.global_position + Vector3(3.5, 0, 2.5)
 			p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x,p.z), p.z), 3.0)+0.1
@@ -197,7 +197,7 @@ func _afficher(numero: Composition.Page, indice: int, tourner := true, retour_pa
 				_page.choix.append("Continuer")
 			_page.choix.append_array(["Nouvelle partie", "Réglages", "Quitter"])
 		Page.PAUSE:
-			_page.choix.append_array(["Reprendre", "Carte", "Réglages", "Quitter"])
+			_page.choix.append_array(["Reprendre", "Carte", "Réglages", "Quitter", "Revenir à la rue"])
 		Page.REGLAGES:
 			_page.choix.assign(TRAITS)
 			_page.choix.append("Commandes")
@@ -271,6 +271,10 @@ func _action(i: int, sens := 1) -> void:
 		_choisir(i)
 	match _page.choix[i]:
 		"Continuer", "Reprendre": _reprendre()
+		"Revenir à la rue":
+			var h := Monde.heros as Heros
+			if h: h.revenir_rue()
+			jouer()
 		"Nouvelle partie": jouer()
 		"Réglages": reglages()
 		"Quitter": _quitter()

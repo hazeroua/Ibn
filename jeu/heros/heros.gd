@@ -22,6 +22,7 @@ var salle: PriereFoule
 const Gestes := preload("res://heros/gestes.gd")
 var gestes: Gestes
 var passage := preload("res://heros/mise_en_selle.gd").new()
+var escalade := preload("res://heros/escalade.gd").new()
 var secours := preload("res://heros/secours.gd").new()
 var _pas := KinematicCollision3D.new()
 var _debout: CapsuleShape3D
@@ -62,6 +63,7 @@ func _ready() -> void:
 	if corps is CorpsAnime:
 		gestes = Gestes.new()
 		gestes.installer(self,corps)
+	escalade.installer(self)
 
 
 func _habiller() -> Node3D:
@@ -77,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		match etat:
 			Etat.A_PIED:
 				_marcher(delta)
-				secours.suivre(self,_direction,delta)
+				if not escalade.actif: secours.suivre(self,_direction,delta)
 			Etat.EN_SELLE:
 				_chevaucher()
 			Etat.ASSIS:
@@ -86,14 +88,14 @@ func _physics_process(delta: float) -> void:
 			Monde.remous.emit(global_position, 0.3, &"siffler")
 			Monde.barq.call(&"venir", self)
 	if corps.has_method(&"animer"):
-		var vraie := get_real_velocity() if etat == Etat.A_PIED and not passage.actif else velocity
+		var vraie := Vector3.ZERO if escalade.actif else get_real_velocity() if etat == Etat.A_PIED and not passage.actif else velocity
 		if corps is CorpsAnime:
 			var anime := corps as CorpsAnime
 			var manuel := Reglages.qualite==0 and etat==Etat.A_PIED and not passage.actif
 			if manuel!=anime._manuel:
 				anime._manuel = manuel
 				anime.squelette.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL if manuel else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
-			var au_sol := passage.actif or etat!=Etat.A_PIED or is_on_floor() or _rebord
+			var au_sol := escalade.actif or passage.actif or etat!=Etat.A_PIED or is_on_floor() or _rebord
 			gestes.suivre(au_sol,velocity.y,delta)
 			anime.animer(global_basis.inverse()*vraie,au_sol,delta)
 		else:
@@ -116,7 +118,14 @@ func _remonter() -> void:
 	reset_physics_interpolation()
 
 
-func _marcher(delta: float) -> void:
+func _marcher(delta: float, saut_presse := Input.is_action_just_pressed(&"sauter")) -> void:
+	if secours.fondu>0.:
+		# Éviter qu’un nouveau saut ou une mise en selle interrompe le fondu.
+		velocity = Vector3.ZERO
+		return
+	if escalade.actif:
+		escalade.avancer(self,delta)
+		return
 	var d := _direction_monde()
 	var allure := COURSE if Input.is_action_pressed(&"courir") else MARCHE
 	var au_sol := is_on_floor() or _rebord
@@ -141,7 +150,8 @@ func _marcher(delta: float) -> void:
 	var effort := _effort(horizontal,cible,allure,delta) if au_sol else 5.0
 	var plan := horizontal.move_toward(cible,effort*delta)
 	_en_l_air = 0.0 if au_sol else _en_l_air + delta
-	_saut_demande = 0.0 if Input.is_action_just_pressed(&"sauter") else _saut_demande + delta
+	_saut_demande = 0.0 if saut_presse else _saut_demande + delta
+	if franchissement and escalade.vouloir(self,d,au_sol,_saut_demande==0.,delta): return
 	var chute := 0.0 if au_sol else velocity.y - _gravite * delta
 	if _saut_demande < INDULGENCE and _en_l_air < INDULGENCE:
 		chute = SAUT
@@ -336,25 +346,55 @@ func _changer(nouvel_etat: Etat) -> void:
 		corps.call(&"poser", POSES[etat])
 
 
+## Le livre interrompt même une montée à moitié faite. Si Barq portait
+## le héros, chercher de quoi les poser tous deux, sans laisser un ordre actif.
+func revenir_rue() -> void:
+	var b := monture as Barq
+	var p := secours.vers_rue()
+	var cap := camera.lacet
+	passage.annuler(self)
+	if b and b.cavalier==self:
+		b.liberer()
+		monture = null
+		_changer(Etat.A_PIED)
+	if etat!=Etat.A_PIED:
+		_changer(Etat.A_PIED)
+	if b:
+		for i in 32:
+			var q := p+Vector3.RIGHT.rotated(Vector3.UP,i*2.4)*(2.3+.16*i)
+			q.y = secours.sol(q,.6,.6)
+			if not is_finite(q.y): continue
+			var axe := Vector3.FORWARD.rotated(Vector3.UP,cap)
+			if not secours.libre(q-axe*.82,secours.DUR|Monde.COUCHE_PASSANTS,axe*1.64): continue
+			if not b._tient(q,Basis(Vector3.UP,cap)): continue
+			b._poser_a(q+Vector3.UP*.04,cap)
+			break
+		Monde.a_pied.emit()
+	placer(p,cap)
+	secours.dernier = p
+	secours.rue = p
+
+
 ## Pose le héros quelque part, d'un coup, sur le sol.
 func placer(p: Vector3, angle := rotation.y) -> void:
 	passage.annuler(self)
+	escalade.effacer()
 	corps.position.y = 0.0
 	if secours.case_de(p)>=0 and secours.sur(p):
 		p.y = Monde.sol_sous(p,0.35)+0.06
 	else:
 		p.y = Monde.sol_sous(Vector3(p.x, Monde.hauteur(p.x, p.z), p.z), 3.0) + 0.1
 	global_transform = Transform3D(Basis(Vector3.UP, angle), p)
-	secours.effort = 0.0
-	secours.depart = p
-	if secours.sur(p):
-		secours.dernier = p
+	secours.effacer(p)
+	secours.souvenir(p)
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	camera.rejoindre(angle)
 	_rebord = false
 	_pivot = false
 	_poussee = 0.0
+	_en_l_air = 0.0
+	_saut_demande = 1.0
 	_direction = Vector3.ZERO
 	if corps is CorpsAnime:
 		gestes.effacer()
@@ -366,7 +406,7 @@ func _notification(quoi: int) -> void:
 	if quoi!=NOTIFICATION_PAUSED or not is_node_ready() or not corps is CorpsAnime:
 		return
 	var c := corps as CorpsAnime
-	if etat!=Etat.A_PIED or passage.actif or c.pose!=&"debout" or not is_physics_processing():
+	if etat!=Etat.A_PIED or passage.actif or escalade.actif or c.pose!=&"debout" or not is_physics_processing():
 		return
 	c._marche = 0.0
 	c._vitesse = 0.0
