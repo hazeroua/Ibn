@@ -9,6 +9,8 @@ signal pose(membre: int)
 
 ## Au-delà, le membre se tendrait : le pied se lève et se repose.
 const RETENUE := 0.25
+## Sous un quart de millimètre, conserver la pose écrite et la même ancre.
+const PRECISION := 0.00025
 const _PINCE := Vector3(0.0, -0.075, -OssatureCheval.PINCE)
 
 var au_sol := true
@@ -99,7 +101,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			var parent := s.get_bone_global_pose(_os[i * 4 + 2]).basis
 			s.set_bone_pose_rotation(sabot, _locale(parent, tour * pied.basis))
 			ecart += pointe - tour * pointe
-		if ecart.length_squared() > 1e-10:
+		if ecart.length_squared() > PRECISION * PRECISION:
 			_plier(s, i * 4, ecart)
 		pinces[i] = ici * (s.get_bone_global_pose(sabot) * _PINCE)
 
@@ -111,13 +113,18 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 	var ecart := _ecarts[i]
 	var n := normales[i]
 	var sol := sols[i]
-	if au_sol and n.y > 0.6 and w.distance_squared_to(precedente) < 1.0:
+	if au_sol and n != Vector3.UP and n.y > 0.6 and w.distance_squared_to(precedente) < 1.0:
 		sol -= Vector2(n.x, n.z).dot(Vector2(w.x - precedente.x, w.z - precedente.z)) / n.y
-	var relief := clampf(sol - (ici * Vector3(pince.x, 0.0, pince.z)).y, -0.22, 0.22) if au_sol else 0.0
-	if not porte[i]:
+	var levee := pince.y
+	var relief := clampf(sol - (w.y - ici.basis.y.y * levee), -0.22, 0.22) if au_sol else 0.0
+	# Le fondu vers le repos peut laisser la pince au sol au-delà de
+	# l'appui écrit. Garder la même empreinte jusqu'au dégagement réel.
+	# La double limite évite deux posers sur une seule battue.
+	var contact := porte[i] or levee < (0.014 if poses[i] else 0.007)
+	if not contact:
 		_releve[i] = false
 		_petit_pas[i] = 0.0
-	elif poses[i] and Vector2(_ancres[i].x - w.x, _ancres[i].z - w.z).length() > RETENUE:
+	elif poses[i] and Vector2(_ancres[i].x - w.x, _ancres[i].z - w.z).length_squared() > RETENUE * RETENUE:
 		_releve[i] = true
 		_depart[i] = precedente
 	if _releve[i]:
@@ -127,7 +134,7 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 			_releve[i] = false
 			_petit_pas[i] = 0.0
 			ecart = -ici.basis.z * 0.115 if i == _libre else Vector3.ZERO
-	if au_sol and porte[i] and not _releve[i]:
+	if au_sol and contact and not _releve[i]:
 		if not poses[i]:
 			# Il se pose là où il est, écart restant compris : aucun à-coup.
 			_ancres[i] = w + ecart
@@ -145,8 +152,10 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 	else:
 		poses[i] = false
 		var reste := exp(-14.0 * delta)
-		var avance := ici.basis * Vector3(pince.z, 0.0, -pince.x) * (lacet * duree * 0.5) if au_sol else Vector3.ZERO
-		avance = avance.limit_length(RETENUE * 0.9)
+		var avance := Vector3.ZERO
+		if au_sol and lacet != 0.0:
+			avance = ici.basis * Vector3(pince.z, 0.0, -pince.x) * (lacet * duree * 0.5)
+			avance = avance.limit_length(RETENUE * 0.9)
 		if _releve[i]:
 			var pas := _petit_pas[i]
 			var but := w + avance * 0.5
@@ -156,19 +165,22 @@ func _tenir(i: int, ici: Transform3D, pince: Vector3, delta: float) -> void:
 			ecart.x = vers.x - w.x
 			ecart.z = vers.z - w.z
 			var soutien := sin(PI * pas)
-			relief += (0.095 if i < 2 else 0.06) * soutien
+			levee = (0.095 if i < 2 else 0.06) * soutien
+			relief += levee
 			ecart -= ici.basis.z * ((0.075 if i < 2 else 0.012) * soutien)
 		else:
 			ecart.x = lerpf(avance.x, ecart.x, reste)
 			ecart.z = lerpf(avance.z, ecart.z, reste)
-			# Éviter la marche de 5,5 cm au lever et au poser. Le dégagement
-			# est déjà dans la courbe de la pince, même au début du soutien.
-			if au_sol:
-				relief = maxf(relief, clampf(sol - w.y, -0.22, 0.22))
+
 	if poses[i] and absf(relief - ecart.y) < 0.12:
 		ecart.y = relief
 	else:
 		ecart.y = lerpf(ecart.y, relief, 1.0 - exp(-22.0 * delta))
+	# Le plan doit passer sous la pince corrigée, y compris pendant
+	# un petit pas en dévers. Le filtre vertical ne doit pas l'enterrer.
+	if au_sol and not poses[i] and n.y > 0.6:
+		var sous := sol - (n.x * ecart.x + n.z * ecart.z) / n.y
+		ecart.y = maxf(ecart.y, clampf(sous - w.y + levee, -0.22, 0.22))
 	_ecarts[i] = ecart
 
 
