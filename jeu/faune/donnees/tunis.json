@@ -1,0 +1,10 @@
+{
+  "centre": "tunis",
+  "eau": "lac",
+  "pluie": "res://lumiere/pluie/couvertures.json",
+  "ruelle": [[-48.3,1.66,18.5],[-48.35,1.1,10]],
+  "place": [[25.05,2.1,-9.6],[32.5,0.87,-14.95]],
+  "chasse": [35, -6],
+  "parvis": [26, -10],
+  "cap_envol": [1, 0]
+}

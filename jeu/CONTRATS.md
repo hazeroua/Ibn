@@ -12,6 +12,7 @@ Chacun écrit dans son dossier, lit les autres, et demande au propriétaire quan
 | `fabrique/` | — | fichiers faits par `outils/fabriquer_ville.mjs`, hors du dépôt, jamais corrigés à la main |
 | `corps/` | gcorps1 | corps, visages, habits, animations (héros et passants) |
 | `cheval/` | gcheval1 | Barq, dromadaires, autres bêtes |
+| `faune/` | faune | voliers locaux après Monde.pret, données relatives à Monde.LIEUX dans faune/donnees |
 | `foule/` | gfoule1 | passants, vendeurs, prière |
 | `sons/` | gdecors1 | vrais enregistrements |
 | `recit/` | récit | Premier chapitre, de Damas à Tunis, puis souvenirs en ville. La tente suspend le monde pendant le prologue et le dénouement. Acteurs, écrans et sauvegarde de l’histoire, chargé à la demande après `Monde.pret` |
@@ -42,7 +43,7 @@ Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le
 ## Interfaces
 - **Corps** (`corps/corps_heros.tscn`, et la fabrique des passants) : `animer(vitesse_locale, au_sol, delta)` à chaque pas de physique ; `poser(nom)` avec `debout`, `en_selle`, `assis`, `priere`, `travail` ; `regarder(point)`. En selle, l'origine du corps est celle de la `selle`.
 - **Monture** (groupe `monture`, `CharacterBody3D`) : `selle: Node3D`, `recevoir(heros)`, `liberer()`, `conduire(direction, courir, sauter)`, `venir(vers)`.
-- **Module** : `res://<nom>/<nom>.tscn`, chargé dans l'ordre lumiere, terre, ville, cheval, foule, sons. `corps` est une bibliothèque. Au chargement, un module peut lire ceux d'avant. Ce qui a besoin du héros attend `Monde.pret`. Un module doit tourner même si les autres manquent.
+- **Module** : `res://<nom>/<nom>.tscn`, chargé dans l'ordre lumiere, terre, ville, cheval, foule, faune, sons. `corps` est une bibliothèque. Au chargement, un module peut lire ceux d'avant. Ce qui a besoin du héros attend `Monde.pret`. Un module doit tourner même si les autres manquent.
 
 ## Budget, qualité « Belle », pire vue en ville
 | Module | Triangles visibles | Objets dessinés | Autre |
@@ -50,9 +51,12 @@ Décor : formes simples (boîtes, convexes), jamais la maille affichée, sauf le
 | ville, objets compris | 420 000 | 320 | cachée par des `OccluderInstance3D` |
 | terre | 300 000 | 150 | végétation en `MultiMesh`, sans ombre pour les petites plantes |
 | foule et corps | 220 000 | 160 | 40 corps animés au plus, 12 à moins de 15 m ; héros 40 000 |
+| faune et pluie | 25 000 | 12 | 0,4 ms de processeur, qualité Légère réduite |
 | cheval et bêtes | 60 000 | 25 | 8 bêtes animées au plus |
 | lumiere | — | — | une seule lumière à ombres, 2 cascades ; 8 lampes sans ombre proches du joueur |
 | **Total** | **1 000 000** | **650** | 700 Mo de mémoire vidéo, physique et scripts sous 5 ms, chargement sous 20 s |
+
+Le nœud Faune emprunte la météo de Lumiere. Il retire le lot générique de la caméra en mettant ses couches à zéro et les rétablit à sa sortie. Les autres scènes gardent le ciel autonome. Le reportage faune/outils/photos_faune.tscn utilise VUES comme dossier de sortie.
 
 ## Règles
 - `_ready` d'un module sous 1 s : le lourd se fabrique par un outil et se range en `.res`. Un fichier de plus de 20 Mo se discute avec GODOT.

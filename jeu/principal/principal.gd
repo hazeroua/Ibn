@@ -2,10 +2,10 @@ extends Node3D
 ## Charge les modules un par un, pose le héros, puis laisse jouer. Un module absent ou cassé n'arrête pas les autres.
 
 ## Ordre de chargement. Le nom est celui du dossier et de sa scène : res://<nom>/<nom>.tscn.
-const MODULES: Array[StringName] = [&"lumiere", &"terre", &"ville", &"cheval", &"foule", &"sons"]
+const MODULES: Array[StringName] = [&"lumiere", &"terre", &"ville", &"cheval", &"foule", &"faune", &"sons"]
 const NOMS: Dictionary[StringName, String] = {
 	&"lumiere": "Le ciel", &"terre": "Les champs", &"ville": "Tunis",
-	&"cheval": "Barq", &"foule": "Les gens", &"sons": "Les bruits",
+	&"cheval": "Barq", &"foule": "Les gens", &"faune": "Les oiseaux", &"sons": "Les bruits",
 }
 
 var reportage := false
