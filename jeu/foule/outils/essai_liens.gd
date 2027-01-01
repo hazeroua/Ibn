@@ -38,6 +38,16 @@ class Temoin:
 func jouer() -> void:
 	f = get_tree().root.find_children("*", "Foule", true, false)[0] as Foule
 	h = Monde.heros as Heros
+	# L'ouverture rend la main par tranches de temps réel. Tant qu'elle
+	# dure, le héros peut heurter une capsule mais la foule ne la déplace pas.
+	var frames := 0
+	while not f._pret and frames<240:
+		await get_tree().process_frame
+		frames += 1
+	print("Ouverture de la foule, images supplémentaires ",frames)
+	if not f._pret:
+		voir("foule prête avant le choc",false,frames)
+		return
 	await _courir()
 	if "--bref" in OS.get_cmdline_user_args():
 		return

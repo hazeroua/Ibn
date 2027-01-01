@@ -20,3 +20,8 @@ func _ready() -> void:
 	if Monde.barq:
 		_placer_barq(p + Vector3(12, 0, 0))
 	Monde.pret.emit()
+
+# Une prise hors écran ne dessine rien pendant le chargement. Les milliers
+# d'images d'attente épuiseraient le compteur avant la fin d'un module.
+func _charger(chemin: String) -> PackedScene:
+	return load(chemin) as PackedScene if ResourceLoader.exists(chemin) else null

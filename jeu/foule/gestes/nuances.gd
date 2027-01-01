@@ -1,12 +1,16 @@
 extends SkeletonModifier3D
-## Une main d'appui, une main libre. Les jambes, le poids, les yeux et les
-## expressions restent animés par Corps. Jamais de correction dans le rang.
+## Priorités sociales, objets et regard. Les poses viennent de l'arbre.
+const Actions := preload("res://corps/naturel/actions.gd")
+const Relais := preload("res://corps/naturel/relais.gd")
 const Objets := preload("res://foule/gestes/objets.gd")
 const Style := preload("res://foule/gestes/maintien.gd")
-const Bras := preload("res://foule/gestes/bras.gd")
 var style := Style.new()
-var fixe := Bras.new()
-var libre := Bras.new()
+var repos := preload("res://foule/gestes/attitudes.gd").new()
+var attitude: int:
+	get: return repos.index if repos.force>.15 and not _accessoire and not _p.protege() else -1
+var fixe: Actions.Prise
+var libre: Actions.Prise
+var relais := Relais.new()
 var nom := &""
 var dernier := &""
 var importance := 0
@@ -21,32 +25,22 @@ var _transfert := false
 var _plein := true
 var _corps: CorpsAnime
 var _p: PassantFoule
-var _poids := 0.0
-var _torse: int
 var _tete: int
 var _oeil_g: int
 var _oeil_d: int
 var _veille := false
-var _ecoule := 0.0
 var _deux := false
 var _accessoire := false
-var _trajet := Vector3.ZERO
-var _accent := 0.0
-var _inclinaison := 0.0
 var _charge := &""
 var _outil := &""
 var _repos := 0.0
 var _sens := 1.0
-var _balayage := 0.0
-var _flechi := 0.0
-var _canne := Vector3.INF
-var _leve := 0.0
 var _ombre := false
+const OUTILS_FIXES := [&"legume",&"balai",&"tisser",&"peser",&"plier",&"marteler"]
 # Les modificateurs sont retirés aussitôt la peau envoyée au rendu.
 # Conserver la prise résolue pour les gros plans qui la demandent.
 var suivre_prise := false
 var prise_vue := Vector3.INF
-const DEUX := [&"panier",&"enfant",&"plier",&"pain",&"balai"]
 const IMMOBILES := [&"marteler",&"petrir",&"balayer"]
 
 
@@ -56,16 +50,15 @@ func installer(p: PassantFoule) -> void:
 	_corps._souplesse.passant = _corps
 	_corps._souplesse.decalage_sonde = (p.numero%8)/30.0
 	var s := _corps.squelette
-	_torse = s.find_bone("torse")
+	fixe=Actions.Prise.new(s,1)
+	libre=Actions.Prise.new(s,-1)
 	_tete = s.find_bone("tete")
 	_oeil_g = s.find_bone("oeilG")
 	_oeil_d = s.find_bone("oeilD")
-	fixe.reperer(s,1)
-	libre.reperer(s,-1)
 	style.tirer(p)
 	s.add_child(self)
-	s.move_child(self, _corps._drape.get_index())
-	# Au loin Corps ne passe pas par les modificateurs du squelette.
+	s.move_child(self,_corps._drape.get_index())
+	relais.installer(_corps)
 	_corps.arbre.mixer_applied.connect(_apres_clip)
 	Objets.preparer()
 	_objet.visible = false
@@ -75,6 +68,7 @@ func installer(p: PassantFoule) -> void:
 
 ## Seulement à la sortie de réserve. Le même outil reste en main entre deux tâches.
 func equiper(metier := &"", objet := &"") -> void:
+	repos.annuler(_corps)
 	_outil = preload("res://foule/attention.gd").OUTILS.get(metier,Corps.GESTES.get(metier,&""))
 	_charge = _outil if metier != &"" else style.objet
 	if _charge == &"petrir":
@@ -93,37 +87,44 @@ func equiper(metier := &"", objet := &"") -> void:
 		pincee.visible = _charge==&"peser"
 	_objet.mesh = Objets.formes.get(objet if objet != &"" else _charge)
 	_accessoire = _objet.mesh != null
+	if _charge==&"provisions": _charge=&"panier"
+	style.choisir(_p,_charge)
 	_objet.visible = _accessoire
 	_sens = 1 if _charge in [&"marteler",&"fagot"] else style.cote
-	_canne = Vector3.INF
-	_leve = 0
-	var s := _corps.squelette
 	if fixe.cote != _sens:
 		var echange := fixe
 		fixe = libre
 		libre = echange
-	_trajet = Vector3.ZERO
-	_deux = _charge in DEUX
-	_balayage = 0
-	_flechi = 0
-	if pincee:
-		pincee.position = _plateau()
-	fixe.equiper(_charge)
-	libre.equiper(_charge if _deux else &"")
-	if _objet.visible:
-		var centre := fixe.ancre(_charge)
-		if _deux:
-			centre.x = 0
-		_objet.transform = s.get_bone_global_pose(_torse).translated_local(centre)
+	fixe.ajuster(_charge)
+	libre.ajuster(_charge)
+	if _corps._marteau: _corps._marteau.visible=_charge==&"marteler"
+	_deux=_charge in Actions.DEUX
+	if pincee: pincee.position=_plateau()
+	if _accessoire: Actions.jouer(_p,true)
 
 ## Échantillonner le nouvel état avant la première image même si le
 ## corps sort ensuite de la portée de mise à jour des squelettes.
 func amorcer() -> void:
+	repos.annuler(_corps)
+	if not _accessoire and not _p.assis and not _p.protege() and _p.etat!=PassantFoule.Etat.MARCHE and not importance:
+		repos.changer(_p,repos._choix(_p),true)
 	_corps.arbre.advance(0)
 	_corps.arbre.advance(.29)
 	_corps.arbre.advance(_corps.phase)
-	if _objet.visible and _corps._niveau==0:
-		_animer(false,.3)
+	if (_objet.visible or repos.index>=0) and _corps._niveau==0:
+		_animer()
+
+# Les ustensiles appartiennent au poste. En particulier, la main qui
+# nettoyait l'oignon ne doit pas conserver la prise devant la poitrine.
+func partir() -> void:
+	if _p.protege():
+		repos.annuler(_corps)
+		return
+	style.choisir(_p,_charge)
+	if _charge in OUTILS_FIXES:
+		equiper(&"",&"libre")
+	if importance>0 and nom!=&"caresse":
+		effacer()
 
 func _plateau() -> Vector3:
 	return Vector3(-_sens*.18,-.226,0)
@@ -138,7 +139,6 @@ func effacer() -> void:
 	_corps.exprimer()
 	nom = &""
 	importance = 0
-	_poids = 0
 
 func _occupe(action: StringName, seconde: float) -> bool:
 	var f := _p.get_parent() as Foule
@@ -154,6 +154,8 @@ func _occupe(action: StringName, seconde: float) -> bool:
 	return false
 
 func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.INF, delai := 0.0) -> bool:
+	if _p.etat==PassantFoule.Etat.MARCHE and (geste==&"soleil" or geste==&"front"):
+		return false
 	var programme := priorite==3 and _p.lien.tache!=null
 	if _p.protege() or geste == &"" or (geste == dernier and not programme):
 		return false
@@ -184,8 +186,8 @@ func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.I
 
 func avancer(delta: float) -> void:
 	_repos -= delta
-	if importance==0 and active and not _accessoire and not libre._suivi and _accent==0 and _inclinaison==0:
-		return
+	if not _accessoire or repos.index>=0:
+		repos.avancer(_p,not importance and not _p.protege() and not _accessoire and not _corps._etat in IMMOBILES,delta)
 	if _p.protege():
 		if active:
 			effacer()
@@ -193,7 +195,6 @@ func avancer(delta: float) -> void:
 		return
 	if not active:
 		active = true
-	_ecoule = minf(.2,_ecoule+delta)
 	if importance == 0:
 		return
 	var debut := temps <= 0.0
@@ -221,8 +222,8 @@ func _apres_clip() -> void:
 			_corps._tete.active = not _veille
 			_corps._yeux[0].active = not _veille
 			_corps._yeux[1].active = not _veille
-	if _corps._niveau>0 and active and _p.visible and not _corps._hors_champ:
-		_animer(false,_ecoule)
+	if not _corps._manuel and _corps._niveau>0 and active and _p.visible and not _corps._hors_champ:
+		_animer()
 		if suivre_prise:
 			prise_vue = _corps.squelette.to_global(fixe.attache().origin)
 
@@ -242,243 +243,20 @@ func _regard_libre() -> void:
 	s.set_bone_pose_rotation(_oeil_g,yeux)
 	s.set_bone_pose_rotation(_oeil_d,yeux)
 
-func _process_modification_with_delta(delta: float) -> void:
+func _process_modification_with_delta(_delta: float) -> void:
 	if _veille and _corps._visage:
 		_regard_libre()
-	_animer(true,delta)
+	_animer()
 	if suivre_prise:
 		prise_vue = _corps.squelette.to_global(fixe.attache().origin)
 
-func _animer(pres: bool, delta: float) -> void:
-	# Les demi-rotations sont déjà dans le clip hors superposition.
-	var manuel := _corps._etat in IMMOBILES
-	if not manuel and not importance and not _accessoire and not libre._suivi and _accent==0 and _inclinaison==0 and _corps.equilibre.torsion==0 and _corps.equilibre.choc==0:
-		if pres:
-			_corps._drape.bras = false
-		return
-	if _p.protege() or _corps._hors_champ:
-		return
-	var dt := maxf(.001,maxf(delta,_ecoule))
-	_ecoule = 0
-	applique = serie
-	var s := _corps.squelette
-	var loin := _corps.distance>20
-	var doigts := pres and _corps.distance<6
-	var t := clampf(temps/duree,0,1) if importance and not loin else 0.0
-	_poids = smoothstep(0,.25,t)*(1-smoothstep(.58,1,t))
-	var effort := sin(PI*t)*_poids
-	var choc := _corps.equilibre.choc
-	var retrait := _corps.equilibre._epaule
-	var porte := _objet.visible
-	if _ombre != (_corps.distance < (8.5 if _ombre else 7.5) and porte and Reglages.qualite>=1 and not _corps._hors_champ):
-		_ombre = not _ombre
-		_objet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if pincee:
-			pincee.cast_shadow = _objet.cast_shadow
-	# La tête accompagne aussi les réponses sans mouvement des mains.
-	var reponse := nom==&"oui" or nom==&"rire" or nom==&"ecoute" or nom==&"sourire"
-	var signe := -.16 if nom==&"oui" or nom==&"coeur" else (.087 if reponse or nom==&"surpris" else -.064)
-	_accent = move_toward(_accent,signe*effort,dt*1.6)
-	if nom==&"oui":
-		_accent = -.18*smoothstep(.07,.38,t)*(1-smoothstep(.38,.93,t))
-	var penche := 0.0
-	if nom==&"puiser":
-		penche = -.60*effort
-	elif nom==&"poser" or nom==&"ranger" or nom==&"nettoyer":
-		penche = -.26*effort
-	elif nom==&"examiner" or nom==&"souffler":
-		penche = -.125*effort
-	_flechi = move_toward(_flechi,penche,dt*1.04)
-	var charge := .052 if _deux else (.024 if porte else 0.0)
-	var roulis := -_sens*charge*.39
-	if _charge==&"seau":
-		roulis = _sens*.094
-	elif _charge==&"fagot" or _charge==&"sac":
-		charge = -.107
-	elif _charge==&"jarre":
-		roulis = _sens*.053
-	_inclinaison = move_toward(_inclinaison,charge-.073*style.ampleur*_poids+_flechi,dt*.81)
-	if _inclinaison!=0 or _accent!=0:
-		var tourne := _sens*.072*style.ampleur*_poids
-		s.set_bone_pose_rotation(_torse,Quaternion.from_euler(Vector3(_inclinaison,-tourne,roulis))*s.get_bone_pose_rotation(_torse))
-		s.set_bone_pose_rotation(_tete,Quaternion(Vector3.RIGHT,_accent)*s.get_bone_pose_rotation(_tete))
-	if porte and _charge==&"baton":
-		_appui(s,dt)
-		return
-	if _charge==&"balai" and porte:
-		_balayer(s,dt,manuel)
-		return
-	if manuel:
-		# L'interpolation du changement d'outil peut dépasser le bras tendu.
-		# Rester du bon côté de la charnière, même entre deux clés valides.
-		for i in 2:
-			var os := libre.avant if i==0 else fixe.avant
-			var q := s.get_bone_pose_rotation(os)
-			if q.x*q.w<0:
-				s.set_bone_pose_rotation(os,Quaternion.IDENTITY)
-		return
-	if porte:
-		var deplacement := Vector3.ZERO
-		match _charge:
-			&"panier",&"pain",&"paquet":
-				var haut := .117
-				if nom==&"poser" or nom==&"ranger":
-					haut = -.184
-				deplacement = Vector3(0,haut*effort,.018*clampf(-_corps._elan,0,1))
-				if nom==&"nettoyer":
-					deplacement.x = .024*sin(t*TAU*3)*effort
-			&"seau":
-				if nom==&"puiser":
-					deplacement = Vector3(-_sens*.166,-.09,-.21)*effort
-				elif nom==&"charger":
-					deplacement = Vector3(-_sens*.034,.203,-.126)*effort
-			&"gobelet":
-				if nom==&"boire":
-					var bouche := s.get_bone_global_pose(_tete)*Vector3(0,.025,-.161)
-					var cible := s.get_bone_global_pose(_torse).affine_inverse()*bouche
-					deplacement = (cible-fixe.ancre(_charge))*_poids
-			&"legume":
-				deplacement = Vector3(-_sens*.16,.131,-.162)
-				if nom==&"nettoyer":
-					deplacement.y += .029*sin(t*TAU*3)
-				elif nom==&"ranger":
-					deplacement += Vector3(0,-.17,-.082)*effort
-			&"livre":
-				deplacement = Vector3(-_sens*.087,.129,-.013)*effort
-			&"sacoche":
-				if nom==&"payer" or nom==&"charger":
-					deplacement = Vector3(-_sens*.116,.11,-.158)*effort
-			&"peser":
-				if nom==&"peser" or nom==&"ranger":
-					deplacement = Vector3(-_sens*.076,.112,.053)*effort
-			&"plier":
-				if nom==&"plier" or nom==&"ranger":
-					deplacement = Vector3(-_sens*.064*effort,.076*effort,0)
-			&"tisser":
-				if nom==&"tisser":
-					deplacement.x = _sens*.121*style.ampleur*sin(TAU*t)*_poids
-		_trajet = _trajet.move_toward(deplacement,.81*dt)
-		fixe.porter(_charge,_trajet)
-		var objet := fixe.attache()
-		if _charge in [&"jarre",&"fagot",&"ballot",&"sac",&"tapis"]:
-			objet = _caler(s)
-		elif _charge in [&"seau",&"cabas",&"outre"]:
-			# Le poids de la charge garde le récipient vertical.
-			objet.basis = Basis(Vector3.RIGHT,.095*sin(_corps._temps*5+_corps.phase)*minf(_p.velocity.length(),1.0))
-		if _charge==&"gobelet" and nom==&"boire":
-			objet.basis *= Basis(Vector3.RIGHT,.87*effort)
-		if _charge==&"legume" and nom==&"nettoyer":
-			_objet.transform = objet
-			var contre := fixe.ancre(_charge)+_trajet+Vector3(-_sens*.04,.043+.041*sin(t*TAU*3),0)
-			libre.saisir(Vector3(-_sens*.203,-.14,-.27).lerp(contre,_poids))
-			return
-		if _charge==&"panier" and nom in [&"nettoyer",&"payer",&"compte",&"montre",&"refuse"] and t>0:
-			objet.origin -= objet.basis.x*_sens*.17
-			_objet.transform = objet
-			if nom==&"nettoyer":
-				var centre := fixe.ancre(_charge)+_trajet+Vector3(-_sens*.17,-.095,0)
-				libre.saisir(centre+Vector3(-_sens*.17,.095,0)*(1-_poids)+Vector3(.034*sin(t*TAU*3),0,0)*effort)
-			else:
-				var transfert := Vector3(_sens*.075,.13,-.077) if nom==&"payer" else Vector3(_sens*.08,.23,-.032)
-				libre.saisir(libre.ancre(_charge)+_trajet+transfert*effort)
-			return
-		if _deux:
-			libre.porter(_charge,_trajet)
-			objet.origin = objet.origin.lerp(libre.attache().origin,.5)
-		_objet.transform = objet
-		if _deux:
-			return
-	var ponctuation := t>0 and not reponse and nom!=&"charger" and nom!=&"marteler" and nom!=&"petrir"
-	if nom==&"peser" and _charge==&"peser" and t>0:
-		libre.doser(fixe.ancre(_charge)+_trajet+_plateau(),t,dt,doigts)
-		if t>=.5:
-			_transfert = true
-		var en_main := _plein==_transfert
-		pincee.visible = not en_main or (t>.14 and t<.86)
-		if en_main:
-			pincee.global_position = s.to_global(libre.attache().origin)
-		else:
-			pincee.position = _plateau()
-	elif ponctuation:
-		var vers := Vector3.INF
-		if but.is_finite() and (nom==&"montre" or nom==&"caresse" or nom==&"aider"):
-			vers = s.get_bone_global_pose(_torse).affine_inverse()*s.to_local(but)
-		libre.ponctuer(&"offre" if nom==&"payer" else nom,vers,t,style.ampleur,dt,duree,doigts)
-	else:
-		libre.retour(dt)
-	if choc>0 or retrait!=0:
-		if not porte:
-			_proteger(fixe,choc,absf(retrait))
-		if nom!=&"aider":
-			_proteger(libre,choc,absf(retrait))
-
-func _proteger(a: Bras, choc: float, retrait: float) -> void:
-	var s := _corps.squelette
-	var poids := maxf(choc,retrait)
-	var q := Quaternion.from_euler(Vector3(.22*choc,0,a.cote*(.31*choc-.053*retrait)))
-	s.set_bone_pose_rotation(a.bras,q*s.get_bone_pose_rotation(a.bras))
-	s.set_bone_pose_rotation(a.avant,Quaternion(Vector3.RIGHT,.38*poids)*s.get_bone_pose_rotation(a.avant))
-
-## Le film balayer fournit jambes, dos et cadence. Les deux prises sont sur
-## le même manche rigide. L'origine des brins reste au niveau des semelles.
-func _balayer(s: Skeleton3D, dt: float, manuel: bool) -> void:
-	_balayage = move_toward(_balayage,1.0 if manuel else 0.0,dt*1.65)
-	var vague := sin(TAU*(_corps._temps+_corps.phase)/1.9)
-	var sol := Vector3(_sens*.34,.015,-.32).lerp(Vector3(.38*vague,.0,-.69),_balayage)
-	var axe := sol.direction_to(Vector3(_sens*.22,.997,-.29).lerp(Vector3(.089*vague,1.05,-.397),_balayage))
-	var repere := Basis(Quaternion(Vector3.UP,axe))
-	_objet.transform = Transform3D(repere,sol)
-	var dos := s.get_bone_global_pose(_torse).affine_inverse()
-	fixe.saisir(dos*(sol+axe*1.197))
-	libre.saisir(dos*(sol+axe*.983))
-
-# Les ancrages porteurs sont pris sur le squelette animé. La main va
-# jusqu'au lien ou à l'anse, sans entraîner le chargement à chaque pas.
-func _caler(s: Skeleton3D) -> Transform3D:
-	var dos := s.get_bone_global_pose(_torse)
-	var epaule := s.get_bone_global_pose(fixe.bras).origin
-	var t := Transform3D.IDENTITY
-	var poignee := Vector3.ZERO
-	match _charge:
-		&"jarre":
-			t.origin = epaule+Vector3(_sens*.064,.336,-.025)
-			poignee = Vector3(_sens*.167,-.047,0)
-		&"ballot":
-			t.origin = s.get_bone_global_pose(_tete).origin+Vector3.UP*.302
-			poignee = Vector3(_sens*.231,-.028,-.025)
-		&"fagot":
-			t = dos.translated_local(Vector3(0,0,.29))
-			t.basis *= Basis(Vector3.BACK,-.14)
-			poignee = Vector3(.19,.035,-.463)
-		&"sac":
-			t.origin = epaule+Vector3(.073*_sens,.038,-.18)
-			t.basis = Basis(Vector3.RIGHT,-1.23)
-			poignee = Vector3(0,-.013,0)
-		&"tapis":
-			t.origin = epaule+Vector3(.101*_sens,-.346,-.22)
-			t.basis = Basis(Vector3.RIGHT,.177)
-			poignee = Vector3(.083*_sens,-.049,0)
-	fixe.saisir(dos.affine_inverse()*(t*poignee))
-	return t
-
-# Le pied du bâton reste dans le monde pendant l'appui. Reprise en arc
-# vers l'avant à la fin du pas. Le poignet suit le manche.
-func _appui(s: Skeleton3D,dt: float) -> void:
-	var prochain := Vector3(_sens*.37,0,-.375)
-	if not _canne.is_finite() or _canne.distance_squared_to(_p.position)>2.25:
-		_canne = s.to_global(prochain)
-	var sol := s.to_local(_canne)
-	if _leve>0 or sol.z>.089 or absf(sol.x-prochain.x)>.17:
-		_leve = minf(1,_leve+dt*4.8)
-		sol = sol.lerp(prochain,smoothstep(0,1,_leve))
-		sol.y = .076*sin(PI*_leve)
-		if _leve>=1:
-			_canne = s.to_global(prochain)
-			_leve = 0
-	else:
-		sol.y = 0
-	var dos := s.get_bone_global_pose(_torse)
-	var axe := sol.direction_to(Vector3(_sens*.358,.88,-.25))
-	var main := sol+axe*.88
-	fixe.saisir(dos.affine_inverse()*main)
-	_objet.transform = Transform3D(Basis(Quaternion(Vector3.UP,axe)),main)
+func _animer() -> void:
+	if _p.protege() or _corps._hors_champ: return
+	if not importance and not _accessoire and _corps.equilibre._impact<=0 and _corps.equilibre._epaule==0: return
+	applique=serie
+	var ombre := _accessoire and _corps.distance<(8.5 if _ombre else 7.5) and Reglages.qualite>=1
+	if ombre!=_ombre:
+		_ombre=ombre
+		_objet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if pincee: pincee.cast_shadow=_objet.cast_shadow
+	Actions.jouer(_p,_corps.distance<6.)

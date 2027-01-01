@@ -33,6 +33,7 @@ func _ceder(h: CharacterBody3D, dt: float) -> void:
 		proche._retard = -1
 		proche._fuite = dir*1.67
 		proche._axe = Vector3.ZERO
+		proche._petit_ecart = false
 		proche._fuite_reste = .46
 		proche._dernier_ecart = 1.0
 		proche._cote_fixe = dir

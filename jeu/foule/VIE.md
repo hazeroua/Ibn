@@ -1,5 +1,17 @@
 # Les heures de la rue
 
+## Appuis des poses basses
+
+La vue 7 donnait l'ordre de s'asseoir à un passant en pause, sans lui réserver de place. Ses jambes se pliaient mais le geste de repos maintenait le bassin à 95 cm et remplaçait la pose des bras. Les 165 contrôles de la tournée vérifiaient le cadrage et la visibilité des mains. Ils laissaient passer cette erreur.
+
+Une assise directe libère désormais le geste debout. La transition garde sa durée quelle que soit l'allure de marche. Comme dans [The Last of Us Part II](https://media.gdcvault.com/GDC%2B2021/Motion_Matching_In_TLOU2.pdf#page=45) et [Horizon Zero Dawn](https://www.guerrilla-games.com/media/News/Files/GDC2017_VanGrinsven_PlayerTraversalMechanics.pdf#page=30), on lit les appuis du squelette et on ajuste la hauteur après le mélange des gestes. La semelle porte jusqu'au contact du bassin. Une seule sonde mesure le banc à la prise de place. Sur les talons, la cheville remonte autour du genou posé.
+
+- Lancer `--headless --fixed-fps 60 res://foule/outils/essai_appuis.tscn`. Le test fait passer les 48 passants à 30 puis 60 pas par seconde, avec la cadence d'animation du jeu, sur sol horizontal et sur un banc de 43 cm. Il lit chaque pose produite après les modificateurs, y compris les 40 secondes de prière. Une distance de 2 cm ou plus échoue. Une fois assis, le bassin doit lui-même toucher. Le test mesure les repères du squelette, sans lire les plis du vêtement. Avant correction, `-- --trace` relevait jusqu'à 758 mm sur la tisseuse. Après correction, 179 376 lectures sur les quatre postures donnent 8,8 mm au maximum.
+- Pour la tournée avec les appuis, lancer `--fixed-fps 30 res://foule/outils/tournee_appuis.tscn -- --partie=1`, puis à 60 images/s. Définir `VUES` pour les photos. La scène hérite de la tournée originale, qui reste inchangée. Elle compare la position finale du bassin à la hauteur du banc puis au sol de la rue. Les deux passages avec images donnent 195 contrôles réussis chacun.
+- Dix passages consécutifs de `--headless --fixed-fps 30 res://foule/outils/essai_village.tscn -- --bref` donnent les effectifs attendus aux sept horaires et pour les 17 ordres de départ du matin. Le tirage du test est fixe. La réserve et la distance de 14 m restent inchangées.
+
+Sur la coupe de Tunis sans rendu, avec 36 corps visibles, les compteurs restent à 121 924 triangles, 79 appels de dessin et 3,00 Mio de textures partagées. La médiane des temps médians de foule passe de 1,33 ms par pas sur les trois premiers passages avant correction à 1,44 ms sur les dix derniers. La machine était partagée. Les deux séries ne permettent pas d'attribuer cette variation au réglage du bassin.
+
 ## Les cinq questions de conception
 
 1. Où va le porteur qui quitte le puits avec son seau ?
@@ -14,6 +26,75 @@
 - [Assassin’s Creed Unity, compte rendu de la GDC](https://www.4gamer.net/games/251/G025157/20150313114/) sépare porteurs, marcheurs et groupes et recycle les figurants hors de vue. Les différences entre les quartiers de Mirage servent de repère visuel.
 - [Hitman Absolution, présentation d’IO Interactive](https://media.gdcvault.com/gdceurope2012/Presentations/Programming/Kasper_Fauerby_Programming_CrowdsInHitman.pdf) superpose de petits gestes à la marche. Le squelette existant conserve ses appuis et la réaction aux chocs.
 - [Kingdom Come et The Witcher 3, témoignages de développeurs sur l’illusion d’une vie indépendante](https://www.gamesradar.com/games/from-gta-to-the-witcher-devs-explain-what-the-next-generation-of-npcs-will-offer-us-and-how-they-got-here/) et l’étude 09 ont guidé le rythme collectif. Seule l’heure du lieu compte.
+
+## Marcher, porter, attendre
+
+[For Honor, travaux d’Ubisoft](https://www.ubisoft.com/en-us/studio/laforge/news/VjEIwquaIyEZZSw5RZI0V/drecon-datadriven-responsive-control-of-physicsbased-characters) relie la direction du corps à la trajectoire et aux appuis. [Hitman, exposé d’IO Interactive](https://media.gdcvault.com/gdceurope2012/Presentations/Programming/Kasper_Fauerby_Programming_CrowdsInHitman.pdf) ajuste l’allure dans la foule et superpose des actions aux mouvements ordinaires. [Assassin’s Creed Unity, GDC](https://www.4gamer.net/games/251/G025157/20150313114/) concentre les animations détaillées sur les passants proches.
+
+Le navigateur, le bord des rues et les voisins proposent le mouvement. Le corps tourne d’abord et avance sur son axe, en ralentissant si le virage se ferme. La distance parcourue règle la phase du film. Le talon puis la pointe restent ancrés tant que le genou peut atteindre l’appui. La canne se pose en alternance. Un écart bref est limité en durée et en distance, y compris si deux capsules doivent se séparer à la sortie de réserve.
+
+Auparavant l’orientation précédait les corrections de vitesse. Le poste de tri pouvait laisser l’oignon dans la main du marcheur, à hauteur de poitrine. Cela explique 44 des 70 mains hautes relevées. La photo seule ne permet pas d’identifier la charge d’un individu. Le départ libère les outils du poste. Les petites charges accompagnent le balancement.
+
+Entre deux intentions, l’ancienne variation du clip de repos pouvait laisser les deux bras presque droits. Un masque de bras et de buste prend le relais quand le personnage debout n’a plus rien en main, même pendant une attente de chemin. L’appui alterne toutes les 6,25 à 14,75 secondes. Les autres postures sont lues au changement d’appui. Le voisin ne reçoit ni destination supplémentaire ni emploi du temps.
+
+### Refaire le contrôle
+
+Pour le contrôle court, `node outils/godot.mjs lancer res://foule/outils/essai_allures.tscn 90` regroupe les pas de simulation sans changer leur durée. Il a pris 37 secondes pour 549 présences. Pour le relevé du tableau, lancer `res://foule/outils/essai_allures.tscn` sans fenêtre avec `--fixed-fps 12 -- --complet`. Le parcours suit la réserve active au complet sur la place, au souk, dans trois rues et au village pendant 22 secondes par halte. Les habitants hors de la réserve ne sont pas simulés. Une présence correspond à un figurant jusqu’à son retour en réserve. Les mesures de mains et d’appuis utilisent les squelettes effectivement animés. La version courte garde une observation longue par heure, les autres durent cinq secondes. `--heure=13` isole les six haltes d’une heure.
+
+| Avant, poses neutres de plus d’une seconde | Ville | Village |
+| --- | --- | --- |
+| 9 h | 6 pendant 30,17 s | 1 pendant 8,25 s |
+| 13 h | 4 pendant 9,42 s | 0 |
+| 17 h | 4 pendant 21,08 s | 1 pendant 5,58 s |
+
+Après la correction, chaque case tombe à 0 personne et 0 seconde. Pour les trois heures, les présences en ville passent respectivement de 270, 149 et 243 à 252, 150 et 262. Le village conserve 10, 4 et 10 présences.
+
+| Mesure sur les dix-huit haltes | Avant | Après |
+| --- | ---: | ---: |
+| Présences | 686 | 688 |
+| Écarts de cap hors dégagement et choc | 574 | 0 |
+| Mains trop hautes pendant plus de 1 s | 70 | 0 |
+| Appuis suivis | 1 031 | 1 255 |
+| Glissements de plus de 2 cm | 25 | 0 |
+| Dérive maximale en mm | 149,03 | 9,70 |
+| Poses neutres de plus de 1 s | 16 | 0 |
+| Temps cumulé dans ces poses, en secondes | 74,5 | 0 |
+| Attentes sans tâche ni appui de plus de 20 s | 4 | 0 |
+| Temps médian de la foule par pas de mesure en µs | 6 035 | 3 088 |
+
+Sur ce passage complet de 59 secondes avec les tenues régénérées, aucune paire à moins de 4 m ne partage la même posture. L’ancien jeu ne nommait pas ces attitudes. Les alarmes portent sur les déplacements réels au-delà de 0,12 m/s. Le seuil du cap est de 15 degrés en ligne droite et 25 en virage. L’appui est mesuré dans le monde sur le talon ou la plante du pied pendant le verrouillage complet. Les plans éloignés qui omettent les corrections des jambes ne sont pas inclus dans le décompte des semelles. Le temps processeur est celui du compteur de la foule à 12 pas par seconde sur une machine partagée. La charge de la machine varie entre deux mesures. La couche d’animation n’ajoute ni surface, ni appel de dessin, ni texture au jeu. Les accessoires sont issus de la réserve existante.
+
+Les anciennes coordonnées de Tunis restent dans les rendez-vous de quartiers.gd et les haltes et parasols de place_foule.gd. Aucun emplacement n’a été recalculé.
+
+Avant correction, la pose neutre la plus longue durait 12,08 secondes. Les durées s’additionnent entre figurants. Pour les images, lancer `res://foule/outils/photos_postures.tscn` en 1280 × 720 avec VUES et `--partie=1` à `4`. Les six colonnes montrent le pressé, le flâneur, l’ancien, le porteur, l’enfant et le lettré. Les deux vues de chaque instant du virage partagent le même pas physique. La ruelle utilise la caméra de vie.cfg et le jeu à 17 h. Avec --matin, le même cadre est repris à 9 h.
+
+## Marche et équilibre en pleine rue
+
+La marche avait déjà les genoux fléchis dans les cinq bibliothèques de gestes. Sur le corps droit, le bassin ne montait que de 12 mm. À un quart du cycle la jambe restait pliée à 29°. Le verrouillage des semelles pouvait en plus retenir le pied avant le contact. La version voûtée additionnait une flexion du dos et une inclinaison de la tête.
+
+La [description des phases de marche de l’AAPM&R](https://now.aapmr.org/biomechanics-normal-gait/) et la [figure 5 des courbes cinématiques de marche](https://cris.vub.be/ws/portalfiles/portal/289893604/Lower_limb_kinematic_kinetic_EMG_and_pressure_data_for_an_extensive_set_of_locomotion_activities_preprint_.pdf#page=20) servent de repères. On retrouve la prise de poids sur le genou vers 12 %, l’extension au milieu de l’appui, la hanche ouverte et la cheville qui déroule avant le décollage, puis le pic du genou vers 70–75 %. Les angles de hanche ci-dessous prennent la verticale comme référence pour la cuisse, ceux de cheville mesurent le pied par rapport au tibia avec zéro à angle droit. Les zéros diffèrent de ceux du laboratoire. La comparaison porte sur les phases et l’amplitude, sans supposer que tous les marcheurs ont le même cycle.
+
+| Cycle à 1,4 m/s, corps droit avant correction des appuis | Hanche avant → après | Genou | Cheville |
+| --- | ---: | ---: | ---: |
+| 0 % | 26 → 26 | 4 → 7 | −11 → −2 |
+| 12,5 % | 25 → 20 | 26 → 16 | 1 → −4 |
+| 25 % | 14 → 3 | 29 → 6 | 16 → 3 |
+| 37,5 % | 1 → −8 | 26 → 8 | 21 → 13 |
+| 50 % | −15 → −9 | 13 → 26 | 9 → 15 |
+| 62,5 % | −26 → −1 | 4 → 46 | −34 → −11 |
+| 75 % | 2 → 24 | 54 → 59 | −14 → −4 |
+| 87,5 % | 28 → 35 | 53 → 33 | 17 → −4 |
+
+À la fabrication des gestes, le déroulé du pied, la longueur de chaque segment et le pli du genou imposent la hauteur de la hanche. Le bassin monte de 4,74 cm pendant le pas ordinaire. Le dos compense l’inclinaison du bassin. Les trois vitesses ont des pas distincts. Une robe limite l’allongement du pas. Le héros partage la bibliothèque, sans modification de ses commandes ni de l’escalade.
+
+### Vérifier avec les vêtements en place
+
+- `res://foule/outils/essai_postures.tscn -- --double` sans fenêtre à 30 images/s. Le contrôle observe les squelettes après animation, sur sol horizontal, à une vitesse de 1,32 m/s multipliée par l’échelle. Il mesure le pas entre deux talons successifs. Les 48 figurants et le héros donnent 6,5 à 7,7° au milieu de l’appui, 57,9 à 60,9° en vol. L’oscillation médiane du bassin vaut 4,2 cm et le pas médian 66,8 cm, ramenés à la taille de référence.
+- Au repos, le centre estimé doit rester au-dessus de la semelle porteuse. Les deux mains sont mesurées sur la peau et le tissu déformés, en tenant compte du déplacement des sommets par le nuanceur. La distance minimale signée doit rester dans [0, 15[ mm, avant et après correction par la taille. Voir [le protocole de contrôle et les données de coupe](../corps/naturel/BRANCHEMENT.md).
+- `res://foule/outils/essai_flux.tscn` sans fenêtre à 15 images/s. Une minute par heure à 9, 10, 13 et 17 h, à raison de deux relevés par seconde. Le test distingue un tronçon vide et un cadre vide. Sur la rue témoin à 9 h le cadre était vide pendant 14 s. Les entrées de rue servent maintenant de destinations dans les deux sens, en gardant la réserve, ses quotas et la priorité de la prière. La mesure concerne ce cadrage, sans garantie sur les rues en chantier.
+- `res://foule/outils/photos_rue.tscn` avec Forward+, 1 920 × 1 080, 30 images/s fixes et `VUES` défini. Lancer séparément avec `-- --partie=1` (homme, femme), 2 (ancien, enfant), 3 (attitudes), 4 (ruelle sur trente secondes à 10 images/s fixes), 5 (face). C’est la scène de balade à 10 h en qualité Belle. Le soleil, l’exposition et les autres passants restent actifs. Un sujet de la réserve est dirigé à vitesse constante pour cadrer les huit phases. Seule la vue fixe de la ruelle laisse tous les trajets libres. Les anciennes planches de studio ne servent plus de référence de couleur.
+
+Deux passages courts aux dix-huit haltes donnent 539 et 531 présences, 501 et 520 appuis. Aucun défaut de cap ou de main levée. La dérive maximale est de 4,34 et 1,94 mm. Le passage long à 9 h suit 399 appuis et 258 présences sans défaut. La correction après les modificateurs ne reprend la jambe que si l’écart de la cheville à la cible dépasse 2 mm pendant un appui complet. Elle garde les longueurs de cuisse et de tibia. Le compteur de foule donne 3 085 et 4 185 µs par pas en médiane sur les deux passages courts, 2 969 µs sur le parcours long à 9 h. Le dernier parcours complet donne 673 présences, 1 494 appuis et 17,12 mm de dérive maximale sans échec, pour une médiane de 4 088 µs par pas contre 3 088 µs au précédent relevé complet. Le lanceur a arrêté le processus à 89 secondes après le verdict, pendant la fermeture. La machine est partagée et la charge diffère entre les parcours. Aucun maillage, texture ou appel de dessin supplémentaire par corps.
 
 ## Matières et prises
 
@@ -139,6 +220,6 @@ Les relevés de 9 h et 13 h précèdent le retrait du délai de conversation ent
 
 Les six premières vues ont été faites en OpenGL de compatibilité. Le rendu diffère de la qualité haute, en particulier dans les ombres et la brume. La prise groupée a enregistré les quatre premières bandes en 128,3 s et la cinquième en 138 s. La première paire inclut la compilation des matériaux. Le délai des parties 1 et 2 séparées reste à confirmer. Les photos de détail ont depuis été refaites sous Vulkan en 15,6 s et la planche des pigeons sous OpenGL en 32,4 s. Sur cette machine, le chargement de la ville sous Vulkan dépasse 110 s. Un contrôle séparé sous Vulkan, avec les modules de lumière et de faune seuls, a vérifié la couleur de huit pigeons aux mêmes distances. Quelques doigts s’enfoncent dans les anses, surtout au cabas.
 
-Le passage à pied a buté contre un passant. Le nouvel écart après un contact prolongé laisse au choc initial son mouvement. Sur la reprise, seul un mur bloque le parcours, avec un prochain point de navigation à 1,2 m et 1,1 m plus haut. La balade complète avait obtenu 19 contrôles sur 20.
+La balade de base, les gestes, les contacts, les liens, le village et la prière passent. L’essai des liens attend la fin du peuplement avant de lancer son coureur. Sans cette attente, en 20 images par seconde, le choc avait lieu avant la première mise à jour des passants. Après correction, à 20 comme à 30 images par seconde, le pas de rattrapage intervient 0,13 s après le choc. L’essai parcours donne 18 contrôles sur 20, dont les quatre contrôles de traversée des passants. Les blocages à pied et au galop en ville persistent en rejouant les mêmes trajets avec les 48 passants retirés et le module de foule désactivé. Les journaux du témoin indiquent les mêmes murs et repères sans accès. Ce constat est limité à la version de la ville testée.
 
-Le porteur abaisse sa charge en se penchant sans la lâcher au sol. Le filet et la conduite de l’âne restent hors de cette série. Les objets des gestes utilisent les mains du squelette. Les bandes ne permettent pas de vérifier chaque contact des doigts.
+Sur les seuils, le porteur pose le seau au sol, souffle puis le reprend. Les autres charges restent tenues. Le filet et la conduite de l’âne restent hors de cette série. Les objets des gestes utilisent les mains du squelette. Les bandes ne permettent pas de vérifier chaque contact des doigts.

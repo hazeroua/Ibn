@@ -275,12 +275,11 @@ func _verifier_prise(objet: MeshInstance3D,main: Vector3,charge: StringName) -> 
 
 ## Même lumière et mêmes passants sur un fond de terre cuite neutre.
 ## Les façades hors cadre n'ont pas à être chargées pour ces gros plans.
-func _planches() -> void:
+func _studio() -> void:
 	seed(1347)
 	Heure.set_process(false)
 	Heure.regler(9.5)
 	Reglages.qualite = 2
-	var base := Vector3.ZERO
 	var soleil := (load("res://lumiere/lumiere.tscn") as PackedScene).instantiate() as Lumiere
 	add_child(soleil)
 	cadre = Camera3D.new()
@@ -325,6 +324,10 @@ func _planches() -> void:
 	soleil._astre.directional_shadow_max_distance = 6.0
 	for couche in soleil.find_children("*","CanvasLayer",true,false):
 		couche.hide()
+
+func _planches() -> void:
+	await _studio()
+	var base := Vector3.ZERO
 	var taille := Vector2i(512,720)
 	var planches: Array[Image] = []
 	for i in 2:
@@ -346,7 +349,7 @@ func _planches() -> void:
 			# terminés. Lire la seconde main pendant la pose, comme la première.
 			p.geste.modification_processed.connect(func() -> void:
 				var bras := p.geste.libre
-				seconde_main = bras.s.to_global(bras.attache().origin))
+				seconde_main = bras.os.to_global(bras.attache().origin))
 		var cote := p.geste.fixe.cote
 		var arriere := charge==&"fagot" or charge==&"sac"
 		var centre := base+Vector3.UP*(1.09 if charge==&"ballot" else .93)

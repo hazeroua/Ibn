@@ -265,3 +265,23 @@ func issue(p: PassantFoule, cap: float, precedente: Vector3) -> Vector3:
 		sortie = (mur + Vector3(-mur.z,0,mur.x) * p._fuite_cote).normalized()
 	return sortie
 
+## Ne jamais annuler en boucle le démarrage sur un sol légèrement incliné.
+func dans_le_cap(p: PassantFoule, avant: Vector3, reel: Vector3, delta: float) -> Vector3:
+	var z := p.global_basis.z
+	var avance := z.dot(reel)
+	if avance>=0. or avance<-.28: return reel
+	var ecart := p.global_basis.x.dot(reel)
+	if absf(ecart)*delta>.0015 or absf(ecart)<-avance*.24: return reel
+	p.global_position-=p.global_basis.x*(ecart*delta)
+	return (p.global_position-avant)/delta
+
+func attendre_passage(p: PassantFoule,delta: float) -> bool:
+	if p._tentatives<2 or partenaire or tache: return false
+	# Attendre calmement que le passage se libère avant de repartir.
+	p.bloque = maxi(3,p._tentatives)
+	p.etat = PassantFoule.Etat.PAUSE
+	p.attente = 2.8
+	p.sans_but = false
+	p.poser(&"attendre")
+	p._immobile(delta)
+	return true

@@ -1,74 +1,97 @@
 extends RefCounted
-## Bibliothèque commune par maintien, variantes des seules pistes au repos.
-## Jambes, marqueurs et fondus restent ceux du film. Le héros et les orants
-## gardent leurs propres bibliothèques.
-static var _films: Dictionary[String, AnimationLibrary] = {}
-static var _marches: Dictionary[String, Animation] = {}
-const BALANCIER := {&"marche_lente":.174,&"marche":.296,&"marche_vive":.392,&"trot":.51,&"course":.59}
-# Une marche d'escalier peut faire perdre le sol pendant une pose. Le
-# passant garde ses bras disponibles au lieu de prendre l'élan du saut.
-const REPOS := [&"repos",&"attendre",&"parler",&"ecouter",&"vendre",&"assis",&"assis_siege",&"monter",&"tomber"]
+## La réserve partage les mêmes pistes natives. Seules les jambes de la
+## marche viennent du cycle de déplacement avec ses marqueurs de contact.
+const Limites := preload("res://corps/naturel/limites.gd")
+const Prises := Limites.PRISES
+const REPOS := [&"appui_g",&"appui_d",&"non_g",&"non_d"]
+const ETATS := REPOS+[&"bas",&"dialogue_assis"]
+static var carrures := ConfigFile.new()
+static var arbres: Dictionary[AnimationNodeBlendTree,AnimationNodeBlendTree]={}
+static var films: Dictionary[String,Animation]={}
 
-# Quatre placements du coude et trois orientations par main. Le rythme du
-# souffle reste celui du clip. Aucune pose supplémentaire à mélanger en jeu.
-const DEBOUT := [Vector2(-.246,.02),Vector2(-.067,.084),Vector2(.039,.235),Vector2(.167,.461)]
-const ASSIS := [Vector2(-.207,-.125),Vector2(-.07,.15),Vector2(.163,-.112),Vector2(.301,.08)]
+static func _arbre(source: AnimationNodeBlendTree) -> AnimationNodeBlendTree:
+	if arbres.has(source): return arbres[source]
+	var t := source.duplicate(true) as AnimationNodeBlendTree
+	var x := t.get_node(&"etat") as AnimationNodeTransition
+	assert(x!=source.get_node(&"etat"))
+	var debut := x.input_count
+	x.input_count=debut+ETATS.size()
+	x.xfade_time=.32
+	for i in ETATS.size():
+		var n: StringName=ETATS[i]
+		var clip := AnimationNodeAnimation.new()
+		clip.animation=StringName("corps/"+String(n))
+		var lecture := StringName("clip_"+String(n))
+		t.add_node(lecture,clip)
+		t.add_node(n,AnimationNodeTimeSeek.new())
+		t.connect_node(n,0,lecture)
+		x.set_input_name(debut+i,n)
+		x.set_input_reset(debut+i,true)
+		t.connect_node(&"etat",debut+i,n)
+	arbres[source]=t
+	return t
 
 static func installer(c: CorpsAnime) -> void:
+	var arbre := c.get_node(^"Arbre") as AnimationTree
+	arbre.tree_root=_arbre(arbre.tree_root)
 	var lecteur := c.get_node(^"Gestes") as AnimationPlayer
 	var source := lecteur.get_animation_library(&"corps")
-	var cle := source.resource_path + ("/cape" if c.traine else "")
-	var large := cle.contains("large") or cle.contains("ventre")
-	var gain := .82 if cle.contains("voute") else (.90 if large else 1.0)
-	if not _films.has(cle):
-		var films := AnimationLibrary.new()
-		for nom in source.get_animation_list():
-			var a := source.get_animation(nom).duplicate() as Animation
-			_alleger(a,c.traine,nom in [&"parler",&"vendre",&"ecouter"])
-			if BALANCIER.has(nom) or nom in REPOS:
-				if cle.contains("voute") and nom!=&"monter" and nom!=&"tomber":
-					_redresser(a)
-				if nom==&"trot" or nom==&"course":
-					for sens in [-1,1]:
-						_pistes(a,sens,nom,gain,large,-1)
-				elif nom in REPOS:
-					# Le repos n'a pas besoin de 127 échantillons par os.
-					for voie in a.get_track_count():
-						for k in range(a.track_get_key_count(voie)-2,0,-1):
-							if k%3!=0:
-								a.track_remove_key(voie,k)
-			elif nom==&"marteler":
-				_frappe(a)
-			films.add_animation(nom,a)
-		_films[cle] = films
-	var perso := AnimationLibrary.new()
+	var profil: StringName=c.get_meta(&"personne")
 	var numero := int(c.get_meta(&"identite"))
-	# Appui d'un côté, main disponible de l'autre. Alterner les couples
-	# sans mettre les deux poignets au neutre de la marche en même temps.
-	var choix := (79*numero+17)%128
-	var paire := choix>>4
-	if paire>=4:
-		paire+=1
-	var droit := (choix&3)+4*(paire%3)
-	var gauche := ((choix>>2)&3)+4*floori(paire/3.0)
-	for nom in _films[cle].get_animation_list():
-		var a := _films[cle].get_animation(nom)
-		if nom in REPOS and nom not in [&"parler",&"vendre",&"ecouter"]:
-			a = a.duplicate()
-			_pistes(a,1,nom,1,large,droit)
-			_pistes(a,-1,nom,1,large,gauche)
-		elif nom in [&"marche_lente",&"marche",&"marche_vive"]:
-			var allure := (numero*5+3*(numero>>4))%16
-			var id := "%s/%s/%d"%[cle,nom,allure]
-			if not _marches.has(id):
-				a = a.duplicate()
-				for sens in [-1,1]:
-					_pistes(a,sens,nom,gain,large,allure)
-				_marches[id] = a
-			a = _marches[id]
-		perso.add_animation(nom,a)
+	var suffixe := "_M" if numero%2 else ""
+	var marche := "marche_25" if c.get_meta(&"femme") else "Walk_Loop"
+	if profil in [&"ancien",&"lettre"]: marche="marche_75"
+	if profil==&"marchand": marche="marche_50"
+	var collection := AnimationLibrary.new()
+	var coupe := str(c.get_meta(&"couture",""))+("+" if c.get_meta(&"dessus","")!="" else "")
+	if not coupe.is_empty() and carrures.get_sections().is_empty(): carrures.load("res://corps/naturel/carrures.cfg")
+	for i in REPOS.size():
+		var nom := "Idle_Loop" if i<2 else "Idle_No_Loop"
+		if profil==&"porteur": nom+="_fort"
+		if i%2: nom+="_M"
+		collection.add_animation(REPOS[i],_attendre(nom,coupe))
+	var libre := collection.get_animation(REPOS[numero%4])
+	for nom in source.get_animation_list():
+		var a: Animation
+		match nom:
+			&"repos",&"attendre",&"monter",&"tomber": a=libre
+			&"parler",&"vendre": a=Prises.get_animation("Idle_Talking_Loop"+suffixe)
+			&"ecouter": a=collection.get_animation(REPOS[2+numero%2])
+			&"assis_siege": a=Prises.get_animation("Sitting_Idle_Loop"+suffixe)
+			&"en_selle",&"en_selle_galop": a=source.get_animation(nom)
+			_:
+				var pas := nom in [&"marche_lente",&"marche",&"marche_vive",&"marche_vieux"]
+				var cle := str(source.resource_path,"/",nom,"/",marche+suffixe if pas else "")
+				if not films.has(cle):
+					a=source.get_animation(nom).duplicate() as Animation
+					if pas:
+						_marcher(a,Prises.get_animation(marche+suffixe),numero%2!=0)
+					else:
+						if nom==&"marteler": _frappe(a)
+						Limites.borner(a)
+					films[cle]=a
+				a=films[cle]
+		collection.add_animation(nom,a)
+	collection.add_animation(&"bas",Prises.get_animation("Crouch_Idle_Loop"+suffixe))
+	collection.add_animation(&"dialogue_assis",Prises.get_animation("Sitting_Talking_Loop"+suffixe))
 	lecteur.remove_animation_library(&"corps")
-	lecteur.add_animation_library(&"corps",perso)
+	lecteur.add_animation_library(&"corps",collection)
+
+static func _marcher(a: Animation,source: Animation,miroir: bool) -> void:
+	# La gauche d'une prise inversée part au deuxième demi-pas.
+	# Échantillons en phase avec le talon gauche du déplacement local.
+	for i in source.get_track_count():
+		var voie := source.track_get_path(i)
+		var os := String(voie.get_subname(0))
+		if os.right(1) not in ["G","D"] or os.left(-1) in ["cuisse","tibia","pied","orteils"]: continue
+		var ancien := a.find_track(voie,Animation.TYPE_ROTATION_3D)
+		if ancien>=0: a.remove_track(ancien)
+		var j := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(j,voie)
+		for k in 31:
+			var u := float(k)/30.
+			var t := fposmod(u+(.5 if miroir else 0.),1.)*source.length
+			a.rotation_track_insert_key(j,u*a.length,source.rotation_track_interpolate(i,t))
 
 static func _voie(a: Animation, nom: String) -> int:
 	var chemin := NodePath("Squelette:"+nom)
@@ -81,89 +104,7 @@ static func _voie(a: Animation, nom: String) -> int:
 			a.track_remove_key(voie,k)
 	return voie
 
-static func _pistes(a: Animation, sens: int, nom: StringName, gain: float, large: bool, nuance: int) -> void:
-	var c := "D" if sens>0 else "G"
-	var amplitude := float(BALANCIER.get(nom,0))*gain
-	var assis := nom==&"assis" or nom==&"assis_siege"
-	var rapide := nom==&"trot" or nom==&"course"
-	var epaule := _voie(a,"epaule"+c)
-	var bras := _voie(a,"bras"+c)
-	var avant := _voie(a,"avantBras"+c)
-	var main := _voie(a,"main"+c)
-	var radius := _voie(a,"radius"+c)
-	var deltoide := _voie(a,"deltoide"+c)
-	var coude := _voie(a,"coude"+c)
-	var tenue := Vector2.ZERO
-	var tour := -.074
-	var largeur := .218 if large else .203
-	if amplitude>0 and not rapide:
-		# Une marche courte laisse les coudes plus souples. L'asymétrie
-		# n'affecte ni la phase de la foulée ni le battement de la main.
-		var port := nuance%4
-		var souple := (nuance>>2)&1
-		var devant := float((nuance>>3)&1)
-		largeur += .097 if (port & (1 if sens==1 else 2))!=0 else -.048
-		tour += .321 if souple else -.321
-		tenue = Vector2(.078*devant-.066,.278*devant+.036*souple)
-		amplitude *= 1.08-.18*devant
-	elif nuance>=0:
-		tenue = ASSIS[nuance%4] if assis else DEBOUT[nuance%4]
-		tour = (.91 if assis else -.074)+(floori(nuance/4.0)-1)*.92
-	var n := 32 if amplitude>0 else 8
-	for k in n+1:
-		var u := float(k)/n
-		var t := u*a.length
-		# Talon G à 0, écart maximal des pieds 6 à 7 % de cycle après.
-		var phase := TAU*(u-.061)
-		var arc := sens*amplitude*cos(phase)
-		var suite := sens*amplitude*cos(phase-.22)
-		var fin := sens*amplitude*cos(phase-.44)
-		var souffle := sin(TAU*u) if amplitude==0 else 0.0
-		var ouverture := largeur+.007*sens*souffle
-		var pli := (1.14 if rapide else .222)+.31*suite+.016*souffle
-		var haut := arc-.45*(1.14 if rapide else .222)+.058+.009*sens*souffle
-		if assis:
-			# Sur les cuisses. Les mains sont en avant dès le fondu vers le siège.
-			haut = .32+.026*souffle
-			pli = .99-.04*souffle
-			ouverture = .146
-		a.rotation_track_insert_key(epaule,t,Quaternion.from_euler(Vector3(0,sens*arc*.17,.025*sens*souffle)))
-		var q := Quaternion.from_euler(Vector3(haut+tenue.x,.058*sens,ouverture*sens))
-		var r := Quaternion(Vector3.RIGHT,pli+tenue.y)
-		a.rotation_track_insert_key(bras,t,q)
-		a.rotation_track_insert_key(avant,t,r)
-		a.rotation_track_insert_key(deltoide,t,Quaternion.IDENTITY.slerp(q,.5))
-		a.rotation_track_insert_key(coude,t,Quaternion.IDENTITY.slerp(r,.5))
-		a.rotation_track_insert_key(main,t,Quaternion.from_euler(Vector3(-.19 if assis else -.11*fin-.048*souffle,tour*sens,-.055*sens)))
-		if k==0:
-			a.rotation_track_insert_key(radius,t,Quaternion(Vector3.UP,.60*tour*sens))
-
-# La pose des phalanges persiste entre deux intentions. Ne pas la remélanger
-# avec chaque allure, même à vingt mètres. Les gestes de métier gardent leur prise.
-static func _alleger(a: Animation, cape: bool, garder: bool) -> void:
-	for voie in range(a.get_track_count()-1,-1,-1):
-		var os := String(a.track_get_path(voie).get_subname(0))
-		if not cape and os.begins_with("cape"):
-			a.remove_track(voie)
-		elif garder:
-			continue
-		elif os.begins_with("pouce") or os.begins_with("index") or os.begins_with("majeur") or os.begins_with("annulaire") or os.begins_with("auriculaire"):
-			a.remove_track(voie)
-
-# Corriger le maintien du film avant le regard, sans bloquer la respiration.
-static func _redresser(a: Animation) -> void:
-	for os: String in ["ventre","torse","cou","tete"]:
-		var voie := a.find_track(NodePath("Squelette:"+os),Animation.TYPE_ROTATION_3D)
-		if voie<0:
-			continue
-		var ajout := Quaternion(Vector3.RIGHT,float({"ventre":.025,"torse":.184,"cou":.222,"tete":-.25}[os]))
-		for i in a.track_get_key_count(voie):
-			var q: Quaternion = a.track_get_key_value(voie,i)
-			a.track_set_key_value(voie,i,ajout*q)
-
-## Garder l'impact à 76 % du film et son rebond. Le poignet de l'ancienne
-## levée passait à moins de 9 cm de l'épaule et retournait le plan du coude.
-## Garder le manche devant le visage, les doigts et l'appui gauche du métier.
+# Conserver la frappe locale et son rebond.
 static func _frappe(a: Animation) -> void:
 	var bras := _voie(a,"brasD")
 	var avant := _voie(a,"avantBrasD")
@@ -177,3 +118,25 @@ static func _frappe(a: Animation) -> void:
 		a.rotation_track_insert_key(avant,a.length*t,Quaternion(Vector3.RIGHT,1.02+.78*h))
 		a.rotation_track_insert_key(poignet,a.length*t,Quaternion.from_euler(Vector3(.19+.23*h,-.18,.04)))
 		a.rotation_track_insert_key(radius,a.length*t,Quaternion(Vector3.UP,-.108))
+
+static func _attendre(nom: String,coupe: String) -> Animation:
+	var prise := Prises.get_animation(nom)
+	if not carrures.has_section_key(coupe,nom): return prise
+	var cle := coupe+"/"+nom
+	if films.has(cle): return films[cle]
+	var a := prise.duplicate() as Animation
+	var angles: PackedVector2Array=carrures.get_value(coupe,nom)
+	for i in 2:
+		var cote := "D" if i else "G"
+		var j := a.find_track(NodePath("Squelette:bras"+cote),Animation.TYPE_ROTATION_3D)
+		var d := a.find_track(NodePath("Squelette:deltoide"+cote),Animation.TYPE_ROTATION_3D)
+		for k in a.track_get_key_count(j):
+			var t := a.track_get_key_time(j,k)/a.length*(angles.size()-1)
+			var n := mini(floori(t),angles.size()-2)
+			var ouverture := clampf(angles[n].lerp(angles[n+1],t-n)[i]-(.088 if coupe=="mere" else .046),-.135,-.093 if coupe=="mere" else -.008)
+			var q: Quaternion=a.track_get_key_value(j,k)
+			q=Quaternion(Vector3.RIGHT,(-.041 if coupe=="mere" else -.057))*Quaternion(Vector3.BACK,ouverture if i else -ouverture)*q
+			a.track_set_key_value(j,k,q)
+			a.track_set_key_value(d,k,Quaternion.IDENTITY.slerp(q,.5))
+	films[cle]=a
+	return a

@@ -173,7 +173,8 @@ func _preparer_protections(nombre: int) -> void:
 func _fabriquer(i: int) -> void:
 	var options := {"femme": false, "age": &"vieux"} if i == 0 else {"femme": false, "age": 40 if i % 3 else 24}
 	var c := preload("res://corps/couture/personne.gd").passant(500 + i, options) as CorpsAnime
-	var qui: StringName = c.get_meta(&"personne")
+	# Le support des paumes dépend aussi de la coupe du giron.
+	var qui := StringName(str(c.get_meta(&"couture"),"/",c.get_meta(&"dessus","")))
 	var o := StaticBody3D.new()
 	o.collision_layer = 0
 	o.collision_mask = 0
@@ -201,7 +202,9 @@ func _fabriquer(i: int) -> void:
 		c.free()
 	else:
 		c.phase = 0.0
+		preload("res://foule/gestes/donnees/foulee.gd").installer(c)
 		o.add_child(c)
+		preload("res://corps/naturel/relais.gd").new().installer(c)
 		_clef[qui] = c
 		meneurs.append(c)
 	orants.append(o)

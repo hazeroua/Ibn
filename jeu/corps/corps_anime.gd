@@ -4,7 +4,7 @@ extends Node3D
 ## `animer(vitesse_locale, au_sol, delta)` à chaque pas de physique, `poser(nom)`, `regarder(point)`.
 
 ## Distance d'un cycle (deux pas) selon la vitesse : la même table que corps/outils/gestes.mjs.
-const FOULEE: Array[Vector2] = [Vector2(0.0, 0.5), Vector2(0.8, 1.0), Vector2(1.4, 1.4), Vector2(1.9, 1.56), Vector2(3.4, 2.4), Vector2(5.4, 3.26)]
+const FOULEE: Array[Vector2] = [Vector2(0.0, 0.5), Vector2(0.8, 1.24), Vector2(1.4, 1.4), Vector2(1.9, 1.48), Vector2(3.4, 2.4), Vector2(5.4, 3.26)]
 ## Poses du contrat, et métiers : le nom de l'état dans l'arbre d'animation.
 const ETATS: Dictionary[StringName, StringName] = {
 	&"debout": &"sol", &"en_selle": &"en_selle", &"assis": &"assis", &"assis_siege": &"assis_siege", &"priere": &"priere",
@@ -52,6 +52,7 @@ var traine := true
 var phase := 0.0
 var rythme := 1.0
 var longueur := 1.0
+var pas_robe := false
 var amplitude := 1.0
 ## Geste de `poser(&"travail")`, selon le métier.
 var travail := &"marteler"
@@ -315,6 +316,8 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 		_pieds.cote = cote*smoothstep(0.65,0.96,absf(cote))
 		var allure := _vitesse * longueur * (1.0 - 0.24 * absf(_virage))
 		_marche = move_toward(_marche, smoothstep(0.015, 0.78, allure), delta * (6.7 if v > 0.2 else 4.9))
+		if pas_robe:
+			allure = minf(allure, 1.12)
 		arbre.set(P_VITESSE, allure)
 		arbre.set(P_BOUGE, _marche*(1-0.8*absf(_pieds.cote)))
 		# Distance réelle / longueur du cycle mélangé, même au départ et en virage.
@@ -386,7 +389,7 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 		if _fin:
 			_exprimer(delta)
 	var duree := delta
-	if pose != &"priere" and pose != &"debout" and pose != &"en_selle":
+	if pose != &"priere" and pose != &"debout" and pose != &"en_selle" and pose != &"assis" and pose != &"assis_siege":
 		duree *= rythme * (1.0 + 0.075 * sin(_temps * 1.41))
 	arbre.advance(duree)
 	if _manuel or (sobre and _niveau == 0 and not rang and pose!=&"priere"):
@@ -398,6 +401,8 @@ func animer(vitesse_locale: Vector3, au_sol: bool, delta: float) -> void:
 
 func anticiper(direction: Vector3, delta: float) -> void:
 	if direction.length_squared()>0.01:
+		if sobre and not _souplesse.passant and get_parent() is CharacterBody3D:
+			preload("res://corps/cap_de_marche.gd").acteur(get_parent(),direction,delta)
 		_intention = direction
 		_fin_regard = 0.08
 	else:
@@ -428,12 +433,10 @@ func poser(nom: StringName) -> void:
 		_marche = 0.0
 		_changer(travail if nom == &"travail" else ETATS[nom])
 
-
 ## Décale son geste, pour que deux voisins posés au même instant ne bougent pas ensemble. À faire hors de vue : le geste saute.
 func decaler() -> void:
 	arbre.advance(0.0)
 	arbre.advance(phase)
-
 
 ## Suite de la prière, à `depuis` secondes de son début (un tour dure 40 s et recommence) : debout, incliné, debout, prosterné,
 ## assis, prosterné. Donner à tous la même horloge ; qui arrive en retard rejoint le rang au bon moment.
@@ -444,7 +447,6 @@ func prier(depuis: float = 0.0) -> void:
 	_changer(&"priere")
 	arbre.advance(0.0)
 	arbre.advance(fposmod(depuis, 40.0))
-
 
 ## Tourne la tête et les yeux vers un point du monde. Un point derrière lui, ou aucun, et le regard revient devant.
 func regarder(point: Vector3) -> void:
@@ -463,7 +465,6 @@ static func foulee(v: float) -> float:
 		if v <= FOULEE[i].x:
 			return remap(v, FOULEE[i - 1].x, FOULEE[i].x, FOULEE[i - 1].y, FOULEE[i].y)
 	return FOULEE[FOULEE.size() - 1].y * v / FOULEE[FOULEE.size() - 1].x
-
 
 ## Près : tout. Plus loin, ou dans le dos de la caméra : moins souvent, sans appuis, sans regard et sans étoffe calculée.
 func _mesurer() -> void:
@@ -530,7 +531,7 @@ func _changer(etat: StringName) -> void:
 func _suivre_du_regard(delta: float) -> void:
 	var haut := 1.62 * echelle
 	var coup := sin(_lacet) + 0.29 * sin(3.2 * _lacet)
-	var repos := Vector3(coup * 1.2 - 1.9 * _virage, haut - 0.35 + 0.13 * sin(_lacet * 1.8), -5.0)
+	var repos := Vector3(coup * 1.2 - 1.9 * _virage, haut - lerpf(.35,.03,_marche) + .065 * sin(_lacet * 1.8), -5.0)
 	_lacet += delta * 0.37 * rythme
 	var but := repos
 	var voulu := 0.0
@@ -563,7 +564,6 @@ func _regler_detail(surface: MeshInstance3D) -> void:
 	var biais := 0.72 if Reglages.qualite == 0 else (1.22 if Reglages.qualite >= 2 else 1.0)
 	if not is_equal_approx(surface.lod_bias, biais):
 		surface.lod_bias = biais
-
 
 ## Direction d'acteur facultative, indépendante du geste des bras.
 func exprimer(humeur: StringName = &"repos", intensite := 1.0) -> void:

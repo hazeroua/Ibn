@@ -13,6 +13,9 @@ var virage := 0.0
 var elan := 0.0
 var temps := 0.0
 var amplitude := 1.0
+var repos_force := 0.
+var maintien := 0.
+var allure := Vector4(0,1,0,1)
 var geste := &""
 var vente := false
 var _offre := 0.0
@@ -35,7 +38,7 @@ func _sur_plan(s: Skeleton3D, delta: float) -> bool:
 	var position := s.global_position
 	# Dans le rayon d'une rencontre, garder les ancres monde dès l'approche.
 	var proche := Monde.heros and position.distance_squared_to(Monde.heros.global_position)<6.25
-	if proche or not _pieds.active or _pieds.recuperation>=0 or choc>0 or passant.equilibre._reprise>0 or epaule!=0 or absf(virage)>.025 or absf(elan)>.04 or absf(_pieds.cote)>.01 or depart>0:
+	if proche or maintien>0 or not _pieds.active or _pieds.recuperation>=0 or choc>0 or passant.equilibre._reprise>0 or epaule!=0 or absf(virage)>.025 or absf(elan)>.04 or absf(_pieds.cote)>.01 or depart>0:
 		_plat = false
 		_stable = 0
 		_sonde = 0
@@ -61,7 +64,7 @@ func _sur_plan(s: Skeleton3D, delta: float) -> bool:
 
 func preparer(s: Skeleton3D, pieds: PiedsAuSol) -> void:
 	_pieds = pieds
-	for nom: String in ["piedG", "piedD", "ventre", "torse", "cou", "tete", "brasG", "brasD", "avantBrasG", "avantBrasD", "mainG", "mainD"]:
+	for nom: String in ["piedG", "piedD", "ventre", "torse", "cou", "tete", "brasG", "brasD", "avantBrasG", "avantBrasD", "mainG", "mainD", "bassin"]:
 		_os.append(s.find_bone(nom))
 	s.add_child(self)
 	s.move_child(self, pieds.get_index())
@@ -87,6 +90,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var arret := 1.0 - pas
 	var respire := sin(temps * 1.86 + 0.27 * sin(temps * 0.61))
 	var repos := tanh(appui_prefere + (2.45 if passant else 3.2) * sin(temps * 0.53 + 0.42 * sin(temps * 0.39)))
+	if repos_force!=0.:
+		repos = lerpf(repos,signf(repos_force),absf(repos_force))
 	var avance := clampf((d.z - g.z) * 1.75, -1.0, 1.0) * pas
 	# Le droit monte : tout le poids passe à gauche (abscisse négative).
 	var cible := clampf((g.y - d.y) * 16.0, -1.0, 1.0) * pas + repos * arret
@@ -97,26 +102,37 @@ func _process_modification_with_delta(delta: float) -> void:
 	_appui = move_toward(_appui,cible,delta/0.09)
 	_bras = lerpf(_bras, avance, 1.0 - exp(-delta/0.065))
 	_retard = lerpf(_retard, _bras, 1.0 - exp(-delta/0.10))
-	var incline := _appui * amplitude
+	var incline := _appui * amplitude * lerpf(1.,allure.w,pas)
 	var souffle := arret * respire
-	var torsion := 0.052 * avance * amplitude
+	var ordinaire := pas * (1.0 - smoothstep(1.95, 2.85, _pieds.vitesse))
+	var torsion := lerpf(.052,.012,ordinaire) * avance * amplitude * allure.y
 	var anticipation := 0.0
+	var bascule := allure.x*pas
 	_offre = move_toward(_offre, 1.0 if vente else 0.0, delta * 3.2)
 	if libre:
 		_pieds.poids = Vector3(0.018 * incline, -0.008 * absf(elan) - 0.004 * absf(incline) + 0.004 * souffle, -0.019 * elan)
-		_pieds.roulis = -0.028 * incline
+		# Le transfert et le roulis du pas sont déjà dans le film. Les
+		# ajouter deux fois fait perdre plusieurs centimètres à la jambe.
+		_pieds.poids *= 1. - ordinaire
+		_pieds.roulis = -0.028 * incline * (1. - ordinaire)
+		incline *= 1. - .82 * ordinaire
 		anticipation = 0.10 * virage
-		_tourner(s, 2, -0.04 * elan, torsion * 0.45, 0.018 * incline)
+		if passant and pas>.001:
+			# Le talon gauche avance avec le bras droit. La tête compense
+			# la flexion du buste et le bassin revient sous le pied porteur.
+			_tourner(s,6,-allure.z*avance,0.,0.)
+			_tourner(s,7,allure.z*avance,0.,0.)
+		_tourner(s, 2, -bascule - 0.04 * elan, torsion * 0.45, 0.018 * incline)
 		_tourner(s, 3, -0.016 * souffle - 0.03 * elan, torsion + anticipation, 0.035 * incline + virage * 0.054)
 		for i in (2 if bras else 0):
 			var sens := 1.0 if i == 0 else -1.0
-			var balancier := sens * amplitude
+			var balancier := sens * amplitude * (1. - .8 * ordinaire)
 			var retour := balancier * (_bras - _retard)
 			var avant := 0.0
 			if heros:
 				# L'épaule repart d'abord. Le coude s'ouvre au retour du bras
 				# et le poignet finit l'arc sans entraîner toute la manche.
-				avant = smoothstep(-0.2, 0.8, -sens * _bras) * pas * (1.0 - smoothstep(2.0, 3.4, _pieds.vitesse))
+				avant = (1. - .82 * ordinaire) * smoothstep(-0.2, 0.8, -sens * _bras) * pas * (1.0 - smoothstep(2.0, 3.4, _pieds.vitesse))
 			_tourner(s, 6 + i, -0.095 * balancier * _bras + avant * 0.047, 0.0, -0.012 * balancier * souffle - sens*0.06*absf(epaule))
 			_tourner(s, 8 + i, -0.08 * balancier * _retard + 0.035 * pas - avant * (0.105 + 0.16 * retour), 0.0, 0.0)
 			_tourner(s, 10 + i, 0.14 * retour - avant * (0.09 - 0.24 * retour), -0.075 * sens * avant, 0.02 * balancier * souffle)
@@ -135,13 +151,25 @@ func _process_modification_with_delta(delta: float) -> void:
 		if _pieds.active:
 			_pieds.poids = Vector3(0.012*incline,0,0)
 			_pieds.roulis = -0.015*incline
+	if maintien>0.:
+		# Un seul transfert de masse, au-dessus du talon. Le vieux film
+		# décalait déjà le bassin puis on y ajoutait deux inclinaisons.
+		var centre := Vector3(.087*repos_force,.948+.0015*respire,.002)
+		var bassin := _os[12]
+		var q := Quaternion.from_euler(Vector3(-.04,0,.022*repos_force))
+		s.set_bone_pose_rotation(bassin,s.get_bone_pose_rotation(bassin).slerp(q,maintien))
+		var depart_bassin := s.get_bone_pose_position(bassin)
+		s.set_bone_pose_position(bassin,depart_bassin.lerp(centre,maintien))
+		_pieds.poids *= 1.-maintien
+		_pieds.roulis *= 1.-maintien
+		_pieds.repos = maintien
 	if choc>0 or epaule!=0:
 		_tourner(s, 3, -0.155*choc*direction.y, -0.20944*epaule, -0.14*choc*direction.x)
 		if heros:
 			for i in 2:
 				_tourner(s,6+i,0.24*choc,0,(-0.31 if i==0 else 0.31)*choc)
 				_tourner(s,8+i,0.32*choc,0,0)
-	_tourner(s, 4, 0.011 * souffle, anticipation - torsion * 0.55, -0.012 * incline)
+	_tourner(s, 4, bascule*.77 + 0.011 * souffle, anticipation - torsion * 0.55, -0.012 * incline)
 	_tourner(s, 5, 0.033 * elan, anticipation - torsion * 0.45, -0.02 * incline)
 
 

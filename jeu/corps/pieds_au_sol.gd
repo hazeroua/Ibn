@@ -25,6 +25,8 @@ var chercher_sol := true
 ## Le sol se cherche un pas sur `pas_sonde` ; entre deux, la dernière réponse sert.
 var pas_sonde := 1
 var poids := Vector3.ZERO
+var decale := 0.0
+var repos := 0.0
 var roulis := 0.0
 var vitesse := 0.0
 var _en_marche := 0.0
@@ -150,6 +152,44 @@ func _process_modification_with_delta(delta: float) -> void:
 			var g := s.get_bone_global_pose(_pieds[i])
 			s.set_bone_global_pose(_pieds[i], Transform3D(_viser._voulue[i], g.origin))
 
+# Vérification après les autres modificateurs du personnage. TwoBoneIK3D
+# fait le travail courant. Si une correction tardive déplace une cheville
+# en charge, rejoindre la même cible en conservant les longueurs des deux os.
+func affermir(s: Skeleton3D) -> void:
+	for i in 2:
+		if not _pose[i]:
+			continue
+		var pied := s.get_bone_global_pose(_pieds[i])
+		var but := _buts[i]
+		if pied.origin.distance_squared_to(but)<.000004:
+			continue
+		var haut := s.get_bone_global_pose(_cuisses[i])
+		var genou := s.get_bone_global_pose(_tibias[i]).origin
+		var a := haut.origin.distance_to(genou)
+		var b := genou.distance_to(pied.origin)
+		var v := but-haut.origin
+		var limite := a+b-.0004
+		if v.length_squared()>limite*limite:
+			v.y = -sqrt(maxf(.001,limite*limite-v.x*v.x-v.z*v.z))
+		var d := v.length()
+		if d<.01 or d>limite+.0001:
+			continue
+		var axe := v/d
+		var x := (a*a-b*b+d*d)/(2.*d)
+		var pole := (genou-haut.origin).slide(axe)
+		if pole.length_squared()<.0001:
+			pole = (-haut.basis.z).slide(axe)
+		var vers := axe*x+pole.normalized()*sqrt(maxf(0.,a*a-x*x))
+		haut.basis = Basis(Quaternion((genou-haut.origin).normalized(),vers.normalized()))*haut.basis
+		s.set_bone_global_pose(_cuisses[i],haut)
+		var tibia := s.get_bone_global_pose(_tibias[i])
+		var actuel := s.get_bone_global_pose(_pieds[i]).origin-tibia.origin
+		tibia.basis = Basis(Quaternion(actuel.normalized(),(v-vers).normalized()))*tibia.basis
+		s.set_bone_global_pose(_tibias[i],tibia)
+		pied.origin = haut.origin+v
+		pied.basis = _voulue[i]
+		s.set_bone_global_pose(_pieds[i],pied)
+
 
 ## Le premier pied ouvre le pas, le second attend le posé.
 func preparer_pas(direction: Vector3) -> void:
@@ -190,9 +230,13 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 			var droite := s.get_bone_global_pose(_pieds[1])
 			var hg := minf((gauche*TALON).y,(gauche*PLANTE).y)
 			var hd := minf((droite*TALON).y,(droite*PLANTE).y)
-			if minf(hg,hd)*echelle>=CONTACT and minf(hg,hd)<0.04:
+			if repos<.95 and minf(hg,hd)*echelle>=CONTACT and minf(hg,hd)<0.04:
 				porteur = int(hd<hg)
 	_en_marche = _en_marche+delta if vitesse>0.04 else 0.0
+	# À allure régulière le film donne le moment du contact à quelques
+	# millimètres près. L'ancienne marge de 25 mm retenait la pointe au
+	# décollage et posait le talon avant le transfert du poids.
+	var pas_franc := vitesse>.76 and vitesse<2.1 and _en_marche>.32 and absf(cote)<.1 and recuperation<0
 	var plafond := 0.09
 	for i in 2:
 		var g := s.get_bone_global_pose(_pieds[i])
@@ -201,8 +245,18 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		var porte := t if t.y < p.y else p
 		var phase := fposmod(cycle+0.5*i,1.0)
 		var ancienne := _pose[i]
-		var tenu := i==porteur or (actif_sol and porte.y*echelle < (0.025 if _pose[i] else CONTACT))
+		var seuil := (.007 if ancienne else .003) if pas_franc else (.025 if ancienne else CONTACT)
+		var tenu := i==porteur or (actif_sol and porte.y*echelle < seuil)
 		var cheville := monde*g.origin
+		if repos>0 and recuperation<0 and vitesse<.12:
+			var sens := -1. if i==0 else 1.
+			var ici := Vector3(.091*sens,.085,.008 if sens*decale>0 else -.098)
+			g.origin = g.origin.lerp(ici,repos)
+			g.basis = g.basis.slerp(Basis(Vector3.UP,-.13*sens),repos)
+			cheville = monde*g.origin
+			if repos>.95:
+				tenu = true
+				porte = g*PLANTE
 		var leve := 0.0
 		var lateral := absf(cote) > 0.25
 		if recuperation>=0:
@@ -227,6 +281,8 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		var limite := 0.075 if vitesse<0.24 else 0.265
 		var amorce := _en_marche>0 and _en_marche<0.22 and vitesse<2.3 and absf(tourne)<0.02
 		var reprise := _ecart[i].length()>limite*echelle and not amorce
+		if repos>0 and vitesse<.12:
+			reprise = ((_derniere[i]-cheville)*Vector3(1,0,1)).length_squared()>.029*.029*echelle*echelle
 		if recuperation<0 and i!=porteur and _pas<0 and _pose[i] and tenu and (absf(_cap[i])>0.38 or reprise):
 			_pas = i
 			_progression = 0
@@ -259,7 +315,6 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		if _marche[i] and not _pose[i]:
 			var decalage := _bord[i]*(1.0-smoothstep(0,0.18,restant) if prevu else 1.0)
 			cheville += decalage
-		_pose[i] = tenu
 		var incline := Basis(Quaternion(Vector3.UP,(inverse.basis*_pente[i]).normalized()))
 		_voulue[i] = incline*Basis(Vector3.UP,_cap[i])*g.basis
 		var talon := _voulue[i]*TALON
@@ -268,6 +323,18 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		if tenu and ancienne:
 			var e := _ancre[i]-cheville-monde.basis*(talon if _sur_talon[i] else plante)
 			_ecart[i] = e*Vector3(1,0,1)
+			if not heros and recuperation<0:
+				# En fin de foulée rapide la cheville quitterait la sphère
+				# de portée du genou. Décoller la pointe AVANT de tirer dessus.
+				var hanche := s.get_bone_global_pose(_cuisses[i]).origin+poids
+				var cible := inverse*(cheville+_ecart[i])
+				cible.y = _haut[i]/echelle-semelle
+				hanche.y += maxf(-.09,_descente-delta*.94)
+				if cible.distance_squared_to(hanche)>.8398*.8398:
+					tenu = false
+					leve = .042
+					_ecart[i] *= exp(-12*delta)
+		_pose[i] = tenu
 		_derniere[i] = cheville+_ecart[i]
 		_sur_talon[i] = talon.y<plante.y
 		_ancre[i] = _derniere[i]+monde.basis*(talon if _sur_talon[i] else plante)
@@ -279,8 +346,10 @@ func _chercher(s: Skeleton3D, delta: float) -> void:
 		var but := inverse*(cheville+_ecart[i])
 		_vol[i] = 0.0 if tenu else move_toward(_vol[i],maxf(0,porte.y),delta*1.6)
 		but.y = hauteur-semelle+leve+_vol[i]
-		# Garder la semelle en l'air jusqu'à la fin du transfert latéral.
-		if not tenu and not heros and leve>0:
+		# Ne pas traîner la pointe libérée sous le corps. Dès le transfert,
+		# dégager aussi le pied du pas ordinaire, même si le film commence
+		# sa levée à quelques millimètres seulement.
+		if not tenu and not heros and (leve>0 or pas_franc):
 			but.y = maxf(but.y,hauteur-semelle+0.016/echelle)
 		_buts[i] = but
 		# La jambe porteuse doit pouvoir atteindre l'ancre même en fin d'appui.

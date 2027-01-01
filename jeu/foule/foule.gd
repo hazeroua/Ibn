@@ -88,18 +88,11 @@ func _ready() -> void:
 	_hasard.seed = 1347
 	Corps.precharger()
 	_tailleurs.resize(RESERVE)
-	var variantes := {}
 	for i in RESERVE:
 		var p := PassantFoule.new()
 		p.name = "Passant_%d" % i
 		add_child(p)
-		var profil: StringName = PROFILS[i]
-		var variante: int = variantes.get(profil, 0)
-		variantes[profil] = variante + 1
-		var options := {"profil": profil, "variante": variante}
-		if i < VENDEURS:
-			options["metier"] = METIERS[i]
-		p.preparer(i, options)
+		p.preparer(i, preload("res://corps/couture/personne.gd").tenue_de_rue(PROFILS, i, METIERS))
 		gens.append(p)
 	_quartiers.preparer(self)
 	_ecoules.resize(gens.size())
@@ -322,11 +315,15 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 	var bon: PassantFoule = null
 	var note := -1
 	var depart := _hasard.randi() % RESERVE
+	var presents := 0
+	var manteaux := 0
 	_choix += 1
 	for g in gens:
 		var reserve := g.etat == PassantFoule.Etat.RESERVE
 		if reserve and not pris.has(g):
 			continue
+		presents += 1
+		manteaux += int(g.corps.get_meta(&"dessus", "") != "")
 		var d := 0.0 if reserve else g.global_position.distance_squared_to(ou)
 		if d < 16.0:
 			_coiffes[g.coiffe] = _choix
@@ -339,6 +336,9 @@ func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &""
 		if (tailleur and not _tailleurs[p.numero]) or (not marche and p.profil == &"porteur"):
 			continue
 		if p.etat != PassantFoule.Etat.RESERVE or (p.metier != &"") != vendeur or pris.has(p):
+			continue
+		# Compter aussi les membres déjà retenus d'un groupe en formation.
+		if (manteaux + 1) * 6 > presents + 1 and p.corps.get_meta(&"dessus", "") != "":
 			continue
 		# Jamais deux mêmes visages côte à côte : mieux vaut une place vide un moment.
 		if _voisins.get(p.profil, 0) == _choix:

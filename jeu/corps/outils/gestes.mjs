@@ -23,29 +23,74 @@ const pied = (P, s, x, y, z, tangage = 0, lacet = 0.12, orteils = 0, kx = 0.12, 
 
 // ——— Marcher, courir ———
 /** Distance d'un cycle (deux pas) à la vitesse v. Le jeu lit la même table : corps.gd. */
-export const FOULEE = [[0, 0.5], [0.8, 1.0], [1.4, 1.4], [1.9, 1.56], [3.4, 2.4], [5.4, 3.26]];
+export const FOULEE = [[0, 0.5], [0.8, 1.24], [1.4, 1.4], [1.9, 1.48], [3.4, 2.4], [5.4, 3.26]];
 export const foulee = (v) => courbe(FOULEE, v);
 /** Part du cycle où un pied porte. */
-export const APPUI = [[0, 0.64], [1.4, 0.62], [1.9, 0.6], [3.4, 0.36], [5.4, 0.27]];
+export const APPUI = [[0, 0.6], [1.4, 0.59], [1.9, 0.58], [3.4, 0.36], [5.4, 0.27]];
 const rouler = (a) => (a >= 0 ? 0.095 + 0.085 * Math.sin(a) - 0.095 * Math.cos(a) : -0.055 + 0.085 * Math.sin(a) + 0.055 * Math.cos(a));
 const lever = (a) => 0.085 * Math.cos(a) + (a >= 0 ? 0.095 : -0.055) * Math.sin(a);
-function marcher(nom, v, p) {
-  const s = CLIPS[nom], F = foulee(v), F0 = s.fin[0], k = Math.min(1.3, F / F0), M = moyennes[nom] ??= moyenne(nom), P = film(nom, frac(p) * ((s.n - 1) / ips));
-  for (const q of [I.BR + 1, I.V + 1, I.T + 1, I.C + 1, I.BRASG + 2, I.BRASD + 2]) P[q] = M[q] + (P[q] - M[q]) * k;
-  P[I.B + 1] = M[I.B + 1] - 0.0038 + 0.0043 * k * k * Math.cos(2 * TAU * (p - 0.256)) + 0.007 * (F * F - F0 * F0); P[I.B + 2] += 0.2 * Math.max(0, F - 1.2); P[I.B + 1] -= 0.05 * Math.max(0, F - 1.2);
-  for (const j of [I.JAMBEG, I.JAMBED]) {
-    let y = P[j + 1]; const z = P[j + 2] * F, x = P[j], c = Math.cos(P[j + 4]), l = Math.sin(P[j + 4]), poser = (a) => { P[j + 3] = a; P[j] = x + rouler(a) * l; P[j + 1] = y + lever(a); P[j + 2] = z + rouler(a) * c; };
-    const w = (frac(p + (j === I.JAMBEG ? 0 : 0.5)) - 0.64) / 0.36; if (w > 0) y += 0.016 * Math.sin(Math.PI * w) ** 0.6; // le pied qui avance ne rase pas le sol
-    let a = P[j + 3] * Math.min(1, k); if (a < 0) a *= 0.55; poser(a); // le talon attaque sans claquer
-    // Jambe trop courte en fin d'appui : le talon se lève davantage, la pointe ne bouge pas
-    while (a > -0.02 && a < 1.1 && P[j + 2] < P[I.B + 2] && ecart(P, j) > 0.835) poser((a += 0.01));
-    P[j + 5] = Math.max(P[j + 5], borner(a, 0, 1.1));
+// Le pied roule sur deux pivots fixes, aux mêmes cotes que PiedsAuSol.
+// La cuisse et le tibia donnent ensuite la hauteur du bassin, et non l'inverse.
+// Courbes sagittales et repères du cycle dans foule/VIE.md.
+const RAD = Math.PI / 180;
+const genou = [[0, 7], [.045, 12], [.12, 16], [.18, 12], [.25, 6.4], [.32, 6], [.39, 8], [.45, 16], [.5, 26]];
+const cheville = [[0, -17], [.04, -8], [.09, 0], [.35, 0], [.42, 5], [.5, 20], [.56, 46], [.605, 60], [.68, 55], [.75, 39], [.82, 18], [.9, -4], [.96, -13], [1, -17]];
+function derouler(f, u, e) {
+  const a = RAD * courbe(cheville, u) * e;
+  let y = lever(a), z = f * (.25 - u) + rouler(a);
+  if (u > .54) {
+    // De la plante aux orteils, puis retour du talon à la verticale du pas.
+    y += .012 * adoucir(.54, .58, u);
+    z += f * adoucir(.5625, 1, u) + .019 * adoucir(.5625, .68, u) * (1 - adoucir(.72, .98, u));
   }
-  return P;
+  return [z, y, a];
+}
+const enVol = [[.57, 32], [.625, 46], [.69, 59], [.72, 61], [.75, 59], [.81, 49], [.875, 33], [.94, 15], [.98, 7], [1, 7]];
+function marcher(nom, v, p, m) {
+  const P = film(nom, frac(p) * ((CLIPS[nom].n - 1) / ips));
+  const f = foulee(v), e = Math.min(1.05, f / 1.4), u = frac(2 * p) / 2, appui = p < .5 ? 1 : -1;
+  const transfert = Math.sin(TAU * p), torsion = Math.cos(TAU * (p - .012));
+  const large = m === MAINTIENS.large || m === MAINTIENS.ventre;
+  const x = large ? .083 : .066;
+  P[I.B] = (large ? .032 : .025) * transfert;
+  P[I.B + 2] = 0;
+  // Inclinaison du bassin compensée par les lombaires. Le cou reste vertical.
+  const dos = m === MAINTIENS.voute ? .108 : .069;
+  poser(P, I.BR, [.105, -.091 * torsion * e, .024 * transfert,
+    -.039, .077 * torsion * e, -.020 * transfert, dos - .066 + .006 * Math.cos(2 * TAU * p), .087 * torsion * e, -.017 * transfert,
+    -dos + .035, -.041 * torsion, .006 * transfert, -.035, -.031 * torsion, .006 * transfert]);
+  for (const s of [appui, -appui]) {
+    const phase = frac(p + (s === 1 ? 0 : .5));
+    const [z, y, a] = derouler(f, phase, e);
+    const h = qVec(qYXZ(P[I.BR], P[I.BR + 1], P[I.BR + 2]), [s * .09, -.035, 0]);
+    const porte = s === appui;
+    const k = RAD * (porte ? courbe(genou, u) : courbe(enVol, phase) * (.55 + .45 * e));
+    const l2 = .435 ** 2 + .405 ** 2 + 2 * .435 * .405 * Math.cos(k);
+    const vertical = Math.sqrt(l2 - (h[0] + P[0] - x * s) ** 2 - (h[2] - z) ** 2);
+    if (porte) P[I.B + 1] = y - .96 - h[1] + vertical;
+    const vol = adoucir(.555, .612, phase) * (1 - adoucir(.96, 1, phase));
+    const hauteur = mixer(y, Math.max(lever(a) + .012, .96 + P[I.B + 1] + h[1] - vertical), vol);
+    // Le pivot de l'orteil est 25 mm au-dessus de la plante. Compenser
+    // son arc sans quoi le bout passe sous la semelle à la levée du talon.
+    const pointe = Math.max(0, a + .36 * (1 - Math.cos(a)) + .005 * a);
+    pied(P, s, x, hauteur, z, a, .058, pointe * (1 - adoucir(.59, .71, phase)), .055);
+  }
+  // Le héros utilise ces rotations directement. La foule habille les mêmes
+  // pistes de ses variations individuelles à la préparation de la réserve.
+  const pose = resoudre(P);
+  for (const [s, c] of [[1, 'G'], [-1, 'D']]) {
+    const arc = s * .36 * e * Math.cos(TAU * (p - .025));
+    pose.L[RANG['epaule' + c]] = qYXZ(0, 0, -.018 * s);
+    pose.L[RANG['bras' + c]] = qYXZ(arc + .02, s * .06, s * .115);
+    pose.L[RANG['avantBras' + c]] = qYXZ(-.22 + .16 * arc, 0, 0);
+    pose.L[RANG['main' + c]] = qYXZ(.08, -.12 * s, 0);
+    pose.L[RANG['radius' + c]] = qYXZ(0, -.072 * s, 0);
+    pose.L[RANG['coude' + c]] = qYXZ(-.11 + .08 * arc, 0, 0);
+    pose.L[RANG['deltoide' + c]] = qYXZ(.5 * arc + .01, .03 * s, .057 * s);
+  }
+  return pose;
 }
 const moyennes = {};
-/** Distance de la hanche à la cheville. */
-const ecart = (P, j) => { const h = qVec(qYXZ(P[I.BR], P[I.BR + 1], P[I.BR + 2]), [j === I.JAMBEG ? 0.09 : -0.09, -0.035, 0]); return Math.hypot(P[0] + h[0] - P[j], 0.96 + P[1] + h[1] - P[j + 1], P[2] + h[2] - P[j + 2]); };
 /** Cheville d'un coureur à l'appui, s de 0 (pose) à 1 (envol) : [avance, hauteur, tangage]. */
 function appuyer(s, ls) { const a = -0.06 * (1 - adoucir(0, 0.17, s)) + 1.05 * adoucir(0.42, 1.04, s) ** 1.25; return [-0.1 + ls * (0.5 - s) + rouler(a), lever(a), a]; }
 function courir(v, p) {
@@ -176,6 +221,7 @@ export const MAINTIENS = {
 const LIBRES = /^(repos|marche|trot|course|assis|marteler|petrir|balayer|parler|ecouter|attendre|vendre)/;
 function tenir(P, m, nom) {
   if (!m || !LIBRES.test(nom)) return P; const assis = nom.startsWith('assis'), debout = !assis, k = /^(marteler|petrir|balayer)/.test(nom) ? 0.6 : nom === 'course' || nom === 'trot' ? 0.7 : 1;
+  if (nom.startsWith('marche')) return P;
   [I.BR, I.V, I.T, I.C, I.H].forEach((r, i) => { P[r] += m.dos[i] * (assis && i === 0 ? 0 : k); });
   for (const [s, b] of [[1, I.BRASG], [-1, I.BRASD]]) { P[b] += s * m.bras * k; if (k === 1) P[b + 2] += m.mains; }
   if (debout) { P[I.B + 1] -= m.baisse; P[I.B] *= m.balance; P[I.BR + 2] *= m.balance; for (const [s, j] of [[1, I.JAMBEG], [-1, I.JAMBED]]) { P[j] += s * m.pieds; if (!/^marche|trot|course/.test(nom)) P[j + 4] += s * m.ouvre; } }
@@ -193,8 +239,8 @@ export function fabriquerGestes(fichier, maintien = 'droit') {
     }, !!s.boucle);
   };
   clip('repos', 9, 72, (u) => attendre(u));
-  for (const [nom, v] of [['marche_lente', 0.8], ['marche', 1.4], ['marche_vive', 1.9]]) clip(nom, 1, 32, (u) => marcher(vieux && v < 1.5 ? 'marche_vieux' : 'marche_adulte', v, u));
-  clip('marche_vieux', 1, 32, (u) => marcher('marche_vieux', 0.8, u)); clip('trot', 1, 32, (u) => courir(3.4, u)); clip('course', 1, 32, (u) => courir(5.4, u));
+  for (const [nom, v] of [['marche_lente', 0.8], ['marche', 1.4], ['marche_vive', 1.9]]) clip(nom, 1, 32, (u) => marcher(vieux && v < 1.5 ? 'marche_vieux' : 'marche_adulte', v, u, M));
+  clip('marche_vieux', 1, 32, (u) => marcher('marche_vieux', 0.8, u, M)); clip('trot', 1, 32, (u) => courir(3.4, u)); clip('course', 1, 32, (u) => courir(5.4, u));
   clip('monter', 0.4, 2, () => sauter(1)); clip('tomber', 0.4, 2, () => sauter(0)); clip('assis', 9, 72, tailleur); clip('assis_siege', 9, 72, siege); clip('en_selle', 1, 24, (u) => monter(0, u)); clip('en_selle_galop', 1, 24, (u) => monter(1, u));
   clip('priere', SUITE.at(-1)[0], 400, (u) => attitude(u * SUITE.at(-1)[0])); clip('marteler', 1.1, 28, u => marteler(u, M)); clip('petrir', 1.7, 28, petrir); clip('balayer', 1.9, 28, balayer);
   filme('parler', 'parler_vrai'); filme('ecouter', 'ecouter_vrai'); filme('attendre', 'attendre_hanche'); filme('vendre', 'parler_vif');

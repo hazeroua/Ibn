@@ -20,6 +20,7 @@ class Poste:
 	var fini := false
 	var cap := 0.0
 	var texte := ""
+	var seuil := false
 	var marche := false
 	var cadence := 1.0
 
@@ -50,6 +51,14 @@ func _inscrire(pl: PlaceFoule, type: StringName, village := false, bassin := Vec
 			principal = &"eau" if cle%2 else &"boire"
 		elif pl.spectateur and not pl.au_sol:
 			principal = &"achat"
+			# Les places de client sont déjà orientées vers l'étal.
+			var vers := Vector3.FORWARD.rotated(Vector3.UP,pl.caps[0])
+			for etal in foule.places:
+				var d := etal.centre-pl.postes[0]
+				if etal.vendeur and d.length_squared()<5.76 and d.normalized().dot(vers)>.88:
+					if etal.metier==&"tissus" or etal.metier==&"tapis":
+						principal = &"drap"
+					break
 		else:
 			principal = SEUILS[cle%SEUILS.size()]
 	if not pl.vendeur:
@@ -68,7 +77,8 @@ func _inscrire(pl: PlaceFoule, type: StringName, village := false, bassin := Vec
 		a.lignes = B.PAS[role]
 		a.objet = B.ACCESSOIRES.get(role,role)
 		if role==&"porter":
-			a.objet = B.MARCHANDISES[(cle+i)%B.MARCHANDISES.size()]
+			a.seuil = not a.marche and (village or pl in foule._quartiers.foyers)
+			a.objet = &"seau" if a.seuil else B.MARCHANDISES[(cle+i)%B.MARCHANDISES.size()]
 		liste.append(a)
 	postes[pl] = liste
 
@@ -82,7 +92,7 @@ func disponible(pl: PlaceFoule) -> bool:
 		return B.ouvert(Heure.heure,B.FORGE)
 	if pl.metier==&"balai":
 		return B.ouvert(Heure.heure,B.BALAI)
-	if a.boucle==&"achat":
+	if a.boucle==&"achat" or a.boucle==&"drap":
 		return Heure.heure>=7 and Heure.heure<19.2
 	return B.ouvert(Heure.heure,B.JOUR)
 
@@ -91,6 +101,8 @@ func occuper(p: PassantFoule, pl: PlaceFoule, i: int, arrive := false) -> void:
 		return
 	var a: Poste = postes[pl][i]
 	var role := a.boucle
+	if p.profil==&"apprenti" and not pl.vendeur and not p.assis and pl in foule._quartiers.foyers and i==0 and B.ouvert(Heure.heure,B.BALAI):
+		role = &"balai"
 	if role==&"balai" and (p.enfant or not B.ouvert(Heure.heure,B.BALAI)):
 		role = &"porter"
 	if role==&"eau" and not p.local and not B.ouvert(Heure.heure,B.EAU):

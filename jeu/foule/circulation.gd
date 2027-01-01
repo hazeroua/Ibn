@@ -14,6 +14,8 @@ func ajouter(f: Foule, libre: bool) -> void:
 	if nombre >= f._quota(Foule.MARCHER) or f._proches.is_empty():
 		return
 	var local := _sur_place()
+	if not local and _axe(f) and _arrivee(f,libre):
+		return
 	var voies := passages if local and nombre < 8 and not passages.is_empty() else f._proches
 	var b := voies[f._hasard.randi() % voies.size()]
 	if not local:
@@ -24,7 +26,7 @@ func ajouter(f: Foule, libre: bool) -> void:
 	_poser(f, b, libre)
 
 
-func _poser(f: Foule, b: Vector3, libre: bool) -> void:
+func _poser(f: Foule, b: Vector3, libre: bool, traverse := Vector3.INF) -> void:
 	var rue := f.rues.ici(b)
 	if rue:
 		if not f.rues.disponible(f, b, 1):
@@ -37,7 +39,7 @@ func _poser(f: Foule, b: Vector3, libre: bool) -> void:
 		p.paraitre(b, f._hasard.randf() * TAU)
 		p.etat = Etat.PAUSE
 		f.vie.charger(p,f._hasard)
-		var but := but_pour(f,p)
+		var but := traverse if traverse.is_finite() else but_pour(f,p)
 		if not but.is_finite():
 			p.ranger()
 			return
@@ -85,6 +87,14 @@ func but_pour(f: Foule, p: PassantFoule) -> Vector3:
 		var porte := passages[p.numero % 3]
 		if not f._sosie_pres(p, porte, f._aucun, Foule.SOSIES):
 			return porte
+	if not p.rentre and p.bloque==0 and not _sur_place() and _axe(f):
+		var ici_rue := _troncon.ecart(p.position)
+		# Le même passant n'enchaîne pas des allers-retours.
+		var sort := p.position.distance_squared_to(_a)<4. or p.position.distance_squared_to(_b)<4.
+		if not sort and absf(ici_rue)<_troncon.largeur*1.6:
+			var au_bout := _traverser(f,p.position)
+			if au_bout.is_finite():
+				return au_bout
 	var bon := Vector3.INF
 	var voies := passages if p.profil == &"porteur" and _sur_place() else f._proches
 	for essai in 12:
@@ -143,4 +153,74 @@ func arriver(f: Foule,p: PassantFoule) -> bool:
 		pl.gens.append(p)
 		f.vie.occuper(p,pl,0,true)
 		return true
+	return false
+
+# Une artère relie deux débouchés. Les seuils restent ceux du plan
+# navigable. Aucune destination n'est le joueur, ni le centre du cadre.
+const Rues := preload("res://foule/rues.gd")
+var _troncon: Rues.Rue
+var _entrees: Array[Vector3] = []
+var _a := Vector3.INF
+var _b := Vector3.INF
+var _rang := 0
+
+func _axe(f: Foule) -> bool:
+	if Heure.heure<7. or Heure.heure>=19.2 or f.priere.temps!=PriereFoule.Temps.RIEN:
+		return false
+	var rue := f.rues.ici(Monde.heros.position)
+	if not rue or rue.largeur<3.8 or rue.longueur<14.:
+		return false
+	if rue!=_troncon:
+		_troncon = rue
+		_entrees.clear()
+		_a = Vector3.INF
+		_b = Vector3.INF
+		_rang = 0
+		var mini := INF
+		var maxi := -INF
+		for point in f._proches:
+			var u := (point-rue.debut).dot(rue.axe)
+			if absf(rue.ecart(point))>rue.largeur*.48 or u< -9 or u>rue.longueur+9:
+				continue
+			if u<mini:
+				_a = point
+				mini = u
+			if u>maxi:
+				_b = point
+				maxi = u
+			if departs.has(point) and not _entrees.has(point):
+				_entrees.append(point)
+	return _entrees.size()>=3 and _a.distance_squared_to(_b)>225.
+
+# Garder des marcheurs espacés dans les deux sens. Compter ceux qui se
+# dirigent déjà vers la sortie évite de les envoyer tous au même endroit.
+func _traverser(f: Foule, depuis: Vector3) -> Vector3:
+	var d := _a if depuis.distance_squared_to(_b)<depuis.distance_squared_to(_a) else _b
+	var proches := 0
+	for autre in f.gens:
+		if autre.etat!=Etat.MARCHE:
+			continue
+		var but := autre.agent.target_position
+		if but==d:
+			proches += 1
+			if proches>=2 or depuis.distance_squared_to(autre.position)<100.:
+				return Vector3.INF
+	return d if f.rues.disponible(f,d,1) else Vector3.INF
+
+func _arrivee(f: Foule, libre: bool) -> bool:
+	# La réserve dessert la rue par ses entrées hors champ. En ouverture
+	# seulement, un pas déjà entamé peut se trouver entre deux seuils.
+	var n := _entrees.size()
+	for i in mini(4,n):
+		_rang = (_rang+1)%n
+		var q := _entrees[_rang]
+		var entree := departs[q]
+		if entree.distance_squared_to(Monde.heros.position)<36 or not f._degage(entree,1.35):
+			continue
+		if not libre and f.protege(entree):
+			continue
+		var but := _traverser(f,entree)
+		if but.is_finite():
+			_poser(f,q,libre,but)
+			return true
 	return false
