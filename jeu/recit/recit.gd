@@ -42,6 +42,7 @@ var bavardage := 0
 var appel := 0
 var retard := 0.0
 var page := 0
+var damas := preload("res://recit/passage.gd").new()
 var prise := false
 var axe := 0
 var fin := false
@@ -191,6 +192,7 @@ func _poser(nom: String, cap: float) -> void:
 		h.camera.rejoindre(cap)
 
 func ouvrir(i: int, reprise := true) -> void:
+	damas.fermer()
 	if suite:
 		enquete.ranger(i<=etapes.size()+6)
 	if deux:
@@ -272,7 +274,7 @@ func ouvrir(i: int, reprise := true) -> void:
 		"cinematique":
 			mise.tenir()
 			if etape.scene=="prologue":
-				ecran.manuscrit(donnees.prologue.slice(0,4))
+				if not damas.ouvrir(self,false): ecran.manuscrit(donnees.prologue.slice(0,4))
 			else:
 				# Assis côte à côte entre les deux marques de la terrasse.
 				var a := lieux.points[etape.reprise]
@@ -385,7 +387,7 @@ func avancer() -> void:
 		matin.action()
 	elif id=="m1_prologue":
 		page += 1
-		if page==1:
+		if page==1 and not damas.film:
 			ecran.manuscrit(donnees.prologue.slice(4))
 		else:
 			_suite()
@@ -492,6 +494,9 @@ func _physics_process(dt: float) -> void:
 	if demande>=0:
 		ouvrir(demande,index<0)
 	temps += dt
+	if damas.film:
+		if damas.film.pas(dt): avancer()
+		return
 	if deux:
 		if libre and id=="libre": enquete.fin.souvenirs(dt)
 		if not libre:

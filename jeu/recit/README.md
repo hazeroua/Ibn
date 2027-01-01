@@ -1,10 +1,34 @@
 # Les toits de Tunis et Trois cent mille cavaliers
 
-Au menu, **Histoire** ouvre le manuscrit. Si la partie est commencée, le titre du chapitre apparaît dessous. Le premier choix devient **Reprendre** à la deuxième mission. **Balade libre** démarre sans charger le récit. Si la balade a un signet, **Continuer** le retrouve.
+Au menu, **Histoire** commence dans la tente de Damas. Si la partie est commencée, le titre du chapitre apparaît dessous. Le premier choix devient **Reprendre** à la deuxième mission. **Balade libre** démarre sans charger le récit. Si la balade a un signet, **Continuer** le retrouve.
 
 E ou X pour parler et prendre les figues. Les flèches ou la croix directionnelle choisissent la réponse, Entrée ou A la confirme. Espace ou A passe une page ou une réplique. En pause, **Histoire** permet de recommencer l’étape ou d’abandonner en gardant son signet. Après le carton de fin, on peut rejouer l’histoire depuis la pause.
 
 Les arguments de jeu sont `--histoire` et `--etape=m1_figues` (ou une étape jouable des deux missions). L’ouverture directe enregistre la nouvelle étape. Les essais utilisent un fichier temporaire distinct et le reportage n’enregistre aucune progression.
+
+## Damas, hiver 1401
+
+La même tente accueille `m1_prologue` et `m2_tente`. La ville et l’heure sont suspendues. Le titre et la balade ne chargent ni le plateau ni les personnages de Damas. Les pages du manuscrit prennent le relais en cas de décor absent.
+
+Le prologue dure 45 secondes. Les trois phrases des extérieurs passent sur le seuil et le plan des deux hommes. Sous la tente, la main sur le roi précède le visage de Tamerlan. Les temps de silence ont été raccourcis pour tenir dans la durée demandée. Le retour dure 31,5 secondes et conserve les quatre coupes d’origine. Les dates, les distributions et les couleurs sont dans `donnees/damas.json`. Les textes viennent directement de `prologue.json` et `tente.json`.
+
+Pour refaire uniquement le décor, lancer ces deux commandes dans cet ordre. Node 24 reprend les ateliers de la version Three.js et les objets scannés locaux. Godot assemble les mailles par matière, conserve le roi à part et range le tout dans `donnees/damas.res`. Les deux fichiers intermédiaires dans `.essai` ne servent plus ensuite.
+
+```text
+node jeu/recit/outils/exporter_damas.mjs
+node outils/godot.mjs script res://recit/outils/convertir_damas.gd
+```
+
+Pour refaire les trois portraits après un changement des corps fins, lancer les deux commandes suivantes. Le premier outil lit les formes MakeHuman de `ressources/corps.bin`. Le second implante les mèches dans les triangles des visages habillés et conserve les déplacements des expressions. Seul `donnees/portraits.res` sert au jeu. Les patrons intermédiaires dans `.essai` peuvent ensuite être supprimés.
+
+```text
+node jeu/recit/outils/patrons_damas.mjs
+node outils/godot.mjs script res://recit/outils/fabriquer_portraits.gd
+```
+
+`node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 145 --tente` joue les deux scènes, les reprend et les passe à chaque coupe. Le contrôle suit les trois personnages sur toute la durée du montage. Il recherche les traversées de la peau au col et aux poignets après la pose des os, le mouvement de la mâchoire et le pliage des manches. Il vérifie les appuis, les yeux dans le champ, les obstacles, les réactions, le réveil de Tunis, la libération du décor et le secours sur papier. Ajouter `--basse` pour la qualité basse.
+
+Ouvrir `photos_tente.tscn` seule avec `VUES` pour obtenir les huit vues `tam-1.jpg` à `tam-8.jpg`, sans charger Tunis. Sans fenêtre elle contrôle les prises sans écrire d’image. Pour chaque visage, le contrôle vérifie le matériau actif, les racines sur la peau, la longueur en millimètres après les os et les expressions, puis les rayons vers les yeux, le nez et la bouche. Il inclut même les parties transparentes des mèches. Avec rendu, une seconde vue hors champ projette un point par sommet de poil et compare sa position en sortie du nuanceur au calcul sans fenêtre. Un écart de 0,12 mm fait échouer le contrôle. Les clichés sont conservés pour le diagnostic.
 
 ## Données
 
@@ -88,7 +112,7 @@ Ouvrir `photos_recit3.tscn` seule avec `VUES` pour écrire `preu-1.jpg` à `preu
 
 À `m2_tambours`, la rumeur part de la place. Rachid conduit Ibn à pied par la Kasbah et l’escalier ouest. Tant que les annonces ne sont pas finies, le signet ramène devant le tapis. Ensuite, il ramène au pied de la montée. Les anciennes sauvegardes de la joute achevée commencent par les annonces.
 
-À `m2_armee`, E ou X passe au plan ou à la phrase suivante. Les temps des répliques et les silences viennent des scènes d'origine. Le livre ouvert est celui du muletier. La tente de Damas (`m2_tente`) occupe une page du manuscrit. Une touche tourne la page. Après le carton, le signet `libre` ramène au même matin. En approchant de Bou Saïd, sa réponse dépend de la joute.
+À `m2_armee`, E ou X passe au plan ou à la phrase suivante. Les temps des répliques et les silences viennent des scènes d'origine. Le livre ouvert est celui du muletier. On revient sous la tente de Damas (`m2_tente`). E ou X passe la scène. Après le carton, le signet `libre` ramène au même matin. En approchant de Bou Saïd, sa réponse dépend de la joute.
 
 La colonne est chargée au rempart et libérée à la page de Damas. Dans les deux plans rapprochés, deux vrais passants montent les chevaux de la fabrique de Barq. Leurs selles emploient le même réglage des étriers, des rênes et des pans de robe que le héros. La deuxième file utilise huit poses du cavalier habillé sous quatre angles. Pour refaire `donnees/escorte.res` et les indices des niveaux de détail après une modification de corps ou de monture, ouvrir `outils/graver_escorte.tscn` seule, sans fenêtre.
 

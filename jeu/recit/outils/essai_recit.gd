@@ -18,6 +18,12 @@ func _ready() -> void:
 	if "--basse" in arguments:
 		Reglages.qualite = 0
 		Reglages.appliquer(false)
+	if "--tente" in arguments:
+		var essai_damas := preload("res://recit/outils/essai_tente.gd").new()
+		await essai_damas.jouer_tente(self)
+		voir(essai_damas.termine,"deux séquences complètes et secours")
+		_verdict()
+		return
 	var depart := 0
 	var nombre := 1
 	var cavalier := 0
@@ -330,7 +336,7 @@ func _echecs() -> void:
 func _chapitre() -> void:
 	var controle := preload("res://recit/outils/contacts.gd").new()
 	controle.installer(r)
-	voir(r.id=="m1_prologue","première page")
+	voir(r.id=="m1_prologue" and r.damas.film!=null,"entrée sous la tente")
 	r.avancer()
 	r.avancer()
 	await pas(4)

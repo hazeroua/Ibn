@@ -92,7 +92,7 @@ func ouvrir(reprise: bool) -> void:
 			_film()
 		"m2_tente":
 			r.mise.tenir()
-			r.ecran.manuscrit(texte)
+			if not r.damas.ouvrir(r,true): r.ecran.manuscrit(texte)
 		"libre": _matin()
 
 func _appel() -> void:
@@ -163,6 +163,7 @@ func avancer() -> void:
 			if r.matin.carton:
 				r._suite()
 			else:
+				r.damas.fermer()
 				var carton: Dictionary = r.etape.apres.carton
 				r.matin._carton(carton.titre,carton.sous)
 

@@ -198,8 +198,11 @@ func _epilogue() -> void:
 	await essai.pas(3)
 	essai.voir(r.id=="m2_tente" and fin.fin.texte.size()==4 and not r.matin.carton,"Damas")
 	var page := r.ecran.encre
+	essai.voir(r.damas.film!=null,"retour animé sous la tente")
 	page.facteur = 1.26
+	page.page = fin.fin.texte
 	page._manuscrit(false)
+	page.page = []
 	essai.voir(page.bas_page>0 and page.bas_page<903,"Damas à 125 %")
 	r.avancer()
 	essai.voir(r.matin.carton,"carton final")

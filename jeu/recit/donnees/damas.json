@@ -1,0 +1,16 @@
+{
+  "personnes": [
+    {"id":"tamerlan","profil":"marchand","tenue":"burnous","variante":2,"graine":1336,"taille":1.055,"place":[0,0.636,5.36],"angle":0,"cheveux":"746e68","robe":"94612a","manteau":"213950","bord":"cc8e37","coiffe":"662431"},
+    {"id":"vieil_ibn","profil":"ancien","tenue":"burnous","variante":0,"graine":1332,"taille":0.982,"place":[0,0.114,0.865],"angle":3.141593,"cheveux":"aca89e","robe":"b4a589","manteau":"3a5064","bord":"ab8552","coiffe":"b0a694"},
+    {"id":"vieux_rachid","profil":"lettre","tenue":"ceinte","variante":1,"graine":7,"taille":0.978,"place":[-2.6,0.03,2.0],"angle":-1.144,"cheveux":"77746f","robe":"b47c37","manteau":"765333","bord":"8d5931","coiffe":"795337"}
+  ],
+  "foyers":[[2.1,0.74,4.98],[-1.32,0.93,3.2],[-3.35,1.06,8.3]],
+  "ouverture":{
+    "plans":[[0,"seuil"],[5.9,"duo"],[9.65,"roi"],[11.65,"prince"],[24.55,"silence"],[29.05,"reconnaissance"],[36.7,"figues"],[45,"fin"]],
+    "paroles":[[0.18,2.15],[2.55,3.2],[5.94,3.48],[11.65,5.5125],[18.95,5.4965],[25.77,2.9],[34.36,3.2],[39.74,5]]
+  },
+  "retour":{
+    "plans":[[0,"prince"],[8.5,"reponse"],[20,"temoin"],[26,"adieu"],[31.5,"fin"]],
+    "paroles":[[2.6,3.7625],[10.8,1.8],[13.6,3.05]]
+  }
+}
