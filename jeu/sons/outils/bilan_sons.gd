@@ -68,6 +68,9 @@ func _controler() -> void:
 	var seuil := _sons._couvert
 	_heros.global_position = SOUK
 	await _attendre(1.2)
+	_voir("les gens se taisent par défaut", not _sons._foule.playing)
+	_sons.rumeur = true
+	await _attendre(1.2)
 	var gain_jour := _sons._foule.voulu
 	_voir("souk, foule unique et marteau proche", _sons._foule.playing and gain_jour > 0.08 and _sons._marteau.cause == _marteau.global_position)
 	_voir("entrée du souk progressive", seuil > 0.0 and seuil < _sons._couvert and _sons._couvert < 1.0)

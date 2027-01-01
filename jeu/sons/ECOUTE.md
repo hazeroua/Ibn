@@ -13,7 +13,7 @@ La portée est en mètres et le gain est un maximum linéaire avant atténuation
 | Souffle | Tête de Barq | 16 | 0,15 | Sur un appui au galop, espacé de 2,4 à 3,7 s |
 | Tapis de selle | Tissu de l’équipement de Barq | 8 | 0,07 | Appui antérieur au trot ou au galop, espacé de 1 à 1,9 s |
 | Ébrouement et hennissement | Tête de Barq | 55 | 0,23 | Ébrouement animé ou réponse à un sifflement après 0,7 s |
-| Rumeur du souk et des rues | Passant visible le plus proche dans un groupe, pondéré par le nombre et la distance des passants | 38 | 0,23 | Fragments de 13 s avec fondus et départs variables. Gain nocturne à 25 % |
+| Rumeur du souk et des rues (coupée depuis le 1er janvier, `rumeur = false`) | Passant visible le plus proche dans un groupe, pondéré par le nombre et la distance des passants | 38 | 0,23 | Fragments de 13 s avec fondus et départs variables. Gain nocturne à 25 % |
 | Marteau | Marteau porté par un artisan qui joue le geste de marteler | 11 | 0,14 | Le jour, coups espacés de 0,8 à 2,4 s, sous réserve d’une voix libre |
 | Fontaine | Fontaine visible | 23 | 0,22 | Eau par fragments de 16 s avec fondus et courtes respirations |
 | Vent | Herbe, suivant le vent du ciel et l’onde de la prairie | 18 | 0,17 | Fragments de 11 s, sensibles à la densité d’herbe et à la rafale |

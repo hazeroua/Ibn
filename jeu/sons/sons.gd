@@ -47,6 +47,8 @@ var _harnais: Voix
 var _voix_barq: Voix
 var _marteau: Voix
 var _mouton: Voix
+## Rumeur des gens qui parlent : coupée à la demande de l'auteur, en attendant mieux.
+var rumeur := false
 var _foule: Voix
 var _fontaine: Voix
 var _vent: Voix
@@ -325,7 +327,7 @@ func _ecouter(p: Vector3) -> void:
 		if not nuit and not _outil:
 			_outil = _plus_proche(get_tree().get_nodes_in_group(&"marteau_sonore"), p, 11.0)
 			_dinandier = _outil
-	_cible(_foule, origine, clampf((effectif - 2.5) / 10.0, 0.0, 1.0) * (0.25 if nuit else 1.0))
+	_cible(_foule, origine if rumeur else Vector3.INF, clampf((effectif - 2.5) / 10.0, 0.0, 1.0) * (0.25 if nuit else 1.0))
 	var f := _plus_proche(_fontaines, p, 23.0)
 	_cible(_fontaine, f.global_position + Vector3.UP if f else Vector3.INF)
 	var arbres := Vector3.INF if nuit else _plante(_arbres, p, 30.0)
