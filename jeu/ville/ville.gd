@@ -211,6 +211,8 @@ func _preparer_ilots() -> void:
 		var fusion := {}
 		for nom: String in boutiques[0]: fusion[StringName(nom)] = true
 		$Series.set_meta(&"fusion",fusion)
+		if "--integrite-formes" in OS.get_cmdline_user_args():
+			$Series.set_meta(&"debut_fusions",mailles.size())
 		mailles.append_array(boutiques[1])
 	# Les mandataires de distance ne sont jamais des surfaces proches.
 	# Séparer leurs triangles des surfaces physiques sondées par les rayons.

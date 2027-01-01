@@ -39,6 +39,26 @@ export function portees(d,source,signaler) {
   }
   // Le jeu regroupe les variantes lointaines d'un même modèle par tuile.
   // Le premier lot porte les poses de ses voisins dans son propre repère.
+  // Le banc identifie les exemplaires par leurs sommets et leurs indices
+  // dans chaque maillage fusionné. Un même ancien lot peut couvrir plusieurs îlots.
+  const fusions=new Map();
+  let totalFusion=0;
+  for(const l of d.lots){
+    const entete=/^Lointains\/(Bati|Objets)\d+_/.exec(l[0]);
+    if(!entete)continue;
+    const origine={x:0,y:0,z:0};
+    verifier(l[0],l[0],origine,1,true,true);
+    if(l[1]||l[9]||(entete[1]==='Bati' ? l[7]!==0||l[8]!==0 : !(l[7]>l[8]&&l[8]>0)))
+      signaler('portée',l[0],0,source.sol,0,l[7]);
+    for(const ligne of l[0].slice(entete[0].length).split(/_(?=s)/)){
+      const morceau=/^(s\d+(?:_haut)?)x([1-9]\d*)$/.exec(ligne);
+      if(!morceau)throw Error('Effectif de fusion illisible dans '+l[0]);
+      const nom='Series/'+morceau[1],n=Number(morceau[2]);
+      fusions.set(nom,(fusions.get(nom)??0)+n);
+      totalFusion+=n;
+    }
+  }
+  console.log(totalFusion,'exemplaires fusionnés contrôlés');
   let numero=0;
   for(const s of source.series){
     let compte=0,attendu=0;
@@ -46,6 +66,10 @@ export function portees(d,source,signaler) {
       const nom='Series/s'+(++numero);
       const niveaux=[lots.get(nom),lots.get(nom+'_haut')].filter(Boolean);
       let total=0;
+      if(s.loin)for(const id of [nom,nom+'_haut']){
+        total+=fusions.get(id)??0;
+        fusions.delete(id);
+      }
       for(const l of niveaux){
         total+=l[6];
         verifier(l[0],l[0],bloc,l[6],true,true);
@@ -59,6 +83,7 @@ export function portees(d,source,signaler) {
     if(s.loin&&compte!==attendu)
       signaler('série incomplète',s.nom,s.lots[0].x,source.sol,s.lots[0].z,Math.abs(compte-attendu));
   }
+  for(const [nom,n] of fusions)signaler('série inattendue',nom,0,source.sol,0,n);
   let k=0;
   const debris=new Map();
   for(const q of source.decors) {
@@ -93,10 +118,19 @@ export function portees(d,source,signaler) {
         centres.add(l[10].slice(0,3).join());
       }
     }
+    // Les objets relayés par les îlots ont un fondu de 7 %. Les plantes
+    // conservent leur portée propre. Le seuil de relais reste commun.
+    const ilot=l=>l[2].every(f=>f[0]==='decor')&&l[7]>0&&Math.fround(l[7]*.07)===Math.fround(l[8]);
+    const plante=l=>l[2].every(f=>f[0]==='plante');
+    const mixte=lointain.some(ilot)&&lointain.some(plante)&&lointain.every(l=>ilot(l)||plante(l));
+    const feuillage=new Set();
     for(const l of lointain) {
       loin+=l[6];
       seuils.add([l[1],l[9]].join());
-      cadres.add([l[7],l[8]].join());
+      if(mixte&&plante(l)){
+        feuillage.add([l[7],l[8]].join());
+        if(!(l[8]>0&&lointain.every(i=>!ilot(i)||l[7]-l[8]>i[7])))manque=true;
+      }else cadres.add([l[7],l[8]].join());
     }
     if(new Set([...proche,...lointain].map(l=>l[11]?.join())).size!==1)manque=true;
     if(!pres||pres!==loin)signaler('incomplet',cle,q.x,q.y??source.sol,q.z,Math.abs(pres-loin));
@@ -110,7 +144,11 @@ export function portees(d,source,signaler) {
     };
     if(pres===loin&&positions(proche)!==positions(lointain))
       signaler('relais déplacé',cle,q.x,q.y??source.sol,q.z,pres);
-    if(manque||seuils.size!==1||centres.size!==1||cadres.size!==1)
+    if(mixte){
+      for(const filtre of [plante,l=>!plante(l)])
+        if(positions(proche.filter(filtre))!==positions(lointain.filter(filtre)))manque=true;
+    }
+    if(manque||feuillage.size>1||seuils.size!==1||centres.size!==1||cadres.size!==1)
       signaler('portée',cle,q.x,q.y??source.sol,q.z,proche.length+lointain.length);
   }
   console.log(groupes.size,'groupes de décor avec relais');

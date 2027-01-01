@@ -109,6 +109,8 @@ static func monter(lots: Node,loin: ShaderMaterial,series: Array[MultiMeshInstan
 	var enfants := lots.get_children()
 	var formes := {}
 	var fusion: Dictionary = lots.get_meta(&"fusion",{})
+	if not fusion.is_empty() and "--integrite-formes" in OS.get_cmdline_user_args():
+		_relever_fusions(lots,groupes,fusion)
 	for k in groupes.size():
 		var i := enfants[k] as MultiMeshInstance3D
 		var ligne: Array = groupes[k]
@@ -137,3 +139,91 @@ static func monter(lots: Node,loin: ShaderMaterial,series: Array[MultiMeshInstan
 		series.append(i)
 		rayons.append(ligne[1])
 	return true
+
+## Banc des volumes uniquement. Une fusion concatène les sommets transformés
+## et décale les indices. Retrouver chaque pose une seule fois, même si deux
+## exemplaires ont le même premier sommet. Le relevé conserve les noms des lots.
+static func _relever_fusions(lots: Node, groupes: Array, fusion: Dictionary) -> void:
+	var candidats := {}
+	for nom: StringName in fusion:
+		var n := lots.get_node(NodePath(nom)) as MultiMeshInstance3D
+		var ligne: Array = groupes[n.get_index()]
+		if ligne.is_empty() or n.visibility_range_begin<=0.:
+			push_error("Source de fusion invalide "+str(nom))
+			return
+		var m := n.multimesh.mesh
+		if m.get_surface_count()!=1:
+			push_error("Surfaces de fusion inattendues "+str(nom))
+			return
+		var a := m.surface_get_arrays(0)
+		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+		var t: PackedFloat32Array = ligne[3]
+		for j in range(0,t.size(),20):
+			var pose := SemisTerre.pose(t,j)
+			pose.origin+=n.position
+			if not pose.is_finite() or absf(pose.basis.determinant())<1e-8:
+				push_error("Matrice de fusion invalide "+str(nom))
+				return
+			var choix: Array = candidats.get_or_add(pose*points[0],[])
+			choix.append([nom,pose,points,indices,ligne[4] in Ouvrages.BATI])
+	var numero := 0
+	for lot: MeshInstance3D in lots.get_node("../Lointains").get_children():
+		if lot.get_index()<lots.get_meta(&"debut_fusions"): continue
+		if lot.mesh.get_surface_count()!=1 or lot.global_transform!=Transform3D.IDENTITY:
+			push_error("Repère ou surfaces de fusion invalides "+str(lot.name))
+			return
+		var a := lot.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var effectifs := {}
+		var debut := 0
+		var face := 0
+		while debut<points.size():
+			var choix: Array = candidats.get(points[debut],[])
+			var trouve := false
+			for i in choix.size():
+				var piece: Array = choix[i]
+				if piece[4] and not lot.mesh.has_meta(&"ouvrage"): continue
+				if not _correspond(piece,points,indices,debut,face): continue
+				debut+=piece[2].size()
+				face+=piece[3].size() if not piece[3].is_empty() else piece[2].size()
+				effectifs[piece[0]]=effectifs.get(piece[0],0)+1
+				choix.remove_at(i)
+				trouve=true
+				break
+			if not trouve:
+				# Les détails ajoutés au bâti sont des triangles sans sommets
+				# partagés. Ils ne valent jamais un exemplaire de série.
+				if face+2>=indices.size() or indices[face]!=debut or indices[face+1]!=debut+1 or indices[face+2]!=debut+2:
+					push_error("Géométrie de fusion inconnue %s au sommet %d"%[lot.name,debut])
+					return
+				face+=3
+				debut+=3
+		if face!=indices.size() or debut!=points.size() or effectifs.is_empty():
+			push_error("Fusion incomplète ou indices supplémentaires "+str(lot.name))
+			return
+		numero+=1
+		var etiquette := "Bati" if lot.mesh.has_meta(&"ouvrage") else "Objets"
+		etiquette+=str(numero)
+		for nom: StringName in effectifs:
+			etiquette+="_%sx%d"%[nom,effectifs[nom]]
+		lot.name=etiquette
+	for choix: Array in candidats.values():
+		if not choix.is_empty():
+			push_error("Pièce de série absente "+str(choix[0][0]))
+			return
+
+
+static func _correspond(piece: Array, points: PackedVector3Array, indices: PackedInt32Array, debut: int, face: int) -> bool:
+	var pose: Transform3D = piece[1]
+	var p: PackedVector3Array = piece[2]
+	var ind: PackedInt32Array = piece[3]
+	var taille := ind.size() if not ind.is_empty() else p.size()
+	if debut+p.size()>points.size() or face+taille>indices.size(): return false
+	for i in p.size():
+		if pose*p[i]!=points[debut+i]: return false
+	for i in taille:
+		if indices[face+i]!=debut+(i if ind.is_empty() else ind[i]): return false
+	return true
+
