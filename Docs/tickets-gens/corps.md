@@ -1,0 +1,11 @@
+# Corps en mouvement — enquête de lecture
+Les chemins sont relatifs à jeu/ sauf indication contraire. Les seuils proposés sont des critères de recette. Les planches ne donnent ni l’identité ni les variables des acteurs.
+
+## 1. Rendre la parole au partenaire et libérer les mains à la séparation
+- **Vue** — Fontaine et souk (1.1–2, 1.6, 3.3), main avancée sans destinataire. Pain (1.8–9), départ à travers le vendeur.
+- **PROUVÉ** — foule/liens.gd:120–141 pose parler indépendamment de la ponctuation. :50–59 coupe les deux liens et l’orientation, sans réinitialiser les poses, la cible du geste ni ses horloges. :67–97 avance encore le geste, suspend même le contrôle de rupture sur impact du partenaire. Seul DUO vérifie ici une distance (√5 m). foule/passant_foule.gd:318–345 continue à animer l’immobile. Un geste fini ne termine donc pas la pose.
+- **PROUVÉ** — foule/gestes/donnees/foulee.gd:40–41,57–59 substitue à parler ET vendre Idle_Talking_Loop (identité impaire, suffixe _M). corps/naturel/actions.gd:82–96,125–128 peut superposer _<action> à mains vides sans consulter le lien. Le fondu de 0,30 s ramène à la base, qui peut encore parler.
+- **Angle mort** — corps/naturel/aiguillage.gd:21–35 exige précisément que parler sans partenaire reste parler après 38 images. Vérifie le nom, jamais l’intention ni la trajectoire.
+- **Correction** — Dans liens, passer le propriétaire à rompre et terminer les deux rôles par identifiant de rencontre, y compris les gestes retardés. Dans passant_foule et gestes, rendre la pose au poste ou au repos sous 0,32 s, préserver les vraies charges et la prière. Supprimer la parole permanente de vendre dans foulee et conditionner la prise de parole à une réplique avec cible présente. Réserver une sortie latérale libre avant reprise de marche.
+- **Contrôle rouge** — Deux acteurs, offre différée, rupture à 0,1 s puis en pleine réplique, un reste immobile. À +0,35 s exiger zéro poids de parole, aucune cible périmée des deux côtés et le pain dans les seules mains du détenteur. Tracer aussi la distance entre capsules jusqu’à séparation.
+- **Images** — Plan fixe 10 s de profil puis dessus, perte du partenaire, bras qui redescend et premier pas dégagé. **L** (3–5 h), dépend de la gestion des rencontres et du passage de l’objet.

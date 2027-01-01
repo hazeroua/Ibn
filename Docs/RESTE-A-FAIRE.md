@@ -2,11 +2,13 @@
 
 État au 1er janvier 2027, après les réparations du soir. À lire avant de reprendre le travail. Relancer `node outils/garde-fous.mjs` pour avoir les chiffres du jour ; les journaux vont dans `.moteur/revue/pluie/controles`.
 
+## 0. D'abord : les gens
+**Priorité n° 1 de l'auteur.** Habits, démarches, mains, vie de la rue : `Docs/TICKETS-GENS.md`. Tout le reste de cette liste passe après.
+
 ## Terminé et enregistré
 - Ville fermée, bassins et puits creux, recoins comblés.
 - Affichage au loin selon le niveau de qualité, montants de portes compris.
-- Vrais mouvements pour tous les habitants, mains et prière comprises.
-- Ordre des habits dans toutes les postures, 19 tenues.
+- Habitants et habits : notés terminés à tort le 1er janvier, rouverts dans `Docs/TICKETS-GENS.md`.
 - Sabots de Barq, pieds nus dans la mosquée.
 
 ## 1. Régressions du 1er janvier
