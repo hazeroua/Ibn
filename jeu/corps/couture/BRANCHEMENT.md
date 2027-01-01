@@ -26,6 +26,18 @@ Dans chaque vue, la régie de couture lit la caméra active après les mouvement
 
 La régie vise moins de 220 000 triangles, ou 64 % de ce plafond en qualité basse. Les passants actifs de la réserve sont tous comptés. Un orant supplémentaire ne sort du compte de la passe principale que si sa boîte d'animation est entièrement hors du champ. La marge de 20 cm au départ évite les oscillations en bord de cadre. Elle réduit le plus lointain jusqu'au dernier niveau avant de passer au suivant. Sous 5 m, chacun garde le niveau fin, y compris si ces voisins suffisent à dépasser le plafond. La géométrie lointaine ne projette plus d'ombre et le fil fin disparaît avant 4,5 m. Le tissage et le relief utilisent les réglages de lumière communs. La simulation des panneaux reste dans l'atelier.
 
+## Appui des mains
+
+L'ancien réglage ajoutait la même hauteur de poignet au genou pour une robe et une tunique sur pantalon. Il laissait le pouce replié sous la paume. En outre, l'appui spécifique à la couture disparaissait aux deux derniers niveaux et sur les talons.
+
+À l'import, `outils/repassage.gd` comprime le seroual sous la tunique, détend le milieu du pan et pose le tablier par-dessus. L'ourlet et son retour suivent la même courbe. Aux niveaux 2 et 3, le lissage suit les fils du patron, regroupe les points communs aux coutures et corrige la courbure des épaules. Les indices et les nombres de sommets sont conservés.
+
+Dans le jeu, le pli arrive avant le poids de la main. Le coude suit le poignet et le pouce s'ouvre. Sur les talons, les tuniques empruntent le pli du banc pendant que les guides suivent les jambes. La tête et le bassin libèrent les mains à la prosternation. Quand un squelette est partagé, il retient l'épaisseur maximale des coupes portées. Une main peut donc être un peu plus haute sur l'habit le plus fin. Les gestes dirigés et les gros plans du récit gardent la priorité.
+
+Après modification des patrons, lancer `appuis.tscn`. Dans le signal `skeleton_updated`, le test relève la pose finale et applique les poids du squelette aux sommets des vêtements et des mains. Pour le banc, le tailleur, le repos sur les talons et la position accroupie, il projette verticalement les sommets et les centres de triangles de chaque main sur les épaisseurs de tissu, hors manches. Il refuse une pénétration, une main sans appui détecté ou un écart minimal supérieur à 14 mm au premier niveau. L'option de jeu `--detail` affiche les écarts en millimètres pour régler la table `CONTACTS` de `pans.gd`. Ces calculs ne tournent jamais pendant le jeu.
+
+Les 1 472 contrôles d’appui passent. Au niveau le plus fin, le point de contact le plus proche se trouve entre 2,0 et 11,5 mm du tissu selon la main et la pose. Les vues retenues sont dans `outils/couture/vues-appuis`, avec la nouvelle vue `mos-5`. Sur les deux premiers niveaux, il vérifie les quatre variantes des 18 tenues de passants et le héros. Aux niveaux suivants, chaque tenue utilise un seul portrait fusionné. La scène `res://corps/couture/outils/photos_appuis.tscn` requiert une carte graphique et la variable `VUES`. Elle rapproche aussi la caméra des maillages normalement distants pour examiner les dos des niveaux 1, 2 et 3 sous le même éclairage.
+
 ## Vérification et images
 
 ```sh
@@ -33,6 +45,7 @@ node outils/godot.mjs lancer res://foule/outils/essai_details.tscn 120
 node outils/godot.mjs lancer res://foule/outils/essai_village.tscn 200
 node outils/godot.mjs lancer res://foule/outils/essai_gestes.tscn 90
 node outils/godot.mjs lancer res://foule/outils/mesure.tscn 60
+node outils/godot.mjs lancer res://corps/couture/outils/appuis.tscn 120
 node outils/godot.mjs lancer res://corps/couture/outils/controle.tscn 60
 node outils/godot.mjs lancer res://corps/couture/outils/mesure.tscn 60
 node outils/godot.mjs lancer res://cheval/outils/essai_barq.tscn 120
@@ -42,7 +55,7 @@ node outils/godot.mjs lancer 90 --essai
 node outils/godot.mjs verifier
 ```
 
-La scène `essai_details` cadre 54 orants et 36 passants en prière, avec une lumière directionnelle et ses ombres. Le relevé va d'une image à la suivante sur 300 images, après 60 images de chauffe. Sans fenêtre, la durée exclut le rendu. Pour chronométrer le dessin, lancer directement le moteur en fenêtre avec `--disable-vsync --fixed-fps 60` et la scène `res://foule/outils/essai_details.tscn`. Le décor de la ville est exclu de cette mesure. Les coupes, le changement de caméra et les rangs serrés sont testés après le chronométrage. L'option de jeu `--mesure-seule` s'arrête après la mesure.
+La scène `essai_details` cadre 54 orants et 36 passants en prière, avec une lumière directionnelle et ses ombres. Le relevé va d'une image à la suivante sur 300 images, après 60 images de chauffe. Sans fenêtre, la durée exclut le rendu. Pour chronométrer le dessin, lancer directement le moteur en fenêtre avec `--disable-vsync --fixed-fps 60` et la scène `res://foule/outils/essai_details.tscn`. Le décor de la ville est exclu de cette mesure. Les coupes, le changement de caméra et les rangs serrés sont testés après le chronométrage. L'option de jeu `--mesure-seule` s'arrête après la mesure. L'option `--temoin-fixe` ajoute une série à maillages et caméra inchangés, sans avancer le mouvement ni recalculer les distances.
 
 À 9 h, `essai_village` contrôle les coiffes individuelles et rejoue les 17 ordres d'arrivée aux postes. Avant la correction, un départ attribuait le même turban aux quatre anciens. Quand l'un d'eux travaillait près du banc, le filtre anti-sosies refusait les trois autres pour ce siège. Les 17 départs remplissent désormais les dix places. À chaque nouvelle visite, le temps d'attente de l'ancien voyageur est remis à zéro avant le tirage suivant.
 
@@ -81,7 +94,13 @@ Le contrôle `controle` compte directement les triangles visibles, y compris les
 
 ### Prière
 
-Avec 90 priants cadrés, la passe visible de Godot indique 219 594 primitives et 230 appels. Le test utilise Forward+ sous Vulkan, une fenêtre de 1 600 × 900 en arrière-plan, le réglage Belle et une échelle de rendu de 67 %. Sur une série complète de 300 images, les intervalles ont atteint 9,59 ms en médiane, 1 014,96 ms au 95e centile et 4 225,63 ms au pire. Les temps de rendu mesurés par Godot sur la puce graphique étaient de 5,37 et 4 120,14 ms. Les pics varient fortement selon la charge. Une répétition a été interrompue au bout de 228 secondes avant la 120e image. Ces chiffres ne permettent pas de promettre une cadence en jeu.
+Avec 90 priants cadrés, la passe visible de Godot indique 219 594 primitives et 230 appels. Le test utilise Forward+ sous Vulkan, une fenêtre de 1 600 × 900 en arrière-plan, le réglage Belle et une échelle de rendu de 67 %. Sur la série initiale de 300 images, les intervalles ont atteint 9,59 ms en médiane, 1 014,96 ms au 95e centile et 4 225,63 ms au pire. Les temps de rendu mesurés par Godot sur la puce graphique étaient de 5,37 et 4 120,14 ms. Les pics varient fortement selon la charge. Une répétition a été interrompue au bout de 228 secondes avant la 120e image. Ces chiffres ne permettent pas de promettre une cadence en jeu.
+
+Le pic de 4,23 s correspond à une série où la carte graphique a pris jusqu'à 4,12 s. Les maxima sont enregistrés séparément et Godot remonte les durées graphiques avec retard. Aucun journal de cette série ne permet de distinguer avec certitude une attente du pilote, une contention ou une compilation. Les essais suivants ont parfois perdu le périphérique Vulkan à l'initialisation et le moteur a basculé sur Direct3D 12.
+
+Le contrôle distingue désormais les compilations à l'amorçage, les variations du nombre de ressources et de nœuds, le temps d'animation et le rendu. Pendant la mesure, les 90 corps sont déjà construits. La boucle ne charge aucun fichier de couture. Après les 60 premières images, aucune compilation supplémentaire et aucune variation des effectifs ou du nombre de ressources n'ont été relevées. Aucun changement de pilote ni de réglage global du jeu.
+
+Sur la dernière série Vulkan, l’amorçage a compté huit compilations, avec une image à 375 ms. Les 300 images animées suivantes ont pris 8,38 ms en médiane, 10,86 ms au 95e centile et 13,44 ms au pire. La carte graphique a pris 3,06 ms en médiane et 5,41 ms au pire. Le calcul des poses a pris au plus 4,03 ms. Le témoin fixe donne 3,34 et 5,64 ms pour la médiane et la pire image. Une autre série Vulkan sous charge avait atteint 37,65 ms, et le premier démarrage à froid a pris 15,59 s. Le pic initial de 4,23 s après chauffe ne s’est pas reproduit.
 
 Dans la scène complète de midi, les 8 appelés ont rejoint les 54 orants, puis tous sont repartis. Les vues de la mosquée sont distinctes du chronométrage. Dans le gros plan `mos-2`, les yeux des premiers rangs sont de nouveau visibles. Dans `mos-5`, les dos éloignés restent anguleux lorsque la priorité va aux premiers rangs.
 

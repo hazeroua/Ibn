@@ -141,7 +141,7 @@ static func _raccorder(invite: CorpsAnime,source: MeshInstance3D,habit: MeshInst
 	_teindre(habit,invite,source.mesh)
 	habit.material_override=null
 	habit.visible=true
-	plis.partager(source,habit)
+	plis.partager(source,habit,invite.get_meta(&"couture"))
 	_regie(habit).inviter(source,habit)
 
 static func creer(nom: String, graine := 42, detail := 0) -> CorpsAnime:
@@ -150,6 +150,7 @@ static func creer(nom: String, graine := 42, detail := 0) -> CorpsAnime:
 	precharger()
 	var peau := _collection[nom]
 	var c := Corps.passant(graine,{"profil":nom.get_slice("_",0),"tenue":peau.get_meta(&"tenue"),"variante":0}) as CorpsAnime
+	c.set_meta(&"couture",nom)
 	_preparer(c,peau,detail)
 	c._manuel=true
 	return c

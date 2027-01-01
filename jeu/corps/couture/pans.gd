@@ -15,7 +15,44 @@ var dechausse := false
 var rang: Array[MeshInstance3D]=[]
 var fondu := Vector2.ZERO
 
-func partager(portrait: MeshInstance3D,vetement: MeshInstance3D) -> void:
+# Hauteurs d'appui mesurées en millimètres depuis le genou par outils/appuis.
+# Pour chaque main, banc, tailleur, talons puis accroupi. Aucune lecture des
+# sommets en jeu. Le même appui convient aux quatre portraits de la coupe.
+const CONTACTS := {
+	"heros":[Vector4(124,100,101,147),Vector4(124,93,101,154)],
+	"ancien":[Vector4(120,97,112,144),Vector4(120,87,106,145)],
+	"apprenti":[Vector4(136,115,160,147),Vector4(144,100,159,149)],
+	"apprenti_atelier":[Vector4(133,123,157,145),Vector4(136,104,156,146)],
+	"boulanger":[Vector4(145,139,174,204),Vector4(146,137,171,210)],
+	"fillette":[Vector4(131,102,103,143),Vector4(133,93,103,145)],
+	"forgeron":[Vector4(136,157,162,186),Vector4(143,131,168,189)],
+	"garcon":[Vector4(129,147,155,145),Vector4(131,126,155,146)],
+	"lettre":[Vector4(124,101,102,150),Vector4(124,94,102,155)],
+	"marchand":[Vector4(121,108,102,153),Vector4(125,96,102,157)],
+	"marchand_ville":[Vector4(123,106,105,148),Vector4(122,94,104,153)],
+	"mere":[Vector4(132,112,108,155),Vector4(134,109,108,155)],
+	"paysan":[Vector4(131,132,155,148),Vector4(134,116,155,150)],
+	"paysan_berger":[Vector4(129,144,153,145),Vector4(130,125,153,146)],
+	"porteur":[Vector4(134,137,158,154),Vector4(141,113,156,154)],
+	"porteur_marche":[Vector4(146,154,175,193),Vector4(146,129,172,195)],
+	"porteuse":[Vector4(121,102,101,146),Vector4(124,93,102,149)],
+	"porteuse_simple":[Vector4(121,102,101,143),Vector4(122,94,102,145)],
+	"tisseuse":[Vector4(126,107,102,150),Vector4(127,97,102,152)],
+}
+var hauteurs: Array[Vector4]=[]
+
+func _appuis(coupe: String) -> void:
+	var mesures: Array=CONTACTS.get(coupe,CONTACTS.heros)
+	for cote in 2:
+		var h: Vector4=mesures[cote]*.001
+		if hauteurs.size()<=cote:
+			hauteurs.append(h)
+		else:
+			# Un squelette partagé porte les mains sur la couche la plus épaisse.
+			hauteurs[cote]=hauteurs[cote].max(h)
+
+func partager(portrait: MeshInstance3D,vetement: MeshInstance3D,coupe: String) -> void:
+	_appuis(coupe)
 	rang.append(portrait)
 	rang.append(vetement)
 
@@ -56,6 +93,7 @@ func installer(c: CorpsAnime,m: MeshInstance3D,source: ArrayMesh,detail: int) ->
 			_direction.append(c.squelette.get_bone_rest(j+1).origin.normalized())
 	cavalier=niveaux[1].get_blend_shape_count()>3
 	tunique=c.get_meta(&"personne",&"") in [&"garcon",&"apprenti",&"porteur",&"forgeron",&"boulanger",&"paysan"]
+	_appuis(c.get_meta(&"couture","heros"))
 	if cavalier and c.get_parent() is Heros:
 		transfert=(c.get_parent() as Heros).passage
 	regler(detail)
@@ -126,7 +164,13 @@ func _process_modification_with_delta(delta: float) -> void:
 			var jambe := smoothstep(.225,.52,transfert.phase)*(1.-selle) if monte else 0.
 			habit.set_blend_shape_value(4,jambe)
 	var appui := clampf(banc+tailleur+accroupi+selle,0,1)
-	habit.set_blend_shape_value(0,banc)
+	# Sur les talons, la cuisse retrouve presque exactement l'orientation
+	# du banc. Reprendre le contact déjà cousu du tablier et du pantalon.
+	var talons := 0.0
+	if sujet.pose==&"priere":
+		talons=(1.-smoothstep(.247,.323,s.get_bone_global_pose(1).origin.y))*smoothstep(.48,.74,s.get_bone_global_pose(5).origin.y)
+	var siege := lerpf(banc,1.,talons) if tunique else banc
+	habit.set_blend_shape_value(0,siege)
 	habit.set_blend_shape_value(1,tailleur)
 	habit.set_blend_shape_value(2,accroupi)
 	# Après la prière les invités se mettent aussi en tailleur. Le squelette
@@ -136,6 +180,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			var autre := rang[j]
 			if is_instance_valid(autre) and autre.is_visible_in_tree() and absf(autre.get_blend_shape_value(1)-tailleur)>.0001:
 				autre.set_blend_shape_value(1,tailleur)
+			if tunique and is_instance_valid(autre) and autre.is_visible_in_tree() and absf(autre.get_blend_shape_value(0)-siege)>.0001:
+				autre.set_blend_shape_value(0,siege)
 	var bassin := s.get_bone_global_pose(1)
 	var inverse := bassin.affine_inverse()
 	var angle := sujet.global_rotation.y
@@ -154,6 +200,17 @@ func _process_modification_with_delta(delta: float) -> void:
 				# Le bassin se penche jusqu'à l'horizontale. Les pans suivent
 				# la cuisse puis la jambe au lieu de basculer avec le tronc.
 				_prier(s,index,cote,avant,court)
+				if talons>0:
+					var guide := s.get_bone_pose(69+index)
+					if tunique:
+						var but := s.get_bone_rest(69+index)
+						but.origin.x-=signf(but.origin.x)*.017
+						if not avant:
+							but.origin.y+=.057
+						guide=guide.interpolate_with(but,talons)
+					elif not avant:
+						guide.origin.z+=.122*talons
+					s.set_bone_pose(69+index,guide)
 				continue
 			# La capsule pousse le panneau du côté de l'appui uniquement.
 			var rayon := .103 if court else .127
@@ -205,8 +262,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	var prise := (is_instance_valid(serment) and serment.active)
 	if passant and passant.geste.active:
 		prise=prise or passant.geste.importance>0 or passant.geste._accessoire or passant.geste.libre._suivi
-	if niveau<2 and not fixe and not prise and (assis or sol or (sujet.pose==&"debout" and sujet.sobre)):
-		_paumes(s,appui)
+	if fixe or prise:
+		return
+	if sujet.pose==&"priere":
+		# La tête et le bassin distinguent le repos sur les talons des
+		# deux prosternations. Ne jamais attirer vers les genoux une main au sol.
+		if talons>.001:
+			_paumes(s,talons,talons)
+	elif assis or sol or accroupi>.01 or (niveau<2 and sujet.pose==&"debout" and sujet.sobre):
+		_paumes(s,clampf(banc+tailleur+accroupi,0.,1.))
 
 func _prier(s: Skeleton3D,index: int,cote: int,avant: bool,court: bool) -> void:
 	var genou := s.get_bone_global_pose(_mollets[cote]).origin
@@ -265,11 +329,13 @@ func _joindre(s: Skeleton3D,bras: int,cible: Vector3,signe: float,dose: float) -
 	# La manche suit le coude. Résoudre les deux segments sans étirer le bras.
 	var epaule := s.get_bone_global_pose(bras).origin
 	var axe := epaule.direction_to(cible)
-	var ecart := clampf(epaule.distance_to(cible),.07,.523)
-	var cote := Vector3(signe*.6,0,1)
+	var haut := s.get_bone_rest(bras+1).origin.length()
+	var bas := s.get_bone_rest(bras+3).origin.length()
+	var ecart := clampf(epaule.distance_to(cible),absf(haut-bas)+.001,haut+bas-.001)
+	var cote := Vector3(signe*.44,-.54,1)
 	var appui := (cote-axe*axe.dot(cote)).normalized()
-	var projection := (.276*.276-.251*.251+ecart*ecart)/(2.0*ecart)
-	var coude := epaule+axe*projection+appui*sqrt(maxf(0,.276*.276-projection*projection))
+	var projection := (haut*haut-bas*bas+ecart*ecart)/(2.0*ecart)
+	var coude := epaule+axe*projection+appui*sqrt(maxf(0,haut*haut-projection*projection))
 	for j in 2:
 		var i := bras+j
 		var os := s.get_bone_global_pose(i)
@@ -278,28 +344,29 @@ func _joindre(s: Skeleton3D,bras: int,cible: Vector3,signe: float,dose: float) -
 		os.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(actuel,souhaite),dose))*os.basis
 		s.set_bone_global_pose(i,os)
 
-func _paumes(s: Skeleton3D, appui: float) -> void:
+func _paumes(s: Skeleton3D, appui: float, talons := 0.0) -> void:
 	for cote in 2:
 		var main := _mains[cote]
 		var signe := -1.0 if cote==0 else 1.0
 		# La pose conserve le balancement et la prise des autres gestes du jeu.
 		var bras := _bras[cote]
-		if appui<.96:
+		if appui<.96 and talons==0:
 			var q := s.get_bone_pose_rotation(bras)
 			var r := q.get_euler()
 			r.z=lerpf(r.z,signe*.071,.75*(1-appui))
 			s.set_bone_pose_rotation(bras,Quaternion.from_euler(r))
 		if appui>.01:
 			var cible := s.get_bone_global_pose(_mollets[cote]).origin
-			cible+=Vector3(-signe*(.037+.036*tailleur),.119-.031*tailleur+.017*accroupi,.103-.048*accroupi)
-			# Le haut du pantalon sous la tunique d'enfant forme un second
-			# appui plus épais que la robe seule en position de tailleur.
-			var epais := tailleur if tunique else 0.0
-			cible+=Vector3(signe*.012,.081,-.017)*epais
-			if accroupi+epais>.01:
-				_joindre(s,bras,cible,signe,minf(1,accroupi+epais))
+			# La couche extérieure est comprimée par la paume. Le poignet
+			# entraîne l'avant-bras et la manche, puis les doigts épousent la pente.
+			var h := hauteurs[cote]
+			var hauteur := h.z if talons>0 else (h.x*banc+h.y*tailleur+h.w*accroupi)/maxf(.001,banc+tailleur+accroupi)
+			cible+=Vector3(-signe*(.023+.041*tailleur),hauteur,.126-.048*accroupi-.026*tailleur-.028*talons)
+			# Laisser le pan se déplier avant de poser le poids du bras.
+			cible.y+=.105*(1.-smoothstep(.53,.97,appui))
+			_joindre(s,bras,cible,signe,appui)
 			var paume := s.get_bone_global_pose(main)
-			var vers := Vector3(-signe*.18,-.07,-1).normalized()
+			var vers := Vector3(-signe*.115,-.116-.04*talons-.06*tailleur,-1).normalized()
 			var x := Vector3.UP*signe
 			var y := -vers
 			var z := x.cross(y).normalized()
@@ -315,5 +382,7 @@ func _paumes(s: Skeleton3D, appui: float) -> void:
 			for j in range(1,3):
 				var angle := (.19 if j==1 else .11)*(1.0-.76*appui)
 				s.set_bone_pose_rotation(base+j,Quaternion(Vector3.BACK,-signe*angle))
-		s.set_bone_pose_rotation(main+1,Quaternion(Vector3.RIGHT,-.39))
-		s.set_bone_pose_rotation(main+2,Quaternion(Vector3.RIGHT,-.19))
+		# Le pouce s'écarte vers l'intérieur au lieu de passer sous les doigts.
+		var pouce := Quaternion(_direction[cote*5],Vector3(signe*.04,-.88,-.475).normalized())
+		s.set_bone_pose_rotation(main+1,Quaternion(Vector3.RIGHT,-.39).slerp(pouce,appui))
+		s.set_bone_pose_rotation(main+2,Quaternion(Vector3.RIGHT,-.19*(1.-appui)))

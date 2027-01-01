@@ -38,7 +38,7 @@ func _initialize() -> void:
 	var ressources: Array[ArrayMesh] = []
 	for niveau in 4:
 		var peau := _visible(modele,niveau,fiche.patron=="robe")
-		var habit := _tissu(dossier.path_join("tissu%d.bin"%niveau),nom in ["heros","forgeron","lettre"],peau if niveau>=2 else null,nom=="heros")
+		var habit := _tissu(dossier.path_join("tissu%d.bin"%niveau),nom in ["heros","forgeron","lettre"],peau if niveau>=2 else null,nom=="heros",fiche,niveau)
 		if habit.get_surface_count()!=1:
 			push_error("Échec de l'assemblage du vêtement")
 			quit(1)
@@ -133,7 +133,7 @@ static func _visible(modele: ArrayMesh, niveau: int,voile: bool) -> ArrayMesh:
 func _v(f: PackedFloat32Array,i: int) -> Vector3:
 	return Vector3(f[i],f[i+1],-f[i+2])
 
-func _tissu(nom: String,cavalier: bool,fond: ArrayMesh,transfert: bool) -> ArrayMesh:
+func _tissu(nom: String,cavalier: bool,fond: ArrayMesh,transfert: bool,fiche: Dictionary,niveau: int) -> ArrayMesh:
 	var fichier := FileAccess.open(nom,FileAccess.READ)
 	var n := fichier.get_32()
 	var nb := fichier.get_32()
@@ -205,6 +205,7 @@ func _tissu(nom: String,cavalier: bool,fond: ArrayMesh,transfert: bool) -> Array
 				points[i]=p
 			piece[Mesh.ARRAY_VERTEX]=points
 		formes.append(ample)
+	preload("res://corps/couture/outils/repassage.gd").ajuster(a,formes,niveau,fiche.patron=="tunique",fiche.port)
 	if fond:
 		_fusionner(fond,a,formes)
 		mesh.set_meta(&"fusion",true)

@@ -2,6 +2,8 @@ extends Node3D
 ## node outils/godot.mjs lancer res://foule/outils/essai_details.tscn 120
 ## Pour mesurer le rendu isolé, lancer aussi en fenêtre à 1600 × 900,
 ## --disable-vsync --fixed-fps 60. Une avancée de la prière par image.
+## Ajouter -- --temoin-fixe pour répéter la prise sur les mêmes maillages
+## sans avancer les poses ni recalculer les distances.
 const Couture := preload("res://corps/couture/personne.gd")
 const N := 90
 const IMAGES := 300
@@ -68,6 +70,11 @@ func _jouer() -> void:
 	salle._prier()
 	await get_tree().process_frame
 	await _mesure()
+	if "--temoin-fixe" in OS.get_cmdline_user_args():
+		var regie := get_viewport().get_meta(&"couture_foule") as Couture.Regie
+		regie.set_process(false)
+		await _mesure(true)
+		regie.set_process(true)
 	if "--mesure-seule" not in OS.get_cmdline_user_args():
 		await _verifier()
 	print("VERDICT détails ",erreurs," écart(s)")
@@ -78,13 +85,21 @@ func _exiger(ok: bool, texte: String) -> void:
 		erreurs += 1
 		push_error(texte)
 
-func _mesure() -> void:
+func _compilations() -> int:
+	var total := 0
+	for compteur in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH,
+			Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW,
+			Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		total+=int(Performance.get_monitor(compteur))
+	return total
+
+func _mesure(fixe := false) -> void:
 	var cadres := 0
 	for t in salle.places:
 		if camera.is_position_in_frustum(t.origin) and camera.is_position_in_frustum(t.origin+Vector3.UP*2):
 			cadres += 1
 	_exiger(cadres==N and salle.presents()==N,"Nombre de priants cadrés "+str(cadres))
-	print("TEST début du chronométrage, ",cadres," personnes dans le champ")
+	print("TEST ", "témoin fixe, " if fixe else "prière animée, ",cadres," personnes dans le champ")
 	var delais := PackedInt64Array()
 	var vue := get_viewport()
 	var rid := vue.get_viewport_rid()
@@ -92,20 +107,52 @@ func _mesure() -> void:
 	var gpu := PackedFloat64Array()
 	if rendu:
 		RenderingServer.viewport_set_measure_render_time(rid,true)
+	var phase := _compilations()
+	var amorce := 0
+	var noeuds := 0
+	var ecart_noeuds := 0
+	var compilations := 0
+	var ressources := 0
+	var animation := 0
+	var soumission := 0.0
+	var pire := 0
+	var image := 0
+	var variations := 0
 	for i in IMAGES+AMORCE:
 		var debut := Time.get_ticks_usec()
-		for m in salle.meneurs:
-			m.animer(Vector3.ZERO,true,1./60)
-		for p in mobiles:
-			p.corps.animer(Vector3.ZERO,true,1./60)
+		if not fixe:
+			for m in salle.meneurs:
+				m.animer(Vector3.ZERO,true,1./60)
+			for p in mobiles:
+				p.corps.animer(Vector3.ZERO,true,1./60)
+		var poses := Time.get_ticks_usec()-debut
 		await get_tree().process_frame
 		var duree := Time.get_ticks_usec()-debut
+		var compte := int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+		if i<AMORCE:
+			amorce=maxi(amorce,duree)
+		if i==AMORCE-1:
+			noeuds=get_tree().get_node_count()
+			compilations=_compilations()
+			ressources=compte
 		if i>=AMORCE:
+			ecart_noeuds=maxi(ecart_noeuds,absi(get_tree().get_node_count()-noeuds))
+			variations=maxi(variations,absi(ressources-compte))
+			animation=maxi(animation,poses)
+			if duree>pire:
+				pire=duree
+				image=i+1
 			delais.append(duree)
 			if rendu:
+				soumission=maxf(soumission,RenderingServer.viewport_get_measured_render_time_cpu(rid))
 				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 		if i==AMORCE-1 or (rendu and i in [0,5,30,119,239]):
 			print("TEST image ",i+1," à ",Time.get_ticks_msec()," ms, durée µs ",duree)
+	print("TEST amorçage max µs ",amorce,", compilations au départ et après amorçage ",phase,"/",compilations,
+		", variation des nœuds pendant la mesure ",ecart_noeuds)
+	print("TEST pire image ",image,", animation max µs ",animation,", soumission CPU max ms ",soumission,
+		", compilations après amorce ",_compilations()-compilations,", variation ressources ",variations,
+		", corps actifs ",salle.presents())
 	delais.sort()
 	if rendu:
 		RenderingServer.viewport_set_measure_render_time(rid,false)
@@ -139,6 +186,7 @@ func _verifier() -> void:
 	camera.transform = cadre
 	await get_tree().process_frame
 	_exiger(regie.dernier_total==cout,"Retour au plan large")
+	await _talons()
 	# Changer de plan pendant la prière sans redonner de pose au squelette.
 	salle.process_mode = Node.PROCESS_MODE_DISABLED
 	var invite := salle.orants.filter(func(o: Node) -> bool: return o.has_node(^"Chair"))[0] as StaticBody3D
@@ -205,6 +253,31 @@ func _verifier() -> void:
 		for i in 4:
 			await _plan(camera,invite.position+Vector3.BACK*[2.,8.,16.,32.][i],"palier "+str(i))
 			_exiger(visage.mesh==(base if i==0 else choix[2*i-1]) and robe.mesh==choix[2*i],"Paire incorrecte "+str(i))
+
+func _talons() -> void:
+	# La pose des bras est partagée. Les valeurs de mélange, elles,
+	# appartiennent à chaque instance du vêtement.
+	var comptes := 0
+	# L'animation tourne déjà. Avancer de la durée restante au lieu
+	# de remettre en route la même boucle depuis sa position courante.
+	var ecoule := (IMAGES+AMORCE)/60.
+	for temps: float in [29.,33.]:
+		for m in salle.meneurs:
+			m.animer(Vector3.ZERO,true,temps-ecoule)
+		ecoule=temps
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for m in salle.meneurs:
+			var p := m.squelette.get_node(^"Pans") as Couture.Plis
+			if not p.tunique:
+				continue
+			var assis := temps<30.
+			_exiger(absf(p.habit.get_blend_shape_value(0)-float(assis))<.01,"Tunique du meneur à "+str(temps))
+			for j in range(1,p.rang.size(),2):
+				comptes+=1
+				_exiger(absf(p.rang[j].get_blend_shape_value(0)-float(assis))<.01,"Tunique partagée à "+str(temps))
+	_exiger(comptes>0,"Aucun invité en tunique")
+	print("TEST partage des appuis sur les talons et au sol ",comptes)
 
 func _plan(cam: Camera3D,oeil: Vector3,nom: String) -> void:
 	cam.position = oeil
