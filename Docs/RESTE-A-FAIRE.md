@@ -41,4 +41,4 @@
 4. Le reste.
 
 ## Version jouable
-`.jouable/jeu` est encore l'ancienne version ; la nouvelle est prête dans `.jouable/v2`, lancée sans erreur. La remplacer demande l'accord de l'auteur tant que les garde-fous ne sont pas tous verts.
+`.jouable/jeu` est la nouvelle version depuis le 1er janvier 2027 au soir (accord de l'auteur) ; l'ancienne reste dans `.jouable/ancienne-0101`. Les garde-fous gardent des refus anciens (intégrité, volumes, objets non libérés) à traiter.
