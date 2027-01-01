@@ -72,7 +72,7 @@ var _pose := &""
 func preparer(n: int, options: Dictionary) -> void:
 	numero = n
 	metier = options.get("metier", &"")
-	corps = Corps.passant(n, options) as CorpsAnime
+	corps = preload("res://corps/couture/personne.gd").passant(n, options) as CorpsAnime
 	preload("res://foule/gestes/donnees/foulee.gd").installer(corps)
 	add_child(corps)
 	# Les voisins d'un même groupe échantillonnent leur pose sur des pas différents.

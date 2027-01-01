@@ -171,7 +171,7 @@ func _paturer(i: int) -> void:
 				ton = fmod(0.27 * j + 0.09 + 0.51 * i, 1.0)
 			mm.set_instance_custom_data(j, Color(graine, _corrections(pose, true, espece == 1), _corrections(pose, false, espece == 1), ton))
 			k += 1
-	var berger := Corps.passant(674 + i, {"metier": &"paysan", "tenue": &"burnous", "femme": false}) as CorpsAnime
+	var berger := preload("res://corps/couture/personne.gd").passant(674 + i, {"metier": &"paysan", "tenue": &"burnous", "femme": false}) as CorpsAnime
 	berger.position = _poser(PACAGES[i] + GARDES[i]) - groupe.position
 	berger.rotation.y = atan2(berger.position.x, berger.position.z)
 	# Garder la maille des passants et ses niveaux de détail. Une copie locale

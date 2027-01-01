@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const Couture := preload("res://corps/couture/personne.gd")
 const Main := preload("res://recit/prise.gd")
 var main: Main
 const Reseau := preload("res://recit/navigation.gd")
@@ -8,11 +9,12 @@ const PROFILS := {
 	"marchand":{"profil":"marchand","tenue":"ceinte","variante":0},
 	"garde":{"profil":"forgeron","tenue":"ceinte","variante":2}
 }
-const Teinture := preload("res://recit/teinture.gd")
+const Teinture := preload("res://corps/couture/teinture.gd")
 var teinture: Teinture
 var corps: CorpsAnime
 var agent: NavigationAgent3D
 var reseau: Reseau
+var file: Array[CharacterBody3D] = []
 var route: Array[String]
 var indice := 0
 var cible := Vector3.ZERO
@@ -31,7 +33,15 @@ var etal := false
 func installer(id: String, fiche: Dictionary, reseau_local: Reseau, options: Dictionary = {}) -> void:
 	name = id
 	reseau = reseau_local
-	corps = Corps.passant(fiche.get("apparence",{}).get("graine",id.hash()),PROFILS[fiche.tenue] if options.is_empty() else options) as CorpsAnime
+	# Les coureurs d'une même scène ne se heurtent pas physiquement.
+	# Partager la file pour conserver la place des épaules dans les virages.
+	if not reseau.has_meta(&"file_acteurs"):
+		reseau.set_meta(&"file_acteurs",file)
+	else:
+		file=reseau.get_meta(&"file_acteurs")
+	file.append(self)
+	tree_exiting.connect(_quitter_file,CONNECT_ONE_SHOT)
+	corps = Couture.passant(fiche.get("apparence",{}).get("graine",id.hash()),PROFILS[fiche.tenue] if options.is_empty() else options)
 	add_child(corps)
 	if id=="rachid":
 		teinture = Teinture.new()
@@ -78,6 +88,9 @@ func installer(id: String, fiche: Dictionary, reseau_local: Reseau, options: Dic
 	if not options.is_empty():
 		# Le passage reste libre quand le cercle se disperse.
 		visibility_changed.connect(_presence.bind(obstacle,voisinage))
+
+func _quitter_file() -> void:
+	file.erase(self)
 
 func _presence(obstacle: NavigationObstacle3D,voisinage: Area3D) -> void:
 	obstacle.avoidance_enabled = visible
@@ -199,6 +212,16 @@ func avancer(vitesse: float, dt: float) -> void:
 	elif lien or saut and d.length()<1.4:
 		vitesse = maxf(vitesse,3.8)
 	var direction := cap.normalized()
+	if not bond and not lien and not saut and vitesse>0:
+		for autre in file:
+			if autre==self or not autre.visible or autre.get(&"route")!=route:
+				continue
+			var ecart := autre.global_position-p
+			if absf(ecart.y)>.68 or ecart.length_squared()>2.25:
+				continue
+			var avance := ecart.dot(direction)
+			if avance>.04 and (ecart-direction*avance).length_squared()<.53:
+				vitesse*=smoothstep(.88,1.42,avance)
 	var plan := direction*vitesse
 	var chute := Heros.SAUT if impulsion else (0.0 if is_on_floor() else velocity.y-gravite*dt)
 	velocity = Vector3(plan.x,chute,plan.z)

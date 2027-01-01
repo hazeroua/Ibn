@@ -163,7 +163,13 @@ func _physics_process(delta: float) -> void:
 		return
 	var debut := Time.get_ticks_usec()
 	_tour += 1
+	var precedent := hameaux.lieu
 	var dehors := hameaux.suivre(delta, _tour)
+	if hameaux.lieu and hameaux.lieu!=precedent:
+		# La pause entre deux voyageurs vaut pour une visite. Au retour
+		# les postes sont tirés de nouveau, avant la prochaine mise en place.
+		for poste in hameaux.lieu.postes:
+			poste.reprises.fill(0.0)
 	_suivre_barq(delta)
 	_passages.prevoir(self,_tour)
 	for i in gens.size():

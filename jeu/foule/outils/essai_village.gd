@@ -41,11 +41,14 @@ func _jouer() -> void:
 	print("Textures partagées des corps, Mio : ", octets/1048576.0)
 	await _pas(180)
 	await _mesure("Tunis")
+	if not _temoin:
+		await _details(false)
 	await _placer(_route.centre, PI / 2)
 	_voir_ciel()
 	await _pas(420)
 	await _mesure("village")
 	if not _temoin:
+		await _details(true)
 		var premiere := _distribution()
 		await _village()
 		await _route_et_barq()
@@ -54,11 +57,59 @@ func _jouer() -> void:
 		_voir_ciel()
 		await _pas(250)
 		var retour := _distribution()
-		_verifier("nouveau tirage au retour", retour.size() >= 10 and retour.size() <= 14 and retour != premiere)
+		var complet := _foule.hameaux.lieu!=null and retour.size()==_foule.hameaux.lieu.effectif
+		_verifier("nouveau tirage au retour", complet and retour.size() >= 10 and retour.size() <= 14 and retour != premiere)
 		print("Entrées en vue ", _apparitions, ", portée maximale ", _portee, " m")
 		_verifier("portée et apparition", _apparitions == 0 and _portee <= 90.0)
+		_ordres_du_matin()
 	print("VERDICT village ", "OK" if _erreurs==0 else "ÉCHEC", " ", _erreurs, " écart(s)")
 	get_tree().quit(int(_erreurs > 0))
+
+## Bloquer les déplacements et les horaires pendant les trois coupes.
+## Le premier dessin doit être juste, sans attendre la prochaine animation.
+func _details(village: bool) -> void:
+	var lieu := "village" if village else "rue"
+	var cible: PassantFoule
+	for p in _foule.gens:
+		if p.local==village and p.is_visible_in_tree() and p.etat!=PassantFoule.Etat.RESERVE:
+			cible = p
+			break
+	_verifier("passant témoin "+lieu,cible!=null)
+	if not cible:
+		return
+	var ancienne := get_viewport().get_camera_3d()
+	var plan := Camera3D.new()
+	add_child(plan)
+	var c := cible.corps
+	var chair := c.squelette.get_node(^"Chair") as MeshInstance3D
+	var habit := c.squelette.get_node(^"Habit") as MeshInstance3D
+	var base := c._source_proche
+	var niveaux: Array = base.get_meta(&"niveaux")
+	if not village:
+		var identites := 0
+		for p in _foule.gens:
+			identites += int(p.coiffe==p.corps._source_proche.get_meta(&"coiffe",&""))
+		_verifier("coiffes individuelles de la réserve",identites==_foule.gens.size())
+	get_tree().paused = true
+	plan.global_position = c.global_position+Vector3.BACK*48
+	plan.make_current()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_verifier("plan lointain "+lieu,habit.mesh==niveaux[6])
+	plan.global_position = c.global_position+Vector3(0,1.45,2.5)
+	await get_tree().process_frame
+	_verifier("approche "+lieu,chair.is_visible_in_tree() and chair.mesh==base and habit.is_visible_in_tree() and habit.mesh==niveaux[0])
+	plan.global_position += Vector3.BACK*48
+	await get_tree().process_frame
+	_prise.global_position = c.global_position+Vector3(0,1.4,2.5)
+	_prise.make_current()
+	await get_tree().process_frame
+	_verifier("nouvelle caméra "+lieu,chair.is_visible_in_tree() and chair.mesh==base and habit.is_visible_in_tree() and habit.mesh==niveaux[0])
+	if village:
+		_voir_ciel()
+	ancienne.make_current()
+	plan.free()
+	get_tree().paused = false
 
 func _distribution() -> PackedInt32Array:
 	var numeros := PackedInt32Array()
@@ -185,6 +236,38 @@ func _village() -> void:
 		if p.etat == PassantFoule.Etat.RANG:
 			qibla = qibla and absf(angle_difference(p.rotation.y, _route.lieu.priere().basis.get_euler().y)) < 0.045
 	_verifier("oratoire, qibla et occupations maintenues", salle.temps == PriereFoule.Temps.PRIE and salle.arrives >= 2 and salle.arrives < l.effectif and qibla)
+
+## La durée du chargement peut décaler le premier poste servi. Rejouer
+## tous les départs avec le même tirage et le vrai filtre anti-sosies.
+## À faire en dernier, car chaque départ vide et remplit la réserve.
+func _ordres_du_matin() -> void:
+	var h := _foule.hameaux
+	var lieu := h.lieu
+	if not lieu:
+		_verifier("retour au village",false)
+		return
+	var complets := 0
+	for debut in lieu.ordre.size():
+		for p in _foule.gens:
+			if p.etat!=PassantFoule.Etat.RESERVE:
+				h._ranger(p)
+		for poste in lieu.postes:
+			poste.dernier.fill(-1)
+			poste.reprises.fill(0.)
+		lieu.ordre.assign(lieu.postes)
+		h._hasard.seed = 1347
+		lieu.bande = -1
+		# Même fenêtre de 210 pas qu'au contrôle horaire.
+		for i in 35:
+			h._tour = 6*(i+debut)
+			h._peupler_lieu()
+		if _distribution().size()==lieu.effectif:
+			complets += 1
+		else:
+			for poste in lieu.postes:
+				if poste.voulu and poste.gens.has(null):
+					print("Départ ",debut," poste vide ",poste.options[&"nom"])
+	_verifier("effectif à 9 h pour les %d départs" % lieu.ordre.size(),complets==lieu.ordre.size() and complets>0)
 
 func _route_et_barq() -> void:
 	var s := _route.longueur*0.52

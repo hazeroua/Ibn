@@ -1,4 +1,5 @@
 extends Node3D
+const Couture := preload("res://corps/couture/personne.gd")
 ## Même patron, mêmes paupières et mêmes appuis que dans la ville.
 const Mains := preload("res://recit/damas_mains.gd")
 var corps: CorpsAnime
@@ -22,21 +23,69 @@ func installer(i: int,f: Dictionary,objet: Node3D,modele: Resource) -> void:
 	portrait.installer(modele,f.id,i)
 	position = Vector3(f.place[0],f.place[1],f.place[2])
 	rotation.y = f.angle
-	corps = Corps.passant(int(f.graine),f) as CorpsAnime
+	corps = Couture.passant(int(f.graine),f)
 	corps.echelle = f.taille
 	add_child(corps)
 	corps.sobre = false
+	# Épaisseur du retour de robe contre les coussins.
+	if i!=2:
+		corps.position.y=.018*corps.echelle
+	corps.set_meta(&"plan_rapproche",true)
 	corps.poser(&"assis" if i!=2 else &"ecouter")
 	corps.decaler()
 	chair = corps.squelette.get_node(^"Chair")
 	# Le matériau de la fabrique habille uniquement la première surface.
 	# Étendu aux mèches, il interprète leur UV vertical comme le bas de la robe.
 	etoffe = chair.material_override
-	if i==0: chair.layers = 2
+	var habit := corps.squelette.get_node(^"Habit") as MeshInstance3D
+	Couture.teindre(habit,Color(f.robe).srgb_to_linear())
+	Couture.teindre_dessus(habit,Color(f.manteau).srgb_to_linear())
+	if i==0:
+		chair.layers = 2
+		habit.layers = 2
+	_retrouver_visage()
 	geste.installer(corps,i,objet)
 	point = global_position+Vector3.UP*(1.60 if i==2 else .855)*corps.echelle
 	process_priority = 99
 	_process(0.)
+
+## La suppression du tissu d'origine a compacté les indices. Retrouver
+## chaque point d'expression à ses coordonnées exactes, même aux coutures.
+## Ne jamais modifier les rangs du livre partagé avec les autres plans.
+func _retrouver_visage() -> void:
+	var chemin := "res://corps/donnees/fins/three_%s_%s_%d.res"%[fiche.profil,fiche.tenue,fiche.variante]
+	var origine := (load(chemin) as ArrayMesh).surface_get_arrays(0)
+	var points: PackedVector3Array = origine[Mesh.ARRAY_VERTEX]
+	var traits: Dictionary = portrait.traits
+	var index: Dictionary[Vector3,int] = {}
+	for i in traits.rangs.size():
+		index[points[traits.rangs[i]]]=i
+	var a := chair.mesh.surface_get_arrays(0)
+	var p: PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var racines := PackedInt32Array(traits.sommets)
+	var vers: Dictionary[Vector3,int]={}
+	var rangs := PackedInt32Array()
+	var position_visage := PackedVector3Array()
+	var normales := PackedVector3Array()
+	for i in p.size():
+		if roundi(uv[i].x)!=16 or uv[i].y<.05 or not index.has(p[i]):
+			continue
+		vers[p[i]]=i
+		var j := index[p[i]]
+		rangs.append(i)
+		position_visage.append(traits.points[j])
+		normales.append(traits.normales[j])
+	if rangs.is_empty():
+		push_error("Portrait sans correspondance pour "+str(fiche.id))
+	# Les racines de la barbe sont attachées aux mêmes triangles.
+	for i in racines.size():
+		var point := points[racines[i]]
+		if not vers.has(point):
+			push_error("Ancrage de mèche absent sur "+str(fiche.id))
+			return
+		racines[i]=vers[point]
+	portrait.traits=traits.merged({"sommets":racines,"rangs":rangs,"points":position_visage,"normales":normales},true)
 
 func vivre(t: float,dt: float,cible: Vector3,parle: bool,emotion: StringName) -> void:
 	geste.temps = t
@@ -85,8 +134,11 @@ func _process(_dt: float) -> void:
 					ton = galon*fil
 		teintes[i] = Color(ton,c.a)
 	a[Mesh.ARRAY_COLOR] = teintes
-	costume = portrait.tailler(a,source)
-	if costume==source: return
-	if etoffe: costume.surface_set_material(0,etoffe)
+	var apparence := portrait.tailler(a,source)
+	if apparence==source: return
+	if etoffe: apparence.surface_set_material(0,etoffe)
+	var vetement := corps.squelette.get_node(^"Habit") as MeshInstance3D
+	costume=preload("res://corps/couture/lecture.gd").ensemble(apparence,vetement,fiche,role)
 	chair.set_base(costume.get_rid())
 	chair.material_override = null
+	vetement.visible=false

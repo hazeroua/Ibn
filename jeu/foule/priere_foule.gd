@@ -172,7 +172,7 @@ func _preparer_protections(nombre: int) -> void:
 ## Toujours par la fabrique : on garde la personne, et on lui prête le squelette d'un meneur de même carrure.
 func _fabriquer(i: int) -> void:
 	var options := {"femme": false, "age": &"vieux"} if i == 0 else {"femme": false, "age": 40 if i % 3 else 24}
-	var c := Corps.passant(500 + i, options) as CorpsAnime
+	var c := preload("res://corps/couture/personne.gd").passant(500 + i, options) as CorpsAnime
 	var qui: StringName = c.get_meta(&"personne")
 	var o := StaticBody3D.new()
 	o.collision_layer = 0

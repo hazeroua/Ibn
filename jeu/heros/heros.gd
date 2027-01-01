@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 enum Etat { A_PIED, EN_SELLE, ASSIS }
 
+const Couture := preload("res://corps/couture/personne.gd")
 const CORPS := "res://corps/corps_heros.tscn"
 const POSES: Array[StringName] = [&"debout", &"en_selle", &"assis"]
 const MARCHE := 1.9
@@ -65,9 +66,7 @@ func _ready() -> void:
 
 func _habiller() -> Node3D:
 	if ResourceLoader.exists(CORPS):
-		var scene := load(CORPS) as PackedScene
-		if scene:
-			return scene.instantiate() as Node3D
+		return Couture.heros()
 	return Provisoire.bonhomme()
 
 

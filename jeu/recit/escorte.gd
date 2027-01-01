@@ -1,4 +1,5 @@
 extends Node3D
+const Couture := preload("res://corps/couture/personne.gd")
 ## Deux cavaliers à hauteur du regard. Après eux, une trouée de poussière
 ## sépare la tête des files dont l'empreinte tient sous le seuil de lecture.
 const Etendard := preload("res://recit/etendard.gd")
@@ -50,7 +51,7 @@ func installer() -> void:
 		mat.set_shader_parameter("robe_claire",ton.lightened(.14))
 		mat.set_shader_parameter("robe_sombre",ton.darkened(.29))
 		mat.set_shader_parameter("blanc",Color("d9c9ad") if i==0 else ton)
-		var homme := Corps.passant(415+91*i,HABITS[i]) as CorpsAnime
+		var homme := Couture.passant(415+91*i,HABITS[i])
 		# L'écartement des étriers est celui de la monte du héros.
 		# La taille d'ensemble varie avec la monture.
 		homme.echelle = 1.
@@ -58,6 +59,8 @@ func installer() -> void:
 		# Garder la tenue choisie par la fabrique et sa maille de proximité
 		# même quand le téléobjectif cadre le cavalier à dix-huit mètres.
 		homme.sobre = false
+		homme._manuel = false
+		homme.set_meta(&"plan_rapproche",true)
 		homme.squelette.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
 		hommes.append(homme)
 		homme.poser(&"en_selle")
