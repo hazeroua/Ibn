@@ -34,6 +34,7 @@ var _haut_paupieres := Vector3.ZERO
 var _dos_vu := Transform3D.IDENTITY
 var _dos_inverse := Transform3D.IDENTITY
 var vie := preload("res://cheval/vie.gd").new()
+var prise := 1.0
 var monte := false
 var phase_vue := 0.0
 var vitesse_vue := 0.0
@@ -275,7 +276,7 @@ func _respirer(a: float, g: float, calme: float) -> void:
 	# exactement le même décalage dans le repère du siège.
 	var cede := g * (0.5 + 0.5 * sin(a - 1.96)) + 0.31 * (1.0 - g) * sin(2.0 * a + 0.58) * AlluresCheval.allant(vitesse_vue)
 	main = Vector3(0, -0.013 * cede, -0.042 * cede - 0.018 * vie.bas)
-	os.set_bone_pose_position(renes, os.get_bone_rest(renes).origin + (main if monte else Vector3(0, -0.085, 0.028)))
+	os.set_bone_pose_position(renes, os.get_bone_rest(renes).origin + Vector3(0, -0.085, 0.028).lerp(main, prise if monte else 0.0))
 
 
 func _balancier(a: float, g: float, calme: float) -> void:

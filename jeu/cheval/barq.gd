@@ -10,7 +10,8 @@ const PAS := 1.7
 const TROT := 4.0
 const GALOP := 9.0
 const CHARGE := 12.0
-const SAUT := 6.2
+# Même sommet discret de 1,425 m à 60 Hz.
+const SAUT := 5.206125
 const FREIN := 9.0
 const NEZ := 1.25
 const DECOR := Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
@@ -41,6 +42,9 @@ var _allure := 0.0
 var _lacet := 0.0
 var _elan := 0.0
 var _depart := 0.0
+var _relance := 0.0
+var _trot := false
+var _force := 0.0
 ## Retenu par un angle ou un poteau : temps d'arrêt, écart de route choisi, temps qu'il le garde, temps de recul.
 var _arret := 0.0
 var _biais := 0.0
@@ -84,18 +88,21 @@ func _ready() -> void:
 
 func recevoir(h: Heros) -> void:
 	cavalier = h
+	_relance = 0.0
 	_appelant = null
 	_guide.abandonner()
 	_ordre = Vector3.ZERO
 	corps.broute = false
 	corps.regarder(null)
 	corps.monte = true
-	_appui(to_local(h.global_position).x < 0.0)
+	corps.prise = 0.0 if h.passage.actif else 1.0
+	if not h.passage.actif:
+		_appui(to_local(h.global_position).x < 0.0)
 	if not is_instance_valid(_geste) and h.corps is CorpsAnime:
 		_geste = Cavalier.new()
 		_geste.preparer(h, self, (h.corps as CorpsAnime).squelette)
 	if is_instance_valid(_geste):
-		_geste.chevaucher(true)
+		_geste.chevaucher(not h.passage.actif)
 	_saute = false
 	_court = false
 	selle.transform = corps.transform * corps.assise()
@@ -114,7 +121,9 @@ func liberer(gauche := true) -> void:
 	if is_instance_valid(_geste):
 		_geste.chevaucher(false)
 	corps.monte = false
-	_appui(gauche)
+	corps.prise = 0.0
+	if not cavalier or not cavalier.passage.actif:
+		_appui(gauche)
 	cavalier = null
 	_ordre = Vector3.ZERO
 	_coiffe.disabled = true
@@ -264,19 +273,30 @@ func _isole() -> bool:
 	return false
 
 
-## Pas pour partir, trot si l'on insiste, galop à la demande, charge quand il est lancé.
+## Une seconde impulsion demande le trot. Le rappel autonome garde son allure.
 func _vitesse_voulue(delta: float) -> float:
 	var l := _ordre.length()
+	_relance = maxf(0,_relance-delta)
 	if l < 0.1:
 		_elan = 0.0
 		_depart = 0.0
+		_force = 0.0
 		return 0.0
+	if _depart==0.0:
+		_trot = _relance>0
+		_relance = .42
+	elif _force<.55 and l>=.55:
+		_trot = true
+	_force = l
 	_depart += delta
 	if _court:
+		_trot = true
 		_elan += delta if _allure > GALOP - 0.5 else 0.0
 		return lerpf(GALOP, CHARGE, smoothstep(0.6, 3.0, _elan)) * smoothstep(0.0, 0.7, l)
 	_elan = 0.0
-	return PAS if l < 0.55 or (_depart < 0.8 and _allure < 2.5) else TROT
+	if cavalier:
+		return TROT if _trot and l>=.55 else PAS
+	return PAS if l < .55 or (_depart < .8 and _allure < 2.5) else TROT
 
 
 ## Il tourne court au pas et large au galop ; pour un virage serré il ralentit d'abord.
@@ -323,7 +343,7 @@ func _prudence(avant: Vector3, voulu: float) -> float:
 	if bas < portee:
 		var h := _hauteur_obstacle(global_position + axe * (bas + 0.45))
 		if h > 0.2 and h < 1.05 and _allure > 5.5 and voulu > 3.0 and not _retenu:
-			var impulsion := sqrt(2.0 * _gravite * (h + 0.36)) + 0.1
+			var impulsion := sqrt(2.0 * _gravite * (h + 0.36)) + 0.1 * sqrt(_gravite / 14.0)
 			var duree := 2.0 * impulsion / _gravite
 			if _terrain.franchissable(global_position, axe, bas, _allure, h, duree):
 				if bas < _allure * duree * 0.42 + 0.15:
@@ -511,7 +531,6 @@ func _repondre(delta: float) -> void:
 			return
 		_guide.chercher(global_position, but)
 
-
 func _chercher(but: Vector3, distance: float) -> void:
 	if _voie_libre(but):
 		_chemin = PackedVector3Array()
@@ -522,16 +541,13 @@ func _chercher(but: Vector3, distance: float) -> void:
 	elif _chemin.is_empty() and distance < 60.0:
 		_guide.chercher(global_position, but)
 
-
 func _suivre(c: PackedVector3Array) -> void:
 	_chemin = c
 	_etape = 0
 
-
 func _voie_libre(but: Vector3) -> bool:
 	var v := but - global_position
 	return _voir(global_position + Vector3.UP * 1.05, v.normalized(), v.length(), 0.5) >= v.length() - 0.01
-
 
 ## Prochain point du chemin ; on coupe les étapes que l'on voit déjà.
 func _viser(but: Vector3) -> Vector3:
@@ -540,7 +556,6 @@ func _viser(but: Vector3) -> Vector3:
 	if _etape + 2 < _chemin.size() and _voie_libre(_chemin[_etape + 2]):
 		_etape += 1
 	return _chemin[_etape] if _etape < _chemin.size() else but
-
 
 ## Trop loin ou coincé : il arrive d'un endroit libre, au sol, que la caméra ne voit pas.
 func _reapparaitre() -> bool:
@@ -566,13 +581,11 @@ func _reapparaitre() -> bool:
 				return true
 	return false
 
-
 ## Aucune route simple de ce point jusqu'à l'appelant : ce serait une cour ou une maison.
 func _enferme(p: Vector3, h: Vector3) -> bool:
 	if not _terrain.masque(p + Vector3.UP * 1.2, h + Vector3.UP * 1.2):
 		return false
 	return GuideCheval.par_navigation(get_world_3d(), p, h).is_empty()
-
 
 func _visible(p: Vector3) -> bool:
 	var c := Monde.camera

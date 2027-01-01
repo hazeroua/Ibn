@@ -60,6 +60,8 @@ func _habiller(m: MeshInstance3D) -> void:
 
 
 func chevaucher(oui: bool) -> void:
+	_phase = 1.0
+	influence = 1.0
 	active = oui
 	if _en_selle:
 		_maille.material_override = _en_selle if oui else _a_pied
@@ -72,6 +74,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
 	var corps := _b.corps
 	_dos = s.get_global_transform_interpolated().affine_inverse() * corps.get_global_transform_interpolated() * corps.dos()
+	if _phase<1.0:
+		_passage(s)
+		return
 	var galop := corps.galop_vu
 	var trot := smoothstep(2.32, 3.08, corps.vitesse_vue) * (1.0 - galop)
 	var a := TAU * corps.phase_vue
@@ -102,6 +107,82 @@ func _process_modification_with_delta(delta: float) -> void:
 		var prise := _dos * (Vector3(c * 0.03, 1.655, -0.19) + corps.main)
 		var main := s.get_bone_global_pose(_os[8 + i * 3]).basis
 		_plier(s, 6 + i * 3, prise - main * MAIN, Vector3(c * 0.65, -0.55, 1), main)
+
+
+## Coordonnées de la selle. Le côté porteur s'inverse si le flanc gauche est bloqué.
+var _phase := 1.0
+var _cote := -1.0
+var _sol := Vector3.ZERO
+
+func transition(t: float, cote: float, sol: Vector3) -> void:
+	_phase = t
+	_cote = cote
+	_sol = sol
+	active = t>0.0
+	influence = smoothstep(0,.15,t)
+	if _en_selle:
+		var mat := _en_selle if t>.25 else _a_pied
+		if _maille.material_override!=mat:
+			_maille.material_override = mat
+
+func _passage(s: Skeleton3D) -> void:
+	var t := _phase
+	var leve := smoothstep(.34,.605,t)
+	var tourne := smoothstep(.39,.76,t)
+	var assis := smoothstep(.70,.865,t)
+	var prend := smoothstep(.78,.97,t)
+	var face := _cote*1.14
+	var bas := _dos.affine_inverse()*(s.get_global_transform_interpolated().affine_inverse()*_sol)
+	var hanche := bas + Vector3(0,.921-.055*smoothstep(.19,.325,t),0)
+	hanche = hanche.lerp(Vector3(_cote*.32,1.687,.032),leve)
+	hanche.x *= 1.0-smoothstep(.51,.77,t)
+	hanche = hanche.lerp(CorpsCheval.SIEGE+Vector3.UP*.084,assis)
+	hanche.y -= .019*sin(PI*clampf((t-.805)/.18,0,1))
+	var penche := .247+.293*smoothstep(.29,.585,t)
+	penche *= 1.0-smoothstep(.65,.92,t)
+	var oriente := _dos.basis.orthonormalized()
+	s.set_bone_pose_position(_bassin,_dos*hanche)
+	s.set_bone_pose_rotation(_bassin,(oriente*Basis.from_euler(Vector3(-.5*penche,face*(1-tourne),_cote*.09*sin(PI*t)))).get_rotation_quaternion())
+	s.set_bone_pose_rotation(_ventre,Quaternion(Vector3.RIGHT,-.32*penche-.024))
+	s.set_bone_pose_rotation(_torse,Quaternion(Vector3.RIGHT,-.18*penche))
+	s.set_bone_pose_rotation(_cou,Quaternion(Vector3.RIGHT,.29*penche))
+	for i in 2:
+		var c := -1.0 if i==0 else 1.0
+		var proche := c==_cote
+		var fer := Vector3(c*.32,.815,-.09)
+		var talon := bas + Basis(Vector3.UP,face)*Vector3(c*.11,0,-.095)
+		var pied := Basis.from_euler(Vector3(.12,-c*.1,0))
+		var cible := fer
+		var genou := Vector3(c*.78,0,-1)
+		if proche:
+			var lever := smoothstep(.13,.33,t)
+			cible = talon.lerp(fer,lever)
+			cible.x += c*.08*sin(PI*lever)
+			cible.y += .093*sin(PI*lever)
+			pied = Basis(Vector3.UP,face).slerp(pied,smoothstep(.15,.55,t))
+		else:
+			# Passer le talon par derrière, en gardant le genou hors du troussequin.
+			var poussee := smoothstep(.34,.58,t)
+			var arc := smoothstep(.515,.815,t)
+			var descend := smoothstep(.71,.91,t)
+			var libre := Vector3(c*lerpf(-.53,.47,arc),1.34+.31*sin(PI*arc),.56+.21*sin(PI*arc))
+			cible = talon.lerp(libre,poussee).lerp(fer,descend)
+			pied = Basis.from_euler(Vector3(-.78*sin(PI*poussee)-.86*poussee,face*(1-arc),0)).slerp(pied,descend)
+			genou = Vector3(lerpf(_cote,c,arc),.85*sin(PI*arc),-.6).lerp(genou,descend)
+		var orientation := oriente*pied
+		_plier(s,i*3,_dos*cible-orientation*SEMELLE,oriente*genou,orientation)
+		var paume := Vector3(_cote*.09,1.625,-.292) if proche else Vector3(_cote*.16,1.50,.157)
+		var rene := Vector3(c*.03,1.655,-.19)+Vector3(0,-.085,.028).lerp(_b.corps.main,_b.corps.prise)
+		var ramene := prend if proche else smoothstep(.56,.855,t)
+		paume = paume.lerp(rene,ramene)
+		paume.y += (.046 if proche else .131)*sin(PI*ramene)
+		# La paume s'oriente vers le cuir, sans rallonger l'avant-bras.
+		var epaule := s.get_bone_global_pose(_os[6+i*3]).origin
+		var vers := (_dos*paume-epaule).normalized()
+		var main := Basis(Quaternion(Vector3.DOWN,vers))
+		var finale := s.get_bone_global_pose(_os[8+i*3]).basis
+		main = main.slerp(finale,smoothstep(.82,1,t))
+		_plier(s,6+i*3,_dos*paume-main*MAIN,oriente*Vector3(c*.65,-.55,1),main)
 
 
 ## Deux segments de longueur constante. Le plan du pli suit le genou ou le coude.

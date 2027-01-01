@@ -50,6 +50,7 @@ func _chevaucher(h: Heros) -> void:
 	h.placer(Monde.barq.global_position + Monde.barq.global_basis.x * 1.6)
 	await _attendre(0.2)
 	await _tenir([&"monter"], 0.1)
+	await _attendre(3.0) # le temps du geste
 	_voir("monter", h.etat == Heros.Etat.EN_SELLE, h.etat)
 	h.camera.lacet = -PI / 2.0
 	var v := 0.0
@@ -64,6 +65,7 @@ func _chevaucher(h: Heros) -> void:
 	_voir("rester en selle", _loin(Monde.barq.global_position, h) < 0.8, _loin(Monde.barq.global_position, h))
 	await _attendre(3.0)
 	await _tenir([&"monter"], 0.1)
+	await _attendre(3.0) # le temps du geste
 	await _attendre(0.5)
 	_voir("descendre", h.etat == Heros.Etat.A_PIED and h.is_on_floor(), h.global_position)
 

@@ -50,12 +50,14 @@ func _gestes() -> void:
 			await appuyer(&"monter")
 			if not _b._geste.modification_processed.is_connected(_contacts):
 				_b._geste.modification_processed.connect(_contacts)
+			voir("transfert engagé", _h.passage.actif, _h.passage.phase)
+			await secondes(2.5)
 			var ecart := _h.global_position.distance_to(_b.selle.global_position)
 			var juste := _h.etat == Heros.Etat.EN_SELLE and ecart < 0.05 and _b._geste.active if monter else (
 					_h.etat == Heros.Etat.A_PIED and absf(_h.position.y - Y) < 0.1 and not _b._geste.active)
-			voir("coupe directe en selle" if monter else "coupe directe à pied", juste, _h.global_position)
+			voir("arrivée en selle" if monter else "arrivée à pied", juste, _h.global_position)
 			await secondes(0.45)
-			voir("pan passé, contrôle rendu", not _h.camera._pan.visible and _h.forme.disabled == monter, _h.camera._coupe)
+			voir("contrôle rendu", not _h.passage.actif and _h.forme.disabled == monter, _h.passage.phase)
 
 
 func _contacts() -> void:
@@ -113,7 +115,7 @@ func _placer(heros: Vector3, barq: Vector3) -> void:
 func _monter() -> void:
 	await _placer(Vector3(1.3, Y, 300), Vector3(0, Y, 300))
 	await appuyer(&"monter")
-	await secondes(0.8)
+	await secondes(2.5)
 
 
 func _relever(nom: String, s: float, limite := 0.05) -> void:
@@ -184,8 +186,12 @@ func _pente() -> void:
 	bloc(Vector3(60, Y + 2.0, 0), Vector3(20, 1, 80), deg_to_rad(12.0))
 	await _placer(Vector3(61.3, Y, 19), Vector3(60, Y, 19))
 	await appuyer(&"monter")
-	await secondes(0.7)
+	await secondes(2.5)
 	viser(_b.global_position + Vector3(0, 0, -100))
+	Input.action_press(&"avancer")
+	await pas(6)
+	Input.action_release(&"avancer")
+	await pas(4)
 	Input.action_press(&"avancer")
 	await secondes(8.0)
 	await _relever("trot en pente", 2.0)
@@ -198,7 +204,7 @@ func _muret_et_mur() -> void:
 	bloc(Vector3(-60, Y + 2.0, -90), Vector3(30, 4, 1))
 	await _placer(Vector3(-58.7, Y, 0), Vector3(-60, Y, 0))
 	await appuyer(&"monter")
-	await secondes(0.7)
+	await secondes(2.5)
 	viser(_b.global_position + Vector3(0, 0, -100))
 	Input.action_press(&"avancer")
 	Input.action_press(&"courir")
@@ -225,7 +231,7 @@ func _precautions() -> void:
 	voisin.collision_layer = Monde.COUCHE_PASSANTS
 	await _placer(Vector3(-148.7, Y, 0), Vector3(-150, Y, 0))
 	await appuyer(&"monter")
-	await secondes(1.2)
+	await secondes(2.5)
 	viser(_b.global_position + Vector3.FORWARD * 100.0)
 	Input.action_press(&"avancer")
 	Input.action_press(&"courir")
