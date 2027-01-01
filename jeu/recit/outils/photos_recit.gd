@@ -132,7 +132,7 @@ func _cadre(n: int) -> bool:
 func _photo(n: int) -> void:
 	await get_tree().process_frame
 	var nom := "his-%d.jpg" % n
-	if not _cadre(n):
+	if not _cadre(n) or not preload("res://recit/outils/cadre.gd").visible(r,true):
 		push_error("Instant manqué "+nom)
 		return
 	if sans_image:

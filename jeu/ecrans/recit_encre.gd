@@ -58,7 +58,10 @@ func _draw() -> void:
 		_tapis()
 		if vertical:
 			draw_set_transform(Vector2.ZERO)
-		_manuscrit(true)
+		if page.front().has("preuve"):
+			_preuves()
+		else:
+			_manuscrit(true)
 	elif fin:
 		medaillon(480,274,182)
 		ecrire(titre,480,460,56,LAPIS,gras,690)
@@ -126,6 +129,22 @@ func _tapis() -> void:
 	draw_circle(Vector2(-480,540),186,LAPIS)
 	draw_arc(Vector2(-480,540),186,0,TAU,96,OR,5,true)
 	medaillon(-480,540,325)
+
+func _preuves() -> void:
+	ecrire(titre,480,148,45,LAPIS,gras,720)
+	filet(236,215,488)
+	fleur(480,215,55)
+	for i in page.size():
+		var p: Dictionary = page[i]
+		var y := 326+i*207
+		if i==selection:
+			fleur(94,y,45)
+			fleur(866,y,45)
+		ecrire(p.nom,480,y,31,LAPIS if i==selection else ROUGE,gras,694)
+		filet(362,y+44,236)
+		if p.prise:
+			ecrire(p.preuve,480,y+102,28,ENCRE,romain,795)
+	fleur(480,953,58)
 
 func _manuscrit(peindre: bool) -> void:
 	var y := 148.0

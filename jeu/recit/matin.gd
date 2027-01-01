@@ -1,6 +1,6 @@
 extends RefCounted
-## Seules les six entrées jouables sont accessibles depuis le signet.
-const ETAPES := ["m2_matin","m2_lecon","m2_conteur","m2_envoi","m2_barq","m2_porte"]
+## Seules les entrées jouables sont accessibles depuis le signet.
+const ETAPES := ["m2_matin","m2_lecon","m2_conteur","m2_envoi","m2_barq","m2_porte","m2_revelation","m2_preuves","m2_retour","m2_convaincre"]
 const Acteur := preload("res://recit/acteur.gd")
 const Cercle := preload("res://recit/cercle.gd")
 var cercle := Cercle.new()
@@ -97,7 +97,7 @@ func ouvrir(reprise: bool) -> void:
 		"m2_lecon":
 			r._zone(p.lecon_place,1.24)
 		"m2_conteur","m2_envoi":
-			r._zone(cercle.gens[r.etape.pnj].global_position,3.8)
+			r._zone(cercle.gens[r.etape.pnj].global_position,5.25 if r.id=="m2_conteur" else 3.8)
 		"m2_barq":
 			if b:
 				r._zone(b.global_position,Heros.PORTEE_MONTURE)
@@ -170,6 +170,11 @@ func action() -> void:
 			else:
 				r._converser(r.donnees.lecon.slice(1) if remarque else r.donnees.lecon)
 		"m2_conteur","m2_envoi":
+			if r.id=="m2_conteur":
+				# Même en arrivant derrière le tapis, Ibn écoute du côté du public.
+				var place: Array = t.vers_conteur.back()
+				var ici := Vector3(place[0],Monde.SOL_TUNIS,place[1])
+				if h.global_position.distance_squared_to(ici)>.24: h.placer(ici,-PI*.5)
 			var a: Node3D = cercle.gens[r.etape.pnj]
 			var vers := h.global_position-a.global_position
 			h.rotation.y = atan2(vers.x,vers.z)
@@ -344,4 +349,4 @@ func _cheval(dt: float) -> void:
 		r.sauver()
 		b.conduire(Vector3.ZERO,false,false)
 		b.set_physics_process(false)
-		_carton(r.etape.note,r.donnees.mission2.titre)
+		r._suite()

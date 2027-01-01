@@ -8,10 +8,11 @@ const PROFILS := {
 	"auditeur1":["marchand","ceinte",2],"auditeur2":["mere","foulard",1],
 	"auditeur3":["porteur","ceinte",1],"auditeur4":["garcon","ceinte",0],
 	"auditeur5":["lettre","burnous",2],"auditeur6":["tisseuse","foulard",0],
-	"auditeur7":["marchand","ample",1]
+	"auditeur7":["marchand","ample",1],"petit":["garcon","ceinte",1],"petite":["garcon","ceinte",3]
 }
 const ECOLE := ["abd_salam","younes","eleve1","eleve2","eleve3"]
-const PLACE := ["bousaid","auditeur1","auditeur2","auditeur3","auditeur4","auditeur5","auditeur6","auditeur7"]
+const PLACE := ["bousaid","auditeur1","auditeur2","auditeur3","auditeur4","auditeur5","auditeur6","auditeur7","petit","petite"]
+const ENFANTS := ["auditeur4","petit","petite"]
 var r: Node
 var h: Heros
 var gens: Dictionary[String,Acteur] = {}
@@ -72,15 +73,17 @@ func ouvrir() -> void:
 	locuteur = ""
 	effet = ""
 	var places: Dictionary = r.donnees.mission2.etapes[0].monde.acteurs
-	rue = lecon or r.id=="m2_conteur" or r.id=="m2_envoi"
+	rue = lecon or r.id=="m2_conteur" or r.id=="m2_envoi" or r.id=="m2_retour" or r.id=="m2_convaincre"
 	for nom: String in PLACE:
 		var a := gens[nom]
 		a.visible = rue
 		if rue:
-			a.poser(places[nom].ancre)
+			a.poser(places[nom].ancre if places.has(nom) else nom)
 			if nom!="bousaid":
 				a.regard(_yeux("bousaid"),1)
+				a.corps.poser(&"assis" if nom in ENFANTS else &"ecouter")
 			else:
+				a.regard(r.lieux.points.auditeur4+Vector3.UP*1.65,1)
 				a.corps.poser(&"parler")
 			a.corps.decaler()
 	if not lecon:
@@ -135,7 +138,7 @@ func _yeux(nom: String) -> Vector3:
 	if nom=="ibn":
 		return h.global_position+Vector3.UP*(.79 if assis else 1.55)
 	var a := gens[nom]
-	return a.global_position+Vector3.UP*(.79 if lecon and nom in ECOLE else a.hauteur)
+	return a.global_position+Vector3.UP*(.79 if lecon and nom in ECOLE or nom in ENFANTS else a.hauteur)
 
 func asseoir() -> void:
 	assis = true
@@ -169,7 +172,7 @@ func phrase(p: Dictionary) -> void:
 	for id: String in public_cercle:
 		var a := gens[id]
 		a.exprimer(&"repos")
-		if not lecon:
+		if not lecon and not id in ENFANTS:
 			a.corps.poser(&"ecouter")
 	mise.ibn.exprimer(&"parole" if locuteur=="ibn" else &"repos")
 	mise.ibn.regarder(regard if locuteur=="ibn" else cible)
@@ -197,9 +200,9 @@ func phrase(p: Dictionary) -> void:
 func avancer(dt: float) -> void:
 	babouches.avancer(dt)
 	temps += dt
-	if r.ligne>=0 and not locuteur.is_empty() and r.id!="m2_envoi":
+	if r.ligne>=0 and not locuteur.is_empty() and (lecon or r.id=="m2_conteur"):
 		var groupe := ECOLE if lecon else PLACE
-		while suivant<groupe.size() and temps>.12+.14*suivant:
+		while suivant<groupe.size() and temps>.12+.115*suivant:
 			var id: String = groupe[suivant]
 			suivant += 1
 			if id==locuteur:
@@ -235,16 +238,17 @@ func _plan_lecon(plan: String) -> void:
 
 func _conteur() -> void:
 	var c := gens.bousaid.global_position
-	var public_centre := gens.auditeur2.global_position
-	var avant := (public_centre-c).normalized()
-	var travers := avant.cross(Vector3.UP)
 	if locuteur=="auditeur1":
-		mise.viser(c+avant*.76+travers*.42+Vector3.UP*1.6,cible-Vector3.UP*.32,38,4,.46)
+		mise.viser(c+Vector3(-.2,1.26,-1.62),cible-Vector3.UP*.34,39,4,.71)
 	elif r.ligne==0 or r.ligne==2:
-		mise.viser(c+avant*8+travers*6+Vector3.UP*2.9,c.lerp(public_centre,.51)+Vector3.UP*1.16,52,5,.73)
-		mise.reflet.global_position = c+avant*1.55+Vector3.UP*2.15
+		estrade(c,43)
 	else:
-		mise.viser(c+avant*2.25-travers*.53+Vector3.UP*1.62,cible-Vector3.UP*.43,43,4,.56)
+		mise.viser(c+Vector3(.54,1.41,-2.62),cible-Vector3.UP*.45,39,4,.86)
+
+func estrade(c: Vector3, angle: float) -> void:
+	var de: Vector3 = r.lieux.points.auditeur1.lerp(r.lieux.points.auditeur2,.5)+Vector3.UP*.025
+	mise.viser(de+Vector3(0,1.54,-1.23),c+Vector3.UP*.97,angle,6,.96)
+	mise.reflet.global_position = c+Vector3(-.54,2.4,-1.68)
 
 func _envoi(regard: Vector3) -> void:
 	var d := regard-cible

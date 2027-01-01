@@ -53,7 +53,7 @@ func jouer(parent: Node, premier: int, nombre: int) -> void:
 		essai.voir(controle.passages>0 and controle.bras>=0 and controle.mains>=0,"bras et mains séparés")
 		essai.voir(controle.lignes<=2,"deux lignes")
 
-func _seul() -> void:
+func _seul(depart := "m2_matin") -> void:
 	var menu := Menu.new()
 	menu.demonstration = true
 	menu.sauvegarde = essai.TEMPORAIRE
@@ -73,7 +73,7 @@ func _seul() -> void:
 	r = preload("res://recit/recit.tscn").instantiate()
 	essai.add_child(r)
 	menu.en_recit = true
-	essai.voir(r.commencer("m2_matin",menu),"charger la suite")
+	essai.voir(r.commencer(depart,menu),"charger la suite")
 	await essai.pas(6)
 
 func _monde() -> void:
@@ -91,6 +91,14 @@ func _monde() -> void:
 		await essai.get_tree().process_frame
 	await essai.pas(8)
 	r = jeu.get_node_or_null("Recit")
+	if "--priere2" in arguments or "--reprises2" in arguments:
+		# L'appel de l'horloge n'est reçu qu'une fois la foule en place.
+		# Le nombre d'images de la mise en place dépend de la charge.
+		var foule := jeu.get_node("Foule") as Foule
+		for i in 200:
+			if foule.ouverture.total>0: break
+			await essai.get_tree().process_frame
+		essai.voir(foule.ouverture.total>0,"foule prête avant l'appel")
 
 func _ouvrir(nom: String) -> void:
 	r.ouvrir(r.lire(nom))
@@ -119,7 +127,7 @@ func _cavalier(i: int) -> void:
 	essai.voir(h.etat==Heros.Etat.A_PIED,"descente de Barq")
 	r.ouvrir(r.lire())
 	await essai.pas(12)
-	essai.voir(r.libre and r.id=="m2_porte" and not r.matin.carton and h.global_position.z>t.seuil[1],"recharger dehors")
+	essai.voir(r.id=="m2_preuves" and not r.matin.carton and h.global_position.z>t.seuil[1],"recharger dehors")
 
 func _sortir(i: int) -> void:
 	essai.voir(h.monture==b and b.cavalier==h,"monter par la commande")
@@ -130,11 +138,13 @@ func _sortir(i: int) -> void:
 		await essai.pas(1)
 	g.relacher()
 	print("Départ ",i," ",g.erreur," en %.2f s, %.2f s sous 3 m/s, à " % [g.duree,g.lent],b.global_position)
-	essai.voir(g.erreur.is_empty() and r.matin.carton and r.matin.sortie and h.monture==b,"Bab Jedid à cheval")
+	essai.voir(g.erreur.is_empty() and r.matin.sortie and h.monture==b,"Bab Jedid à cheval")
 	if not r.matin.sortie: return
+	await essai.pas(4)
+	essai.voir(r.id=="m2_revelation","hors les murs")
 	r.avancer()
 	await essai.pas(5)
-	essai.voir(r.libre and h.is_physics_processing() and r.lire()==r.index and r.traces.has("bab_jedid"),"liberté et signet")
+	essai.voir(r.id=="m2_preuves" and h.is_physics_processing() and r.lire()==r.index and r.traces.has("bab_jedid"),"liberté et signet")
 
 func _marcher(route: Array, vite := true) -> bool:
 	var m := Marche.new()
@@ -282,7 +292,7 @@ func _priere() -> void:
 	print("Retour de la leçon après ",temps," s")
 
 func _reprises() -> void:
-	for nom: String in r.Matin.ETAPES:
+	for nom: String in r.Matin.ETAPES.slice(0,6):
 		await _ouvrir(nom)
 		var place := h.global_position
 		var rang := r.lire()

@@ -5,6 +5,7 @@ var b: Barq
 var points := PackedVector3Array()
 var indice := 0
 var duree := 0.0
+var limite := 110.0
 var lent := 0.0
 var attente := 0.0
 var dernier := Vector3.ZERO
@@ -33,7 +34,7 @@ func conduire(dt: float) -> bool:
 	duree += dt
 	if b.velocity.length()<3: lent += dt
 	attente = attente+dt if b.velocity.length()<.22 else 0
-	if attente>3 or duree>110:
+	if attente>3 or duree>limite:
 		erreur = "arrêt à %s vers %d" % [p,indice]
 		return true
 	var d := points[indice]-p

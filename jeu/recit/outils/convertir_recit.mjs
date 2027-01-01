@@ -14,6 +14,12 @@ if (!verifier) mkdirSync(sortie, {recursive: true});
 // en mémoire pour que secrets et muletier donnent leur version histoire.
 registerHooks({
   load(nom, contexte, suite) {
+    if (nom === source('monde/decors/bivouac_abandonne').href) {
+      const t = lire(new URL(nom));
+      return {format:'module',shortCircuit:true,source:
+        "import { creerHasard } from '../../coeur/hasard.js';\n"+
+        t.slice(t.indexOf('const PI2'),t.indexOf('export function creerBivouac'))+'\nexport {scenes};'};
+    }
     if (nom === source("recit/objets").href) {
       const texte = lire(new URL(nom));
       const debut = texte.indexOf("let cuir"), fin = texte.indexOf("/** La paire");
@@ -35,12 +41,12 @@ registerHooks({
 });
 
 const totaux = {};
-let matin = 0;
+let matin = 0, enquete = 0;
 function paroles(objet, cle = '') {
-  if (typeof objet === 'string') return ['texte','t','textes','attendre','attrape','tombe','encouragements'].includes(cle) ? [objet] : [];
+  if (typeof objet === 'string') return ['texte','t','textes','attendre','attrape','tombe','encouragements','mensonge','souffle','relances'].includes(cle) ? [objet] : [];
   if (Array.isArray(objet)) return objet.flatMap(x => paroles(x,cle));
   if (!objet || typeof objet !== 'object') return [];
-  return Object.entries(objet).flatMap(([k,x]) => paroles(x,k));
+  return Object.entries(objet).flatMap(([k,x]) => paroles(x,cle==='rate' ? 'texte' : k));
 }
 
 function exporter(nom, donnees) {
@@ -53,12 +59,18 @@ function exporter(nom, donnees) {
   assert.ok(contenu.split('\n').length<600,nom);
   if (!verifier) writeFileSync(fichier, contenu+'\n');
   const relu = JSON.parse(lire(fichier));
-  const avant = paroles(donnees), apres = paroles(relu);
+  const phrases = v => nom==='preuves' ? Object.values(v) : paroles(v);
+  const avant = phrases(donnees), apres = phrases(relu);
   assert.equal(avant.length, apres.length, nom);
   assert.deepEqual(avant, apres, nom);
   assert.deepEqual(relu, JSON.parse(JSON.stringify(donnees)), nom);
   if (avant.length) totaux[nom] = avant.length;
-  if (nom==='mission2') matin = paroles(relu.etapes.slice(0,6)).length;
+  if (nom==='mission2') {
+    matin = paroles(relu.etapes.slice(0,6)).length;
+    const [,indices,retour] = relu.etapes.slice(6,9);
+    enquete = paroles(retour.dialogue).length;
+    for (const p of indices.preuves) enquete += paroles(p.dialogue).length + (p.textes?.length || 0);
+  }
 }
 
 for (const fichier of readdirSync(url('../../../src/recit/donnees/')).filter(x=>x.endsWith('.js'))) {
@@ -110,6 +122,10 @@ exporter('babouche',babouche().children.map(({geometry:g,material:m})=>({
   points:arrondir(g.attributes.position.array), normales:arrondir(g.attributes.normal.array),
   indices:g.index?Array.from(g.index.array):[], couleur:m.color.getHexString()
 })));
+const {scenes} = await import(source('monde/decors/bivouac_abandonne'));
+const {foyers} = scenes(0,0);
+assert.equal(foyers.length,60);
+exporter('foyers',foyers.map(f=>[+f.x.toFixed(3),+f.z.toFixed(3),f.groupe]));
 const descente = a.chemin(['maison_descente']);
 for (const [prefixe,liste] of [['descente',descente],['toit',parcours]]) liste.forEach((p,i)=>ancres[prefixe+i]=p);
 exporter('ancres',ancres);
@@ -117,4 +133,5 @@ exporter('chemins',{maison_descente:descente.map((_,i)=>'descente'+i),parcours:p
 console.log('Textes contrôlés, choix inclus',totaux,'Ancres',Object.keys(ancres).length);
 console.log('Premier chapitre',totaux.prologue + totaux.mission1 + totaux.serment);
 console.log('De la maison à Bab Jedid',matin + totaux.lecon);
+console.log('Enquête et joute par mots, choix compris',enquete + totaux.duel + totaux.preuves);
 

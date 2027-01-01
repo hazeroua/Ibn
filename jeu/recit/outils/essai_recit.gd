@@ -12,7 +12,7 @@ var erreurs := 0
 var arguments := OS.get_cmdline_user_args()
 var debut := Time.get_ticks_msec()
 var avant := 0.0
-const TEMPORAIRE := "user://essai_recit.cfg"
+var TEMPORAIRE := "user://essai_recit_%d.cfg" % OS.get_process_id()
 
 func _ready() -> void:
 	if "--basse" in arguments:
@@ -28,6 +28,13 @@ func _ready() -> void:
 			cavalier = int(arg.trim_prefix("--cavalier="))
 		if arg.begins_with("--nombre="):
 			nombre = int(arg.trim_prefix("--nombre="))
+	for arg in arguments:
+		if arg in ["--aller3","--retour3","--route3","--joute","--reprises3","--budget3"] or arg.begins_with("--preuves="):
+			var enquete := preload("res://recit/outils/essai_preuves.gd").new()
+			await enquete.jouer(self,arguments.find(arg),1)
+			voir(enquete.termine,"fin de l’essai")
+			_verdict()
+			return
 	if cavalier>0 or "--matin" in arguments or "--lecon" in arguments or "--place" in arguments or "--monde2" in arguments or "--reprises2" in arguments or "--trajet2" in arguments or "--budget2" in arguments or "--priere2" in arguments:
 		var second := preload("res://recit/outils/essai_matin.gd").new()
 		await second.jouer(self,cavalier,nombre)

@@ -12,6 +12,10 @@ var vues := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if sans_image:
+		# Même projection que la prise de vue 1080p, même sans fenêtre.
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		get_window().size = Vector2i(1920,1080)
 	if not sans_image and (dossier.is_empty() or DirAccess.make_dir_recursive_absolute(dossier)!=OK):
 		push_error("Dossier VUES indisponible")
 		get_tree().quit(1)
@@ -78,8 +82,8 @@ func _reportage() -> void:
 	r.avancer()
 	await _attendre(.84)
 	var maitre := c.gens.abd_salam
-	var milieu := maitre.global_position.lerp(c.place,.4)+c.cote*.54
-	r.mise.viser(c.place+Vector3(2.5,1.86,-3),milieu+Vector3.UP*.65,46,5,.65)
+	var m := maitre.global_position
+	r.mise.viser(m+Vector3(2.3,1.32,-1.8),m+Vector3(0,.46,-.79),36,5,.65)
 	await _attendre(.64)
 	await _photo(4,c.assis and c.eleves,maitre.corps)
 	r.avancer()
@@ -151,7 +155,7 @@ func _photo(n: int, bon: bool, corps: CorpsAnime = null) -> void:
 		var visibles := 0
 		for id: String in (c.ECOLE if n==4 else c.PLACE):
 			var acteur := c.gens[id]
-			var tete := acteur.global_position+Vector3.UP*(.7 if n==4 else acteur.hauteur)
+			var tete := acteur.global_position+Vector3.UP*(.7 if n==4 or id in c.ENFANTS else acteur.hauteur)
 			var axe := PhysicsRayQueryParameters3D.create(r.mise.camera.global_position,tete,Monde.COUCHE_DECOR)
 			axe.hit_from_inside = true
 			if acteur.visible and r.mise.camera.is_position_in_frustum(tete) and h.get_world_3d().direct_space_state.intersect_ray(axe).is_empty():
@@ -168,8 +172,9 @@ func _photo(n: int, bon: bool, corps: CorpsAnime = null) -> void:
 		var libre := cam.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
 		print("Œil ",nom," ",uv," dégagé ",libre)
 		bon = bon and cam.is_position_in_frustum(oeil) and libre
-	if not bon:
+	if not preload("res://recit/outils/cadre.gd").visible(r,true) or not bon:
 		push_error("Instant manqué "+nom)
+		return
 	if sans_image:
 		print("Sans image ",nom," ",r.id)
 		if bon: vues += 1

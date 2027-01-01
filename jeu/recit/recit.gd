@@ -3,6 +3,9 @@ extends Node3D
 const Matin := preload("res://recit/matin.gd")
 var matin: Matin
 var deux := false
+var suite := false
+const Enquete := preload("res://recit/enquete.gd")
+var enquete: Enquete
 const Lieux := preload("res://recit/lieux.gd")
 const Acteur := preload("res://recit/acteur.gd")
 const Navigation := preload("res://recit/navigation.gd")
@@ -129,6 +132,8 @@ func lire(depart := "") -> int:
 		var faits: Variant = f.get_value("chapitre","traces",{})
 		if faits is Dictionary:
 			traces = faits
+	if depart=="m2_porte" and traces.has("bab_jedid"):
+		depart = "m2_revelation"
 	return maxi(0,_rang(depart))
 
 func _rang(depart: String) -> int:
@@ -184,6 +189,8 @@ func _poser(nom: String, cap: float) -> void:
 		h.camera.rejoindre(cap)
 
 func ouvrir(i: int, reprise := true) -> void:
+	if suite:
+		enquete.ranger(i<=etapes.size()+6)
 	if deux:
 		matin.sortir(i<=etapes.size())
 		menu.chapitre_fini = false
@@ -213,13 +220,21 @@ func ouvrir(i: int, reprise := true) -> void:
 	fin = i==etapes.size()
 	libre = false
 	deux = i>etapes.size()
+	suite = i>etapes.size()+6
 	if deux:
 		if not matin:
 			matin = Matin.new()
 			matin.installer(self)
 		etape = donnees.mission2.etapes[i-etapes.size()-1]
 		id = etape.id
-		matin.ouvrir(reprise)
+		if suite:
+			if not enquete:
+				enquete = Enquete.new()
+				add_child(enquete)
+				enquete.installer(self)
+			enquete.ouvrir(reprise)
+		else:
+			matin.ouvrir(reprise)
 		sauver()
 		return
 	etape = etapes[mini(i,etapes.size()-1)]
@@ -324,7 +339,9 @@ func _converser(phrases: Array) -> void:
 
 func _phrase() -> void:
 	if ligne>=dialogue.size():
-		if deux:
+		if suite:
+			enquete.apres_dialogue()
+		elif deux:
 			matin.apres_dialogue()
 		else:
 			_suite()
@@ -332,14 +349,19 @@ func _phrase() -> void:
 	var p: Dictionary = dialogue[ligne]
 	var choix: Array = p.get("choix",[])
 	ecran.dire(donnees.personnages[p.qui].nom,p.texte,choix)
-	if deux:
+	if suite:
+		enquete.phrase(p)
+	elif deux:
 		matin.cercle.phrase(p)
 	else:
 		mise.regard(p.qui,p.get("geste",""),ligne,lieux.points[lieux.ville.sortie] if id=="m1_cri" else Vector3.INF)
 	duree = clampf(1.42+p.texte.length()*.057,2.1,7.0) if choix.is_empty() else INF
+	if id=="m2_convaincre": duree *= .81
 
 func avancer() -> void:
 	if demande>=0 or libre or not pret:
+		return
+	if suite and enquete.avancer():
 		return
 	if fin:
 		_sortie_libre()
@@ -352,9 +374,9 @@ func avancer() -> void:
 			if choix.has("trace"):
 				traces[choix.trace] = 1
 			sauver()
-			var suite: Array = choix.get("suite",[])
-			for j in suite.size():
-				dialogue.insert(ligne+1+j,suite[j])
+			var repliques: Array = choix.get("suite",[])
+			for j in repliques.size():
+				dialogue.insert(ligne+1+j,repliques[j])
 		ligne += 1
 		_phrase()
 	elif deux:
@@ -384,6 +406,9 @@ func avancer() -> void:
 
 func _input(e: InputEvent) -> void:
 	if not pret or libre or get_tree().paused or demande>=0:
+		return
+	if suite and enquete.entree(e):
+		get_viewport().set_input_as_handled()
 		return
 	if ligne>=0 and not ecran.encre.options.is_empty():
 		var bas := int(e.is_action_pressed(&"ui_down") or e.is_action_pressed(&"reculer"))
@@ -467,7 +492,10 @@ func _physics_process(dt: float) -> void:
 	temps += dt
 	if deux:
 		if not libre:
-			matin.avancer(dt)
+			if suite:
+				enquete.pas(dt)
+			else:
+				matin.avancer(dt)
 		return
 	if temps_parole>0:
 		var autre := rachid if parole=="ibn" else acteurs[parole]
