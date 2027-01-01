@@ -130,3 +130,25 @@ static func direction_astre(h: float) -> Vector3:
 	else:
 		d.y = maxf(d.y, PENTE_LUNE * Vector2(d.x, d.z).length())
 	return d.normalized()
+
+
+## Garder une palette en mémoire pour raccorder deux heures éloignées
+## sans parcourir les heures intermédiaires ni relancer la météo.
+func melanger(source: Jour, poids: float) -> void:
+	zenith = zenith.lerp(source.zenith,poids)
+	milieu = milieu.lerp(source.milieu,poids)
+	horizon = horizon.lerp(source.horizon,poids)
+	soleil = soleil.lerp(source.soleil,poids)
+	astre = astre.lerp(source.astre,poids)
+	ciel = ciel.lerp(source.ciel,poids)
+	sol = sol.lerp(source.sol,poids)
+	nuage = nuage.lerp(source.nuage,poids)
+	dessous = dessous.lerp(source.dessous,poids)
+	force = lerpf(force,source.force,poids)
+	hemi = lerpf(hemi,source.hemi,poids)
+	brume = lerpf(brume,source.brume,poids)
+	nappe = lerpf(nappe,source.nappe,poids)
+	halo = lerpf(halo,source.halo,poids)
+	exposant = lerpf(exposant,source.exposant,poids)
+	etoiles = lerpf(etoiles,source.etoiles,poids)
+	nuit = lerpf(nuit,source.nuit,poids)

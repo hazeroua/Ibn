@@ -24,7 +24,22 @@ var pose := 1.0
 
 var _clarte: Clarte
 var _image: Etalonnage
-var _heure_vue := -1.0
+var _souvenir := Jour.new()
+var _ancien_air := Vector4.ZERO
+var _ancien_reflet := Vector3.UP
+var _reflet := Vector3.UP
+var _anciennes_lampes := 0.
+var _ancienne_direction := Vector3.UP
+var _ancien_soleil := Vector3.UP
+var _ancienne_lune := Vector3.UP
+var _soleil := Vector3.UP
+var _lune := Vector3.UP
+var _fondu := 0.
+var _date_vue := -1.
+var _heure_vue := 0.
+var _decalage := 0.
+var _sideral := 0.
+var _decalage_etoiles := 0.
 var _attente := 0.0
 var _meteo := Temps.new()
 var _temps := 0.0
@@ -32,6 +47,7 @@ var _attente_oeil := 0.0
 var _dernier_cadre := Transform3D.IDENTITY
 var _dernier_angle := 0.0
 var _derniere_heure := -1.0
+var _dernier_voile := -1.
 var _rue: ShaderMaterial
 var _ciel := ShaderMaterial.new()
 var _air := Environment.new()
@@ -170,25 +186,39 @@ func _regler() -> void:
 func _process(delta: float) -> void:
 	var h := Heure.heure
 	_temps += delta
-	var souffle := 1.0 + 0.16 * (sin(_temps * 0.43) * sin(_temps * 0.17 + 2.0) + 0.4 * sin(_temps * 1.3))
-	RenderingServer.global_shader_parameter_set(&"am_vent", Vector4(0.8, 0.6, _temps, souffle * 0.9))
-	var ecart := absf(h - _heure_vue)
-	if minf(ecart, 24.0 - ecart) > 0.1:
-		_tout_refaire(h)
-		return
-	_heure_vue = h
+	var souffle := .9 + .55*_meteo.voile
+	_meteo.vent = souffle + .13*(sin(_temps*.43)*sin(_temps*.17+2.)+.4*sin(_temps*1.3))
+	RenderingServer.global_shader_parameter_set(&"am_vent", Vector4(0.8, 0.6, _temps, _meteo.vent))
+	var date := Heure.jour*24.+h
+	if absf(date-_date_vue)>.1:
+		_decalage = wrapf(_heure_vue-h,-12.,12.)
+		_decalage_etoiles = wrapf(_sideral-Temps.temps_sideral(date/24.-1.),-PI,PI)
+		_souvenir.melanger(jour,1.)
+		_ancien_air = _meteo.air
+		_ancien_reflet = _reflet
+		_anciennes_lampes = _lampes.allumage
+		_ancienne_direction = direction
+		_ancien_soleil = _soleil
+		_ancienne_lune = _lune
+		_fondu = 1.
+		_attente = 0.
+	_fondu = maxf(0.,_fondu-delta/12.)
+	_date_vue = date
+	# La carte des rebonds et les nuances des murs lisent l'heure apparente.
+	_heure_vue = fposmod(h+_decalage*_fondu,24.)
 	_changer_direction(h)
 	_attente -= delta
-	if _attente <= 0.0:
+	if _attente <= 0.0 or _fondu>0.:
 		_attente = 0.1
 		jour.calculer(h)
+		if _fondu>0.: jour.melanger(_souvenir,_fondu)
 		_poser_couleurs(h)
 	_poser_ciel(h)
 	_choisir_image(h, delta)
 	if _image.avancer(delta):
 		_air.adjustment_color_correction = _image.table
 	_lumiere = lerpf(_lumiere, _visee, 1.0 - exp(-delta * (2.8 if _visee > _lumiere else 1.1)))
-	pose = _exposer(_lumiere)
+	pose = move_toward(pose,_exposer(_lumiere),.17*minf(1.,pose)*delta)
 	_ouvrir()
 
 
@@ -202,16 +232,19 @@ func _physics_process(delta: float) -> void:
 		if not camera:
 			return
 		var angle := camera.fov * get_viewport().get_visible_rect().size.aspect()
-		if camera.global_transform.is_equal_approx(_dernier_cadre) and angle == _dernier_angle and absf(Heure.heure - _derniere_heure) < 0.01:
+		if camera.global_transform.is_equal_approx(_dernier_cadre) and angle == _dernier_angle and absf(Heure.heure - _derniere_heure) < 0.01 and _fondu==0. and _meteo.voile==_dernier_voile:
 			return
 		_dernier_cadre = camera.global_transform
 		_dernier_angle = angle
 		_derniere_heure = Heure.heure
+		_dernier_voile = _meteo.voile
 		_visee = _mesurer()
 
 
-## Heure changée d'un coup, ou début de partie : aucun fondu.
+## Pose initiale ou prise de vue explicite.
 func _tout_refaire(h: float) -> void:
+	_fondu = 0.
+	_date_vue = Heure.jour*24.+h
 	_heure_vue = h
 	jour.calculer(h)
 	_changer_direction(h)
@@ -225,6 +258,7 @@ func _tout_refaire(h: float) -> void:
 
 func _changer_direction(h: float) -> void:
 	direction = Jour.direction_astre(h)
+	if _fondu>0.: direction = direction.slerp(_ancienne_direction,_fondu)
 	_astre.basis = Basis.looking_at(-direction, Vector3.UP)
 	_rue.set_shader_parameter(&"astre", direction)
 
@@ -233,7 +267,7 @@ func _poser_couleurs(h: float) -> void:
 	_vols.suivre(h)
 	var n := jour.nuit
 	var c := jour.ciel * jour.hemi
-	var haut := Jour.direction_soleil(h).y
+	var haut := lerpf(Jour.direction_soleil(h).y,_ancien_soleil.y,_fondu)
 	var plein_jour := jour.force * (1.0 - n)
 	# Partager la même lumière entre les surfaces et la mesure d'exposition.
 	_direct = jour.force * lerpf(1.0, 0.93, n)
@@ -257,8 +291,8 @@ func _poser_couleurs(h: float) -> void:
 	_globale(&"am_bord", (c * 0.13 + Color(0.024, 0.03, 0.042) * n) * (1.0 - 0.5 * n))
 	_cote = Vector3(direction.x * 0.75, 0.62, direction.z * 0.75).normalized()
 	RenderingServer.global_shader_parameter_set(&"am_feux", n)
-	RenderingServer.global_shader_parameter_set(&"am_moment", h)
-	_clarte.suivre(h)
+	RenderingServer.global_shader_parameter_set(&"am_moment", _heure_vue)
+	_clarte.suivre(_heure_vue)
 	_globale(&"am_horizon", jour.horizon)
 	_globale(&"am_halo", jour.soleil)
 	RenderingServer.global_shader_parameter_set(&"am_brume", Vector4(jour.brume / 1000.0, jour.nappe, minf(1.0, jour.halo), jour.exposant))
@@ -268,14 +302,18 @@ func _poser_couleurs(h: float) -> void:
 	if n > 0.0:
 		var camera := get_viewport().get_camera_3d()
 		if camera:
-			var p := camera.global_position.abs()
-			var dehors := smoothstep(0.0, 68.0, maxf(p.x - 180.0, p.z - 160.0))
+			var centre := Monde.LIEUX[PLAN.cle]
+			var p := (camera.global_position-Vector3(centre.x,0,centre.y)).abs()
+			var dehors := smoothstep(0.0,PLAN.reflet.z,maxf(p.x-PLAN.reflet.x,p.z-PLAN.reflet.y))
 			var lune := Temps.lune(Heure.jour - 1 + h / 24.0, h)
 			reflet = reflet.lerp(lune, dehors * n)
-	RenderingServer.global_shader_parameter_set(&"am_soleil", reflet)
+	_reflet = reflet.lerp(_ancien_reflet,_fondu)
+	RenderingServer.global_shader_parameter_set(&"am_soleil", _reflet)
 	_lampes.allumage = maxf(smoothstep(17.5, 18.7, h), 1.0 - smoothstep(4.8, 5.9, h))
+	if _fondu>0.: _lampes.allumage = lerpf(_lampes.allumage,_anciennes_lampes,_fondu)
 	RenderingServer.global_shader_parameter_set(&"ciel_lampes", _lampes.allumage)
 	_meteo.prevoir(Heure.jour - 1 + h / 24.0)
+	if _fondu>0.: _meteo.air = _meteo.air.lerp(_ancien_air,_fondu)
 	_meteo.palette(jour, haut)
 	_globale(&"ciel_lumiere", jour.astre)
 
@@ -287,9 +325,15 @@ func _poser_ciel(h: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var p := camera.global_position if camera else Vector3.ZERO
 	var derive := (Vector2(p.x, p.z) - Vector2(3.2, 2.4) * _temps) * (0.12 / 640.0)
-	RenderingServer.global_shader_parameter_set(&"ciel_soleil", Jour.direction_soleil(h))
-	RenderingServer.global_shader_parameter_set(&"ciel_lune", Temps.lune(date, h))
-	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(derive.x, derive.y, air.z - air.w, Temps.temps_sideral(date)))
+	_soleil = Jour.direction_soleil(h)
+	_lune = Temps.lune(date,h)
+	if _fondu>0.:
+		_soleil = _soleil.slerp(_ancien_soleil,_fondu)
+		_lune = _lune.slerp(_ancienne_lune,_fondu)
+	RenderingServer.global_shader_parameter_set(&"ciel_soleil", _soleil)
+	RenderingServer.global_shader_parameter_set(&"ciel_lune", _lune)
+	_sideral = Temps.temps_sideral(date)+_decalage_etoiles*_fondu
+	RenderingServer.global_shader_parameter_set(&"ciel_etat", Vector4(derive.x, derive.y, air.z - _meteo.voile, _sideral))
 
 
 func _globale(nom: StringName, c: Color) -> void:
@@ -312,9 +356,15 @@ func _choisir_image(h: float, delta: float) -> void:
 	var densite := DORE if basse else CLAIR
 	var amincir := 0.09
 	var secondes := 4.0
+	var centre := Monde.LIEUX[PLAN.cle]
+	var q := p-Vector3(centre.x,Monde.SOL_TUNIS,centre.y)
+	var souk := 0.
 	for l in LIEUX:
-		if p.x > l[0] and p.x < l[1] and p.z > l[2] and p.z < l[3] and p.y < Monde.SOL_TUNIS + float(l[4]):
+		if q.x > l[0] and q.x < l[1] and q.z > l[2] and q.z < l[3] and q.y < float(l[4]):
 			nom = l[5]
+			if nom=="souk":
+				var bord := minf(minf(q.x-l[0],l[1]-q.x),minf(q.z-l[2],l[3]-q.z))
+				souk = smoothstep(0.,1.5,bord)*smoothstep(0.,.8,l[4]-q.y)
 			densite = l[6]
 			amincir = l[7]
 			secondes = 1.6
@@ -333,12 +383,7 @@ func _choisir_image(h: float, delta: float) -> void:
 	var visible_ici := d > 0.0 and Reglages.qualite >= 1 and camera != null
 	# La phase de Three.js est additive. Dans Godot le volume absorbe aussi le
 	# fond. Séparer le voile chaud du trajet direct à travers les jours du toit.
-	var souk := 0.0
-	if nom == "souk":
-		var bord := minf(7.2 - absf(p.x - 30.0), 32.0 - absf(p.z - 56.0))
-		souk = smoothstep(0.0, 1.5, bord) * smoothstep(0.0, 0.8, 18.4 - p.y)
-		souk *= smoothstep(0.16, 0.55, direction.y) * (1.0 - jour.nuit)
-	# Le poids du ciel se déduit déjà de am_feux. Son ancien canal porte le voile.
+	souk *= smoothstep(0.16,0.55,direction.y)*(1.-jour.nuit) if nom=="souk" else 0.
 	var commun := Vector4(_cote.x, _cote.y, _cote.z, d * souk if visible_ici else -d * souk)
 	if commun != _air_commun:
 		_air_commun = commun
@@ -356,7 +401,7 @@ func _choisir_image(h: float, delta: float) -> void:
 
 
 func _ouvrir() -> void:
-	_air.tonemap_exposure = pose
+	_air.tonemap_exposure = pose*(1.-.08*_meteo.voile)
 	var occlusion := _image.oeil["occlusion"]
 	if not is_equal_approx(_air.ssao_intensity, occlusion):
 		_air.ssao_intensity = occlusion

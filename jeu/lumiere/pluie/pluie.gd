@@ -1,10 +1,10 @@
 extends Node3D
 ## Une pluie par front du ciel de lumiere/temps. Sans simulation CPU de gouttes.
+const Temps := preload("res://lumiere/temps.gd")
 const CHUTE := preload("res://lumiere/pluie/chute.gdshader")
 const GOUTTE := preload("res://lumiere/pluie/goutte.gdshader")
 const AVERSE := preload("res://lumiere/pluie/averse.gdshader")
 const NOMBRE := [760,1800,3250,3250]
-const PAYS := 1536
 var intensite := 0.
 var mouille := 0.
 var flaques := 0.
@@ -13,64 +13,58 @@ var air: MeshInstance3D
 var courant := ShaderMaterial.new()
 var rideau := ShaderMaterial.new()
 var eau := ShaderMaterial.new()
-var meteo: RefCounted
+var meteo: Temps
 var carte: Image
-var dehors: Image
 var grille: Vector4
-var echelle: Vector2
-var _attente := 0.
+var toits := preload("res://lumiere/pluie/toitures.gd").new()
 var _lumiere: Lumiere
+var _foule: Foule
 var _normal: Jour
 var _couvert := preload("res://lumiere/pluie/couvert.gd").new()
-var _reste := 0.
+var _attente := 0.
+var _lieu: StringName
+var _avant := Vector3.INF
+var _heure := 0.
+var _sursis := 60.
+var _repos := 0.
 var _passe := false
+var _age := -1.
+var _plans := PackedVector4Array()
+var _reserve := PackedVector4Array()
+var _passant := 0
+var _reaction := 0.
+var _oeil := Vector3.INF
+const ANNONCE := 60.
+const MONTEE := 40.
+const PLEIN := 62.
+const FIN := 2.*(ANNONCE+MONTEE)+PLEIN
 
 
 func installer(ciel: Node, lieu: String) -> void:
 	_lumiere = ciel as Lumiere
-	meteo = ciel.get(&"_meteo")
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(lieu))
-	var centre := Monde.LIEUX[StringName(d.cle)]
-	var flux := Marshalls.base64_to_raw(d.carte)
-	var valeurs := flux.decompress(int(d.large*d.haut),FileAccess.COMPRESSION_DEFLATE)
-	carte = Image.create_from_data(d.large,d.haut,false,Image.FORMAT_R8,valeurs)
-	grille = Vector4(centre.x,centre.y,1./(d.large*d.pas),1./(d.haut*d.pas))
-	echelle = Vector2(d.sol,.5/Monde.DEMI_MONDE)
-	dehors = Image.create(PAYS,PAYS,false,Image.FORMAT_R8)
-	_exterieur(ciel.get_node_or_null(^"../Terre"),ciel.get_node_or_null(^"../Foule"))
-	_marche(ciel.get_node_or_null(^"../Ville"),d.pas)
-	var toits := ImageTexture.create_from_image(carte)
-	var pays := ImageTexture.create_from_image(dehors)
+	meteo = _lumiere._meteo
+	_heure = Heure.jour*24.+Heure.heure
+	_foule = ciel.get_node_or_null(^"../Foule") as Foule
+	toits.preparer(ciel,lieu)
+	carte = toits.carte
 	courant.shader = CHUTE
 	rideau.shader = AVERSE
 	eau.shader = GOUTTE
 	for m: ShaderMaterial in [rideau,eau,courant]:
-		m.set_shader_parameter(&"av_toits",toits)
-		m.set_shader_parameter(&"av_pays",pays)
-		m.set_shader_parameter(&"av_lieu",grille)
-		m.set_shader_parameter(&"av_echelle",echelle)
-	var nappe: Texture2D
-	if ciel.has_node(^"../Ville") and Ambiance.prete():
-		nappe = Ambiance.matiere(&"rue").get_shader_parameter(&"nappe")
-	rideau.set_shader_parameter(&"flaques_av",nappe if nappe else toits)
-	# Les deux niveaux d'eau de chaque bassin sont portés par le maillage de Ville.
-	var eaux := PackedVector4Array()
-	var ville := ciel.get_node_or_null(^"../Ville")
-	if ville:
-		for n in ville.find_children("Bassin*","Node3D",false,false):
-			for forme: MeshInstance3D in n.find_children("*","MeshInstance3D",false,false):
-				var materiau := forme.material_override as ShaderMaterial
-				if not materiau or materiau.shader.resource_path!="res://ville/bassin.gdshader":
-					continue
-				var taille: Vector4 = materiau.get_shader_parameter(&"bassin")
-				var carre: bool = materiau.get_shader_parameter(&"carre")
-				var p := forme.global_position
-				var boite := forme.get_aabb()
-				eaux.append(Vector4(p.x,p.y+boite.position.y,p.z,-taille.x if carre else taille.x))
-				eaux.append(Vector4(p.x,p.y+boite.end.y,p.z,taille.y*.89))
-	rideau.set_shader_parameter(&"nb_bassins",mini(12,eaux.size()))
-	eaux.resize(12)
-	rideau.set_shader_parameter(&"eaux_av",eaux)
+		m.set_shader_parameter(&"av_toits",toits.texture)
+	_plans.resize(12)
+	_reserve.resize(12)
+	_decaler()
+	# Réutiliser la texture de terrain existante, sans copie ni rendu de dessus.
+	var terre := ciel.get_node_or_null(^"../Terre")
+	var tuiles: TuilesSol = terre.get(&"_tuiles") if terre else null
+	var relief: Texture2D
+	if tuiles:
+		relief = tuiles.matiere.get_shader_parameter(&"carte_hauteurs")
+	var pas := 1./(DonneesRelief.COTE*DonneesRelief.PAS) if relief else 0.
+	rideau.set_shader_parameter(&"bruit_av",_lumiere._ciel.get_shader_parameter(&"bruit"))
+	rideau.set_shader_parameter(&"relief_av",relief if relief else toits.texture)
+	rideau.set_shader_parameter(&"terrain_av",Vector2(pas,toits.sol))
 	rideau.render_priority = 6
 	eau.render_priority = 7
 	var ecran := QuadMesh.new()
@@ -87,8 +81,8 @@ func installer(ciel: Node, lieu: String) -> void:
 	gouttes = GPUParticles3D.new()
 	gouttes.process_material = courant
 	gouttes.draw_pass_1 = filet
-	gouttes.explosiveness = 1.
-	gouttes.lifetime = 45.
+	gouttes.amount_ratio = 0.
+	gouttes.lifetime = .45
 	gouttes.fixed_fps = 0
 	gouttes.local_coords = false
 	gouttes.emitting = false
@@ -104,145 +98,152 @@ func installer(ciel: Node, lieu: String) -> void:
 
 func _regler() -> void:
 	gouttes.amount = NOMBRE[Reglages.qualite]
+	rideau.set_shader_parameter(&"etat_av",Vector4(intensite,mouille,flaques,Reglages.qualite))
 	_attente = 0.
 
 
-func _couvrir(boite: AABB) -> void:
-	var p := Vector2(boite.position.x,boite.position.z)
-	var fin := Vector2(boite.end.x,boite.end.z)
-	var a := (p*echelle.y+Vector2.ONE*.5)*PAYS
-	var b := (fin*echelle.y+Vector2.ONE*.5)*PAYS
-	dehors.fill_rect(Rect2i(Vector2i(a.floor()),Vector2i(b.ceil()-a.floor())),Color.WHITE)
-
-
-# Les étals natifs ne sont pas dans l'export. Balayer les pans dans leur
-# repère local, puis reporter chaque case sur la carte des toits à l'installation.
-func _marche(ville: Node, pas: float) -> void:
-	if not ville:
-		return
-	var taille := carte.get_size()
-	for corps in get_tree().get_nodes_in_group(&"petit_etal"):
-		if not ville.is_ancestor_of(corps):
-			continue
-		for enfant in corps.get_children():
-			var tente := enfant as MeshInstance3D
-			if not tente:
-				continue
-			var pan := tente.get_aabb()
-			if pan.end.y<2.:
-				continue
-			var inverse := tente.global_transform.affine_inverse()
-			var boite := tente.global_transform*pan
-			var milieu := Vector2(grille.x,grille.y)
-			var debut := Vector2(boite.position.x,boite.position.z)-milieu
-			var fin := Vector2(boite.end.x,boite.end.z)-milieu
-			var a := Vector2i((debut/pas).floor())+taille/2-Vector2i.ONE
-			var b := Vector2i((fin/pas).ceil())+taille/2+Vector2i.ONE
-			var niveau := clampf(ceilf((boite.end.y-echelle.x)*8.)/255.,0.,1.)
-			var bord := pan.grow(pas*.75)
-			for z in range(maxi(a.y,0),mini(b.y,taille.y)):
-				for x in range(maxi(a.x,0),mini(b.x,taille.x)):
-					var p := milieu+(Vector2(x,z)+Vector2(.5,.5)-Vector2(taille)*.5)*pas
-					var q := inverse*Vector3(p.x,boite.get_center().y,p.y)
-					if bord.has_point(q) and niveau>carte.get_pixel(x,z).r:
-						carte.set_pixel(x,z,Color(niveau,0.,0.))
-
-
-func _exterieur(terre: Node, foule: Node) -> void:
-	# Masque plus grossier et conservateur des lieux hors les murs.
-	if terre:
-		for n in terre.find_children("*","CollisionShape3D",true,false):
-			var c := n as CollisionShape3D
-			if c.shape is BoxShape3D and c.get_parent().collision_layer==Monde.COUCHE_DECOR:
-				var taille := (c.shape as BoxShape3D).size
-				if taille.y>.7 or minf(taille.x,taille.z)>1.:
-					_couvrir(c.global_transform*AABB(-taille*.5,taille))
-		var tentes := terre.get_node_or_null(^"Estive/Nomades/Toiles") as MeshInstance3D
-		if tentes:
-			_couvrir(tentes.global_transform*tentes.get_aabb())
-	if foule:
-		for n in foule.find_children("*","StaticBody3D",true,false):
-			if n.has_method(&"_toile"):
-				for enfant in n.get_children():
-					if enfant is MeshInstance3D:
-						_couvrir(enfant.global_transform*enfant.get_aabb())
+# Déplacer ensemble les échantillons des trois passes, même après un voyage.
+func _decaler() -> void:
+	grille = toits.grille
+	rideau.set_shader_parameter(&"av_lieu",grille)
+	rideau.set_shader_parameter(&"abris_av",toits.occupe)
+	courant.set_shader_parameter(&"av_lieu",grille)
+	eau.set_shader_parameter(&"av_lieu",grille)
+	var n := 0
+	# Écrire dans le tableau libre pendant que la matière utilise l’autre.
+	for plan in toits.eaux:
+		if Vector2(plan.x,plan.z).distance_squared_to(toits.centre)<4900. and n<_reserve.size():
+			_reserve[n] = plan
+			n += 1
+	rideau.set_shader_parameter(&"nb_bassins",n)
+	if n>0:
+		var ancien := _plans
+		_plans = _reserve
+		_reserve = ancien
+		rideau.set_shader_parameter(&"eaux_av",_plans)
 
 
 func _process(dt: float) -> void:
-	if not meteo:
-		return
-	_attente -= dt
-	if _attente<=0.:
-		_avancer(.1-_attente)
-		_attente = .1
-	if _normal:
-		# Après la mesure de l'œil, sans cumul entre les images.
-		_lumiere._air.tonemap_exposure = _lumiere.pose*(1.-.08*_couvert.voile)
-		var front: Vector4 = meteo.get(&"air")
-		var couche := lerpf(front.x,.78,_couvert.voile)
-		RenderingServer.global_shader_parameter_set(&"ciel_voile",couche)
-		RenderingServer.global_shader_parameter_set(&"ciel_reglage",
-				Vector4(front.y,_couvert.etoiles,couche,_couvert.force))
+	if not meteo: return
+	_attente += dt
+	if _attente>=.1-1.e-7:
+		var h := Monde.heros
+		if is_instance_valid(h):
+			_arrivee(h.global_position)
+		_avancer(_attente)
+		_attente = 0.
 	if visible:
 		var cam := get_viewport().get_camera_3d()
-		if cam:
-			global_position = cam.global_position
-			courant.set_shader_parameter(&"oeil_pluie",global_position)
+		if cam and cam.global_position!=_oeil:
+			_oeil = cam.global_position
+			global_position = _oeil
+			if toits.suivre(_oeil):
+				_decaler()
+			courant.set_shader_parameter(&"oeil_pluie",_oeil)
 
 
+# Même rayon et même marge de sortie que la découverte des lieux.
+# Un déplacement impossible au galop protège aussi une reprise en pleine route.
+func _arrivee(p: Vector3) -> void:
+	if p==_avant: return
+	var ici: StringName
+	for cle: StringName in Monde.LIEUX:
+		var l := Monde.LIEUX[cle]
+		var rayon := l.z+(6. if cle==_lieu else 0.)
+		if Vector2(p.x-l.x,p.z-l.y).length_squared()<rayon*rayon:
+			ici = cle
+			break
+	if (ici!=_lieu and ici!=&"") or _avant.distance_squared_to(p)>64.:
+		_sursis = 60.
+	_lieu = ici
+	_avant = p
+
+
+# La prévision autorise un départ. Seul le temps joué déroule la courbe.
+# Si on arrive pendant l'annonce, le ciel reste en suspens, sans première
+# goutte. Un changement de prévision fait refluer la pluie en douceur.
 func _avancer(dt: float) -> void:
-	# Les durées de vivant/meteo.js sont en secondes de jeu réel.
-	var front: Vector4 = meteo.get(&"air")
-	# Une seule averse par front, même si deux tranches se suivent.
+	var heure := Heure.jour*24.+Heure.heure
+	if absf(heure-_heure)>maxf(.1,dt*24./Heure.duree_jour+.01):
+		_sursis = 60.
+	_heure = heure
+	var protege := _sursis>0.
+	_sursis = maxf(0.,_sursis-dt)
+	_repos = maxf(0.,_repos-dt)
+	var front := meteo.air
 	if front.w<.35:
 		_passe = false
-		_reste = 0.
-	if front.w>=.8 and not _passe:
-		_reste = 62.
+		# Quand on rejoint une heure sèche, reprendre la même courbe en sens inverse.
+		if _age>=0. and _age<FIN*.5:
+			_age = FIN-minf(_age,ANNONCE+MONTEE)
+	if _age<0. and front.w>=.8 and not _passe and not protege and _repos<=0.:
+		_age = 0.
 		_passe = true
-	var cible := smoothstep(.45,.84,front.w)*smoothstep(0.,9.,_reste)
-	_reste = maxf(0.,_reste-dt)
-	if cible==0. and intensite==0. and mouille==0. and flaques==0.:
-		return
-	intensite = lerpf(intensite,cible,1.-exp(-dt/(4. if cible>intensite else 5.)))
-	if cible==0. and intensite<.004:
-		intensite = 0.
-	_eclairer(smoothstep(.002,.38,intensite))
-	var tombe := intensite>.38
-	if tombe:
-		mouille = lerpf(mouille,minf(1.,.55+intensite),1.-exp(-dt*(.02+.16*intensite)))
-		var taux := intensite/16.*(1. if intensite*1.1>flaques else .1)
-		flaques = lerpf(flaques,minf(1.,intensite*1.1),1.-exp(-dt*taux))
-	else:
-		var sec := .55+.45*maxf(0.,Heure.direction_soleil().y)
-		mouille *= exp(-dt*sec/64.)
-		flaques *= exp(-dt*sec/76.)
-		if mouille<.004: mouille = 0.
-		if flaques<.004: flaques = 0.
+	if _age<0. and not visible: return
+	if _age>=0.:
+		if not protege or _age>ANNONCE:
+			if _age<=ANNONCE and _age+dt>ANNONCE:
+				_repos = 3600.
+			_age += dt
+		var phase := minf(_age,FIN-_age)
+		_eclairer(smoothstep(0.,ANNONCE,phase))
+		intensite = smoothstep(ANNONCE,ANNONCE+MONTEE,phase)
+		if _age>=FIN:
+			_age = -1.
+	# La pluie recharge la pellicule avant les creux. L'évaporation
+	# reprend dès que l'apport devient insuffisant, sans seuil de débit.
+	var sec := .55+.45*maxf(0.,Heure.direction_soleil().y)
+	mouille = _imbiber(mouille,intensite,dt,4.,sec/85.)
+	flaques = _imbiber(flaques,intensite*mouille,dt,9.,sec/65.)
+	var tombe := intensite>0.
 	visible = tombe or mouille>0. or flaques>0.
-	gouttes.visible = tombe
+	if not is_equal_approx(gouttes.amount_ratio,intensite):
+		gouttes.amount_ratio = intensite
 	if gouttes.emitting!=tombe:
+		gouttes.visible = tombe
 		gouttes.emitting = tombe
-		if tombe:
-			gouttes.restart()
-	courant.set_shader_parameter(&"debit",smoothstep(.38,.96,intensite))
 	rideau.set_shader_parameter(&"etat_av",Vector4(intensite,mouille,flaques,Reglages.qualite))
+	if tombe and _foule:
+		_reaction += dt*(1.+9.*intensite)
+		if _reaction>=1.:
+			_reaction = fmod(_reaction,1.)
+			_regards()
+
+
+func _imbiber(valeur: float, apport: float, dt: float, delai: float, perte: float) -> float:
+	var taux := 1./delai if apport>valeur else perte
+	var suite := lerpf(valeur,apport,1.-exp(-dt*taux))
+	return 0. if apport==0. and suite<.002 else suite
 
 
 func _eclairer(voile: float) -> void:
-	if not _lumiere or _couvert.voile==voile:
-		return
+	if _couvert.voile==voile: return
 	_couvert.voile = voile
-	if voile>0.:
-		if not _normal:
-			_normal = _lumiere.jour
-			_lumiere.jour = _couvert
-	elif _normal:
+	_lumiere._meteo.voile = voile
+	if voile>0. and not _normal:
+		_normal = _lumiere.jour
+		_couvert.melanger(_normal,1.)
+		_lumiere.jour = _couvert
+	elif voile<=0. and _normal:
+		_normal.melanger(_couvert,1.)
 		_lumiere.jour = _normal
 		_normal = null
-		_lumiere._air.tonemap_exposure = _lumiere.pose
-	_lumiere.jour.calculer(Heure.heure)
-	_lumiere._poser_couleurs(Heure.heure)
+	_lumiere._attente = 0.
+
+
+# Espacer les réactions et respecter une occupation ou la prière.
+# Le passant regarde venir les gouttes, puis baisse la tête dans le vent.
+func _regards() -> void:
+	var gens := _foule.gens
+	if gens.is_empty(): return
+	_passant = (_passant+1)%gens.size()
+	var p := gens[_passant]
+	if not p.visible or p.protege() or not p.distrait() or p.lien.partenaire or p.lien.voisin:
+		return
+	var tete := p.tete()
+	if tete.distance_squared_to(global_position)>400. or toits.exposition(tete)<.7: return
+	var baisse := lerpf(1.3,-1.15,intensite)
+	p.voir(tete-p.global_basis.z*3.+Vector3.UP*baisse,.45+1.85*intensite)
 
 
 func _exit_tree() -> void:

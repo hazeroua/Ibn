@@ -7,3 +7,5 @@ extends Resource
 @export var salle: AABB
 @export var nefs: int
 @export var largeur_axiale: float
+## Demi-emprise du reflet urbain et distance de raccord à la lune.
+@export var reflet: Vector3

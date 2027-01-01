@@ -13,3 +13,4 @@ ambiances = Array[Array]([
 salle = AABB(-45.2, 0, -1.2, 53.8, 6.3, 22.4)
 nefs = 15
 largeur_axiale = 4.6
+reflet = Vector3(180, 160, 68)

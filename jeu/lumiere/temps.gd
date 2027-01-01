@@ -11,6 +11,9 @@ const LUNAISON := 29.53059
 const ANNEE := 365.2422
 
 var air := MOUTONNE
+var voile := 0.
+var vent := .9
+var couche := 0.
 var _graine := RandomNumberGenerator.new()
 
 func _init() -> void:
@@ -64,14 +67,15 @@ func palette(jour: Jour, haut: float) -> void:
 	z = z.lerp(Color(0.45, 0.31, 0.235), sable * 0.64)
 	m = m.lerp(jour.horizon * Color(1.23, 0.79, 0.48), sable * 0.90)
 	n = n.lerp(n * Color(1.04, 0.73, 0.47), sable)
-	z = z.lerp(m * Color(0.47, 0.55, 0.66), air.w * 0.69)
-	m = m.lerp(jour.horizon * Color(0.43, 0.50, 0.59), air.w * 0.62)
+	z = z.lerp(m * Color(0.47, 0.55, 0.66), voile * 0.69)
+	m = m.lerp(jour.horizon * Color(0.43, 0.50, 0.59), voile * 0.62)
+	couche = lerpf(air.x,.78,voile)
 	_teinte(&"ciel_zenith", z)
 	_teinte(&"ciel_milieu", m)
-	_teinte(&"ciel_nuage", n * (1.0 - 0.22 * air.w))
-	_teinte(&"ciel_ombre", bas * (1.0 - 0.55 * air.w))
-	RenderingServer.global_shader_parameter_set(&"ciel_voile", air.x)
-	RenderingServer.global_shader_parameter_set(&"ciel_reglage", Vector4(air.y, jour.etoiles, air.x, jour.force))
+	_teinte(&"ciel_nuage", n * (1.0 - 0.22 * voile))
+	_teinte(&"ciel_ombre", bas * (1.0 - 0.55 * voile))
+	RenderingServer.global_shader_parameter_set(&"ciel_voile", couche)
+	RenderingServer.global_shader_parameter_set(&"ciel_reglage", Vector4(air.y, jour.etoiles, couche, jour.force))
 
 func _teinte(nom: StringName, couleur: Color) -> void:
 	RenderingServer.global_shader_parameter_set(nom, Vector3(couleur.r, couleur.g, couleur.b))

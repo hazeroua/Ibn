@@ -3,12 +3,14 @@
 // pas toutes solides, les prendre sur leur maillage et non sur les collisions.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-const lieu = JSON.parse(readFileSync('jeu/ville/lieux/tunis.json'));
+const lieu = JSON.parse(readFileSync(process.argv[2] ?? 'jeu/ville/lieux/tunis.json'));
 const ville = JSON.parse(readFileSync(lieu.source+'.json'));
 const buf = readFileSync(lieu.source+'.bin');
 const vue = ([pos,octets], Type=Float32Array) => new Type(buf.buffer,buf.byteOffset+pos,octets/4);
 const pas = .25, [large,haut] = lieu.nappe.map(n=>n/pas);
-const ciel = Buffer.alloc(large*haut);
+// Même grille que les constructions natives. Quatre altitudes par texel
+// pour filtrer les comparaisons de hauteur, sans interpoler les toits.
+const cote = 64, pages = new Map();
 
 function projeter(p, a,b,c) {
   const h = Math.max(p[a+1],p[b+1],p[c+1]);
@@ -23,8 +25,13 @@ function projeter(p, a,b,c) {
     const v=((cz-az)*(x+.5-cx)+(ax-cx)*(z+.5-cz))/det;
     if (u<0 || v<0 || u+v>1) continue;
     const y=u*p[a+1]+v*p[b+1]+(1-u-v)*p[c+1];
-    const i=z*large+x;
-    ciel[i]=Math.max(ciel[i],Math.min(255,Math.ceil(y*8)));
+    if (y < 1.22) continue;
+    const dx=x-large/2, dz=z-haut/2;
+    const cle=[Math.floor(dx/cote),Math.floor(dz/cote)].join(',');
+    let page=pages.get(cle);
+    if (!page) pages.set(cle,page=new Float16Array(cote*cote));
+    const i=4*((dz&63)>>1)*(cote/2)+4*((dx&63)>>1)+2*(dz&1)+(dx&1);
+    page[i]=Math.max(page[i],y+ville.sol);
   }
 }
 
@@ -52,15 +59,11 @@ for(const d of ville.pieces) for(const lot of d.lots) placer(d.pres,lot,true);
 for(const d of ville.series) if(!d.loin) for(const lot of d.lots) placer(d.forme,lot,true);
 for(const d of ville.poses) if(d.pres&&!d.menu) placer(ville.formes[d.f].f,d,true);
 
-// Une case de garde englobe les bords obliques et le débattement des toiles.
-const masque=Buffer.from(ciel);
-for(let z=1;z<haut-1;z++) for(let x=1;x<large-1;x++){
-  const i=z*large+x;
-  for(let k=-1;k<=1;k++) {
-    const j=i+k*large;
-    masque[i]=Math.max(masque[i],ciel[j-1],ciel[j],ciel[j+1]);
-  }
+const dalles = [];
+for (const [cle, page] of pages) {
+  const [x,z]=cle.split(',').map(Number);
+  dalles.push([x,z,deflateSync(Buffer.from(page.buffer)).toString('base64')]);
 }
-const data={cle:lieu.cle,large,haut,pas,sol:ville.sol,carte:deflateSync(masque).toString('base64')};
+const data={cle:lieu.cle,large,haut,pas,sol:ville.sol,dalles};
 writeFileSync(new URL('./couvertures.json',import.meta.url),JSON.stringify(data)+'\n');
-console.log(large,haut,'texels dont',masque.filter(v=>v>0).length,'couverts');
+console.log(dalles.length,'dalles de',cote*pas,'m');
