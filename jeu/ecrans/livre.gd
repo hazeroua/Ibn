@@ -18,6 +18,7 @@ const TRAITS := ["Qualité", "Couleurs", "Plein écran", "Taille du texte", "Son
 var _marque := preload("res://ecrans/marque.gd").new()
 var _boutons: Array[Button] = []
 var _charge := true
+var _preparation := false
 var _partie := false
 var _ancien := 0
 var _axe_x := 0
@@ -87,6 +88,8 @@ func _actualiser_aides() -> void:
 
 
 func avancer(quoi: String, part: float) -> void:
+	if _page.chapitre == quoi and is_equal_approx(_page.part, part):
+		return
 	_page.chapitre = quoi
 	_page.part = clampf(part, 0.0, 1.0)
 	_page.queue_redraw()
@@ -236,7 +239,7 @@ func _zones() -> void:
 
 
 func _survol(i: int) -> void:
-	if i < _boutons.size() and _colonne.visible and not _charge:
+	if i < _boutons.size() and _colonne.visible and (not _charge or _preparation):
 		_choisir(i)
 
 
@@ -262,7 +265,7 @@ func _cliquer(i: int) -> void:
 
 
 func _action(i: int, sens := 1) -> void:
-	if _charge or i >= _page.choix.size():
+	if (_charge and not _preparation) or i >= _page.choix.size():
 		return
 	if _colonne.visible:
 		_choisir(i)
@@ -346,7 +349,7 @@ func _eclairer() -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _charge:
+	if _charge and not _preparation:
 		return
 	var pad := e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4)
 	if pad != _page.manette and (pad or e is InputEventKey or e is InputEventMouseButton or e is InputEventMouseMotion):

@@ -6,6 +6,7 @@ signal recommencer
 signal rejouer
 signal abandonner
 var chapitre_fini := false
+var _demande := ""
 var _confirmation := false
 var _deuxieme := false
 
@@ -20,6 +21,18 @@ var sauvegarde := "user://histoire.cfg"
 
 class Feuillet extends "res://ecrans/composition.gd":
 	var mission := ""
+	var attente := ""
+	var preparation := false
+
+	func _legende() -> void:
+		if not preparation:
+			super._legende()
+			return
+		var texte := chapitre if attente.is_empty() else attente + " · " + chapitre
+		ecrire(texte, centre, 975, 28, LAPIS, kufi, 550, false)
+		filet(centre-248, 1011, 496)
+		draw_line(Vector2(centre-248,1011), Vector2(centre-248+496*part,1011), ROUGE, 5)
+		fleur(centre-248+496*part,1011,34)
 
 	func ligne(i: int) -> float:
 		if page==Page.TITRE and not mission.is_empty():
@@ -37,6 +50,35 @@ func _ready() -> void:
 	_page.free()
 	_page = Feuillet.new()
 	super._ready()
+
+func preparer_titre() -> void:
+	_preparation = true
+	(_page as Feuillet).preparation = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_afficher(Page.TITRE, 0, false)
+	# Le premier dessin doit déjà porter toutes les lettres du titre.
+	_page._sechage.kill()
+	_page._encrage.set_shader_parameter(&"depot", 1.0)
+
+func terminer_titre() -> void:
+	_preparation = false
+	_charge = false
+	(_page as Feuillet).preparation = false
+	# Le signet de la partie peut être fourni après la première ouverture du livre.
+	if not _partie and _page.page == Page.TITRE:
+		_zones()
+		_adapter()
+	_page.queue_redraw()
+	if not _demande.is_empty():
+		var choix := _page.choix.find(_demande)
+		_demande = ""
+		_action(choix)
+
+func _reprendre() -> void:
+	if _preparation:
+		_action(_page.choix.find("Continuer" if _marque.existe and not demonstration else "Balade libre"))
+		return
+	super._reprendre()
 
 func _titre() -> String:
 	_deuxieme = false
@@ -69,8 +111,17 @@ func _zones() -> void:
 	super._zones()
 
 func _action(i: int, sens := 1) -> void:
-	if _charge or i<0 or i>=_page.choix.size():
+	if (_charge and not _preparation) or i<0 or i>=_page.choix.size():
 		return
+	if _preparation and _page.page == Page.TITRE:
+		var libelle := _page.choix[i]
+		var depart := libelle in ["Histoire","Reprendre","Balade libre","Continuer"]
+		_demande = libelle if depart and libelle != _demande else ""
+		(_page as Feuillet).attente = _demande
+		_choisir(i)
+		_page.queue_redraw()
+		if depart:
+			return
 	if _colonne.visible:
 		match _page.choix[i]:
 			"Histoire","Reprendre":

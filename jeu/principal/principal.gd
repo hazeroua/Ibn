@@ -20,19 +20,36 @@ func _ready() -> void:
 	_menu.demonstration = reportage
 	get_tree().paused = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var avec_rendu := not _sans_fenetre and DisplayServer.get_name() != "headless"
+	var vue := get_viewport()
+	var sans_3d := vue.disable_3d
+	if avec_rendu:
+		vue.disable_3d = true
+	_menu.avancer("Le livre", 0.0)
+	_menu.preparer_titre()
+	if avec_rendu:
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+	var lectures := preload("res://principal/lectures.gd").new()
+	lectures.ouvrir(_menu, MODULES)
 	var presents := PackedStringArray()
+	var pas := 1.0 / (MODULES.size() + 4)
 	for i in MODULES.size():
 		var nom := MODULES[i]
-		_menu.avancer(NOMS[nom], float(i) / MODULES.size())
+		_menu.avancer(NOMS[nom], i * pas)
 		await get_tree().process_frame
+		await lectures.attendre(nom, NOMS[nom], i * pas, pas)
 		if await _installer(nom):
 			presents.append(nom)
 		else:
 			_remplacer(nom)
 	print("modules présents : ", ", ".join(presents))
-	_menu.avancer("Tunis", 1.0)
+	_menu.avancer("Le voyageur", MODULES.size() * pas)
+	await lectures.attendre(&"heros", "Le voyageur", MODULES.size() * pas, pas)
 	var heros := (load("res://heros/heros.tscn") as PackedScene).instantiate() as Heros
 	_ajouter(heros)
+	lectures = null
+	_menu.avancer("Les chemins", (MODULES.size() + 1) * pas)
 	# Les collisions n'existent pour les requêtes qu'après un pas de physique, arrêté pendant la pause.
 	get_tree().paused = false
 	await get_tree().physics_frame
@@ -41,7 +58,31 @@ func _ready() -> void:
 	if Monde.barq:
 		_placer_barq(Monde.DEPART + Vector3(5.0, 0.0, 2.5))
 	heros.camera.make_current()
+	# Les abonnés à Monde.pret peuvent lancer une partie dès ce signal.
+	# Après cet instant, seul le menu décide de suspendre ou reprendre le jeu.
+	get_tree().paused = true
 	Monde.pret.emit()
+	# L'ouverture de la foule utilise process_frame, même pendant la pause.
+	# Garder la couverture visible pendant les premiers vrais dessins 3D.
+	if avec_rendu:
+		_menu.avancer("Les passants", (MODULES.size() + 2) * pas)
+		var foule := get_node_or_null(^"Foule")
+		if foule and not foule.gens.is_empty():
+			while foule.ouverture.total == 0:
+				await get_tree().process_frame
+		_menu.avancer("La lumière", (MODULES.size() + 3) * pas)
+		vue.disable_3d = sans_3d
+		var stables := 0
+		var compteur := -1.0
+		for _tour in 12:
+			if stables >= 2:
+				break
+			await RenderingServer.frame_post_draw
+			var total := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+			stables = stables + 1 if total == compteur else 0
+			compteur = total
+		await get_tree().process_frame
+	_menu.avancer("La rue", 1.0)
 	var arguments := OS.get_cmdline_user_args()
 	if "--essai" in arguments:
 		_ajouter((load("res://outils/essai.gd") as GDScript).new() as Node)
@@ -51,17 +92,18 @@ func _ready() -> void:
 	for argument in arguments:
 		if argument.begins_with("--etape="):
 			etape = argument.trim_prefix("--etape=")
-	if get_tree().root.has_meta(&"retour_titre"):
+	var retour := get_tree().root.has_meta(&"retour_titre")
+	if retour:
 		get_tree().root.remove_meta(&"retour_titre")
-		_menu.ouvrir()
-	elif reportage:
-		_menu.ouvrir()
+	_menu.terminer_titre()
+	if retour or _menu._partie or _menu.en_recit or _menu._charge:
+		return
+	if reportage:
+		return
 	elif "--histoire" in arguments or not etape.is_empty():
 		ouvrir_histoire(etape)
 	elif _sans_fenetre or "--jouer" in arguments:
 		_menu.jouer()
-	else:
-		_menu.ouvrir()
 
 
 ## Aucune dépendance de compilation. On ne charge le récit qu'après le choix.
@@ -107,6 +149,8 @@ func _installer(nom: StringName) -> bool:
 	var n := scene.instantiate()
 	if n == null:
 		return false
+	if nom == &"ville":
+		n.set_meta(&"bornes_series", preload("res://principal/series.gd").appliquer)
 	_ajouter(n)
 	print("module %s : %d ms" % [nom, Time.get_ticks_msec() - debut])
 	return true
@@ -132,7 +176,7 @@ func _charger(chemin: String) -> PackedScene:
 	if not ResourceLoader.exists(chemin):
 		return null
 	# Sans fenêtre, les images défilent trop vite pour attendre un chargement en arrière-plan.
-	if _sans_fenetre:
+	if DisplayServer.get_name() == "headless":
 		return load(chemin) as PackedScene
 	ResourceLoader.load_threaded_request(chemin)
 	while ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

@@ -43,6 +43,9 @@ func _ready() -> void:
 		var scene := (ResourceLoader.load_threaded_get(chemin) if en_cours.has(chemin) else load(chemin)) as PackedScene
 		if scene:
 			var morceau := scene.instantiate()
+			if nom in ["series", "decors", "mosquees"]:
+				# Lots immobiles : interpoler imposerait une relecture GPU par lot.
+				morceau.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			if nom == "reperes":
 				# Le marché fournit les deux régions complètes, tables de fruits comprises.
 				for region in morceau.find_children("*", "NavigationRegion3D", true, false):
@@ -137,6 +140,8 @@ func _regler() -> void:
 
 func _preparer_series() -> void:
 	_simple = Ambiance.matiere(&"serie_loin")
+	if has_meta(&"bornes_series") and get_meta(&"bornes_series").call($Series, $Decors, _simple, _series, _rayons):
+		return
 	for i: MultiMeshInstance3D in $Series.get_children():
 		if i.visibility_range_begin > 0.0:
 			i.material_override = _simple

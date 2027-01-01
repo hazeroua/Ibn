@@ -35,7 +35,7 @@ func repartir(decors: Node) -> void:
 			_lots.append(n)
 			_donnees.append(PackedFloat32Array())
 		var rang: int = formes[m.mesh]
-		var t := m.buffer
+		var t: PackedFloat32Array = i.get_meta(&"instances_fixes") if i.has_meta(&"instances_fixes") else m.buffer
 		for k in range(0, t.size(), 16):
 			t[k + 3] += i.position.x
 			t[k + 7] += i.position.y

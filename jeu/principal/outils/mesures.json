@@ -1,0 +1,511 @@
+{
+  "avant": {
+    "spv": 0,
+    "froid": {
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 3,
+      "installation": 0,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        11
+      ],
+      "livre": 19511121,
+      "moteur": 19231008,
+      "navigation": 226,
+      "physique": 8633,
+      "pipelines": [
+        7,
+        20,
+        232,
+        0,
+        80
+      ],
+      "pire": 21400849,
+      "pire_livre": 888490707,
+      "population": 4676,
+      "premieres": 44581089,
+      "pret": 1062041060,
+      "qualite": 2,
+      "reserve": 22064047,
+      "rue": 1087283912,
+      "taille": "(2880, 1800)",
+      "etapes": {
+        "lumiere": [
+          1583253,
+          533,
+          1341822
+        ],
+        "terre": [
+          865977,
+          38,
+          6425347
+        ],
+        "ville": [
+          779631,
+          33,
+          888460696
+        ],
+        "cheval": [
+          527661,
+          138,
+          65923
+        ],
+        "foule": [
+          376865,
+          1196,
+          41784881
+        ],
+        "faune": [
+          354278,
+          32,
+          1476
+        ],
+        "sons": [
+          209117,
+          61,
+          402841
+        ]
+      },
+      "heros": 11854608,
+      "attente": 86460644,
+      "dessin": 98719425,
+      "pilote": "Vulkan"
+    },
+    "chaud": {
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 1,
+      "installation": 0,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "livre": 5605874,
+      "moteur": 5497012,
+      "navigation": 157,
+      "physique": 588950,
+      "pipelines": [
+        7,
+        20,
+        232,
+        0,
+        80
+      ],
+      "pire": 60392382,
+      "pire_livre": 751611182,
+      "population": 2486,
+      "pret": 811381092,
+      "qualite": 2,
+      "reserve": 19922576,
+      "rue": 817691676,
+      "taille": "(2880, 1800)",
+      "etapes": {
+        "lumiere": [
+          461012,
+          931,
+          1167215
+        ],
+        "terre": [
+          491072,
+          30,
+          3797641
+        ],
+        "ville": [
+          266005,
+          83,
+          751591557
+        ],
+        "cheval": [
+          582397,
+          145,
+          108882
+        ],
+        "foule": [
+          433586,
+          1170,
+          39512756
+        ],
+        "faune": [
+          386101,
+          35,
+          1614
+        ],
+        "sons": [
+          252456,
+          49,
+          368136
+        ]
+      },
+      "heros": 3145226,
+      "attente": 2054203,
+      "dessin": 5470070,
+      "pilote": "Vulkan"
+    },
+    "cpu": {
+      "triangles": 726441,
+      "appels": 265,
+      "textures": 132158485,
+      "cpu": 18016.5966666667,
+      "pret": 13524755,
+      "carte": 7750445,
+      "reserve": 2274021,
+      "lu": 401.71470000082627,
+      "dc": 2857.821100000292,
+      "taille": 334675944,
+      "deplie": 653621123,
+      "n": 241
+    }
+  },
+  "apres": {
+    "spv": 189,
+    "froid": {
+      "appels": 725,
+      "carte": 18233401,
+      "fenetre": 31063934,
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 13,
+      "installation": 6043996,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      "livre": 12173654,
+      "moteur": 11928007,
+      "navigation": 223,
+      "physique": 8955,
+      "pipelines": [
+        8,
+        20,
+        229,
+        0,
+        85
+      ],
+      "pire": 14596989,
+      "pire_livre": 98170292,
+      "places": 10854,
+      "population": 36517,
+      "premieres": 25337565,
+      "pret": 50479915,
+      "primitives": 1269646,
+      "qualite": 2,
+      "reserve": 1465312,
+      "rue": 186311314,
+      "taille": "(2880, 1800)",
+      "textures": 1148104704,
+      "titre": 12173654,
+      "etapes": {
+        "lumiere": [
+          495591,
+          397,
+          302478
+        ],
+        "terre": [
+          627470,
+          26,
+          2936692
+        ],
+        "ville": [
+          5760757,
+          41,
+          4725490
+        ],
+        "cheval": [
+          178087,
+          165,
+          108645
+        ],
+        "foule": [
+          7481730,
+          1929,
+          1687506
+        ],
+        "faune": [
+          404729,
+          44,
+          1703
+        ],
+        "sons": [
+          691622,
+          51,
+          26119
+        ]
+      },
+      "heros": 9395993,
+      "attente": 73951,
+      "dessin": 98170292,
+      "pilote": "Vulkan"
+    },
+    "chaud": {
+      "appels": 725,
+      "carte": 11681144,
+      "fenetre": 41571929,
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 18,
+      "installation": 2976687,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      "livre": 5569963,
+      "moteur": 5501008,
+      "navigation": 98,
+      "physique": 3508,
+      "pipelines": [
+        8,
+        20,
+        229,
+        0,
+        85
+      ],
+      "pire": 30338979,
+      "pire_livre": 4712246,
+      "places": 12271,
+      "population": 34043,
+      "premieres": 3743029,
+      "pret": 24082790,
+      "primitives": 1269646,
+      "qualite": 2,
+      "reserve": 1612632,
+      "rue": 32817041,
+      "taille": "(2880, 1800)",
+      "textures": 1148104704,
+      "titre": 5569963,
+      "etapes": {
+        "lumiere": [
+          500458,
+          379,
+          256729
+        ],
+        "terre": [
+          426777,
+          31,
+          2887609
+        ],
+        "ville": [
+          871166,
+          37,
+          4658710
+        ],
+        "cheval": [
+          165175,
+          211,
+          101762
+        ],
+        "foule": [
+          449316,
+          1727,
+          1937692
+        ],
+        "faune": [
+          468334,
+          38,
+          1506
+        ],
+        "sons": [
+          1404164,
+          48,
+          22326
+        ]
+      },
+      "heros": 767246,
+      "attente": 60903,
+      "dessin": 2879917,
+      "pilote": "Vulkan"
+    },
+    "cpu": {
+      "triangles": 726441,
+      "appels": 265,
+      "textures": 132158485,
+      "cpu": 14234.87,
+      "pret": 20786773,
+      "carte": 9974058,
+      "reserve": 2119168,
+      "lu": 347.18449999624863,
+      "dc": 2368.189199996181,
+      "taille": 353439487,
+      "deplie": 689398991,
+      "n": 243
+    }
+  },
+  "actualise": {
+    "spv": 190,
+    "froid": {
+      "appels": 755,
+      "carte": 26366670,
+      "fenetre": 85554930,
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 1,
+      "installation": 3057489,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "livre": 14703062,
+      "moteur": 14247014,
+      "navigation": 9,
+      "physique": 129,
+      "pipelines": [
+        8,
+        20,
+        221,
+        0,
+        85
+      ],
+      "pire": 85554930,
+      "pire_livre": 83611664,
+      "places": 31235,
+      "population": 31770,
+      "pret": 50314848,
+      "primitives": 1307359,
+      "qualite": 2,
+      "reserve": 658703,
+      "rue": 197841367,
+      "taille": "(2880, 1800)",
+      "textures": 1148104704,
+      "titre": 14703062,
+      "etapes": {
+        "lumiere": [
+          995747,
+          767,
+          582282
+        ],
+        "terre": [
+          1042102,
+          51,
+          7447529
+        ],
+        "ville": [
+          5936138,
+          32,
+          5130798
+        ],
+        "cheval": [
+          126337,
+          207,
+          283662
+        ],
+        "foule": [
+          791051,
+          1936,
+          862959
+        ],
+        "faune": [
+          463001,
+          47,
+          3920
+        ],
+        "sons": [
+          723599,
+          47,
+          26778
+        ]
+      },
+      "heros": 8691503,
+      "attente": 760088,
+      "dessin": 83611664,
+      "pilote": "Vulkan"
+    },
+    "chaud": {
+      "appels": 755,
+      "carte": 17806351,
+      "fenetre": 68189385,
+      "gpu": "Intel(R) Arc(TM) 140V GPU (16GB)",
+      "images": 1,
+      "installation": 3174800,
+      "jeu": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "livre": 5493687,
+      "moteur": 5429009,
+      "navigation": 6,
+      "physique": 100,
+      "pipelines": [
+        8,
+        20,
+        221,
+        0,
+        85
+      ],
+      "pire": 68189385,
+      "pire_livre": 58298281,
+      "places": 9384,
+      "population": 35584,
+      "pret": 33584309,
+      "primitives": 1307359,
+      "qualite": 2,
+      "reserve": 778743,
+      "rue": 129702471,
+      "taille": "(2880, 1800)",
+      "textures": 1148104704,
+      "titre": 5493687,
+      "etapes": {
+        "lumiere": [
+          761961,
+          654,
+          368512
+        ],
+        "terre": [
+          712464,
+          33,
+          6303071
+        ],
+        "ville": [
+          4287974,
+          30,
+          7299250
+        ],
+        "cheval": [
+          247723,
+          211,
+          98464
+        ],
+        "foule": [
+          497975,
+          1999,
+          989490
+        ],
+        "faune": [
+          443121,
+          41,
+          1447
+        ],
+        "sons": [
+          465755,
+          47,
+          26478
+        ]
+      },
+      "heros": 548289,
+      "attente": 799891,
+      "dessin": 3729306,
+      "pilote": "Vulkan"
+    }
+  },
+  "derniereCouture": {
+    "triangles": 745782,
+    "appels": 272,
+    "textures": 132158485,
+    "cpu": 19534.9866666667,
+    "pret": 25741041,
+    "carte": 16049056,
+    "reserve": 896814
+  }
+}
