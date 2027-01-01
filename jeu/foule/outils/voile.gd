@@ -7,7 +7,7 @@ extends RefCounted
 ## (ou directement sur ALBEDO pour lueur), L' = (1 - alpha) L + alpha teinte.
 const TEMOINS := [0.18, 0.006, 0.0]
 
-static func verifier(jeu: Node) -> bool:
+static func verifier(jeu: Node, motifs := PackedStringArray()) -> bool:
 	var l := jeu.get_node("Lumiere") as Lumiere
 	var cam := Camera3D.new()
 	jeu.add_child(cam)
@@ -24,6 +24,8 @@ static func verifier(jeu: Node) -> bool:
 	var fond := j.horizon.lerp(j.soleil, minf(j.halo,1.0)*pow(0.5+0.5*cosinus,j.exposant))
 	print("Densité observée ",rho," attendue ",zone[6])
 	var bon := is_equal_approx(rho, zone[6])
+	if not bon:
+		motifs.append("densité du souk %.6f au lieu de %.6f" % [rho,zone[6]])
 	print("Voile à 11 h : mur / habit noir / lanterne éteinte. Luminances linéaires.")
 	for d: float in [5,15,30,40,45]:
 		var air := pow(d*j.brume/1000,1.35) * lerpf(0.5,1.0,exp(-h/260))
@@ -41,11 +43,15 @@ static func verifier(jeu: Node) -> bool:
 			avant[i] = apres[i] if i == 0 else lerpf(TEMOINS[i],fond.get_luminance(),ancien)
 		print("%d m, alpha avant %.5f/%.5f/%.5f, après %.5f pour tous, Y %s → %s" %
 			[d,commun,ancien,ancien,commun,avant,apres])
-		bon = bon and apres.x == avant.x and apres.y > avant.y and apres.z > avant.z
+		if apres.x!=avant.x or apres.y<=avant.y or apres.z<=avant.z:
+			motifs.append("voile à %d m, luminances %s → %s" % [d,avant,apres])
+			bon = false
 	Reglages.qualite = 0
 	l._tout_refaire(11.0)
 	print("Rais simples ",l._air_commun.w," attendus ",-rho,". Voile commun ",bon)
-	bon = bon and is_equal_approx(l._air_commun.w, -rho)
+	if not is_equal_approx(l._air_commun.w, -rho):
+		motifs.append("densité des rais simples %.6f au lieu de %.6f" % [l._air_commun.w,-rho])
+		bon = false
 	Reglages.qualite = qualite
 	cam.free()
 	Monde.camera.make_current()

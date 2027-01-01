@@ -17,6 +17,12 @@ var _villages := 0
 var _brut := 0
 var _banc_village := 0
 
+var _motifs := PackedStringArray()
+
+func _exiger(ok: bool, raison: String) -> void:
+	if not ok:
+		_motifs.append(raison)
+
 func _ready() -> void:
 	seed(1347)
 	Heure.set_process(false)
@@ -37,10 +43,24 @@ func _ready() -> void:
 		print("Avant" if i == 0 else "Après", " : ", total[i], " postes dont ", _postes[i], " fixes en ", _groupes[i],
 			" places. Meuble / objet / vide / sans siège ", c.slice(1), " soit ", total[i]-c[0])
 	print("Bancs ", _bancs, ", nattes ", _nattes, ", repères assise ", _brut, ", villages ", _villages)
-	var bon: bool = ouverture and actuelles and _villages > 0 and _villages == _f.hameaux.lieux.size() and _brut > 0 and _bancs > _banc_village and _banc_village > 0 and _nattes > 0 and total.y == _comptes[1][0]
-	bon = bon and total.y >= total.x*0.9 and _groupes.y >= _groupes.x*0.9 and _postes.y >= _postes.x*0.9
-	bon = preload("res://foule/outils/voile.gd").verifier(_f.get_parent()) and bon
-	print("VERDICT places ", "OK" if bon else "ÉCHEC")
+	if not ouverture:
+		var o := _f.ouverture
+		_exiger(o.pic<=4000,"pic d’ouverture %d µs > 4000 µs (%s)" % [o.pic,o.etape_pic])
+		_exiger(o.total<2000000,"ouverture %d µs ≥ 2000000 µs" % o.total)
+		_exiger(_f.gens.any(func(p: PassantFoule) -> bool: return p.visible),"aucun passant à l’ouverture")
+	_exiger(_villages>0 and _villages==_f.hameaux.lieux.size(),"villages vérifiés %d sur %d" % [_villages,_f.hameaux.lieux.size()])
+	_exiger(_brut>0,"aucun repère d’assise")
+	_exiger(_bancs>_banc_village,"aucun banc en ville")
+	_exiger(_banc_village>0,"aucun banc au village")
+	_exiger(_nattes>0,"aucune natte")
+	for i in range(1,5):
+		_exiger(_comptes[1][i]==0,"%s × %d" % [Defaut.keys()[i],_comptes[1][i]])
+	for paire in [["postes",total],["places",_groupes],["fixes",_postes]]:
+		var n: Vector2i = paire[1]
+		_exiger(n.y>=n.x*.9,"%s %d sur %d, moins de 90 %%" % [paire[0],n.y,n.x])
+	var voile := preload("res://foule/outils/voile.gd").verifier(_f.get_parent(),_motifs)
+	var bon := ouverture and actuelles and voile and _motifs.is_empty()
+	print("VERDICT places ", "OK" if bon else "ÉCHEC — "+", ".join(_motifs))
 	get_tree().quit(0 if bon else 1)
 
 func _conforme(cle: StringName, actuelle: String) -> bool:
@@ -48,6 +68,7 @@ func _conforme(cle: StringName, actuelle: String) -> bool:
 	if d and d.empreinte == actuelle:
 		print("Empreinte conforme pour ",cle)
 		return true
+	_motifs.append(("empreinte périmée pour " if d else "places absentes pour ")+str(cle))
 	push_error("Décor ou repères modifiés pour %s. Relancer %s" % [cle,Donnees.COMMANDE])
 	return false
 

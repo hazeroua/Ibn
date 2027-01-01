@@ -277,6 +277,13 @@ func _place_vue(pl: PlaceFoule) -> bool:
 			return true
 	return false
 func _occuper(pl: PlaceFoule) -> bool:
+	if not choisir_groupe(pl):
+		return false
+	for i in _choisis.size():
+		installer_personne(pl,i)
+	return true
+
+func choisir_groupe(pl: PlaceFoule) -> bool:
 	if pl.refusee or not pl.gens.is_empty() or not vie.disponible(pl):
 		return false
 	if not pl.vendeur and not rues.disponible(self, pl.centre, pl.postes.size(), pl):
@@ -293,14 +300,16 @@ func _occuper(pl: PlaceFoule) -> bool:
 		var q := pl.postes[i]
 		if not (_libre_vendeur(q) if pl.vendeur else _degage(q, 0.61)):
 			return false
-	for i in l.size():
-		l[i].tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
-		if pl.assis[i] and (pl.au_sol or pl.vendeur):
-			_tailleurs[l[i].numero] = 1
-		pl.gens.append(l[i])
-		vie.occuper(l[i],pl,i)
-		apparu.emit(l[i])
 	return true
+
+func installer_personne(pl: PlaceFoule, i: int) -> void:
+	var p := _choisis[i]
+	p.tenir(pl, pl.postes[i], pl.caps[i], pl.assis[i])
+	if pl.assis[i] and (pl.au_sol or pl.vendeur):
+		_tailleurs[p.numero] = 1
+	pl.gens.append(p)
+	vie.occuper(p,pl,i)
+	apparu.emit(p)
 
 ## Quelqu'un de la réserve pour cet endroit : du métier, et sans son sosie à côté. À défaut, éviter le sosie passe avant.
 func _libre(vendeur: bool, ou: Vector3, pris: Array[PassantFoule], metier := &"", marche := false, tailleur := false) -> PassantFoule:

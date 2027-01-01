@@ -38,7 +38,7 @@ const PRISES := {
 	&"seau":[.89,.97,1,.98,.89], &"cabas":[.73,.88,.97,1,.94],
 	&"panier":[.82,.91,.96,.98,.85], &"paquet":[.93,.97,.88,.61,.41],
 	&"jarre":[.83,.8,.93,.91,.74], &"sac":[.7,.75,.77,.71,.67],
-	&"ballot":[.33,.16,.18,.23,.27], &"outre":[.88,.76,.72,.69,.61],
+	&"ballot":[.13,.025,.02,.055,.105], &"outre":[.88,.76,.72,.69,.61],
 	&"fagot":[.8,.87,.96,.92,.79], &"tapis":[.41,.3,.38,.43,.45],
 	&"gobelet":[.62,.57,.65,.66,.6], &"plier":[.84,.93,.58,.43,.28],
 	&"balai":[.86,.89,.95,.94,.8], &"pain":[.62,.52,.67,.64,.59]
@@ -211,7 +211,12 @@ func equiper(nom: StringName) -> void:
 	var angle := 1.49
 	var tour := .042
 	match nom:
-		&"tapis",&"ballot":
+		&"ballot":
+			# Paume contre le flanc, poignet sous le ballot, doigts vers le haut.
+			angle = PI-.26
+			tour = -.06
+			_prise = Vector3(-.016*cote,-.066,0)
+		&"tapis":
 			angle = .36
 			_prise = Vector3(-.018*cote,-.088,0)
 		&"jarre",&"sac",&"fagot":
@@ -236,6 +241,11 @@ func equiper(nom: StringName) -> void:
 		if nom!=&"" and nom!=&"petrir":
 			var taux: float = prises[floori(i/3.0)]
 			q = _ouvert[i].slerp(_ferme[i],minf(1,taux*float([.94,1.08,.97][i%3])))
+			if nom==&"ballot" and i%3==0:
+				if i==0:
+					q = Quaternion.from_euler(Vector3(-.47,cote*.2,cote*.24))
+				else:
+					q = Quaternion(Vector3.RIGHT,float([0,-.146,.035,.114,.22][floori(i/3.)]))*q
 			_serrage.append(q)
 		s.set_bone_pose_rotation(_os[i+4],q)
 	if nom!=&"":

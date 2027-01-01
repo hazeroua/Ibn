@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
+#include "res://ambiance/ambiance.gdshaderinc"
 varying flat float ton_vol;
 uniform int espece;
 uniform float temps_vol;
@@ -67,6 +68,11 @@ void vertex() {
 		// Le cou se redresse à l'arrêt, puis la tête descend jusqu'au grain.
 		float pic = pow(max(0.,sin(t*.9+i*1.7)),6.)*(.75+.25*sin(t*14.+phase));
 		float cou = smoothstep(.042,.13,-p.z);
+		// Transporter aussi la normale quand le cou s'incline pour picorer.
+		float cou_t = clamp((-p.z-.042)/.088,0.,1.);
+		float cou_pente = -6.*cou_t*(1.-cou_t)/.088;
+		n.z = (n.z - n.y*pose*cou_pente*(.072-.149*pic)) /
+			(1.+pose*cou_pente*(.047-.022*pic));
 		p.y += pose*cou*(.072-.149*pic);
 		p.z += pose*cou*(.047-.022*pic);
 		if (UV.x==0. && UV.y>.9) {
@@ -106,9 +112,14 @@ void vertex() {
 		}
 		if (pose>0.) {
 			// Pliées le long des flancs, pointes au-dessus de la queue.
-			vec3 replie = vec3(sign(p.x)*(.046-.022*pli*pli),.037-.054*UV.y-.026*pli,.21*pli-.045+.035*UV.y);
+			float flanc = sin(PI*pli);
+			float courbe = UV.y * 1.94 + .34;
+			float rayon = .038 + .017*flanc - .026*pli*pli;
+			vec3 arc = vec3(sign(p.x)*sin(courbe),cos(courbe),.30*pli);
+			vec3 replie = vec3(rayon*arc.x,.006+rayon*arc.y,
+				.213*pli-.046+.023*UV.y-.016*flanc);
 			p = mix(p,replie,pose);
-			n = mix(n,vec3(sign(p.x),.55,0.),pose);
+			n = mix(n,arc,pose);
 		}
 	}
 	p.y -= force*cos(cycle)*.012;
@@ -142,4 +153,31 @@ void fragment() {
 		EMISSION = ALBEDO*(espece==0?.145:.09);
 	}
 	ROUGHNESS = .91;
+	if (espece==3) {
+		// Même lumière diffuse que le sol, y compris au pied d'une façade.
+		// Les deux ailes du maillage sont orientées en miroir.
+		if (dot(NORMAL,VIEW)<0.) NORMAL = -NORMAL;
+		if (UV.x>.0) {
+			// Les deux barres ardoise disparaissent sous le pixel.
+			float penne = UV.x + .086*UV.y;
+			float barre = min(abs(penne-.56),abs(penne-.705));
+			float largeur = max(.01,fwidth(penne));
+			ALBEDO *= 1.-.55*(1.-smoothstep(.017,.029+largeur,barre))*(1.-smoothstep(.04,.18,largeur));
+		}
+		vec3 plumage_n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+		vec3 plumage_retour = am_diffusion(plumage_n,ALBEDO,1.);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// En compatibilité, l'écriture d'IRRADIANCE est ignorée.
+		// Reprendre le ciel et les rebonds du jeu puis passer en sRGB.
+		vec3 plumage_p = (INV_VIEW_MATRIX * vec4(VERTEX,1.)).xyz;
+		vec3 plumage_irr, plumage_rad;
+		float plumage_ciel;
+		am_eclairer(plumage_p,plumage_n,mat3(INV_VIEW_MATRIX)*VIEW,ROUGHNESS,plumage_irr,plumage_rad,plumage_ciel);
+		EMISSION = pow(max(ALBEDO*(plumage_irr+plumage_retour),vec3(0.)),vec3(.45455));
+		ALBEDO = pow(ALBEDO,vec3(.45455));
+#else
+		AM_LUMIERE(NORMAL, ROUGHNESS)
+		EMISSION = ALBEDO * plumage_retour;
+#endif
+	}
 }

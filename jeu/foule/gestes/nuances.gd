@@ -441,11 +441,11 @@ func _caler(s: Skeleton3D) -> Transform3D:
 	var poignee := Vector3.ZERO
 	match _charge:
 		&"jarre":
-			t.origin = epaule+Vector3(_sens*.075,.351,-.025)
+			t.origin = epaule+Vector3(_sens*.064,.336,-.025)
 			poignee = Vector3(_sens*.167,-.047,0)
 		&"ballot":
 			t.origin = s.get_bone_global_pose(_tete).origin+Vector3.UP*.302
-			poignee = Vector3(_sens*.224,-.025,-.025)
+			poignee = Vector3(_sens*.231,-.028,-.025)
 		&"fagot":
 			t = dos.translated_local(Vector3(0,0,.29))
 			t.basis *= Basis(Vector3.BACK,-.14)
@@ -457,7 +457,7 @@ func _caler(s: Skeleton3D) -> Transform3D:
 		&"tapis":
 			t.origin = epaule+Vector3(.101*_sens,-.346,-.22)
 			t.basis = Basis(Vector3.RIGHT,.177)
-			poignee = Vector3(.035*_sens,-.076,0)
+			poignee = Vector3(.083*_sens,-.049,0)
 	fixe.saisir(dos.affine_inverse()*(t*poignee))
 	return t
 

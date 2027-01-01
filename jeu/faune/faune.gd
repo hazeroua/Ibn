@@ -89,6 +89,7 @@ func _lot(id: int, p: Vector3, rayon: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = id==3
 	mm.mesh = Plumes.new().faire(id)
 	mm.instance_count = NOMBRES[id]
 	var hasard := RandomNumberGenerator.new()
@@ -97,6 +98,9 @@ func _lot(id: int, p: Vector3, rayon: float) -> void:
 	for i in NOMBRES[id]:
 		var place := Vector3.ZERO
 		if id == 3:
+			# Le pigment est déjà aux sommets. Multiplicateur neutre, aussi
+			# lorsque les paramètres de vol sont passés dans INSTANCE_CUSTOM.
+			mm.set_instance_color(i,Color.WHITE)
 			place = Vector3((i%3-1)*.84+hasard.randf_range(-.24,.24),0,(floorf(i/3.)-1)*.76+hasard.randf_range(-.24,.24))
 			place.y = Monde.sol_sous(p+place,.35,1.)-p.y+.008
 		mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,place))

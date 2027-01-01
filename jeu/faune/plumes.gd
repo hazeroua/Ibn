@@ -82,7 +82,13 @@ func faire(espece: int) -> ArrayMesh:
 				col = Color("c9b9a2").srgb_to_linear()
 			if espece==2 and k<5 and dir.y>.35:
 				col = col.lerp(palette[0],.85)
-			_point(Vector3(0,a[1],-a[0])+dir*float(a[2]),col,0,0,dir)
+			var normale := dir
+			if pigeon:
+				var avant: Array = profils[maxi(0,k-1)]
+				var apres: Array = profils[mini(profils.size()-1,k+1)]
+				normale.z = (apres[2]-avant[2])/(apres[0]-avant[0])
+				normale = normale.normalized()
+			_point(Vector3(0,a[1],-a[0])+dir*float(a[2]),col,0,0,normale)
 			if k:
 				var b := j+(i+1)%n
 				_pan(j+i-n,j+i,b-n,b)

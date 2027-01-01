@@ -15,6 +15,18 @@
 - [Hitman Absolution, présentation d’IO Interactive](https://media.gdcvault.com/gdceurope2012/Presentations/Programming/Kasper_Fauerby_Programming_CrowdsInHitman.pdf) superpose de petits gestes à la marche. Le squelette existant conserve ses appuis et la réaction aux chocs.
 - [Kingdom Come et The Witcher 3, témoignages de développeurs sur l’illusion d’une vie indépendante](https://www.gamesradar.com/games/from-gta-to-the-witcher-devs-explain-what-the-next-generation-of-npcs-will-offer-us-and-how-they-got-here/) et l’étude 09 ont guidé le rythme collectif. Seule l’heure du lieu compte.
 
+## Matières et prises
+
+[Assassin’s Creed Origins](https://80.lv/articles/creating-the-world-of-assassins-creed-origins) part d’une bibliothèque de décors commune. [The Last of Us Part II](https://80.lv/articles/how-naughty-dog-created-the-immersive-world-of-the-last-of-us-part-ii) simplifie ses modèles à distance. Les charges reprennent ces deux principes.
+
+Les jarres, le seau, les corbeilles, les branches et les fruits proviennent des mêmes relevés que les décors. Leurs coordonnées de texture et leurs normales sont conservées. La laine se plisse vers les liens, le cuir se resserre le long des coutures. Le modèle et ses deux versions simplifiées sont préparés hors jeu. Une charge utilise une surface avec la matière partagée du décor, sans ajouter de planche de textures. Le changement de détail est celui du moteur.
+
+Pour refaire la bibliothèque après une modification des formes, lancer `node outils/godot.mjs script res://foule/outils/fabriquer_charges.gd`. Les sources des relevés doivent être disponibles à l’atelier uniquement. Le jeu lit `foule/donnees/charges.res`. La partie 4 du reportage contrôle la distance entre chaque repère de prise et les triangles de l’objet, y compris les deux mains du porteur de pain. Cette mesure complète la lecture des photos pour les doigts. Les onze repères de prise sont entre 1,7 et 14,9 mm de la surface. Les valeurs sont exprimées dans le repère du modèle.
+
+En mode sans image, la partie 4 relit les indices des trois niveaux dans le moteur. Les dix charges ont chacune entre 2 172 et 5 260 triangles de près, 420 à 900 à moyenne distance et 96 à 324 au loin. La bibliothèque compressée pèse 1,22 Mo pour 24 objets, outils compris.
+
+L’ouverture réserve toujours un groupe entier. La pose des personnes du groupe peut s’étaler sur plusieurs images. Sur le même essai de 39 personnes, le pic a baissé de 4,97 à 2,10 ms pour un plafond de 4 ms. Le temps processeur cumulé a été de 41,8 puis 39,8 ms. Le délai total après le signal de départ est passé de 306 à 362 ms. Chaque défaut des places est nommé sur la ligne de verdict. Une empreinte périmée signale une différence entre le décor et les places enregistrées.
+
 ## Deuxième passage
 
 ### Ce que vérifie chaque essai
@@ -35,12 +47,13 @@ Deux empreintes de décor étaient périmées, un point tombait dans un objet et
 
 ### Prises de vues
 
-Lancer `res://foule/outils/photos_vie.tscn` avec `VUES` défini, `--fixed-fps 5 --windowed --resolution 1280x720 --disable-vsync` puis `-- --partie=1`, 2, 3 ou 4. Le mode OpenGL de compatibilité prend la qualité basse. Les autres rendus utilisent la qualité haute. Les bandes se lisent de gauche à droite, rangée du haut puis rangée du bas. Les six instants se suivent de six secondes en six secondes.
+Lancer `res://foule/outils/photos_vie.tscn` avec `VUES` défini, `--fixed-fps 5 --windowed --resolution 1280x720 --disable-vsync` puis `-- --partie=1`, 2, 3, 4 ou 5. Les six premières bandes suivent la qualité haute ou la qualité basse en OpenGL. Les portraits utilisent la qualité haute. La dernière planche vérifie le plumage en qualité basse. Les bandes se lisent de gauche à droite, rangée du haut puis rangée du bas. Les six instants se suivent de six secondes en six secondes.
 
 - 1 · [Matin](.vues/vie-1.jpg) et [souk](.vues/vie-2.jpg)
 - 2 · [Ruelle](.vues/vie-3.jpg) et [porte](.vues/vie-4.jpg)
 - 3 · [Village](.vues/vie-5.jpg) et [soir](.vues/vie-6.jpg)
 - 4 · [Charges](.vues/vie-7.jpg) et [mains](.vues/vie-8.jpg), sur fond neutre avec les vrais passants. Première rangée pour la jarre, le cabas, le fagot, le ballot et l’outre. Deuxième rangée pour le rouleau, le seau, le sac, le paquet et le pain.
+- 5 · [Pigeons sur la place](.vues/vie-9.jpg) à 6, 15 et 40 m, à la même seconde. En haut, vue ordinaire. En bas, téléobjectif à distance inchangée pour voir les couleurs à la même échelle. Pour reproduire cette planche sous OpenGL, ajouter `--rendering-method gl_compatibility` avant le séparateur `--`. Le contrôle compare les pixels du dos des quatre pigeons. Sur les quatre, entre 6 et 40 m, le plus grand écart de luminance des pixels dans l’image est inférieur à 0,04 sur une échelle de 0 à 1.
 
 
 ### Résultats à 17 h et 20 h
@@ -72,7 +85,7 @@ Chaque ligne regroupe quarante observations à une demi-seconde d’intervalle, 
 
 Un déplacement de plus de 11 cm sur une demi-seconde compte comme marche. Une charge est une marchandise visible en marche. Le travail correspond à un geste manuel en cours. Les personnes immobiles sans geste de travail incluent les pauses, les clients et les personnes assises. La durée moyenne d’une activité est limitée par les 20 s d’observation et les entrées et sorties du rayon. Le bilan pondère chaque observation de personne à égalité.
 
-Les triangles et appels sont les pics estimés par le gestionnaire de niveaux de détail des corps, héros compris, hors ombres. Les textures comptées sont les planches partagées de tissages et de sillons. Les accessoires utilisent des couleurs de sommets. Le temps processeur est celui du pas de foule mesuré sans rendu. Les autres travaux sur la machine peuvent le faire varier.
+Les triangles et appels sont les pics estimés par le gestionnaire de niveaux de détail des corps, héros compris, hors ombres. Les textures comptées sont les planches partagées de tissages et de sillons. Lors de ces premières mesures, les accessoires utilisaient des couleurs de sommets. Le temps processeur est celui du pas de foule mesuré sans rendu. Les autres travaux sur la machine peuvent le faire varier.
 
 ## Essais
 
@@ -124,7 +137,7 @@ Les relevés de 9 h et 13 h précèdent le retrait du délai de conversation ent
 
 ## Limites de la vérification
 
-Les vues ont été faites en OpenGL de compatibilité. Le rendu diffère de la qualité haute, en particulier dans les ombres et la brume. La prise groupée a enregistré les quatre premières bandes en 128,3 s et la cinquième en 138 s. La première paire inclut la compilation des matériaux. Le délai des parties 1 et 2 séparées reste à confirmer. Les deux planches de détail demandent 21,8 s, soit 27,4 s moteur compris. Quelques doigts s’enfoncent dans les anses, surtout au cabas. La prise sous le rouleau reste sombre.
+Les six premières vues ont été faites en OpenGL de compatibilité. Le rendu diffère de la qualité haute, en particulier dans les ombres et la brume. La prise groupée a enregistré les quatre premières bandes en 128,3 s et la cinquième en 138 s. La première paire inclut la compilation des matériaux. Le délai des parties 1 et 2 séparées reste à confirmer. Les photos de détail ont depuis été refaites sous Vulkan en 15,6 s et la planche des pigeons sous OpenGL en 32,4 s. Sur cette machine, le chargement de la ville sous Vulkan dépasse 110 s. Un contrôle séparé sous Vulkan, avec les modules de lumière et de faune seuls, a vérifié la couleur de huit pigeons aux mêmes distances. Quelques doigts s’enfoncent dans les anses, surtout au cabas.
 
 Le passage à pied a buté contre un passant. Le nouvel écart après un contact prolongé laisse au choc initial son mouvement. Sur la reprise, seul un mur bloque le parcours, avec un prochain point de navigation à 1,2 m et 1,1 m plus haut. La balade complète avait obtenu 19 contrôles sur 20.
 
