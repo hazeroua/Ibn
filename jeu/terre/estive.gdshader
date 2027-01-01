@@ -45,6 +45,23 @@ vec3 normale_assise(vec2 code) {
 	return normalize(axe);
 }
 
+// Bruit lisse dans le repère au repos. Ni projection UV ni texture.
+// Deux étages décalés l'un par rapport à l'autre pour casser le quadrillage.
+vec4 grains(vec4 cle) {
+	vec4 h = fract(cle*0.1031);
+	h *= h+33.33;
+	return fract(h*(h+h));
+}
+float touche(vec3 p) {
+	vec3 i = floor(p);
+	vec3 u = fract(p);
+	u *= u*(3.0-2.0*u);
+	vec4 coin = dot(i,vec3(1.0,57.0,113.0))+vec4(0.0,1.0,57.0,58.0);
+	vec4 a = mix(grains(coin),grains(coin+113.0),u.z);
+	vec2 b = mix(a.xz,a.yw,u.x);
+	return mix(b.x,b.y,u.y);
+}
+
 void vertex() {
 	float graine = INSTANCE_CUSTOM.x;
 	bool chien = espece == 2;
@@ -65,6 +82,17 @@ void vertex() {
 	vec3 p = mix(VERTEX,CUSTOM0.xyz,fusion);
 	vec3 n = normalize(mix(NORMAL,CUSTOM1.xyz,fusion));
 	repos = p;
+	if (espece==0 && partie!=6 && d<7.5) {
+		// Gonfler les mèches en repère de repos, avant les rotations.
+		// La jonction reste continue car tous les sommets utilisent les mêmes poids.
+		float etoile = (1.-poids.y)*(1.-poids.w)*smoothstep(.21,.36,p.y);
+		float raccord = max(poids.x*(1.-poids.x),poids.z*(1.-poids.z))*4.;
+		float moutonne = touche(p*vec3(19.,15.,20.)+vec3(graine*6.,1.,0.));
+		float bourre = .016*smoothstep(.22,.82,moutonne)-.003+.009*raccord;
+		float laine_pres = etoile*(1.-smoothstep(4.,7.5,d));
+		p += n*bourre*laine_pres;
+		p.y -= laine_pres*(.005+.009*moutonne)*max(0.,1.-n.y*n.y);
+	}
 	vec3 ton = mix(COLOR.rgb,CUSTOM2.rgb,fusion);
 	bool village = INSTANCE_CUSTOM.y<2.0;
 	float race = fract(graine*17.73);
@@ -176,23 +204,6 @@ void vertex() {
 	NORMAL = n;
 }
 
-// Bruit lisse dans le repère au repos. Ni projection UV ni texture.
-// Deux étages décalés l'un par rapport à l'autre pour casser le quadrillage.
-vec4 grains(vec4 cle) {
-	vec4 h = fract(cle*0.1031);
-	h *= h+33.33;
-	return fract(h*(h+h));
-}
-float touche(vec3 p) {
-	vec3 i = floor(p);
-	vec3 u = fract(p);
-	u *= u*(3.0-2.0*u);
-	vec4 coin = dot(i,vec3(1.0,57.0,113.0))+vec4(0.0,1.0,57.0,58.0);
-	vec4 a = mix(grains(coin),grains(coin+113.0),u.z);
-	vec2 b = mix(a.xz,a.yw,u.x);
-	return mix(b.x,b.y,u.y);
-}
-
 void fragment() {
 	vec3 ton = peinture;
 	vec3 n = normalize(NORMAL);
@@ -226,9 +237,14 @@ void fragment() {
 			float pointe = touche(pli.zxy*2.4+1.6*boucle);
 			float creux = smoothstep(0.13,0.77,abs(masse*1.52+boucle*0.68-1.10));
 			float laine = detail*long_poils;
+			float fibre = 1.-smoothstep(.0012,.004,length(fwidth(repos)));
+			float meche = fibre > .0 ? touche(repos*vec3(106.,52.,111.)+vec3(2.6*boucle,masse,2.*pointe)) : .5;
+			float pointe_fine = smoothstep(.3,.76,meche)*fibre;
+			float gorge = smoothstep(.48,.79,creux+.22*meche);
+			ton *= 1.+laine*(.15*(pointe_fine-.5*fibre)-.13*gorge);
 			ton *= mix(vec3(1.0),vec3(0.85,0.70,0.56),creux*laine);
 			ton *= 1.0+laine*(0.14*(pointe-0.5)+0.12*(boucle-0.5));
-			relief = laine*(0.007*(1.0-creux)+0.0038*boucle+0.0015*pointe);
+			relief = laine*(0.009*(1.0-creux)+0.0053*boucle+0.0026*pointe+.0024*pointe_fine-.003*gorge);
 		} else if (espece!=0 && long_poils>0.01) {
 			// Pinceaux couchés sur le dos, verticaux au col et sous la queue.
 			// Origine à mi-flanc pour éviter d'étirer le grain aux articulations.

@@ -41,10 +41,15 @@ function souder(plages, lire, options = {}) {
   return f;
 }
 /** Lecteur d'une géométrie de la ville, à partir de `centre`. */
+// Tissage : RG = coordonnées normalisées, B = dessin et largeur en dm.
+// La longueur en dm + 32 remplace le numéro de matière (0..31).
 function lecteur(g, centre, brut) {
   const p = g.attributes.position.array, n = g.attributes.normal, c = g.attributes.color, m = g.attributes.aMat, v = g.attributes.vent, w = new THREE.Vector3();
   return (i) => {
     w.fromBufferAttribute(n, i).normalize();
+    const tisse = g.userData.metier?.get(i);
+    if (tisse) return [p[3*i]-centre[0],p[3*i+1],p[3*i+2]-centre[1],w.x,w.y,w.z,
+      tisse[0],tisse[1],tisse[2]/255,brut?1:tisse[3]/255,v?v.array[i]:0,brut?tisse[3]:0];
     const r = c.getX(i), t = c.getY(i), b = c.getZ(i), s = brut ? 1 / 3 : 1;
     return [p[3 * i] - centre[0], p[3 * i + 1], p[3 * i + 2] - centre[1], w.x, w.y, w.z, oct(r * s), oct(t * s), oct(b * s), brut ? 1 : (m.array[i] + (c.getW(i) > 0.5 ? 128 : 0)) / 255, v ? v.array[i] : 0, 0];
   };
@@ -73,7 +78,10 @@ const enLignes = (t, o, e, a, b) => { for (let r = 0; r < 3; r++) { for (let k =
 const caseDe = (x, z) => Math.floor(x / CASE) + ',' + Math.floor(z / CASE), centreDe = (cle) => cle.split(',').map((v) => (Number(v) + 0.5) * CASE);
 for (const [nom, L] of tunis.morceaux.series.lots) {
   const g = L.geo, p = g.attributes.position.array, w = new THREE.Vector3(), c = g.attributes.color.array, m = g.attributes.aMat.array, q = g.attributes.aPart.array;
-  const forme = souder([[0, g.attributes.position.count]], (i) => { w.fromBufferAttribute(g.attributes.normal, i).normalize(); return [p[3 * i], p[3 * i + 1], p[3 * i + 2], w.x, w.y, w.z, c[4 * i], c[4 * i + 1], c[4 * i + 2], m[i], q[2 * i], q[2 * i + 1]]; }, { uv: true, brut: true });
+  const forme = souder([[0, g.attributes.position.count]], (i) => { w.fromBufferAttribute(g.attributes.normal, i).normalize();
+    const tisse = g.userData.metier?.get(i);
+    if (tisse) return [p[3*i],p[3*i+1],p[3*i+2],w.x,w.y,w.z,tisse[0],tisse[1],tisse[2]/255,tisse[3],0,0];
+    return [p[3 * i], p[3 * i + 1], p[3 * i + 2], w.x, w.y, w.z, c[4 * i], c[4 * i + 1], c[4 * i + 2], nom.startsWith('jarre ') ? 27 : m[i], q[2 * i], q[2 * i + 1]]; }, { uv: true, brut: true });
   if (!forme) continue; const cases = new Map();
   for (let i = 0; i < L.n; i++) { const cle = caseDe(L.M[16 * i + 12], L.M[16 * i + 14]); if (!cases.has(cle)) cases.set(cle, []); cases.get(cle).push(i); }
   const lots = [];

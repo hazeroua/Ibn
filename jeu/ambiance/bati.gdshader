@@ -10,6 +10,9 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 uniform float poussiere_souk = 0.0;
 uniform bool rais_simples = false;
 #include "res://ambiance/artisanat.gdshaderinc"
+#include "res://ambiance/kilim.gdshaderinc"
+varying vec4 v_tissu;
+varying flat float v_dessin;
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -23,11 +26,19 @@ void vertex() {
 	v_teinte = mat_deplier(COLOR.rgb);
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(0.0, 12.0, 0.0);
 	v_n = NORMAL;
+	v_tissu = vec4(0.);
+	v_dessin = -1.;
+	if (float(code) >= 32. && float(code) < 128.) {
+		v_tissu = metier(COLOR.rgb,float(code),vec2(1.));
+		v_dessin = floor(round(COLOR.b*255.)/64.);
+		v_mat = 5;
+	}
 	v_reflet = MAT_C[v_mat].y;
 	v_lustre = MAT_B[v_mat].w;
 }
 
 void fragment() {
+	vec2 fil_x = dFdx(v_tissu.xy), fil_y = dFdy(v_tissu.xy);
 	float pas_surface = length(fwidth(v_p));
 	vec4 a = MAT_A[v_mat], b = MAT_B[v_mat], c = MAT_C[v_mat], couleur, relief;
 	vec3 delta;
@@ -45,9 +56,14 @@ void fragment() {
 		teinte = mix(v_teinte,teinte,.17);
 		delta *= .11;
 	}
-	if (v_mur > .5 && fond < 4. && abs(v_n.y)<.8 && (v_mat==0 || v_mat==1 || v_mat==23))
+	if (v_mur > .5 && fond < 5. && (v_mat<=3 || v_mat==23))
 		grain_enduit(v_p,v_n,relief,pas_surface,teinte,delta);
 	if (v_mur < .5) fibres_objet(v_mat,v_p,v_n,fond,pas_surface,teinte,delta);
+	if (v_dessin >= 0.) {
+		teinte = tisser(v_tissu,v_dessin,fil_x,fil_y);
+		delta *= .16;
+		r = .91;
+	}
 	ALBEDO = teinte;
 	METALLIC = b.z;
 	ROUGHNESS = r;

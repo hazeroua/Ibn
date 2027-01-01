@@ -27,6 +27,8 @@ static func matiere(genre: StringName) -> ShaderMaterial:
 		return _matieres[genre]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://ambiance/%s.gdshader" % ("serie" if genre == &"serie_loin" else genre)) as Shader
+	if genre in [&"bati", &"serie", &"serie_loin", &"toile", &"decor", &"mosquee_uv"]:
+		m.set_shader_parameter(&"kilim", load("res://ambiance/kilim.png"))
 	if genre == &"serie_loin":
 		m.set_shader_parameter(&"serie_loin", true)
 	if genre != &"lueur":

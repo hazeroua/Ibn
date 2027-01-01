@@ -6,6 +6,10 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 #include "res://ambiance/matieres.gdshaderinc"
 
 #include "res://ambiance/artisanat.gdshaderinc"
+#include "res://ambiance/kilim.gdshaderinc"
+varying vec4 v_tissu;
+varying flat float v_dessin;
+varying flat float v_argile;
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -27,11 +31,25 @@ void vertex() {
 	v_p = VERTEX * length(MODEL_MATRIX[0].xyz) + fract(MODEL_MATRIX[3].xyz * 1.37) * 3.0;
 	v_n = NORMAL;
 	v_axes = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) / max(length(MODEL_MATRIX[0].xyz), 1e-4);
+	v_tissu = vec4(0.);
+	v_dessin = -1.;
+	if (m >= 32. && m < 128.) {
+		v_tissu = metier(CUSTOM0.rgb,m,vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz)));
+		v_dessin = floor(round(CUSTOM0.b*255.)/64.);
+		v_mat = 5;
+	}
+	v_argile = abs(m-27.) < .1 ? 1. : 0.;
+	if (v_argile > .5) v_mat = 1;
 	v_reflet = MAT_C[v_mat].y;
 	v_lustre = MAT_B[v_mat].w;
+	if (v_argile > .5) {
+		v_reflet = .046;
+		v_lustre = 0.;
+	}
 }
 
 void fragment() {
+	vec2 fil_x = dFdx(v_tissu.xy), fil_y = dFdy(v_tissu.xy);
 	float pas_surface = length(fwidth(v_p));
 	if (v_presence < 1.0) {
 		float seuil = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
@@ -49,10 +67,21 @@ void fragment() {
 		delta *= .11;
 	}
 	fibres_objet(v_mat,v_p,v_n,fond,pas_surface,teinte,delta);
+	if (v_argile > .5) {
+		// Argile poreuse. Retenir la clarté sous la panse et la lèvre.
+		float dessous = smoothstep(-.76,.49,v_n.y);
+		teinte *= mix(.53,.87,dessous)*vec3(1.,.87,.78);
+		r = max(r,.84);
+	}
+	if (v_dessin >= 0.) {
+		teinte = tisser(v_tissu,v_dessin,fil_x,fil_y);
+		delta *= .16;
+		r = .91;
+	}
 	ALBEDO = teinte;
 	METALLIC = b.z;
 	ROUGHNESS = r;
-	SPECULAR = 0.5 * sqrt(c.y);
+	SPECULAR = 0.5 * sqrt(v_reflet);
 	NORMAL = normalize(NORMAL + v_axes * delta * a.z);
 	position_nuage = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 	AM_LUMIERE(NORMAL, r)

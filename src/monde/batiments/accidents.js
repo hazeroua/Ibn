@@ -158,16 +158,15 @@ const TENTURES = [
   [1.25, 1.75, 0x6e2a24, 0x2c3a56, 0xb09a6c, 'cadre', 1, 0.012], [0.8, 1.3, 0xa8946c, 0x5a3a26, 0x7a2f28, 'raies', 1, 0.03], [1.5, 1.1, 0x31465e, 0xa89470, 0x7a3a2c, 'losanges', 0, 0.02], [0.95, 1.9, 0x8a6a34, 0x4a2a22, 0xc0ae88, 'raies', 0, 0.05], [1.1, 1.45, 0x4c5a3e, 0xa08a5c, 0x6e2a24, 'cadre', 1, 0.015],
   [0.7, 0.95, 0x7a4632, 0xb8a47c, 0x2c3a56, 'losanges', 1, 0.01], [1.35, 1.55, 0xb0a07e, 0x3f4a50, 0x8a5a34, 'raies', 1, 0.035], [1.0, 1.2, 0x55303a, 0x9a7a40, 0xb8a888, 'damier', 0, 0.02], [0.85, 1.65, 0x6a5a44, 0x8a3426, 0xb09a6c, 'losanges', 1, 0.015], [1.2, 1.0, 0x9a5a3a, 0x3a2a24, 0xc0ae88, 'damier', 1, 0.03],
 ];
-const MOTIFS = {
-  cadre: (i, j, n, m) => (i === 0 || j === 0 || i === n - 1 || j === m - 1 ? 1 : i === 1 || j === 1 || i === n - 2 || j === m - 2 ? 2 : j % 5 === 0 ? 2 : j % 5 === 2 && i % 2 ? 1 : 0), raies: (i, j) => [0, 0, 1, 0, 2, 1, 2, 0, 0, 1, 1, 0, 2][j % 13],
-  losanges: (i, j, n) => { const u = Math.abs(((i + 0.5) % 4) - 2) + Math.abs(((j + 0.5) % 6) - 3) * 0.7; return i === 0 || i === n - 1 ? 1 : u < 0.9 ? 2 : u < 1.7 ? 1 : 0; }, damier: (i, j, n, m) => (j < 2 || j > m - 3 ? 1 : (i + j) % 4 === 0 ? 2 : (i + (j >> 1)) % 3 === 0 ? 1 : 0),
-};
 export function tapisPendu(B, x, large) {
   const q = B.monde(x, 0, 0), r = alea(Math.round(q.x * 71 + q.z * 193) + 90001); let v = -1; for (let e = 0; e < 8 && v < 0; e++) { const k = r.entier(0, TENTURES.length - 1); if (TENTURES[k][0] < large && unique(B, 'tapis-' + k, x, 1.8, 0.7)) v = k; } if (v < 0) return accident(B, r, x, 4, C.sable, large);
-  const [l0, h0, fond, bande, filet, dessin, frange, pli] = TENTURES[v], l = l0 * r.entre(0.94, 1.08), h = h0 * r.entre(0.92, 1.08), y = r.entre(2.25, 2.75), n = Math.max(6, Math.round(l / 0.13)), m = Math.max(8, Math.round(h / 0.11)), pente = r.entre(-0.05, 0.05), T = [fond, bande, filet], use = (i, j) => ton(T[MOTIFS[dessin](i, j, n, m)], 0.86 + 0.22 * Math.abs(Math.sin(i * 12.9 + j * 78.2)));
+  const [l0, h0, fond, bande, filet, dessin, frange, pli] = TENTURES[v], l = l0 * r.entre(0.94, 1.08), h = h0 * r.entre(0.92, 1.08), y = r.entre(2.25, 2.75), n = Math.max(6, Math.round(l / 0.13)), m = Math.max(8, Math.round(h / 0.11)), pente = r.entre(-0.05, 0.05);
   B.d.poutre([x - l / 2 - 0.14, y - pente + 0.02, 0.1], [x + l / 2 + 0.14, y + pente + 0.02, 0.1], 0.04, C.boisClair); for (const s of [-1, 1]) B.d.poutre([x + s * (l / 2 + 0.07), y + s * pente + 0.02, 0], [x + s * (l / 2 + 0.07), y + s * pente + 0.05, 0.12], 0.03, C.fer);
-  B.t.tissu([x - l / 2, y - pente, 0.13], [x + l / 2, y + pente, 0.13], [x + l / 2 - 0.02, y - h + pente, 0.09], [x - l / 2 + 0.03, y - h - pente * 0.4, 0.09], n, m, use, 0, (a, b) => b * 0.1, pli);
-  if (frange) B.f.seul?.((F2) => { for (let i = 0; i < n * 2; i++) { const X = x - l / 2 + 0.04 + ((i + 0.5) / (n * 2)) * (l - 0.08); F2.poutre([X, y - h + 0.02, 0.1], [X + r.entre(-0.02, 0.02), y - h - r.entre(0.05, 0.1), 0.1], 0.01, filet); } }); return true;
+  const biais=.06*Math.sin(v*3.7+x);
+  B.t.tissu([x-l/2,y-pente+.045,.13],[x+l/2,y+pente+.045,.13],
+    [x+l/2-.022+biais,y-h+pente+biais,.14],[x-l/2+.03+biais,y-h-pente,.14],
+    n*2,m,fond,0,(_,b)=>b*.11,Math.max(.038,pli||0),{dessin:v%3,frange:0xeac88e});
+  return true;
 }
 
 /** Tire un accident pour un mur nu, au point x. Répond faux si tout ce qui conviendrait se voit déjà d'ici. */

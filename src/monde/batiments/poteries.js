@@ -3,14 +3,18 @@
  * De près, ils sont tournés à la main (jamais tout à fait ronds) ; de loin, peu de côtés. Aucun tirage du hasard commun.
  */
 import { C, de, melange, rvb, ton } from './outils.js';
+import { anse } from '../anse.js';
 import { grain } from './toiles.js';
 
 const PI2 = Math.PI * 2;
 /** Solide presque de révolution : profil [[rayon, y, couleur], …] arrondi entre ses points, relief(a, t) multiplie le rayon. */
-export function tourne(m, x, y, z, profil, n, coul, relief, sub = 2) {
+export function tourne(m, x, y, z, profil, n, coul, relief, sub = 2, tissage = null) {
   const p = profil.map(([r, h, k = coul]) => [r, h, rvb(k)]), S = [], f = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < sub; k++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)], t = k / sub, q = melange(b[2], c[2], t); q.m = b[2].m; S.push([Math.max(0, f(a[0], b[0], c[0], d[0], t)), f(a[1], b[1], c[1], d[1], t), q]); } S.push(p[p.length - 1]);
   const J = S.length, P = S.map(([r, h], j) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * PI2, k = r * relief(a, j / (J - 1)); return [x + Math.cos(a) * k, y + h, z + Math.sin(a) * k]; }));
+  if(tissage)for(let j=0;j<J;j++)for(let i=0;i<=n;i++){
+    P[j][i].tissage=[i/n,S[j][1]/tissage.l,tissage.code,32+Math.round(10*tissage.l)];
+  }
   const N = (j, i) => { const a = P[j][(i + n - 1) % n], b = P[j][(i + 1) % n], c = P[Math.max(0, j - 1)][i], d = P[Math.min(J - 1, j + 1)][i], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], w = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]; return Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-9 ? [0, j ? 1 : -1, 0] : w; };
   const G = P.map((L, j) => L.map((_, i) => N(j, i % n))); for (let j = 0; j < J - 1; j++) for (let i = 0; i < n; i++) m.pan(P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i], G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i], S[j][2], S[j][2], S[j + 1][2], S[j + 1][2]);
 }
@@ -26,29 +30,30 @@ export function jarre(B, x, y, z, e = 1, coul = C.terre) {
 function faconner(B, x, y, z, e, coul, verni) {
   const g = grain(B, x, y, z), h = grain(B, x, y, z, 1), c = cuite(coul), cru = verni ? cuite(0xb58a66) : c, v = 0.92 + 0.16 * h, k = 0.94 + 0.12 * g;
   B.d.lointain((m) => m.tour(x, y, z, [[0.13 * e, 0, ton(c, 0.55)], [0.29 * e * k, 0.4 * e, c], [0.12 * e, 0.74 * e, ton(c, 1.05)], [0.17 * e, 0.88 * e, ton(c, 1.2)], [0, 0.82 * e, C.ombre]], e > 0.55 ? 7 : 5, c));
-  const petit = e < 0.45, n = petit ? 16 : 24;
+  const petit = e < 0.45, n = petit ? 28 : 48;
   B.d.seul((m) => {
-    const P = [[0.125, 0, 0.5, 0], [0.14, 0.03, 0.72, 0], [0.219, 0.17, 0.86, 0], [0.259*k, 0.253, 0.93, 1], [0.285 * k, 0.34, 0.98, 1], [0.298 * k, 0.45, 1, 1], [0.285*k, 0.527, 1.04, 1], [0.247 * k, 0.611, 1.06, 1], [0.16, 0.7, 1.02, 1], [0.112, 0.755, 0.9, 1], [0.12, 0.8, 0.98, 1], [0.166, 0.846, 1.04, 1], [0.172, 0.871, 1.16, 1], [0.147, 0.885, 1.1, 1], [0.125, 0.865, 0.6, 1], [0.085, 0.74, 0.18, 1], [0, 0.68, 0.055, 1]];
-    tourne(m, x, y, z, P.map(([r, Y, t, haut]) => [r * e, Y * e, ton(haut ? c : cru, t * v)]), n, c, (a, t) => 1 + 0.012 * Math.sin(a * 2 + g * 9) + (t > 0.7 ? 0.02 * Math.sin(a + h * 6) : 0), 1);
-    // Un boudin d'argile continu, comprimé et élargi aux deux soudures.
+    const P = [[0.125, 0, 0.5, 0], [0.136, 0.012, 0.6, 0], [0.14, 0.03, 0.72, 0], [0.219, 0.17, 0.86, 0], [0.259*k, 0.253, 0.93, 1], [0.285 * k, 0.34, 0.98, 1], [0.298 * k, 0.45, 1, 1], [0.285*k, 0.527, 1.04, 1], [0.247 * k, 0.611, 1.06, 1], [0.16, 0.7, 1.02, 1], [0.112, 0.755, 0.9, 1], [0.12, 0.8, 0.98, 1], [0.166, 0.846, 1.04, 1], [0.172, 0.871, 1.16, 1], [0.147, 0.885, 1.1, 1], [0.125, 0.865, 0.6, 1], [0.108, 0.819, 0.31, 1], [.088,.77,.17,1], [0.105, 0.718, 0.09, 1], [0, 0.68, 0.055, 1]];
+    // Demi-rangs de Catmull-Rom sur le ventre. Garder la cassure du pied
+    // et la lèvre roulée sans arrondir le fond au-dessous de son appui.
+    const courbe=[];
+    for (let i=0;i<P.length;i++){
+      courbe.push(P[i]);
+      if(i<2 || i>10 || petit && i%2)continue;
+      courbe.push([0,1,2].map(j=>(9*(P[i][j]+P[i+1][j])-P[i-1][j]-P[i+2][j])/16).concat(P[i][3]));
+    }
+    const profil=courbe.map(([r,Y,t,haut])=>[r*e,Y*e,ton(haut?c:cru,t*v)]);
+    tourne(m,x,y,z,profil,n,c,(a,t)=>1+.009*Math.sin(a*2+g*9)+.005*t*Math.sin(a+h*6),1);
     if (!petit) for (const sens of [-1,1]) {
-      const angle = g*6, cx = Math.cos(angle)*sens, cz = Math.sin(angle)*sens;
-      const arc = [[.106,.788,.032],[.161,.805,.025],[.211,.806,.022],
-        [.26,.776,.021],[.277,.721,.021],[.274,.661,.022],[.25,.618,.024],[.211*k,.585,.034]];
-      const courbe = arc.map(([r,Y,w],i)=>{
-        const a = arc[Math.max(0,i-1)], b = arc[Math.min(i+1,arc.length-1)];
-        const t = Math.atan2(b[1]-a[1],b[0]-a[0]);
-        return Array.from({length:6},(_,j)=>{
-          const u=j*PI2/6, q=Math.cos(u), s=Math.sin(u);
-          const R = -Math.sin(t)*q, H = Math.cos(t)*q;
-          const N = [cx*R-cz*s,H,cz*R+cx*s];
-          return {p:[x+e*(cx*r+w*N[0]),y+e*(Y+w*H),z+e*(cz*r+w*N[2])],N};
-        });
-      });
-      for(let i=1;i<courbe.length;i++) for(let j=0;j<6;j++){
-        const a=courbe[i-1], b=courbe[i], l=(j+1)%6;
+      const angle=g*6, cx=Math.cos(angle)*sens, cz=Math.sin(angle)*sens;
+      const boucle=anse(.115,.23*k,.78,.62,.307,.827);
+      const points=boucle.map(rang=>rang.map(([R,Y,Z,A,H,D])=>({
+        p:[x+e*(cx*R-cz*Z),y+e*Y,z+e*(cz*R+cx*Z)],
+        n:[cx*A-cz*D,H,cz*A+cx*D]
+      })));
+      for(let i=1;i<points.length;i++) for(let j=0;j<8;j++){
+        const a=points[i-1], b=points[i], l=(j+1)%8;
         const q=[a[j],a[l],b[l],b[j]];
-        m.pan(...q.map(o=>o.p),...q.map(o=>o.N),ton(c,v*(.88+.12*Math.sin(i*.45))));
+        m.pan(...q.map(o=>o.p),...q.map(o=>o.n),ton(c,v*.95));
       }
     }
   });
@@ -91,7 +96,8 @@ export function rouleauTapis(B, l, k, coul, bord = 0xb8a47c) {
   const c = ton(coul, 1), b = ton(bord, 0.9); c.m = b.m = de(0, 'tapis').m;
   B.d.lointain((m) => m.poutre([0, 0, -l / 2], [0, 0, l / 2], k * 1.9, c, ton(c, 1.1)));
   B.d.seul((m) => {
-    m.pose(0, 0, 0, 0, Math.PI / 2); tourne(m, 0, -l / 2, 0, [[k * 0.96, 0, b], [k * 1.02, 0.05, b], [k, 0.07, ton(c, 0.8)], [k * 0.97, l * 0.2, c], [k * 0.88, l * 0.27, ton(c, 0.7)], [k * 1.01, l * 0.34, c], [k * 1.0, l * 0.66, c], [k * 0.88, l * 0.73, ton(c, 0.7)], [k, l * 0.8, c], [k, l - 0.07, ton(c, 0.8)], [k * 1.02, l - 0.05, b], [k * 0.96, l, b]], 18, c, (a, t) => 1 + 0.035 * Math.sin(a * 2 + l * 9) + 0.02 * Math.sin(a * 5 + t * 6), 1); m.fin();
+    m.pose(0, 0, 0, 0, Math.PI / 2); tourne(m, 0, -l / 2, 0, [[k * 0.96, 0, b], [k * 1.02, 0.05, b], [k, 0.07, ton(c, 0.8)], [k * 0.97, l * 0.2, c], [k * 0.88, l * 0.27, ton(c, 0.7)], [k * 1.01, l * 0.34, c], [k * 1.0, l * 0.66, c], [k * 0.88, l * 0.73, ton(c, 0.7)], [k, l * 0.8, c], [k, l - 0.07, ton(c, 0.8)], [k * 1.02, l - 0.05, b], [k * 0.96, l, b]], 18, c, (a, t) => 1 + 0.035 * Math.sin(a * 2 + l * 9) + 0.02 * Math.sin(a * 5 + t * 6), 1,
+      {l,code:Math.round(PI2*k*10)+64*(c[2]>c[0]?1:c[1]>.45*c[0]?2:0)}); m.fin();
     for (const s of [-1, 1]) { const n = 34, P = (i, w) => { const u = i / n, a = u * PI2 * 3.3, r = k * (0.1 + 0.86 * u) - w; return [Math.cos(a) * r, Math.sin(a) * r, s * (l / 2 - (w ? 0.02 : 0))]; }, N = [0, 0, s]; for (let i = 0; i < n; i++) m.pan(P(i, 0), P(i + 1, 0), P(i + 1, k * 0.15), P(i, k * 0.15), N, N, N, N, i % 2 ? b : c); for (let i = 0; i < 12; i++) { const a = (i / 12) * PI2, d = ((i + 1) / 12) * PI2, z = s * (l / 2 - 0.022); m.facette([0, 0, z], [Math.cos(a) * k * 0.96, Math.sin(a) * k * 0.96, z], [Math.cos(d) * k * 0.96, Math.sin(d) * k * 0.96, z], N, N, N, rvb(C.ombre), rvb(C.ombre), rvb(C.ombre)); } }
   });
 }

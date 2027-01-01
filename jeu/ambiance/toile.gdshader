@@ -5,6 +5,9 @@ render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
 #include "res://ambiance/matieres.gdshaderinc"
 
 const int TOILE = 25;
+#include "res://ambiance/kilim.gdshaderinc"
+varying vec4 v_tissu;
+varying flat float v_dessin;
 varying vec3 v_teinte;
 varying vec3 v_p;
 varying vec3 v_n;
@@ -13,6 +16,12 @@ varying float v_trame;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_teinte = mat_deplier(COLOR.rgb);
+	v_tissu = vec4(0.);
+	v_dessin = -1.;
+	if (UV.y >= 32. && UV.y < 128.) {
+		v_tissu = metier(COLOR.rgb,UV.y,vec2(1.));
+		v_dessin = floor(round(COLOR.b*255.)/64.);
+	}
 	v_p = w;
 	v_n = NORMAL;
 	float t = am_vent.z;
@@ -23,17 +32,30 @@ void vertex() {
 	if (UV.x < -0.5) {
 		float libre = clamp(-1.0 - UV.x,0.0,1.0);
 		float souffle = smoothstep(0.06,1.65,am_vent.w);
-		float onde = libre * 8.3 - t * (2.1 + souffle) + w.z * 1.7 + w.y * 1.6;
+		float onde = libre * 9.6 - t * (2.15 + souffle) + w.y * 1.6;
 		float poids = libre * libre * (1.0 - souffle);
-		VERTEX.z += libre * (0.03 + 0.15 * souffle) * (sin(onde) + .26*sin(2.4*onde+w.y));
+		float amplitude_pli = .052 + .235*souffle;
+		float forme_pli = sin(onde) + .22*sin(2.*onde+w.y);
+		float pente_pli = cos(onde) + .44*cos(2.*onde+w.y);
+		VERTEX.z += libre * amplitude_pli * forme_pli;
 		VERTEX.y += libre * .055 * souffle * sin(onde-.86) - .56 * poids;
 		VERTEX.x -= .24 * poids + .07 * libre * souffle * (1.0 - cos(onde));
-		NORMAL.x += NORMAL.z * libre * (.14 + .55 * souffle) * cos(onde);
-		NORMAL = normalize(NORMAL);
+		// Appliquer au plan tangent la même onde qu'au sommet, y compris
+		// le raccourcissement du tissu et le poids du bord quand le vent tombe.
+		float lx = 1.-.24*libre*(1.-souffle)-.035*souffle*(1.-cos(onde)+9.6*libre*sin(onde));
+		float ly = -.112*libre*souffle*sin(onde);
+		float hx = .0275*souffle*(sin(onde-.86)+9.6*libre*cos(onde-.86))-.56*libre*(1.-souffle);
+		float hy = 1.+.088*libre*souffle*cos(onde-.86);
+		float zx = .5*amplitude_pli*(forme_pli+9.6*libre*pente_pli);
+		float zy = amplitude_pli*libre*(1.6*pente_pli+.22*cos(2.*onde+w.y));
+		vec2 peau = NORMAL.xy - NORMAL.z*vec2(zx,zy);
+		NORMAL = normalize(vec3(hy*peau.x-hx*peau.y,lx*peau.y-ly*peau.x,(lx*hy-ly*hx)*NORMAL.z));
 	} else VERTEX += UV.x * (f * vec3(0.16 * o, 0.07 * sin(t * 3.1 + w.z * 1.9 + w.x), 0.13 * sin(t * 2.6 + w.x * 1.1 + w.y)) + vec3(am_vent.x * p, 0.25 * p, am_vent.y * p));
+	v_n = NORMAL;
 }
 
 void fragment() {
+	vec2 fil_x = dFdx(v_tissu.xy), fil_y = dFdy(v_tissu.xy);
 	vec4 a = MAT_A[TOILE], c = MAT_C[TOILE], couleur, relief;
 	vec3 delta;
 	float ombre;
@@ -46,6 +68,11 @@ void fragment() {
 	// Trame seulement tant que deux fils couvrent plus d'un pixel.
 	float fil_visible = 1.0 - smoothstep(.0008,.003,length(fwidth(plan)));
 	ALBEDO *= 1.0 + .07 * fil_visible * sin(plan.x*1710.0)*sin(plan.y*1430.0);
+	if (v_dessin >= 0.) {
+		ALBEDO = tisser(v_tissu,v_dessin,fil_x,fil_y);
+		delta *= .16;
+		v_trame *= .32;
+	}
 	ROUGHNESS = mat_rugosite(relief, MAT_B[TOILE], 1.0);
 	SPECULAR = 0.5 * sqrt(c.y);
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * delta * a.z * 0.56);

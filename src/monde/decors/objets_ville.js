@@ -1,3 +1,4 @@
+import { anse } from '../anse.js';
 /** Terre cuite, vannerie, table, métiers, chantier, rebuts : la vie de tous les jours. Chaque objet : (A, options), base en y = 0. */
 import { fbm } from '../../coeur/hasard.js';
 import { lisse, meler, ton } from '../damas/mailleur.js';
@@ -29,7 +30,23 @@ export function grande_jarre(A, { h = A.r(0.75, 1.1), couleur = A.parmi(TERRES),
     P.splice(8,1,[r,.98*h],[r, .995*h],[r-.012*h,h]);
   }
   A.matiere(m.chaux_lisse).tour(0, 0, 0, P, 44, (x, y, z, u) => { const n = Math.max(0, fbm(u * 26 + g, y * 1.3, 2) - 0.1) * lisse(h, h * 0.55, y); return meler(ton(c, 0.85 + 0.2 * fbm(x * 7 + g, y * 7, 2)), 0xa89a7c, n * 1.4 + (Math.abs(y - h * 0.7) < 0.03 && Math.sin(u * 90) > 0 ? 0.25 : 0)); }, { sub: 2, relief: (a, v) => 1 + 0.012 * Math.sin(a * 2 + g) + 0.006 * Math.sin(v * 70) });
-  if (forme < 2) for (const s of [-1, 1]) A.tube([[s * 0.13 * h, 0.9 * h, 0, 0.026 * h], [s * 0.21 * h, 0.935 * h, 0, 0.022 * h], [s * 0.29 * h, 0.925 * h, 0, 0.021 * h], [s * 0.335 * h, 0.875 * h, 0, 0.021 * h], [s * 0.335 * h, 0.81 * h, 0, 0.022 * h], [s * 0.3 * h, 0.755 * h, 0, 0.024 * h], [s * (forme ? 0.21 : 0.26) * h, 0.715 * h, 0, 0.032 * h]], 7, ton(c, 0.9), { sub: 2 });
+  if (forme < 2) for (const s of [-1,1]) {
+    if (A.finesse>=2) {
+      // Même enveloppe pour la collision et le dernier niveau.
+      const simple=[[.13,.9,.026],[.21,.935,.022],[.29,.925,.021],
+        [.335,.875,.021],[.335,.81,.022],[.3,.755,.024],[forme?.21:.26,.715,.032]];
+      A.tube(simple.map(([x,y,r])=>[s*x*h,y*h,0,r*h]),7,ton(c,.9),{sub:2});
+      continue;
+    }
+    const n=A.finesse?9:16,k=A.finesse?6:8;
+    const rangs=anse(forme?.12:.16,forme?.22:.29,.905,.79,forme?.325:.385,.979,n,k);
+    A.rond=true;
+    A.nappe(k,n,(u,v)=>{
+      const [x,y,z]=rangs[Math.round(v*n)][Math.round(u*k)%k];
+      return [s*x*h,y*h,z*h];
+    },ton(c,.9),{fermeU:true,envers:s<0});
+    A.rond=false;
+  }
   if (couvercle) { // quatre planches coupées au rond, inégales, tenues par une traverse
     const R = 0.21 * h, n = 4, w = (2 * R) / n; A.poser(0, h, 0, g, 0, 0.03 * Math.sin(g * 3)).matiere(m.bois);
     for (let i = 0; i < n; i++) { const a = -R + i * w + 0.003, b = a + w - 0.006, y = 0.024 + 0.004 * Math.sin(i * 5 + g), q = ton(BOIS, 0.85 + 0.25 * Math.sin(i * 2.7 + g) ** 2), bord = (z) => Math.sqrt(Math.max(0.0004, R * R - Math.min(z * z, R * R * 0.97))) * (1 + 0.02 * Math.sin(i * 7 + g)); for (const [y0, e] of [[y, false], [0, true]]) A.nappe(1, 4, (u, v) => { const z = a + (b - a) * v; return [(u * 2 - 1) * bord(z), y0, e ? z : z]; }, ton(q, e ? 0.4 : 1), { envers: !e }); for (const s of [-1, 1]) A.nappe(4, 1, (u, v) => { const z = a + (b - a) * u; return [s * bord(z), v * y, z]; }, ton(q, 0.7), { envers: s > 0 }); }

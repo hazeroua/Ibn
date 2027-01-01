@@ -13,7 +13,10 @@ const lin = (c) => ton(c, 1);
 
 export function tapis_roule(A, { l = 1.7, k = 0.13, couleur = A.parmi(LAINES) } = {}) {
   const c = lin(couleur), d = ton(A.parmi([0x8a7452, 0x6e5a3c, 0x5a4a44]), 0.8), g = A.r(0, 9); A.matiere(m.tapis).poser(0, k * 0.94, 0, 0, 0, Math.PI / 2);
+  const depart=A.u.length;
   A.tour(0, -l / 2, 0, [[k * 0.96, 0], [k, l * 0.08], [k * 0.93, l * 0.35], [k * 0.97, l * 0.6], [k * 1.02, l * 0.93], [k * 0.97, l]], 18, raye(c, d, 7), { sub: 2, relief: (a, v) => 1 - 0.1 * Math.max(0, -Math.cos(a)) + 0.03 * Math.sin(a * 3 + g + v * 5) });
+  // Réserver la plage négative de U au pan extérieur du rouleau.
+  for(let i=depart;i<A.u.length;i+=2)A.u[i]-=32;
   for (const s of [0, 1]) A.nappe(40, 1, (u, v) => { const a = u * PI2 * 3.2, q = k * (0.12 + 0.82 * u) - v * 0.012; return [Math.cos(a) * q, s ? l / 2 + 0.004 - v * 0.012 : -l / 2 - 0.004 + v * 0.012, Math.sin(a) * q]; }, ton(d, 0.8));
   for (const s of [0.001, 0.999]) A.nappe(14, 1, (u, v) => [Math.cos(u * PI2) * k * 0.95 * v, l * (s - 0.5), Math.sin(u * PI2) * k * 0.95 * v], ton(c, 0.35)); // le creux du rouleau
   A.matiere(m.cuir); for (const s of [-0.27, 0.3]) A.tour(0, l * s, 0, [[k * 1.03, 0], [k * 1.06, 0.008], [k * 1.03, 0.016]], 14, 0x6a5636); A.fin();
@@ -45,12 +48,15 @@ export function tissu_pendu(A, { l=.8,h=1.8,avant=.9,arriere=.6,couleur=A.parmi(
   const point=(u,v)=>{
     const i=Math.round(v*pas)-hauteur-1, s=Math.sign(i);
     const t=Math.max(0,Math.abs(i)-1)/hauteur;
-    const longueur=i<0?arriere:avant;
-    const q=phase+u*17+1.4*Math.sin(u*7+phase)+.78*t;
-    const plis=Math.sin(q)+.3*Math.sin(q*2.35);
-    const X=(u-.5)*l*(1-.055*t)+.014*t*Math.sin(phase+t);
-    const Y=(ligne?ligne(X):h)+(i?0:.013)-t*longueur*(1+.022*Math.sin(u*8+phase)+.012*plis);
-    const Z=s*(.013+.033*t)+(.004+.042*t)*plis+.018*t*t*Math.sin(phase);
+    const longueur=(i<0?arriere:avant)*(1+.105*Math.cos(phase));
+    const q=phase+u*18+1.6*Math.sin(u*6+phase)+1.2*t*(u-.5);
+    const plis=Math.sin(q)+.32*Math.sin(q*2.15);
+    const biais=.082*Math.sin(phase*3.6), serrage=Math.sin(u*Math.PI);
+    const X=(u-.5)*l*(.948+.047*Math.sin(phase)+.038*t)+t*biais+.017*t*Math.sin(5*t+phase+u);
+    const corde=ligne?ligne((u-.5)*l*(.948+.047*Math.sin(phase))):h;
+    const Y=corde+(i?0:.013)-.053*serrage*Math.min(1,5*t)
+       -t*(longueur+.037*Math.sin(u*8+phase)+.025*plis+1.6*biais*(u-.5));
+    const Z=s*(.013+.023*t)+(.003+.043*Math.sqrt(t)+.021*t)*plis+.044*t*t*Math.sin(phase);
     return [X,Y,Z];
   };
   const tissu=(x,y,z,u,v)=>{
@@ -58,15 +64,17 @@ export function tissu_pendu(A, { l=.8,h=1.8,avant=.9,arriere=.6,couleur=A.parmi(
     const bord=raies && (d===1 || d===3 && !loin);
     return ton(bord ? raies : c,(d===0?.73:.97)+.09*Math.sin(u*17+phase+v));
   };
+  // UV.y négatif : poids à partir du pli, identique sur les deux ourlets.
+  const souffle=(u,v)=>[u*l,-8-Math.max(0,Math.abs(v*pas-hauteur-1)-1)/hauteur];
   A.rond=true;
-  A.matiere(soie?m.satin:m.laine).nappe(largeur,pas,point,tissu);
+  A.matiere(soie?m.satin:m.laine).nappe(largeur,pas,point,tissu,{uv:souffle});
   A.rond=false;
   if(!loin) for(const bord of [0,1]){
     A.nappe(largeur,1,(u,v)=>{
       const p=point(u,bord);
       p[1]+=v*.014; p[2]+=(2*bord-1)*.003;
       return p;
-    },ton(c,1.19));
+    },ton(c,1.19),{uv:u=>souffle(u,bord)});
   }
 }
 /** Manteau pendu à une patère : épaules, manches vides. */
@@ -109,7 +117,7 @@ export function brins(A, { k = 0.5, n = 60, l = 0.16, couleur = 0x8c7846, h = 0.
   for (let i = 0; i < n; i++) { const a = A.r(0, PI2), q = Math.sqrt(A.r()) * k, x = Math.cos(a) * q, z = Math.sin(a) * q, b = A.r(0, PI2), s = l * A.r(0.4, 1.2), e = 0.0028 * (1 + A.finesse), y = A.r(0.003, h) * (1.2 - q / k), c = ton(t, A.r(0.55, 1.25)), dy = A.r(-0.3, 0.3) * h; A.nappe(1, 1, (u, v) => [x + Math.cos(b) * (u - 0.5) * s - Math.sin(b) * (v - 0.5) * e, Math.max(0.002, y + (u - 0.5) * dy * 2) + (v - 0.5) * e * 0.6, z + Math.sin(b) * (u - 0.5) * s + Math.cos(b) * (v - 0.5) * e], c); }
 }
 export function foin(A, { k = 0.6, h = 0.45, couleur = 0x867443 } = {}) { const c = lin(couleur), g = A.r(0, 50); A.matiere(m.poil).nappe(20, 8, (u, v) => { const a = u * PI2, q = k * v * (1 + 0.22 * fbm(Math.cos(a) * 2 + g, Math.sin(a) * 2, 2)); return [Math.cos(a) * q, h * (1 - v ** 1.7) + 0.05 * fbm(a * 5, v * 7 + g, 2) * (1 - v), Math.sin(a) * q]; }, () => ton(c, A.r(0.55, 1.15)), { fermeU: true }); brins(A, { k: k * 1.45, n: 90, couleur, l: 0.24, h: 0.03 }); A.poser(0, h * 0.4, 0); brins(A, { k: k * 0.8, n: 50, couleur, l: 0.26, h: h * 0.7 }); A.fin(); }
-export function natte(A, { l = 1.6, p = 0.9, couleur = 0x8a7850, usure = 1 } = {}) { const c = lin(couleur), g = A.r(0, 60); A.matiere(m.tapis).drap(0, 0, l, p, (x, y, z, u, v) => ton(c, (Math.floor(u * l * 14) + Math.floor(v * p * 14)) % 2 ? 0.78 : 1.02 - 0.25 * usure * Math.max(0, fbm(u * 4 + g, v * 4, 2))), { plis: 0.01, nu: 26, nv: 16, e: 0.006 }); }
+export function natte(A, { l = 1.6, p = 0.9, couleur = 0x8a7850, usure = 1 } = {}) { const c = lin(couleur), g = A.r(0, 60); A.matiere(m.tapis).drap(0, 0, l, p, (x, y, z, u, v) => ton(c, .8-.16*usure*Math.max(0,fbm(u*4+g,v*4,2))), { plis: .007, nu: 26, nv: 16, e: .022, uv:(u,v)=>[u*l+16,v*p+16] }); }
 
 // ——— Écrits ———
 const RELIURES = [0x3d2119, 0x2b2f38, 0x4a3524, 0x2c3029, 0x5a3626, 0x33201b, 0x54452e];

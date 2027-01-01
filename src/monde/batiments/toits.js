@@ -101,7 +101,7 @@ function serment(B, h, r) {
   B.bloc(-93.1, 0, 73.4, 0.9, 0.42, 3, ton(C.chaux, 0.8), { haut: C.blanc }); for (const [z, c] of [[72.6, C.terre], [73.6, C.safran], [74.4, C.turquoise]]) B.d.coussin(-93.1, 0.42, z, .348, .154 + .018*Math.sin(z*12), c);
   // Pavillon à quatre arcs, coupole blanche, au sud-est : visible de toute la ville
   B.pose(-83.4, 0, 83.4); const w = 4.2;
-  for (let i = 0; i < 4; i++) { B.pose(0, 0, 0, i * Math.PI / 2); B.pose(0, 0, w / 2 - 0.2); B.g.murArc({ l: w, h: 3.5, e: 0.4, ouv: 2.8, hn: 1.7, coul: ton(C.chaux, 0.82), haut: C.blanc }); E.zellige(B, -2, 2, 3.05, 0.21, 0.34, {}); B.fin(); B.solide(w / 2 - 0.3, 0, w / 2 - 0.3, 0.6, 3.5, 0.6); B.fin(); }
+  for (let i = 0; i < 4; i++) { B.pose(0, 0, 0, i * Math.PI / 2); B.pose(0, 0, w / 2 - 0.2); B.g.murArc({ retour: true, l: w, h: 3.5, e: 0.4, ouv: 2.8, hn: 1.7, coul: ton(C.chaux, 0.82), haut: C.blanc }); E.zellige(B, -2, 2, 3.05, 0.21, 0.34, {}); B.fin(); B.solide(w / 2 - 0.3, 0, w / 2 - 0.3, 0.6, 3.5, 0.6); B.fin(); }
   B.g.boite(0, 3.5, 0, w + 0.3, 0.2, w + 0.3, C.tuile, { faces: 'EOSNHB' }); B.g.coupole(0, 3.7, 0, 1.9, 1.9, 14, 5, C.chaux, C.blanc); B.d.tour(0, 5.6, 0, [[0.05, 0], [0.18, 0.25], [0.05, 0.5], [0, 0.9]], 6, C.laiton); B.solide(0, 3.5, 0, w, 1.6, w);
   E.suspendue(B,0,3,0,1.15,0xffc061); B.d.poutre([0,2.96,0],[0,3.6,0],.014,C.boisClair); B.fin();
   // Voile d'ombre, plateau de cuivre et coussins, trois lanternes pendues à une corde : leur royaume

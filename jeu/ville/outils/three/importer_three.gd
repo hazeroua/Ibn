@@ -121,7 +121,7 @@ func _lire(r: Array) -> PackedByteArray:
 
 
 ## `f` : une forme rangée par exporter.mjs. Le nom de la surface est celui de sa matière.
-func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null, intermediaires := false) -> ArrayMesh:
+func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null, intermediaires := false, poterie := false) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _lire(f["pos"]).to_vector3_array()
@@ -140,7 +140,7 @@ func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null, intermediaire
 		a[Mesh.ARRAY_CUSTOM0] = _lire(f["extra"])
 		forme |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var m := vers if vers else ArrayMesh.new()
-	var niveaux := _simplifier(a) if intermediaires else {}
+	var niveaux := _simplifier(a, poterie) if intermediaires else {}
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], niveaux, forme)
 	m.surface_set_name(m.get_surface_count() - 1, genre)
 	return m
@@ -148,7 +148,7 @@ func _maille(f: Dictionary, genre: String, vers: ArrayMesh = null, intermediaire
 
 ## Les deux index intermédiaires réemploient les sommets et la matière de
 ## la pièce. La grande relève par lot à 18 m reste celle de la ville.
-func _simplifier(a: Array) -> Dictionary:
+func _simplifier(a: Array, poterie: bool) -> Dictionary:
 	var brut := a.duplicate()
 	brut[Mesh.ARRAY_CUSTOM0] = null
 	var modele := ImporterMesh.new()
@@ -157,8 +157,13 @@ func _simplifier(a: Array) -> Dictionary:
 	var niveaux := {}
 	var complet: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var precedent := complet.size()
-	for seuil: float in [0.003,0.008]:
-		var but := complet.size() * (0.50 if seuil < 0.005 else 0.24)
+	# La jarre garde sa lèvre en gros plan. À mi-distance le nombre de
+	# triangles rejoint celui du profil antérieur à 24 côtés.
+	var paliers := {0.003:0.50,0.008:0.24}
+	if poterie:
+		paliers = {0.0038:0.31,0.006:0.15,0.009:0.074}
+	for seuil: float in paliers:
+		var but := complet.size() * float(paliers[seuil])
 		var choix := complet
 		for i in modele.get_surface_lod_count(0):
 			var indices := modele.get_surface_lod_indices(0, i)
@@ -218,7 +223,7 @@ func _lot(maille: Mesh, d: Dictionary, donnees: bool) -> MultiMesh:
 	m.use_custom_data = donnees
 	m.mesh = maille
 	m.instance_count = int(d["n"])
-	m.buffer = _lire(d["places"]).to_float32_array()
+	m.buffer = d["tranche"] if d.has("tranche") else _lire(d["places"]).to_float32_array()
 	return m
 
 
@@ -235,16 +240,50 @@ func _semer(racine: Node3D, maille: Mesh, d: Dictionary, nom: String, donnees: b
 	racine.add_child(i)
 
 
+## Les niveaux de détail sont choisis pour toute la boîte du lot. Une
+## jarre sur un toit ne doit pas faire détailler les étages du dessous.
+func _etages(d: Dictionary) -> Array:
+	if int(d.n) < 5:
+		return [d]
+	var poses := _lire(d.places).to_float32_array()
+	var hauteurs := PackedFloat32Array()
+	for i in range(7, poses.size(), 20):
+		hauteurs.append(poses[i])
+	hauteurs.sort()
+	if hauteurs[-1] - hauteurs[0] < 8.0:
+		return [d]
+	var ecart := 0.0
+	var coupe := 0.0
+	for i in range(1, hauteurs.size()):
+		if hauteurs[i] - hauteurs[i-1] > ecart:
+			ecart = hauteurs[i] - hauteurs[i-1]
+			coupe = hauteurs[i]
+	var etages: Array[PackedFloat32Array] = [PackedFloat32Array(),PackedFloat32Array()]
+	for i in range(0, poses.size(), 20):
+		etages[int(poses[i+7]>=coupe)].append_array(poses.slice(i,i+20))
+	var lots := []
+	for tranche in etages:
+		var lot := d.duplicate()
+		lot.n = tranche.size()/20
+		lot.tranche = tranche
+		lots.append(lot)
+	return lots
+
+
 func _series() -> Node3D:
 	var racine := Node3D.new()
 	var k := 0
 	for s: Dictionary in _dit["series"]:
 		var famille := String(s.nom).get_slice("|", 0).get_slice(" ", 0)
 		var fin := not bool(s.loin) and famille in ["jarre", "pot", "lanterne", "panier", "sac", "porte", "arc", "tapis"]
-		var maille := _maille(s["forme"], "serie", null, fin)
+		var maille := _maille(s["forme"], "serie", null, fin, String(s.nom).begins_with("jarre grande"))
 		for d: Dictionary in s["lots"]:
 			k += 1
-			_semer(racine, maille, d, "s%d" % k, true, Vector2(36.0, 66.0) if s["loin"] else Vector2(0.0, 36.0), not s["loin"])
+			var groupes := _etages(d) if fin and String(s.nom).begins_with("jarre grande") else [d]
+			var portee := Vector2(36.0, 66.0) if s.loin else Vector2(0.0, 36.0)
+			for j in groupes.size():
+				var nom := "s%d" % k + ("_haut" if j else "")
+				_semer(racine, maille, groupes[j], nom, true, portee, not s.loin)
 	return racine
 
 

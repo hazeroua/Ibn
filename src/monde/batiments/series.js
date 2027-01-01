@@ -68,6 +68,7 @@ function geometrie(M) {
     part[i * 2] = U.cou[i * 3] - A.cou[i * 3]; part[i * 2 + 1] = V.cou[i * 3] - A.cou[i * 3];
   }
   g.setAttribute('position', new THREE.BufferAttribute(A.pos.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(cou, 4));
+  g.userData.metier = A.metier;
   g.setAttribute('aMat', new THREE.BufferAttribute(A.mat.slice(0, n), 1)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 2)); g.computeBoundingSphere();
   return g;
 }

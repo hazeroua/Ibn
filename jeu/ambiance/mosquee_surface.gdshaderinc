@@ -4,6 +4,10 @@
 #include "res://ambiance/matieres.gdshaderinc"
 #include "res://ambiance/mosquee.gdshaderinc"
 
+#ifdef MQ_UV
+#include "res://ambiance/kilim.gdshaderinc"
+#include "res://ambiance/jonc.gdshaderinc"
+#endif
 varying vec3 v_teinte;
 
 void vertex() {
@@ -32,6 +36,13 @@ void fragment() {
 	vec3 delta;
 	float rude, creux, poli;
 	ALBEDO = clamp(mqMatiere(v_teinte, delta, rude, creux, poli), 0.0, 1.0);
+#ifdef MQ_UV
+	if (abs(vMqB.w-2.) < .1) ALBEDO = jonc(UV,length(fwidth(UV)))*(.67+ALBEDO.g);
+	if (abs(vMqB.w-4.) < .1 && abs(vMqB.z-12.) < .1) {
+		ALBEDO = texture(kilim,vec3(UV*1.25,0.)).rgb * v_teinte;
+		delta *= .18;
+	}
+#endif
 	ROUGHNESS = clamp(rude, 0.07, 1.0);
 	METALLIC = vMqB.y;
 	SPECULAR = 0.5 * sqrt(vMqB.x);

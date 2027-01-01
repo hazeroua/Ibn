@@ -142,8 +142,9 @@ export function linge(B, a, b, r, n = 4) {
   for (let i = 0; i < n; i++) {
     const marge=.095+.145*Math.sin(i*2.3+a[0])**2;
     const t0 = (i + marge) / n, t1 = (i + .93 - .68*marge) / n, p = pt(t0), q = pt(t1), h = r.entre(0.6, 1.15);
-    const teinte=r.parmi(COULEURS_TISSUS), fin=h*(1+.045*Math.cos(i*12+h*7));
-    B.t.tissu(p,q,[q[0],q[1]-fin,q[2]],[p[0],p[1]-h,p[2]],2,3,teinte,0,(u,v)=>v*.56,.048);
+    const teinte=r.parmi(COULEURS_TISSUS), biais=.11*Math.sin(i*3.1+h*9);
+    const fin=h*(1+biais),gauche=[p[0]+biais,p[1]-h,p[2]],droite=[q[0]+biais,q[1]-fin,q[2]];
+    B.t.tissu(p,q,droite,gauche,2,4,teinte,.044,(u,v)=>v*.56,.064);
     for(const t of [t0+.025/n,t1-.025/n]){
       const [x,y,z]=pt(t);
       B.f.poutre([x,y-.054,z],[x+.013,y+.033,z],.024,C.boisClair);
@@ -220,58 +221,42 @@ export function tapis(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
 }
 function tisser(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
   B.pose(x, y, z, ry);
-  const a = l / 2, b = p / 2, f1 = B.rang === undefined ? x * 2.3 + z : B.rang * 4.1 + l, fane = melange(c2, c1, 0.45);
-  const H=[0,1,0], indigo=melange(c1,C.indigo,.6), ecru=melange(C.sable,c1,.2);
-  const fil=(c,k=1)=>de(ton(c,k),'laine');
-  // Un support continu, des filets en biais et des mèches nouées aux deux bouts.
+  const phase = B.rang === undefined ? x*2.3+z : B.rang*4.1+l;
+  const H=[0,1,0], [r,g,b]=rvb(c1);
+  const dessin=B.rang ?? (b>r*.93 ? 1 : g>r*.43 ? 2 : 0);
+  const fil=(c,k=1)=>de(ton(c,k),'laine'), laine=fil(c1), ecru=melange(C.sable,0xffe6bc,.66);
+  const code=Math.min(63,Math.max(1,Math.round(l*10)))+64*(dessin%3);
+  const long=32+Math.min(95,Math.max(1,Math.round(p*10)));
+  // Le toit reçoit encore une couche d'enduit après la pose des objets.
   const point=(u,v,h=0)=>{
-    const g=f1+3.4*u-2.1*v;
-    const bord=Math.max((u/a)**8,(v/b)**8);
-    return [u+.008*Math.sin(6*v+f1),.006+h+.003*Math.sin(g)+.005*bord*(1+Math.sin(g*3)),v+.009*Math.sin(4*u+f1)];
+    const a=(u-.5)*l,d=(v-.5)*p;
+    const onde=.0016*Math.sin(5*a+3*d+phase)+.0023*Math.sin(8*d-2*a+phase);
+    return [a+.006*Math.sin(6*d+phase),.021+h+onde,d+.008*Math.sin(4*a+phase)];
   };
-  B.d.lointain(m => m.quad([-a,.012,b],[a,.012,b],[a,.012,-b],[-a,.012,-b],c1));
+  B.d.lointain(m => m.quad(point(0,1),point(1,1),point(1,0),point(0,0),fil(c1,.62)));
   B.d.seul(m=>{
-    const pan=(A,B,C,D,c)=>m.pan(A,B,C,D,H,H,H,H,c);
-    const n=Math.max(6,Math.ceil(l/.21)), q=Math.max(6,Math.ceil(p/.21));
-    for(let i=0;i<n;i++)for(let j=0;j<q;j++){
-      const u=i*l/n-a,v=j*p/q-b;
-      pan(point(u,v),point(u+l/n,v),point(u+l/n,v+p/q),point(u,v+p/q),fil(c1,.93+.05*Math.sin(j+f1)));
-    }
-    const contour=(t,w,c,k,h)=>{
-      for(let j=0;j<t.length;j++){
-        const A=t[j],B=t[(j+1)%t.length];
-        const P=(u,s)=>point((A[0]+(B[0]-A[0])*u)*s,(A[1]+(B[1]-A[1])*u)*s,h);
-        for(let i=0;i<k;i++)pan(P(i/k,1),P((i+1)/k,1),P((i+1)/k,w),P(i/k,w),fil(c));
-      }
-    };
-    for(const [d,w,c] of [[0,.042,indigo],[.05,.011,ecru],[.073,.027,fane],[.109,.013,indigo]]){
-      const U=a-d,V=b-d;
-      if(Math.min(U,V)<.04)continue;
-      for(const s of [-1,1]) {
-        for(let i=0;i<n;i++){
-          const u=U*(2*i/n-1),r=u+2*U/n;
-          pan(point(u,s*V,.004),point(r,s*V,.004),point(r,s*(V-w),.004),point(u,s*(V-w),.004),fil(c));
+    const n=Math.max(5,Math.ceil(l/.16)), q=Math.max(5,Math.ceil(p/.16));
+    const haut=(u,v)=>{const a=point(u,v);a.tissage=[u,v,code,long];return a;};
+    for(let i=0;i<n;i++)for(let j=0;j<q;j++)
+      m.pan(haut(i/n,j/q),haut((i+1)/n,j/q),haut((i+1)/n,(j+1)/q),haut(i/n,(j+1)/q),H,H,H,H,laine);
+    for(const s of [0,1]){
+      const rive=(N,pos,nor)=>{
+        for(let i=0;i<N;i++){
+          const a=pos(i/N),b=pos((i+1)/N),bas=u=>[u[0],u[1]-.014,u[2]];
+          m.pan(a,b,bas(b),bas(a),nor,nor,nor,nor,fil(c1,.49),fil(c1,.49),fil(c1,.18),fil(c1,.18));
         }
-        for(let i=0;i<q;i++){
-          const v=(V-w)*(2*i/q-1),r=v+2*(V-w)/q;
-          pan(point(s*U,v,.004),point(s*U,r,.004),point(s*(U-w),r,.004),point(s*(U-w),v,.004),fil(c));
-        }
+      };
+      rive(n,u=>point(u,s),[0,0,2*s-1]);
+      rive(q,v=>point(s,v),[2*s-1,0,0]);
+      const N=Math.ceil(l/.019);
+      for(let i=0;i<N;i++){
+        const w=i*4.27+phase+s, d=(2*s-1)*(.097+.013*Math.sin(w)+.013*Math.cos(w*.32));
+        const a=point((i+.055)/N,s),b=point((i+.945)/N,s);
+        a[1]+=.002; b[1]+=.002;
+        const t=u=>[u[0]+.009*Math.sin(w*.11)+.004*Math.cos(w),.012+.002*Math.sin(w),u[2]+d];
+        const c=t(b),e=t(a); c[0]-=.002;e[0]+=.002;
+        m.pan(a,b,c,e,H,H,H,H,fil(ecru,.26),fil(ecru,.49),fil(ecru,.94),fil(ecru,.52));
       }
-    }
-    const R=Math.min(a,b)*.72;
-    for(const [r,w,c] of [[1,.944,indigo],[.912,.883,ecru],[.86,.68,fane],[.64,.52,indigo],[.34,.08,ecru]]){
-      const U=r*R;
-      contour([[0,U],[U,0],[0,-U],[-U,0]],w,c,Math.max(2,Math.ceil(U*7)),.005);
-    }
-    for(const s of [-1,1])for(const t of [-1,1]){
-      const u=s*a*.66,v=t*b*.66,r=Math.min(.09,R*.17);
-      pan(point(u-r,v,.005),point(u,v-r,.005),point(u+r,v,.005),point(u,v+r,.005),fil(ecru));
-    }
-    for(const t of [-1,1]) for(let i=0,N=Math.round(l/.017);i<N;i++){
-      const u=(i+.5)*l/N-a,v=t*b, phase=7*i+f1;
-      const A=point(u-.006,v,.003),B=point(u+.006,v,.003);
-      const D=[u+.017*Math.sin(phase*.12),.001,v+t*(.065+.017*Math.sin(phase))];
-      m.facette(A,B,D,H,H,H,fil(ecru,.62),fil(ecru,.84),fil(ecru));
     }
   });
   B.fin();

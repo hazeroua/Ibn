@@ -66,6 +66,7 @@ export class Maille {
     this.agrandir(this.n + m.n);
     this.pos.set(m.pos.subarray(0, m.n * 3), this.n * 3); this.nor.set(m.nor.subarray(0, m.n * 3), this.n * 3); this.cou.set(m.cou.subarray(0, m.n * 3), this.n * 3); this.mat.set(m.mat.subarray(0, m.n), this.n);
     if (this.vent) this.ven.set(m.ven.subarray(0, m.n), this.n);
+    if (m.metier) for (const [i,t] of m.metier) (this.metier ??= new Map()).set(this.n+i,t);
     this.n += m.n;
     return this;
   }
@@ -86,6 +87,8 @@ export class Maille {
     this.nor[i] = nx * l; this.nor[i + 1] = ny * l; this.nor[i + 2] = nz * l;
     this.cou[i] = c[0]; this.cou[i + 1] = c[1]; this.cou[i + 2] = c[2]; this.mat[this.n] = c.m ?? this.repere.matieres[this.couche];
     if (this.vent) this.ven[this.n] = p[3] || 0;
+    // Les coordonnées de tissage suivent chaque sommet, y compris si facette inverse le triangle.
+    if (p.tissage) (this.metier ??= new Map()).set(this.n,p.tissage);
     this.n++;
   }
   /** Triangle plan, sommets dans le sens direct vu de l'extérieur. */
@@ -213,7 +216,7 @@ export class Maille {
   }
 
   /** Pan de mur percé d'un arc, centré en x = 0, posé sur y = 0, d'épaisseur e selon z. De près : courbe fine et arêtes usées. */
-  murArc({ l, h, e, ouv, hn, n = 8, coul, haut = coul, dedans = ton(coul, 0.78), brise = 1.1, dos = true, dessus = true, cotes = false }) {
+  murArc({ l, h, e, ouv, hn, n = 8, coul, haut = coul, dedans = ton(coul, 0.78), brise = 1.1, dos = true, dessus = true, cotes = false, retour = false }) {
     this.loin?.murArc({ l, h, e, ouv, hn, n: Math.min(n, 8), coul, haut, dedans, brise, dos, dessus, cotes });
     const N = this.simple ? n : borne(Math.round(8 + ouv * 2.4), 11, 26), R = ouv / 2, f = e / 2, A = l / 2, c0 = rvb(coul), ch = rvb(haut), cd = rvb(dedans), k = y => mel3(c0, ch, borne(y / h, 0, 1));
     const b = this.simple ? 0 : Math.max(0, Math.min(0.07, e * 0.2, (l - ouv) * 0.2, ouv * 0.04)), H = dessus ? h - b : h, A2 = cotes ? A - b : A;
@@ -226,12 +229,12 @@ export class Maille {
     if (b) {
       const e0 = this.repere.e, phase = e0[12]*3.7+e0[14]*1.3;
       for(let i=2;i<=N;i++) {
-        const p=bordure[i], usure=.108*b*Math.sin(i*8.6+phase);
+        const p=bordure[i], usure=.143*b*Math.sin(i*8.6+phase);
         p[0]+=p[2]*usure;
         p[1]+=p[3]*usure;
       }
       for(const s of [-1,1]){
-        const pied=Array.from({length:5},(_,i)=>[s*(R-.006*Math.abs(Math.sin(8*i+phase+s))),hn*(i+1)/6,-s,0]);
+        const pied=Array.from({length:5},(_,i)=>[s*(R-.013*Math.abs(Math.sin(8*i+phase+s))),hn*(i+1)/6,-s,0]);
         if(s<0)bordure.splice(1,0,...pied);
         else bordure.splice(-1,0,...pied.reverse());
       }
@@ -244,8 +247,23 @@ export class Maille {
     }
     for (const s of dos ? [1, -1] : [1]) {
       const w = [0, 0, s], Q = (x0, y0, x1, y1, x2, y2, x3, y3) => this.pan([x0, y0, s * f], [x1, y1, s * f], [x2, y2, s * f], [x3, y3, s * f], w, w, w, w, k(y0), k(y1), k(y2), k(y3)), r = R + b;
-      if (l > ouv + 0.01) { Q(-A2, 0, -r, 0, -r, H, -A2, H); Q(r, 0, A2, 0, A2, H, r, H); }
-      for (let i = 1; i < bordure.length - 2; i++) {
+      if (retour && b && s===1) {
+        // Deux arcades à angle droit. Un seul biseau pour les deux faces,
+        // jointes même lorsque l'usure change avec la hauteur.
+        const n=Math.max(5,Math.round(H/.32));
+        const largeur=i=>b*(.61+.17*Math.sin(i*4.137)+.09*Math.cos(i*2.7));
+        const coin=(i,t)=>[A-largeur(i)*(1-t),H*i/n,f-largeur(i)*t];
+        for(let i=0;i<n;i++) {
+          const y=H*i/n,z=H*(i+1)/n,a=A-largeur(i),d=A-largeur(i+1);
+          for(const sens of [-1,1])Q(sens*a,y,sens*r,y,sens*r,z,sens*d,z);
+          const flanc=[1,0,0],teinte=ton(k(y),1.05),teinte2=ton(k(z),1.05);
+          this.pan(coin(i,0),coin(i,1),coin(i+1,1),coin(i+1,0),
+            w,flanc,flanc,w,teinte,teinte,teinte2,teinte2);
+        }
+      } else if (l > ouv + 0.01) {
+        Q(-A2, 0, -r, 0, -r, H, -A2, H); Q(r, 0, A2, 0, A2, H, r, H);
+      }
+      for (let i = b ? 0 : 1; i < bordure.length - (b ? 1 : 2); i++) {
         if (b && (i<6 || i>=bordure.length-7)) {
           const p=bordure[i],q=bordure[i+1];
           const x=p[0]<0?-r:r;
@@ -266,11 +284,12 @@ export class Maille {
    * Tissu tendu entre quatre coins a b (haut) c d (bas). `creux` : affaissement ; `vent(u, v)` : poids 0..1 ; `coul(i, j)` pour les
    * rayures ; `pli` : profondeur des plis, qui s'ouvrent vers le bord libre (0 = tendu).
    */
-  tissu(a, b, c, d, nu, nv, coul, creux = 0, vent = null, pli = null) {
-    this.loin?.tissu(a, b, c, d, nu, nv, coul, creux, vent, 0);
+  tissu(a, b, c, d, nu, nv, coul, creux = 0, vent = null, pli = null, tissage = null) {
+    this.loin?.tissu(a, b, c, d, nu, nv, coul, creux, vent, 0, tissage);
     const largeur = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), chute = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
     const drapeau = !!vent && vent(1, 0.5) - vent(0, 0.5) > 0.5, P = this.simple ? 0 : pli ?? (drapeau ? 0.1 * Math.min(1.4, largeur * 0.5) : 0);
     const su = this.simple ? 1 : Math.max(1, Math.ceil((P ? borne(largeur / (drapeau ? 0.3 : 0.17), 5, 13) : creux || vent ? borne(largeur / 0.45, 2, 10) : 1) / nu)), sv = this.simple ? 1 : Math.max(1, Math.ceil((P || creux || vent ? borne(chute / 0.6, 2, 6) : 1) / nv)), NU = drapeau && !this.simple ? nu * 6 : nu * su, NV = drapeau && !this.simple ? nv * 12 : nv * sv;
+    const linge = !!vent && !drapeau && !tissage && Math.abs(vent(.5,1))>.5 && Math.abs(a[1]-d[1])>.35;
     const n0 = unite([(b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])]), phase = a[0] * 3.1 + a[2] * 1.7;
     const pts = [], nor = [];
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
@@ -280,11 +299,17 @@ export class Maille {
       const u = ourlet ? bord(i,NU) : i/NU, v = ourlet ? bord(j,NV) : j/NV, m = q => (a[q] * (1 - u) + b[q] * u) * (1 - v) + (d[q] * (1 - u) + c[q] * u) * v;
       const o = P ? P * (drapeau ? u * Math.sin(u * largeur * 2.6 + v * 1.1 + phase) : (0.25 + 0.75 * v) * (Math.sin(u * largeur * 9 + phase) + 0.4 * Math.sin(u * largeur * 15.7 + v * 2 + phase * 2))) : 0;
       const coin = Math.pow(Math.abs(2*v-1),12) * Math.pow(u,42);
-      const use = drapeau ? (.02 + .014*Math.sin(37*v+phase) + .009*Math.sin(82*v) + .048*coin) * u**25 : 0;
+      const use = drapeau ? (.008 + .009*Math.sin(5*v+phase) + .034*coin) * u**25 : 0;
       const revers = ourlet && (j===1 || j===NV-1 || i===NU-1) ? .005*u : 0;
+      const poids = (tissage ? .048*Math.sin(Math.PI*u) : 0)
+        + (tissage || linge ? v*(.032*Math.sin(u*11+phase)+.018*Math.cos(u*7)) : 0);
       const chuteLibre = drapeau ? .13*u*u + .045*u*Math.sin(6*u+phase+v) + .03*coin*(1-2*v) : 0;
-      pts.push([m(0) + n0[0] * o - use, m(1) + n0[1] * o - creux * 4 * u * (1 - u) - chuteLibre,
+      pts.push([m(0) + n0[0] * o - use, m(1) + n0[1] * o - creux * 4 * u * (1 - u) - chuteLibre - poids,
         m(2) + n0[2] * o + revers, drapeau ? -1-u : vent ? vent(u, v) : 0]);
+    }
+    if (tissage) {
+      const code=64*tissage.dessin+Math.round(largeur*10), long=32+Math.round(chute*10);
+      pts.forEach((p,k)=>{p.tissage=[(k%(NU+1))/NU,Math.floor(k/(NU+1))/NV,code,long];});
     }
     const L = NU + 1, pt = (i, j) => pts[borne(j, 0, NV) * L + borne(i, 0, NU)];
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
@@ -292,10 +317,19 @@ export class Maille {
       nor.push(Math.abs(k[0]) + Math.abs(k[1]) + Math.abs(k[2]) < 1e-9 ? [-n0[0], -n0[1], -n0[2]] : k);
     }
     for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
-      const couture = drapeau && !this.simple && (i===0 || j===0 || j===NV-1 || i===NU-1);
+      const couture = (drapeau || linge && j===NV-1) && !this.simple && (i===0 || j===0 || j===NV-1 || i===NU-1);
       const couleur = typeof coul === 'function' ? coul(Math.floor(i*nu/NU), Math.floor(j*nv/NV)) : coul;
       const K = ton(couleur, couture ? (i===0 ? .6 : 1.28) : 1), q0 = ton(K, 1.08 - 0.12 * j / NV), q1 = ton(K, 1.08 - 0.12 * (j + 1) / NV), A = j * L + i, D = A + L;
       this.pan(pts[D], pts[D + 1], pts[A + 1], pts[A], nor[D], nor[D + 1], nor[A + 1], nor[A], q1, q1, q0, q0);
+    }
+    if (tissage && !this.simple) {
+      const couleur=ton(tissage.frange,.93);
+      for(let i=0;i<NU;i++) for(let j=0;j<6;j++){
+        const pied=(t)=>pt(i,NV).map((a,k)=>a+(pt(i+1,NV)[k]-a)*(j+t)/6);
+        const a=pied(.07),b=pied(.93),d=pied(.52);
+        d[1]-=.078+.018*Math.sin(i*1.6+j*4.1); d[0]+=.009*Math.sin(i+phase);
+        this.facette(a,b,d,nor[NV*L+i],nor[NV*L+i],nor[NV*L+i],couleur,couleur,couleur);
+      }
     }
     if (drapeau && !this.simple) {
       // Trois brides sans poids de vent, fermées sur la hampe.

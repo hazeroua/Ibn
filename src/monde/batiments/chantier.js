@@ -63,7 +63,9 @@ function fondre(tranches, matiere, ombre, tissu, base) {
   const murs = n; for (let i = K - 1; i >= 0; i--) W[i] = ranger(tranches[i].murs);
   if (!n) return null;
   const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), brut = matiere.userData.brut, cou = brut ? new Float32Array(n * 3) : new Uint16Array(n * 4), mat = brut ? null : new Uint8Array(n), ven = tissu ? new Float32Array(n) : null, f = 65535 / CLARTE; let k = 0;
+  const metier = new Map();
   for (const m of parts) {
+    if (m.metier) for (const [i,t] of m.metier) metier.set(k+i,t);
     if (!m.n) continue;
     pos.set(m.pos.subarray(0, m.n * 3), k * 3); if (ven) ven.set(m.ven.subarray(0, m.n), k); if (brut) cou.set(m.cou.subarray(0, m.n * 3), k * 3);
     for (let i = k * 3 + 1, e = (k + m.n) * 3; i < e; i += 3) pos[i] -= base; // le pied des murs à y = 0 : la salissure sait où elle est
@@ -77,6 +79,7 @@ function fondre(tranches, matiere, ombre, tissu, base) {
   g.setAttribute('color', brut ? new THREE.BufferAttribute(cou, 3) : new THREE.BufferAttribute(cou, 4, true));
   if (mat) g.setAttribute('aMat', new THREE.BufferAttribute(mat, 1));
   if (ven) g.setAttribute('vent', new THREE.BufferAttribute(ven, 1));
+  g.userData.metier = metier;
   g.boundingSphere = sphere(pos);
   const creer = (geo, porte) => { const o = new THREE.Mesh(geo, matiere); o.castShadow = porte; o.receiveShadow = ombre; o.position.y = base; o.matrixAutoUpdate = false; o.updateMatrix();
     if (matiere === matieres.mur) { const f = new THREE.Mesh(geo, matieres.fond); f.renderOrder = -60; f.matrixAutoUpdate = false; f.name = 'fond-bati'; o.add(f); } // mêmes tampons, même plage de dessin, visible avec son mur
@@ -186,7 +189,35 @@ export class Chantier {
     const n = Math.max(1, Math.round((y1 - y0) / pas)), dz = (z1 - z0) / n, dy = (y1 - y0) / n;
     for (let i = 0; i < n; i++) {
       const base = plein ? y0 : y0 + Math.max(0, i - 1) * dy, h = y0 + (i + 1) * dy - base, z = z0 + (i + 0.5) * dz;
-      this.g.boite(x, base, z, larg, h, Math.abs(dz), ton(coul, 0.86), { haut: coul, dessus: ton(coul, 1.08), faces: plein ? (dz > 0 ? 'NH' : 'SH') : 'EONSHB', arr: 0.045 });
+      const loin=m=>m.boite(x,base,z,larg,h,Math.abs(dz),ton(coul,.86),{
+        haut:coul,dessus:ton(coul,1.08),faces:plein?(dz>0?'NH':'SH'):'EONSHB',arr:.045
+      });
+      if(!plein || dy<.11 || Math.abs(dz)<.14) loin(this.g);
+      else {
+        this.g.lointain(loin);
+        this.g.seul(m=>{
+          // Le limon et les deux extrémités restent les repères de l'assemblage.
+          const sens=Math.sign(dz),haut=base+h,avant=z-dz/2;
+          const profil=s=>{
+            const usure=Math.sin(i*2.61+s*4.2+x)*.005, X=x+s*larg/2;
+            return [[X,haut-dy,avant],[X,haut-dy+.009,avant+.004*sens],
+              [X,haut-dy+.016,avant],[X,haut-.045+usure,avant],
+              [X,haut-.012+usure,avant+.008*sens],[X,haut,avant+(.045+usure)*sens],
+              [X,haut,avant+dz]];
+          };
+          const a=profil(-1),b=profil(1),face=[0,0,-sens],dessus=[0,1,0];
+          const normales=[face,face,face,face,[0,.72,-.7*sens],dessus,dessus];
+          const tons=[.48,.57,.88,.96,1.12,1.08,.88].map(t=>ton(coul,t));
+          for(let j=0;j<a.length-1;j++){
+            const u=normales[j],v=normales[j+1];
+            m.pan(a[j],b[j],b[j+1],a[j+1],u,u,v,v,tons[j],tons[j],tons[j+1],tons[j+1]);
+          }
+          for(const s of [-1,1]){
+            const p=s===1?b:a,nor=[s,0,0],bas=[p[6][0],haut-.02,p[6][2]];
+            for(let j=3;j<6;j++)m.facette(bas,p[j],p[j+1],nor,nor,nor,tons[2],tons[j],tons[j+1]);
+          }
+        });
+      }
       if (plein) this.g.boite(x, base, z, larg, h - 0.02, Math.abs(dz), ton(coul, 0.84), { haut: coul, faces: 'EO', arr: 0 }); // le flanc : un mur droit, sans cannelures
       this.solide(x, base, z, larg, h, Math.abs(dz) + 0.02);
     }

@@ -28,6 +28,7 @@ var _ombre := 0.0
 ## Ces poses fixes servent aussi à borner tout le lot, tête baissée comprise.
 class Lot extends MultiMeshInstance3D:
 	var poses: Array[Transform3D] = []
+	var capsules: Array[CollisionShape3D] = []
 	var transition := 0.0
 
 	func fondre(d: float, seuil: float) -> void:
@@ -97,7 +98,7 @@ func _poser(p: Vector2) -> Vector3:
 
 
 ## Même repère que le poitrail, avec l'axe long tourné vers +Z.
-func _volume(parent: Node3D, t: Transform3D, espece: int) -> void:
+func _volume(parent: Node3D, t: Transform3D, espece: int) -> CollisionShape3D:
 	var forme := CapsuleShape3D.new()
 	forme.radius = [0.26, 0.21, 0.175][espece]
 	forme.height = [1.12, 1.0, 0.94][espece]
@@ -105,6 +106,7 @@ func _volume(parent: Node3D, t: Transform3D, espece: int) -> void:
 	c.shape = forme
 	c.transform = t * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.53 if espece != 2 else 0.39, 0.035))
 	parent.add_child(c)
+	return c
 
 
 func _paturer(i: int) -> void:
@@ -162,7 +164,7 @@ func _paturer(i: int) -> void:
 			var taille := r.randf_range(0.95, 1.14) if k != 2 else 0.73
 			var pose := Transform3D(axe.scaled(Vector3.ONE * taille), _poser(p))
 			lot.planter(Transform3D(pose.basis, pose.origin - groupe.position))
-			_volume(enclos, lot.poses.back(), espece)
+			lot.capsules.append(_volume(enclos, lot.poses.back(), espece))
 			var graine := r.randf()
 			var ton := r.randf_range(0.12, 1.0)
 			if espece == 1:

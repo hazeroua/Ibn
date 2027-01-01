@@ -2,18 +2,26 @@
 // La rotation et la déformation par la patine dissocient les deux échelles.
 void grain_enduit(vec3 end_p, vec3 end_n, vec4 end_r, float end_pixel,
 		inout vec3 end_ton, inout vec3 end_delta) {
-	float end_poids = 1.0-smoothstep(.002,.006,end_pixel);
+	float end_poids = 1.-smoothstep(.0022,.006,end_pixel);
 	if (end_poids <= 0.) return;
 	vec3 end_u = abs(end_n.x) > abs(end_n.z) ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
-	vec2 end_q = vec2(dot(end_u,end_p),end_p.y);
-	vec2 end_uv = mat2(vec2(2.83,1.91),vec2(-1.91,2.83))*end_q + end_r.rg*.073;
-	float end_lod = max(0.,log2(max(.01,end_pixel*860.)));
-	vec4 end_sable = textureLod(mat_reliefs,vec3(end_uv,11.),end_lod);
-	vec2 end_nuance = end_sable.rg-.5;
-	float end_trait = abs(fract(dot(end_q,vec2(1.73,.54))+.38*end_r.a+.14*end_r.g+.024*end_sable.a)-.5);
+	vec3 end_v = abs(end_n.y) > .72 ? vec3(end_u.z,0.,end_u.x) : vec3(0.,1.,0.);
+	vec2 end_q = vec2(dot(end_u,end_p),dot(end_v,end_p));
+	// Deux lectures de la même planche, tournées dans des sens opposés.
+	// La première donne les trous de taloche, la seconde le sable fin.
+	vec2 end_uv = mat2(vec2(.81,.57),vec2(-.57,.81))*end_q + end_r.rg*.051;
+	float end_lod = max(0.,log2(max(.01,end_pixel*512.)));
+	vec4 end_crepi = textureLod(mat_reliefs,vec3(end_uv,11.),end_lod);
+	vec2 end_zoom = mat2(vec2(2.36,-1.3),vec2(1.3,2.36))*end_q+.016*end_crepi.rg;
+	vec4 end_sable = textureLod(mat_reliefs,vec3(end_zoom,2.),end_lod+1.04);
+	vec2 end_nuance = (end_sable.rg-.5)*.64+(end_crepi.rg-.5)*.47;
+	float end_pore = smoothstep(.10,.29,length(end_nuance));
+	float end_trait = abs(fract(dot(end_q,vec2(1.73,.54))+.38*end_r.a+.14*end_r.g+.024*end_crepi.a)-.5);
 	float end_casse = smoothstep(.56,.68,end_r.a)*(1.-smoothstep(.0008,.005+end_pixel,end_trait));
-	end_ton *= 1.+(.16*(end_sable.a-.5)-.28*end_casse)*end_poids;
-	end_delta += (end_nuance.x*end_u+vec3(0.,end_nuance.y,0.))*.39*end_poids;
+	float end_pied = (1.-smoothstep(.04,.31+.24*end_crepi.a,end_p.y))*(1.-abs(end_n.y));
+	float end_grain = dot(end_nuance,vec2(.51,-.39))-.17*end_pore-.28*end_casse;
+	end_ton *= 1.+end_poids*(end_grain-vec3(.17,.23,.27)*end_pied);
+	end_delta += (end_nuance.x*end_u+end_nuance.y*end_v)*.87*end_poids;
 }
 
 // Mesures en mètres. Filtrage progressif avant que la maille ne scintille.

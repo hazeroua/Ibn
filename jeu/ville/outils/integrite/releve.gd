@@ -121,10 +121,17 @@ func _ready() -> void:
 			for f: Array in formes[id]:
 				appels += 1
 				triangles += (f[3] if f[3] else f[2]) * n / 3
+		# La limite haute d'un enfant est le seuil bas du parent,
+		# mesuré au centre de la boîte de ce dernier.
+		var relais := []
+		if not g.visibility_parent.is_empty():
+			var parent := g.get_node(g.visibility_parent) as GeometryInstance3D
+			var centre := parent.global_transform * parent.get_aabb().get_center()
+			relais = [centre.x, centre.y, centre.z, parent.visibility_range_begin, parent.visibility_range_begin_margin]
 		lots.append([str(ville.get_path_to(g)),g.visibility_range_begin,formes[id],[
 			t.basis.x.x,t.basis.y.x,t.basis.z.x,t.origin.x,
 			t.basis.x.y,t.basis.y.y,t.basis.z.y,t.origin.y,
-			t.basis.x.z,t.basis.y.z,t.basis.z.z,t.origin.z],place,pas,n,g.visibility_range_end,g.visibility_range_end_margin,g.visibility_range_begin_margin])
+			t.basis.x.z,t.basis.y.z,t.basis.z.z,t.origin.z],place,pas,n,g.visibility_range_end,g.visibility_range_end_margin,g.visibility_range_begin_margin,relais])
 	for o: CollisionShape3D in ville.find_children("*", "CollisionShape3D", true, false):
 		if o.disabled or not o.get_parent() is StaticBody3D:
 			continue

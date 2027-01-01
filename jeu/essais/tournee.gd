@@ -109,13 +109,14 @@ func libre(cible: Vector3, marge: float, sujets: Array) -> bool:
 	for n: Node3D in sujets:
 		if n is CollisionObject3D:
 			sauf.append(n.get_rid())
-	if partie==1 and numero==11:
-		for garde in f.priere._protections:
-			sauf.append(garde.get_rid())
 	q.exclude = sauf
 	q.hit_from_inside = true
 	var touche := espace().intersect_ray(q)
-	return touche.is_empty() or cible.distance_to(touche.position)<=marge
+	if touche.is_empty() or cible.distance_to(touche.position)<=marge:
+		return true
+	# Un même enclos contient plusieurs bêtes. Seule la forme visée est admise.
+	var corps := touche.collider as CollisionObject3D
+	return corps != null and corps.shape_owner_get_owner(corps.shape_find_owner(touche.shape)) in sujets
 
 func preuve(cible: Vector3, sujets: Array=[], marge:=.04, largeur:=1.0) -> void:
 	var vue := get_viewport().get_visible_rect()
@@ -566,10 +567,11 @@ func dehors() -> void:
 	const Estive := preload("res://terre/estive.gd")
 	var estive := jeu.get_node("Terre/Estive") as Estive
 	var lot := estive._betes[3]
-	var brebis: Transform3D = lot.global_transform*tirer_au_sort(lot.poses)
+	var choisie: Transform3D = tirer_au_sort(lot.poses)
+	var brebis: Transform3D = lot.global_transform*choisie
 	var laine := brebis*Vector3(0,.52,.07)
 	matiere(lot.multimesh.mesh,brebis,laine-brebis.basis.x*2.15+U*.21,laine,.74)
-	await fixe("Pâturage du lac","Brebis",laine,-brebis.basis.x*2.15+U*.21,36,[lot],10)
+	await fixe("Pâturage du lac","Brebis",laine,-brebis.basis.x*2.15+U*.21,36,[lot,lot.capsules[lot.poses.find(choisie)]],10)
 	var arches := jeu.get_node("Terre/Lieux/ArcadesLacTablier0") as MultiMeshInstance3D
 	var indice := hasard.randi_range(0,arches.multimesh.instance_count-1)
 	var pose := arches.global_transform*placement(arches.multimesh.buffer,12*indice)

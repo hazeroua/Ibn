@@ -72,9 +72,9 @@ export class Etabli extends Mailleur {
     return this;
   }
   /** Tissu ou peau étendu : f(x, z) donne la hauteur de ce qu'il couvre ; plis, bords fripés. */
-  drap(x, z, l, p, couleur, { sur = () => 0, plis = 0.03, a = 0, nu = 18, nv = 18, e = 0.008 } = {}) {
+  drap(x, z, l, p, couleur, { sur = () => 0, plis = 0.03, a = 0, nu = 18, nv = 18, e = 0.008, uv = null } = {}) {
     const g = this.r(0, 90), c = Math.cos(a), s = Math.sin(a);
-    this.nappe(nu, nv, (u, v) => { const X = (u - 0.5) * l * (1 + 0.1 * fbm(v * 3 + g, 1, 2)), Z = (v - 0.5) * p * (1 + 0.1 * fbm(u * 3 + g, 7, 2)), wx = x + X * c - Z * s, wz = z + X * s + Z * c, q = fbm(X * 3.1 + g, Z * 2.3, 3), pl = Math.max(0, 1 - Math.abs(fbm(X * 1.7 + Z * 1.1 + g, Z * 0.9, 2)) * 4); return [wx, sur(wx, wz) + e + plis * (0.35 + q * 0.6 + pl * 0.8) * (0.4 + 0.6 * Math.min(1, 8 * Math.min(u, 1 - u, v, 1 - v))), wz]; }, couleur, { envers: true });
+    this.nappe(nu, nv, (u, v) => { const X = (u - 0.5) * l * (1 + 0.1 * fbm(v * 3 + g, 1, 2)), Z = (v - 0.5) * p * (1 + 0.1 * fbm(u * 3 + g, 7, 2)), wx = x + X * c - Z * s, wz = z + X * s + Z * c, q = fbm(X * 3.1 + g, Z * 2.3, 3), pl = Math.max(0, 1 - Math.abs(fbm(X * 1.7 + Z * 1.1 + g, Z * 0.9, 2)) * 4); return [wx, sur(wx, wz) + e + plis * (0.35 + q * 0.6 + pl * 0.8) * (0.4 + 0.6 * Math.min(1, 8 * Math.min(u, 1 - u, v, 1 - v))), wz]; }, couleur, { envers: true, uv });
     return this;
   }
   /** Cabosse ce qui a été ajouté depuis le sommet `de`. */

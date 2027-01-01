@@ -166,7 +166,9 @@ function toit(B, m, r, mur, hp, e, pied, soub) {
   else if (v < 0.74 && l > 6 && p > 5) E.treille(B, 0, h, 0, Math.min(3.4, l - 2), Math.min(2.6, p - 2), 2.1, r, r.chance(0.6));
   if (r.chance(0.24)) for (let k = 0; k < r.entier(1, 3); k++) E.jarre(B, i - 0.45 - k * 0.6, h, j - 0.5, r.entre(0.6, 1), r.parmi([C.terre, C.brique, C.sable]));
   if (r.chance(0.3)) E.tapis(B, r.entre(-i + 1.2, i - 1.2), h, 0, 1.5, 2.2, r.parmi(E.COULEURS_TISSUS), r.parmi(E.COULEURS_TISSUS), r() * 3);
-  if (r.chance(0.22)) { B.d.quad([-1.4, h + 0.03, 1], [0.4, h + 0.03, 1], [0.4, h + 0.03, -0.8], [-1.4, h + 0.03, -0.8], r.parmi([C.paille, C.terre, C.brique, C.olive])); }
+  // L'ancien aplat de séchage traversait les tapis. Garder les deux
+  // tirages pour que les maisons suivantes restent aux mêmes places.
+  if (r.chance(.22)) r();
 }
 
 /** Petite cage d'escalier en terrasse, avec sa porte. */

@@ -25,7 +25,7 @@ function compter(nom){
   const sorties=vues.map(()=>[0,0]);
   const formes=new Map();
   let inconnus=0;
-  for(const [id,de,faces,t,offset,pas,n,a,marge,avant] of rapport.lots){
+  for(const [id,de,faces,t,offset,pas,n,a,marge,avant,relais=[]] of rapport.lots){
     if(offset>=0&&!pas) continue;
     const [max=0,plus=0,moins=0]=a==null?(seuils.get(id)??[]):[a,marge,avant];
     if(a==null&&!seuils.has(id))inconnus++;
@@ -40,6 +40,9 @@ function compter(nom){
       boite.union(locale.clone().applyMatrix4(objet.clone().multiply(matrice(valeurs(offset+4*pas*j,12)))));
     const centre=boite.getCenter(new Vector3());
     for(const [i,{oeil,champ,pixel}] of vues.entries()){
+      // Un enfant à portée nulle cesse d'être dessiné quand le parent
+      // prend le relais. Les relevés anciens utilisaient une portée directe.
+      if(relais.length && oeil.distanceTo(new Vector3(...relais))>relais[3]+relais[4])continue;
       const d=centre.distanceTo(oeil);
       if(d<de-moins||max>0&&d>max+plus||!champ.intersectsBox(boite))continue;
       const tolerance=Math.max(.1,boite.distanceToPoint(oeil))*pixel;
@@ -56,7 +59,7 @@ function compter(nom){
   if(inconnus)console.warn(inconnus,'lots sans portée commune');
   return sorties;
 }
-const a=compter('depart'),b=compter('dessin');
+const a=compter(process.argv[3]??'depart'),b=compter('dessin');
 function ligne([t,a],[u,b]){
   return {avant:t,apres:u,triangles_pct:+(100*(u/t-1)).toFixed(2),lots_avant:a,lots_apres:b,appels_pct:+(100*(b/a-1)).toFixed(2)};
 }
