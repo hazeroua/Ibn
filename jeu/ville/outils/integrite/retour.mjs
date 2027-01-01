@@ -165,6 +165,14 @@ export function retour(S, lieu, terrain, signaler) {
     const i=numero(x,z);
     for(let k=tete[i];k;k=suiv[k])if(acces.has(zone[k])&&Math.abs(alt[k]-y)<.4)return true;
     return false;
+  },debout(x,y,z){
+    let h=NaN, distance=Infinity;
+    for(let k=tete[numero(x,z)];k;k=suiv[k]){
+      if(!acces.has(zone[k]))continue;
+      const d=Math.abs(alt[k]+1.57-y);
+      if(d<distance){h=alt[k];distance=d;}
+    }
+    return h;
   },sonder(f){for(let k=1;k<=n;k++)if(acces.has(zone[k]))f(X(caseDe[k]),alt[k],Z(caseDe[k]),k);}};
 }
 

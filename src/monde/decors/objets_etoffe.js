@@ -1,3 +1,4 @@
+import {tombe} from '../tombe.js';
 /** Étoffes, sacs, cordes, paille, livres et écritoire. Chaque objet : (A, options) → posé au repère courant, base en y = 0. */
 import { fbm } from '../../coeur/hasard.js';
 import { lisse, meler, ton } from '../damas/mailleur.js';
@@ -17,8 +18,8 @@ export function tapis_roule(A, { l = 1.7, k = 0.13, couleur = A.parmi(LAINES) } 
   A.tour(0, -l / 2, 0, [[k * 0.96, 0], [k, l * 0.08], [k * 0.93, l * 0.35], [k * 0.97, l * 0.6], [k * 1.02, l * 0.93], [k * 0.97, l]], 18, raye(c, d, 7), { sub: 2, relief: (a, v) => 1 - 0.1 * Math.max(0, -Math.cos(a)) + 0.03 * Math.sin(a * 3 + g + v * 5) });
   // Réserver la plage négative de U au pan extérieur du rouleau.
   for(let i=depart;i<A.u.length;i+=2)A.u[i]-=32;
-  for (const s of [0, 1]) A.nappe(40, 1, (u, v) => { const a = u * PI2 * 3.2, q = k * (0.12 + 0.82 * u) - v * 0.012; return [Math.cos(a) * q, s ? l / 2 + 0.004 - v * 0.012 : -l / 2 - 0.004 + v * 0.012, Math.sin(a) * q]; }, ton(d, 0.8));
-  for (const s of [0.001, 0.999]) A.nappe(14, 1, (u, v) => [Math.cos(u * PI2) * k * 0.95 * v, l * (s - 0.5), Math.sin(u * PI2) * k * 0.95 * v], ton(c, 0.35)); // le creux du rouleau
+  for (const s of [0, 1]) A.nappe(40, 1, (u, v) => { const a = u * PI2 * 3.2, q = k * (0.12 + 0.82 * u) - v * 0.012; return [Math.cos(a) * q, s ? l / 2 + 0.004 - v * 0.012 : -l / 2 - 0.004 + v * 0.012, Math.sin(a) * q]; }, ton(d, 0.8), { envers: !!s });
+  for (const s of [0.001, 0.999]) A.nappe(14, 1, (u, v) => [Math.cos(u * PI2) * k * 0.95 * v, l * (s - 0.5), Math.sin(u * PI2) * k * 0.95 * v], ton(c, 0.35), { envers: s < .5 }); // le creux du rouleau
   A.matiere(m.cuir); for (const s of [-0.27, 0.3]) A.tour(0, l * s, 0, [[k * 1.03, 0], [k * 1.06, 0.008], [k * 1.03, 0.016]], 14, 0x6a5636); A.fin();
 }
 
@@ -49,15 +50,10 @@ export function tissu_pendu(A, { l=.8,h=1.8,avant=.9,arriere=.6,couleur=A.parmi(
     const i=Math.round(v*pas)-hauteur-1, s=Math.sign(i);
     const t=Math.max(0,Math.abs(i)-1)/hauteur;
     const longueur=(i<0?arriere:avant)*(1+.105*Math.cos(phase));
-    const q=phase+u*18+1.6*Math.sin(u*6+phase)+1.2*t*(u-.5);
-    const plis=Math.sin(q)+.32*Math.sin(q*2.15);
-    const biais=.082*Math.sin(phase*3.6), serrage=Math.sin(u*Math.PI);
-    const X=(u-.5)*l*(.948+.047*Math.sin(phase)+.038*t)+t*biais+.017*t*Math.sin(5*t+phase+u);
-    const corde=ligne?ligne((u-.5)*l*(.948+.047*Math.sin(phase))):h;
-    const Y=corde+(i?0:.013)-.053*serrage*Math.min(1,5*t)
-       -t*(longueur+.037*Math.sin(u*8+phase)+.025*plis+1.6*biais*(u-.5));
-    const Z=s*(.013+.023*t)+(.003+.043*Math.sqrt(t)+.021*t)*plis+.044*t*t*Math.sin(phase);
-    return [X,Y,Z];
+    const pli=tombe(u,t,phase,l);
+    const X=(u-.5)*(pli.largeur+.038*l*t)+pli.x;
+    const corde=ligne?ligne((u-.5)*pli.largeur):h;
+    return [X,corde+(i?0:.013)+pli.y-t*longueur,s*pli.ep+pli.z];
   };
   const tissu=(x,y,z,u,v)=>{
     const i=Math.round(v*pas), d=Math.min(i,pas-i);
@@ -98,7 +94,7 @@ const GRAINS = { ble: 0x8a6c3c, orge: 0x7d6a45, olives: 0x2e2a1c, pois: 0x8c7450
 /** Contenu bombé d'un récipient : grains, olives, charbon. */
 export function contenu(A, { quoi = 'ble', k = 0.2, h = 0.04, y = 0 } = {}) {
   if (!GRAINS[quoi]) { console.warn('Décors : contenu inconnu', quoi); quoi = 'ble'; }
-  const c = lin(GRAINS[quoi]), gros = { oignon: 0.034, navet: 0.036, olives: 0.012, noix: 0.02, dattes: 0.016, charbon: 0.035 }[quoi]; A.matiere(m.sable).nappe(14, 5, (u, v) => { const a = u * PI2, q = v * k; return [Math.cos(a) * q, y + h * (1 - v * v) + 0.006 * fbm(a * 3, v * 9, 2), Math.sin(a) * q]; }, (x, z) => ton(c, 0.8 + 0.4 * A.r()), { envers: false });
+  const c = lin(GRAINS[quoi]), gros = { oignon: 0.034, navet: 0.036, olives: 0.012, noix: 0.02, dattes: 0.016, charbon: 0.035 }[quoi]; A.matiere(m.sable).nappe(14, 5, (u, v) => { const a = u * PI2, q = v * k; return [Math.cos(a) * q, y + h * (1 - v * v) + 0.006 * fbm(Math.cos(a) * v * 7, Math.sin(a) * v * 7, 2), Math.sin(a) * q]; }, (x, z) => ton(c, 0.8 + 0.4 * A.r()), { envers: false });
   if (gros && A.finesse < 2) for (let i = 0, n = A.finesse ? 14 : 34; i < n; i++) { const a = A.r(0, PI2), q = Math.sqrt(A.r()) * k * 0.92; A.masse(Math.cos(a) * q, y + h * (1 - (q / k) ** 2) - gros * 0.4, Math.sin(a) * q, gros * A.r(0.8, 1.3), gros * 0.8, gros, ton(c, A.r(0.7, 1.3)), { n: 6, bosse: 0.2 }); }
 }
 export function sac(A, { h = 0.62, k = 0.24, ouvert = null, toile = A.parmi([0x7d6b4c, 0x8a7858, 0x695b44]), couche = false } = {}) {

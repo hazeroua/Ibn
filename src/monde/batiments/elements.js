@@ -135,7 +135,14 @@ export function banc(B, x, z, l, coul = C.chaux) {
 }
 
 /** Linge qui sèche entre deux points. */
-export function linge(B, a, b, r, n = 4) {
+export function linge(B, a, b, r, n = 4, terrasse = null) {
+  // Seul le fil tendu entre deux façades se passe de montants.
+  if (terrasse !== null) for (const [x,y,z] of [a,b]) {
+    const t = y - terrasse;
+    B.d.poutre([x,terrasse-.018,z],[x,y+.067,z],.10,C.bois);
+    B.d.cylindre(x,y-.025,z,.065,.057,7,C.paille);
+    B.contacts(null,[[x,terrasse,z,.10,t+.067,.10]]);
+  }
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], pt = t => [a[0] + dx * t, a[1] + dy * t - 0.28 * 4 * t * (1 - t), a[2] + dz * t];
   B.d.lointain(d => { for (let i = 0; i < 4; i++) d.poutre(pt(i / 4), pt((i + 1) / 4), 0.025, C.paille); });
   B.f.seul(d => { for (let i = 0; i < 8; i++) d.poutre(pt(i / 8), pt((i + 1) / 8), 0.022, C.paille); });
@@ -200,11 +207,12 @@ export function palmier(B, x, y, z, h, r) {
 }
 
 /** Merlons le long de x, de a à b, sur l'arête y : flancs droits, coins et sommets ronds. */
-export function merlons(B, a, b, y, z, e, coul, { l = 0.9, h = 1, vide = 0.75, pointe = true } = {}) {
+export function merlons(B, a, b, y, z, e, coul, { l = 0.9, h = 1, vide = 0.75, pointe = true, solides = false } = {}) {
   const n = Math.max(1, Math.round((b - a + vide) / (l + vide))), pas = (b - a + vide) / n, w = pas - vide, c0 = ton(coul, 0.92), c1 = rvb(coul), c2 = ton(coul, 1.12), H = pointe ? h + 0.36 : h;
   for (let i = 0; i < n; i++) {
     const x = a + i * pas + (pas - vide) / 2, t = H * (1 + 0.035 * Math.sin(i * 2.7 + a)), r = Math.min(w, e) * 0.3, R = pointe ? 0.42 : 0.16;
     B.chez(x, z, () => {
+    if (solides) B.solide(x,y,z,w,t,e);
     B.g.lointain(g => { g.boite(x, y, z, w, h, e, c0, { haut: coul, faces: pointe ? 'EOSN' : 'EOSNH' }); if (pointe) g.tronc(x, y + h, z, w, 0.36, e, 0, coul, c2); });
     B.g.seul(g => g.empiler([[0, 1, c0], [1 - R / t, 1, c1], [1 - R * 0.25 / t, 0.6, c2], [1, 0, c2]].map(([k, s, c]) => ({ y: y + k * t, lx: w * s, lz: e * s, r: r * s, c })), x, z, 1));
     });
@@ -212,7 +220,9 @@ export function merlons(B, a, b, y, z, e, coul, { l = 0.9, h = 1, vide = 0.75, p
 }
 /** Frise de zellige : le motif, l'usure et les carreaux tombés sont dans la matière (coeur/matieres_bati.js). `tons[0]` donne la couleur des étoiles. */
 export function zellige(B, x0, x1, y, z, h, { tons = [C.turquoise] } = {}) {
-  B.d.quad([x0, y, z], [x1, y, z], [x1, y + h, z], [x0, y + h, z], de(tons[0], 'zellige'));
+  // Carreaux et lit de pose. Le parement garde son nu initial.
+  const e = Math.max(.018, Math.min(.09, z + .008));
+  B.d.boite((x0+x1)/2,y,z-e/2,x1-x0,h,e,de(tons[0],'zellige'),{arr:0,plein:true});
 }
 /** Tapis de laine usée : il suit le sol avec de légers plis ; bordure étroite, semis de petits motifs passés, franges. */
 export function tapis(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
@@ -264,13 +274,18 @@ function tisser(B, x, y, z, l, p, c1 = C.grenat, c2 = C.safran, ry = 0) {
 /** Fontaine murale : niche de zellige, vasque, filet d'eau. */
 export function fontaineMurale(B, x) {
   B.pose(x, 0, 0);
-  B.pose(0, 0, 0.2); B.g.murArc({ l: 2.4, h: 2.9, e: 0.4, ouv: 1.5, hn: 1.45, coul: ton(C.pierreClaire, 0.85), haut: C.pierreClaire, dos: false, cotes: true }); B.fin();
+  B.pose(0, 0, 0.2); B.g.murArc({ l: 2.4, h: 2.9, e: 0.4, ouv: 1.5, hn: 1.45, coul: ton(C.pierreClaire, 0.85), haut: C.pierreClaire, cotes: true }); B.fin();
   bandeau(B.d, { hn: 1.45, R: 0.78, S: 0.98, z: 0.39, ep: 0.06, blocs: 9, coul: i => (i % 2 ? C.blanc : ton(C.turquoise, 0.9)) });
   for (let j = 0; j < 5; j++) zellige(B, -0.75, 0.75, 0.75 + j * 0.3, 0.03, 0.3, { tons: j % 2 ? [C.bleu, C.turquoise] : [C.turquoise, C.safran] });
   B.g.boite(0, 0, 0.55, 1.7, 0.7, 0.7, ton(C.pierre, 0.8), { haut: C.pierreClaire, faces: 'EOS' });
   B.g.boite(0, 0.66, 0.88, 1.76, 0.14, 0.16, C.pierreClaire, { arr: 0.055 }); B.d.quad([-0.8, 0.66, 0.85], [0.8, 0.66, 0.85], [0.8, 0.66, 0.1], [-0.8, 0.66, 0.1], C.eau);
   B.d.poutre([0, 1.36, 0.02], [0, 1.34, 0.24], 0.09, C.laiton); B.d.poutre([0, 1.32, 0.23], [0, 0.66, 0.32], 0.035, 0xbfe6e2);
-  B.solide(0, 0, 0.45, 2.4, 0.8, 0.9);
+  // Le joueur peut grimper sur la vasque. Les joues et le linteau
+  // restent des obstacles au-dessus, même hors de la rue.
+  B.contacts([0,0,.45,2.4,.8,.9],[
+    [0,0,.55,1.7,.7,.7],[0,.66,.88,1.76,.14,.16],
+    ...[-1,1].map(s=>[s*.975,0,.2,.45,2.9,.4]),[0,2.25,.2,1.5,.65,.4]
+  ]);
   B.fin();
 }
 /** Charrette à bras. */

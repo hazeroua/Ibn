@@ -65,6 +65,8 @@ void fragment() {
 	float plis = textureLod(mat_reliefs, vec3(plan * vec2(0.42, 0.06), 13.0), 4.6).a;
 	v_trame = clamp(0.5 + (plis - 0.5) * 3.0 + 0.5 * couleur.g, 0.45, 1.5);
 	ALBEDO = mat_teindre(v_teinte, couleur, a, 1.0);
+	// La teinture sombre conserve sa dominante sur le revers.
+	ALBEDO = max(ALBEDO, .38*v_teinte + vec3(.009,.008,.007));
 	// Trame seulement tant que deux fils couvrent plus d'un pixel.
 	float fil_visible = 1.0 - smoothstep(.0008,.003,length(fwidth(plan)));
 	ALBEDO *= 1.0 + .07 * fil_visible * sin(plan.x*1710.0)*sin(plan.y*1430.0);
@@ -82,7 +84,7 @@ void fragment() {
 	float ciel;
 	am_eclairer(am_p, am_n, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), ROUGHNESS, irr, rad, ciel);
 	// Le ciel filtre encore à l'ombre : dessous, jamais un trou noir ni un gris uni.
-	irr += am_ciel * (1.3 * sqrt(ciel) * v_trame * clamp(0.5 - 0.9 * am_n.y, 0.0, 1.0) / PI);
+	irr += am_ciel * (1.3 * sqrt(max(.12,ciel)) * v_trame * clamp(0.5 - 0.9 * am_n.y, 0.0, 1.0) / PI);
 	IRRADIANCE = vec4(irr, 1.0);
 	RADIANCE = vec4(rad, 1.0);
 	FOG = am_voiler(am_p, CAMERA_POSITION_WORLD);

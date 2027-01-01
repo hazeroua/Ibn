@@ -15,17 +15,25 @@ const CHAUX = mq('chaux'), CHAUX_BAS = mq('chaux', 0.94), PROFOND = mq('chaux', 
 export function arcFer(m, { l, h, e = EP, R, coul = CHAUX, haut = coul, dedans = ton(coul, 0.72), n = 20 }) {
   const f = e / 2, yc = R * Math.sin(OUTRE), c0 = rvb(coul), c1 = rvb(haut), cd = rvb(dedans), k = (y) => melange(c0, c1, Math.min(1, Math.max(0, y / h)));
   const dessin = (q, N) => {
+    N += N % 2;
     const P = []; for (let i = 0; i <= N; i++) { const a = Math.PI + OUTRE - (i / N) * (Math.PI + 2 * OUTRE); P.push([Math.cos(a) * R, i === 0 || i === N ? 0 : yc + Math.sin(a) * R, -Math.cos(a), -Math.sin(a)]); }
     for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1], u = [a[2], a[3], 0], v = [b[2], b[3], 0]; q.pan([a[0], a[1], -f], [b[0], b[1], -f], [b[0], b[1], f], [a[0], a[1], f], u, v, v, u, cd); }
-    for (const s of [1, -1]) {
-      const w = [0, 0, s], z = s * f, Q = (x0, y0, x1, y1, x2, y2, x3, y3) => q.pan([x0, y0, z], [x1, y1, z], [x2, y2, z], [x3, y3, z], w, w, w, w, k(y0), k(y1), k(y2), k(y3));
-      for (let i = 0; i < N; i++) {
-        const a = P[i], b = P[i + 1], ma = Math.min(a[1], yc), mb = Math.min(b[1], yc);
-        if (ma < yc || mb < yc) { const o = (a[0] + b[0] < 0 ? -1 : 1) * l / 2; if (Math.abs(ma - mb) > 1e-4) Q(o, ma, a[0], ma, b[0], mb, o, mb); }
-        if (a[1] > yc - 1e-3 || b[1] > yc - 1e-3) Q(a[0], Math.max(yc, a[1]), b[0], Math.max(yc, b[1]), b[0], h, a[0], h);
+    // Deux reins tracés par hauteur, jusqu'à la clef. Le même profil sert
+    // aux tranches et aux deux joues, y compris au retour de la courbe.
+    const dessus=[0,1,0],dessous=[0,-1,0], milieu=N/2;
+    for(const s of [-1,1]){
+      const x=s*l/2, pied=P[s<0?0:N][0], bord=[s,0,0];
+      q.pan([pied,0,-f],[pied,0,f],[x,0,f],[x,0,-f],dessous,dessous,dessous,dessous,cd);
+      q.pan([x,h,-f],[x,h,f],[0,h,f],[0,h,-f],dessus,dessus,dessus,dessus,c1);
+      q.pan([x,0,-f],[x,0,f],[x,h,f],[x,h,-f],bord,bord,bord,bord,c0,c0,c1,c1);
+      for(let i=0;i<=milieu;i++){
+        const a=P[s<0?i:N-i], b=i===milieu?[0,h]:P[s<0?i+1:N-i-1];
+        const y=a[1], Y=b[1];
+        for(const z of [-f,f]){
+          const w=[0,0,Math.sign(z)];
+          q.pan([x,y,z],[a[0],y,z],[b[0],Y,z],[x,Y,z],w,w,w,w,k(y),k(y),k(Y),k(Y));
+        }
       }
-      let bord = R, i0 = 0; while (i0 < N && P[i0 + 1][1] <= yc - 1e-3) i0++; bord = Math.abs(P[i0][0]) - 1e-3; // le dernier point sous le centre : sans lui, une fente de lumière
-      for (const o of [-1, 1]) Q(o * bord, yc, o * l / 2, yc, o * l / 2, h, o * bord, h);
     }
   };
   m.seul((q) => dessin(q, n)); m.lointain((q) => dessin(q, 10));
@@ -81,7 +89,7 @@ export function salle(B, A) {
 /** Murs pleins de la salle, percés au sud d'une baie par nef : au milieu du jour, le soleil passe par-dessus le mihrab et tombe sur les rangs. */
 function murs(B, A) {
   const E = EMPRISE, { x1, z1 } = SALLE, W = 0.4, yb = 4.35, yh = 6.1, yi = 3.05;
-  const pan = (cx, y, cz, lx, ly, lz, dehors, dedans, solide = true) => { A.en(cx).g.boite(cx, y - 0.005, cz, lx + 0.01, ly + 0.01, lz, CHAUX, { faces: dedans, arr: 0 }); B.chez(cx, cz, () => { const a = (v) => v / H; if (dehors) B.g.boite(cx, y, cz, lx, ly, lz, melange(PIED, CLAIR, a(y)), { haut: melange(PIED, CLAIR, a(y + ly)), faces: dehors, arr: 0 }); if (solide) B.solide(cx, y, cz, lx, ly, lz); }); };
+  const pan = (cx, y, cz, lx, ly, lz, dehors, dedans, solide = true) => { A.en(cx).g.boite(cx, y, cz, /[EO]/.test(dehors) ? lx-.006 : lx+.003, ly, /[NS]/.test(dehors) ? lz-.006 : lz, CHAUX, { faces: dedans, arr: 0, plein: true }); B.chez(cx, cz, () => { const a = (v) => v / H; if (dehors) B.g.boite(cx, y, cz, lx, ly, lz, melange(PIED, CLAIR, a(y)), { haut: melange(PIED, CLAIR, a(y + ly)), faces: dehors, arr: 0, parement: true }); if (solide) B.solide(cx, y, cz, lx, ly, lz); }); };
   pan(E.x0 + 0.4, 0, 10, 0.8, H, 24, 'ONH', 'E'); pan(E.x1 - 0.4, 0, 10, 0.8, H, 24, 'EH', 'O');
   const cz = (z1 + E.z1) / 2;
   for (const n of NEFS) {

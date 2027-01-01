@@ -12,6 +12,25 @@ import { grain } from './toiles.js';
 
 const Z = [0, 0, 1], PI = Math.PI, M4 = new THREE.Matrix4(), V = new THREE.Vector3();
 
+// Le badigeon s'arrête aux ouvertures réellement réservées dans le mur.
+// Évaluer le contour dans le repère de la coque, même en façade oblique.
+export function enduitDisponible(B, points, n) {
+  const m = B.perce;
+  if (!m?.trous?.length) return true;
+  const e = M4.multiplyMatrices(m.inverse,B.repere.m).elements;
+  const nx = Math.round(e[8]), nz = Math.round(e[10]);
+  if (Math.abs(nx) + Math.abs(nz) !== 1) return true;
+  let a = Infinity, b = -Infinity, bas = Infinity, haut = -Infinity;
+  for (let i=0; i<n; i++) {
+    V.set(...points[i]).applyMatrix4(M4);
+    const s = nx ? V.z : V.x;
+    a = Math.min(a,s); b = Math.max(b,s);
+    bas = Math.min(bas,V.y); haut = Math.max(haut,V.y);
+  }
+  return !m.trous.some(o => o.nx===nx && o.nz===nz &&
+    a<o.s1 && b>o.s0 && bas<o.y1 && haut>o.y0);
+}
+
 /** Note que le repère courant est celui d'une maison dont le mur attend ses trous. */
 export function attendre(B, m) { m.trous = []; m.inverse = B.repere.m.clone().invert(); return m; }
 /** Inscrit un trou rectangulaire (centre x, pied y) dans le mur de `B.perce`. Répond faux si le mur ne s'y prête pas. */
@@ -43,6 +62,24 @@ function embrasure(m, x, y, l, h, z0, z1, mur, fond, { cintre = false, evase = 0
   for (let i = 0; i < L.length - 1; i++) {
     const p = L[i], q = L[i + 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-4) continue; const u = [p[2], p[3], 0.12], v = [q[2], q[3], 0.12];
     m.pan(P(p, z0, 0), P(q, z0, 0), P(q, z1, -evase), P(p, z1, -evase), u, v, v, u, clair, clair, sombre, sombre);
+  }
+  // Porte appliquée : la feuillure s'avance hors du gros mur. Raccorder
+  // la lèvre au revers en longeant le cintre au lieu de laisser le bord
+  // ajouré dans chaque joint des pierres du jambage.
+  if (cintre && !bas && z1 > 0) {
+    const ar = [0, 0, -1], arriere = -.012, b = .018;
+    for (let i = 1; i < L.length; i++) {
+      const p = L[i - 1], q = L[i], n = [-p[2], -p[3], 0], v = [-q[2], -q[3], 0];
+      m.pan(P(p,z0,0),P(q,z0,0),P(q,z0,b),P(p,z0,b),Z,Z,Z,Z,clair);
+      m.pan(P(p,z0,b),P(q,z0,b),P(q,arriere,b),P(p,arriere,b),n,v,v,n,sombre);
+      m.facette(P(p,arriere,b),P(q,arriere,b),[x,y,arriere],ar,ar,ar,sombre,sombre,sombre);
+    }
+    const basP = [0,-1,0];
+    m.pan([x-R-b,y,arriere],[x+R+b,y,arriere],[x+R+b,y,z1],[x-R-b,y,z1],basP,basP,basP,basP,sombre);
+    for(const s of [-1,1]) {
+      const U=x+s*R,V=U+s*b;
+      m.pan([U,y,z1],[V,y,z1],[V,y,z0],[U,y,z0],basP,basP,basP,basP,sombre);
+    }
   }
   const e = -evase; if (!cintre) m.pan([x - R - e, y - e, z1], [x + R + e, y - e, z1], [x + R + e, y + H + e, z1], [x - R - e, y + H + e, z1], Z, Z, Z, Z, f);
   else { m.pan([x - R, y, z1], [x + R, y, z1], [x + R, y + H, z1], [x - R, y + H, z1], Z, Z, Z, Z, f); for (let i = 1; i < L.length - 2; i++) if (L[i][1] >= H && L[i + 1][1] >= H) m.facette(P(L[i], z1, 0), P(L[i + 1], z1, 0), [x, y + H, z1], Z, Z, Z, f, f, f); }
@@ -83,8 +120,8 @@ export function porteCreusee(B, x, l, h, coul, cadre) {
 function basDePorte(B, x, l, h, coul, pierre, creuse, g, t) {
   const d = B.d, R = l / 2, k = 0.26, z = creuse ? -0.24 : 0.03, e = creuse ? 0.1 : 0.2, haut = (n) => 0.24 + 0.17 * Math.abs(Math.sin(n * 2.7 + g * 9)); // assises de tailles mêlées
   for (const s of [-1, 1]) {
-    d.lointain((m) => m.boite(x + s * (R + k / 2), 0, e / 2, k, h, e, ton(pierre, 0.8), { haut: pierre, faces: 'EOS' }));
-    d.seul((m) => { for (let y = 0, n = s + 3; y < h - 0.02; n += 2) { let q = Math.min(haut(n), h - y); if (h - y - q < 0.12) q = h - y; const w = k + (Math.sin(n * 3.1 + t * 7) > 0.1 ? 0.07 : 0), v = 0.012 * Math.sin(n * 7.7 + g * 20); m.boite(x + s * (R + w / 2), y + 0.004, e / 2 + v / 2, w, q - 0.008, e + v, ton(veine(pierre, n, g), y < 0.3 ? 0.72 : 0.95), { haut: veine(pierre, n, g), faces: 'EOS', arr: 0.022 }); y += q; } });
+    d.lointain((m) => m.boite(x + s * (R + k / 2), 0, e / 2, k, h, e, ton(pierre, 0.8), { haut: pierre, faces: 'EOS', plein: true }));
+    d.seul((m) => { for (let y = 0, n = s + 3; y < h - 0.02; n += 2) { let q = Math.min(haut(n), h - y); if (h - y - q < 0.12) q = h - y; const w = k + (Math.sin(n * 3.1 + t * 7) > 0.1 ? 0.07 : 0), v = 0.012 * Math.sin(n * 7.7 + g * 20); m.boite(x + s * (R + w / 2), y + 0.004, e / 2 + v / 2, w, q - 0.008, e + v, ton(veine(pierre, n, g), y < 0.3 ? 0.72 : 0.95), { haut: veine(pierre, n, g), faces: 'EOS', plein: true, arr: 0.022 }); y += q; } });
   }
   d.seul((m) => marcheUsee(m, x, 0, 0.17 + z * 0.5, l + 0.5, 0.12, 0.5 - z, ton(pierre, 0.9))); d.lointain((m) => m.boite(x, 0, 0.2, l + 0.7, 0.12, 0.42, ton(pierre, 0.95), { faces: 'SH' }));
   d.seul((m) => ais(m, x, R, z, coul, g, (q) => 0.115 + 0.012 * Math.abs(q), () => h, 0.6));
@@ -116,14 +153,20 @@ function ais(m, x, R, z, coul, g, bas, tete, pied) {
 }
 /** Arc de pierre : voussoirs séparés par de vrais joints, dont le nu bouge ; de loin, une bande. */
 export function arcDePierre(m, { x, hn, R, S, z, ep, blocs, coul, simple = coul }) {
-  const p = (t, r, zz) => { const a = PI * (1 - t); return [x + Math.cos(a) * r, hn + Math.sin(a) * r, zz]; }, n = (t, s = 1) => { const a = PI * (1 - t); return [s * Math.cos(a), s * Math.sin(a), 0]; }, dt = 0.004;
+  const p = (t, r, zz) => { const a = PI * (1 - t); return [x + Math.cos(a) * r, hn + Math.sin(a) * r, zz]; }, n = (t, s = 1) => { const a = PI * (1 - t); return [s * Math.cos(a), s * Math.sin(a), 0]; };
   m.seul((q) => {
     for (let i = 0; i < blocs; i++) {
-      const c = coul(i), v = 0.014 * Math.sin(i * 7.3 + x * 3), Zv = z + ep + v, S1 = S + 0.02 * Math.sin(i * 4.9 + x), b = 0.018, cb = ton(c, 0.8), t0 = i / blocs + dt, t1 = (i + 1) / blocs - dt, bt = b / ((R + S) / 2) / PI, sub = 2;
+      const c = coul(i), v = 0.005 * Math.sin(i * 7.3 + x * 3), Zv = z + ep + v, S1 = S + 0.007 * Math.sin(i * 4.9 + x), b = 0.009, cb = ton(c, 0.77), t0 = i / blocs, t1 = (i + 1) / blocs, bt = b / ((R + S) / 2) / PI, sub = 2;
       for (let j = 0; j < sub; j++) { const u = t0 + (t1 - t0) * (j / sub), w = t0 + (t1 - t0) * ((j + 1) / sub), ui = j ? u : u + bt, wi = j < sub - 1 ? w : w - bt; q.pan(p(ui, R + b, Zv), p(wi, R + b, Zv), p(wi, S1 - b, Zv), p(ui, S1 - b, Zv), Z, Z, Z, Z, c); q.pan(p(u, R, Zv - b), p(w, R, Zv - b), p(wi, R + b, Zv), p(ui, R + b, Zv), n(u, -1), n(w, -1), Z, Z, cb, cb, c, c); q.pan(p(u, S1, Zv - b), p(w, S1, Zv - b), p(wi, S1 - b, Zv), p(ui, S1 - b, Zv), n(u), n(w), Z, Z, c); q.pan(p(u, R, z), p(w, R, z), p(w, R, Zv - b), p(u, R, Zv - b), n(u, -1), n(w, -1), n(w, -1), n(u, -1), ton(c, 0.6), ton(c, 0.6), cb, cb); q.pan(p(u, S1, z), p(w, S1, z), p(w, S1, Zv - b), p(u, S1, Zv - b), n(u), n(w), n(w), n(u), cb); }
-      for (const [t, ti, s] of [[t0, t0 + bt, -1], [t1, t1 - bt, 1]]) { const a = PI * (1 - t), N = [-s * -Math.sin(a), -s * Math.cos(a) * 1, 0], K = ton(c, 0.45); q.pan(p(t, R, Zv - b), p(t, S1, Zv - b), p(ti, S1 - b, Zv), p(ti, R + b, Zv), N, N, Z, Z, cb, cb, c, c); q.pan(p(t, R, z), p(t, S1, z), p(t, S1, Zv - b), p(t, R, Zv - b), N, N, N, N, K, K, cb, cb); }
+      // Le dos suit les mêmes subdivisions que l'intrados.
+      const arriere = [0,0,-1];
+      for(let j=0;j<sub;j++) {
+        const a=t0+(t1-t0)*j/sub,b=t0+(t1-t0)*(j+1)/sub;
+        q.pan(p(a,R,z),p(b,R,z),p(b,S1,z),p(a,S1,z),arriere,arriere,arriere,arriere,ton(c,.9));
+      }
+      for (const [t, ti, s] of [[t0, t0 + bt, -1], [t1, t1 - bt, 1]]) { const a = PI * (1 - t), N = [-s * -Math.sin(a), -s * Math.cos(a) * 1, 0], K = ton(c, 0.72); q.pan(p(t, R, Zv - b), p(t, S1, Zv - b), p(ti, S1 - b, Zv), p(ti, R + b, Zv), N, N, Z, Z, cb, cb, c, c); q.pan(p(t, R, z), p(t, S1, z), p(t, S1, Zv - b), p(t, R, Zv - b), N, N, N, N, K, K, cb, cb); }
     }
-    for (let i = 0; i < 12; i++) q.pan(p(i / 12, R + 0.02, z + ep * 0.72), p((i + 1) / 12, R + 0.02, z + ep * 0.72), p((i + 1) / 12, S - 0.02, z + ep * 0.72), p(i / 12, S - 0.02, z + ep * 0.72), Z, Z, Z, Z, de(0x6b5a45, 'terre')); // mortier au fond des joints
+    // Les lits radiaux coïncident. Le chanfrein de chaque pierre dessine le joint.
   });
   m.lointain((q) => { for (let i = 0; i < blocs; i++) { const u = i / blocs, v = (i + 1) / blocs; q.quad(p(u, R, z + ep), p(v, R, z + ep), p(v, S, z + ep), p(u, S, z + ep), simple(i)); } });
 }

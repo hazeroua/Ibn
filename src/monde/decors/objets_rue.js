@@ -42,7 +42,27 @@ export function auvent_ilot(A, { l = 3.4, p = 2.6, h = 2.5, couleur, raies = nul
   A.poser(0, 0, -p * 0.5); toile(A, { l, p, h: c.map((q) => q[2]), couleur, raies, pan: 0.16 }); A.fin(); corde(A, [-l * 0.48, h - 0.25, p * 0.48], [l * 0.48, h - 0.2, p * 0.48], 0.12);
 }
 /** Appentis de toile accroché au mur, tenu devant par deux perches. */
-export function appentis(A, { l = 1.9, p = 1.0, h = 2.65, couleur, raies = null } = {}) { for (const s of [-1, 1]) { perche(A, [s * l * 0.48, h - 0.75, 0.02], [s * l * 0.48, h - 0.38, p], 0.022); } A.matiere(m.bois).tube([[-l * 0.52, h, 0.03, 0.022], [l * 0.52, h, 0.03, 0.022]], 6, BOIS); toile(A, { l, p, h: [h, h, h - 0.36, h - 0.36], creux: 0.1, couleur, raies, pan: 0.09 }); }
+export function appentis(A, { l=1.9, p=1, h=2.65, couleur, raies=null, libre=false, plancher }={}) {
+  for (const s of [-1,1]) {
+    const x = s*l*.48;
+    if (libre) {
+      perche(A,[x,-.06,.02],[x,h+.07,.02],.057);
+      perche(A,[x,h-.44,.02],[x-s*.38,h,.03],.031);
+      perche(A,[x,h,.02],[x,h-.37,p],.033);
+    }
+    perche(A,[x,h-.75,.02],[x,h-.38,p],.022);
+  }
+  A.matiere(m.bois).tube([[-l*.52,h,.03,.022],[l*.52,h,.03,.022]],6,BOIS);
+  toile(A,{l,p,h:[h,h,h-.36,h-.36],creux:.1,couleur,raies,pan:.09});
+  if (!plancher) return;
+  // Traverses posées sur le pavé, longues planches jointives, rive irrégulière.
+  const [u,L,P,H] = plancher, n = A.finesse > 1 ? 1 : Math.ceil(P/.22);
+  A.matiere(m.bois);
+  for (const t of [-.483,-.16,.16,.483])
+    A.boite(u+t*L,-.05,P/2,.132,H-.012,P-.06,BOIS,{fil:'z'});
+  for (let i=0;i<n;i++)
+    A.boite(u+.008*Math.cos(i*7),H-.062,(i+.5)*P/n,L,.062,P/n-.002,ton(BOIS,.98+.11*Math.cos(i*5)));
+}
 /** Toile tendue en travers de la rue, d'un mur à l'autre (l : largeur de la rue), déchirée, à l'ombre dessous. */
 export function toile_rue(A, { l = 3.4, p = 2.4, h = 3.9, couleur, raies = null } = {}) {
   A.poser(0, 0, -p / 2); toile(A, { l: l * 0.94, p, h: [h, h + 0.3, h - 0.15, h + 0.2], creux: 0.42, couleur, raies }); A.fin();
@@ -66,9 +86,18 @@ export function banc_rue(A, { l = 1.4 } = {}) { A.matiere(m.bois).boite(0, 0.4, 
 
 // ——— Ce qui pend ———
 /** Corde ou perche chargée, le long du mur (z = 0,18) ou en travers. quoi(A, i, x, y) pose chaque pendant, crochet en y. */
-const pendre = (A, { l, h, n, z = 0.18, bois = false, creux = 0.1 }, quoi) => { if (bois) { A.matiere(m.bois).tube([[-l * 0.54, h, z, 0.02], [l * 0.54, h + 0.03, z, 0.018]], 6, BOIS); for (const s of [-1, 1]) A.tube([[s * l * 0.4, h, z, 0.012], [s * l * 0.4, h + 0.16, 0, 0.012]], 4, FER); } else corde(A, [-l / 2, h, z], [l / 2, h, z], creux); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; quoi(A, i, (t - 0.5) * l + A.r(-0.03, 0.03), h - (bois ? 0 : creux * Math.sin(t * Math.PI)), z); } };
+const pendre = (A, { l, h, n, z = 0.18, bois = false, creux = 0.1 }, quoi) => { if (bois) { A.matiere(m.bois).tube([[-l * 0.54, h, z, 0.02], [l * 0.54, h + 0.03, z, 0.018]], 6, BOIS); for (const s of [-1, 1]) A.tube([[s * l * 0.4, h, z, 0.012], [s * l * 0.4, h + 0.16, 0, 0.012]], 4, FER); } else {
+  corde(A, [-l / 2, h, z], [l / 2, h, z], creux);
+  for(const s of [-1,1]) A.matiere(m.bois).tube([[s*l/2,h+.015,-.09,.016],[s*l/2,h,z+.018,.013]],5,BOIS);
+} for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; quoi(A, i, (t - 0.5) * l + A.r(-0.03, 0.03), h - (bois ? 0 : creux * Math.sin(t * Math.PI)), z); } };
 /** Écheveaux qui sèchent, teints du matin. */
-export function fil_echeveaux(A, { l = 2, h = 2.5, n = 8, z = 0.18, teintes = TEINTS, bois = true } = {}) { const c0 = Math.floor(A.r(0, teintes.length)); pendre(A, { l, h, n, z, bois }, (A, i, x, y, z) => { A.poser(x, 0, z, A.r(-0.4, 0.4)); O.echeveau(A, { couleur: teintes[(c0 + (i >> 1)) % teintes.length], pendu: y }); A.fin(); }); }
+export function fil_echeveaux(A, { l = 2, h = 2.5, n = 8, z = 0.18, teintes = TEINTS, bois = true, libre = false } = {}) {
+  if (libre) for (const s of [-1,1]) {
+    const x = s*l*.4;
+    perche(A,[x,-.06,.02],[x,h+.18,0],.045);
+    perche(A,[x,h-.19,.015],[x,h+.02,z],.024);
+  }
+  const c0 = Math.floor(A.r(0, teintes.length)); pendre(A, { l, h, n, z, bois }, (A, i, x, y, z) => { A.poser(x, 0, z, A.r(-0.4, 0.4)); O.echeveau(A, { couleur: teintes[(c0 + (i >> 1)) % teintes.length], pendu: y }); A.fin(); }); }
 /** Robes, burnous, étoffes sur une perche. */
 export function robes(A, { l = 1.8, h = 2.15, n = 4, z = 0.2, teintes = [...LAINES, ...TEINTS], avant = 1.1 } = {}) { pendre(A, { l, h, n, z, bois: true }, (A, i, x, y, z) => { A.poser(x, 0, z, A.r(-0.12, 0.12)); O.tissu_pendu(A, { l: (l / n) * 1.02, h: y, avant: avant * A.r(0.75, 1.1), arriere: 0.35, couleur: ton(A.parmi(teintes), 1.35), raies: A.r() < 0.5 ? 0x9a8a68 : null }); A.fin(); }); }
 /** Peau brute : contour de bête, pattes, bord recroquevillé. */
@@ -78,7 +107,8 @@ export function pile_peaux(A, { n = 7, l = 0.95 } = {}) { for (let i = 0; i < n;
 /** Chapelets d'ail, d'oignons, courges sèches et bottes d'herbes, sur une corde. */
 export function chapelets(A, { l = 1.6, h = 2.35, n = 6, z = 0.16 } = {}) {
   pendre(A, { l, h, n, z }, (A, i, x, y, z) => { const t = (i + Math.floor(A.r(0, 2))) % 3;
-    if (t === 0) { const c = A.parmi([0xa89a80, 0x8a5a34]); for (let j = 0; j < (A.finesse > 1 ? 5 : 9); j++) A.matiere(m.ivoire).masse(x + 0.045 * Math.sin(j * 2.4), y - 0.12 - j * (A.finesse > 1 ? 0.11 : 0.062), z + 0.04 * Math.cos(j * 2.4), 0.042, 0.038, 0.042, ton(c, A.r(0.8, 1.15)), { n: 6 }); }
+    A.matiere(m.cuir).tube([[x,y+.009,z,.006],[x,y-(t===0 ? .632 : .067),z,.006]],4,CORDE);
+    if (t === 0) { const c = A.parmi([0xa89a80, 0x8a5a34]); for (let j = 0; j < (A.finesse > 1 ? 5 : 9); j++) A.matiere(m.ivoire).masse(x + 0.028 * Math.sin(j * 2.4), y - 0.12 - j * (A.finesse > 1 ? 0.11 : 0.062), z + 0.028 * Math.cos(j * 2.4), 0.042, 0.038, 0.042, ton(c, A.r(0.8, 1.15)), { n: 6 }); }
     else if (t === 1) { A.matiere(m.poil); for (let j = 0; j < (A.finesse > 1 ? 7 : 16); j++) { const a = A.r(0, PI2), q = 0.1 * A.r(); A.tube([[x, y - 0.04, z, 0.004], [x + Math.cos(a) * q * 0.4, y - 0.22, z + Math.sin(a) * q * 0.4, 0.008 + 0.006 * A.finesse], [x + Math.cos(a) * q, y - A.r(0.38, 0.52), z + Math.sin(a) * q, 0.012]], 3, ton(A.parmi([0x55602f, 0x6e6a38, 0x7a5c52]), A.r(0.7, 1.15)), { sub: 1 }); } }
     else A.matiere(m.bois).tour(x, y - 0.44, z, [[0, 0], [0.08, 0.03], [0.1, 0.1], [0.06, 0.18], [0.035, 0.26], [0.04, 0.32], [0.012, 0.4]], 10, A.parmi([0x8a6a38, 0x7a5228]), { sub: 2 }); });
 }
@@ -141,4 +171,27 @@ export function poissons(A, { k = 0.3, n = 12 } = {}) { A.matiere(m.tapis).tour(
 /** Melons et pastèques en tas : peau rayée, écrasés sous leur poids, queue sèche. */
 export function melons(A, { n = 12, k = 0.42 } = {}) { let i = 0; for (let e = 0; i < n; e++) { const l = Math.max(1, Math.round((n - i) * 0.6)); for (let j = 0; j < l && i < n; j++, i++) { const a = (j / l) * PI2 + e, q = l > 1 ? k * (1 - e * 0.42) * (j % 2 ? 0.9 : 0.5) : 0, r = A.r(0.1, 0.14), v = A.r() < 0.6, g = A.r(0, 9); A.poser(Math.cos(a) * q, r * 0.9 + e * 0.17, Math.sin(a) * q, A.r(0, 6), A.r(-0.6, 0.6), A.r(-0.6, 0.6)); const [N, V] = [[16, 10], [12, 8], [7, 4]][A.finesse]; A.matiere(m.cuir).nappe(N, V, (u, w) => { const b = -u * PI2, t = (w - 0.5) * Math.PI, c = Math.cos(t) * r * (1 + (v ? 0 : 0.035 * Math.cos(b * 10))); return [Math.cos(b) * c, Math.sin(t) * r * (v ? 1.18 : 0.86), Math.sin(b) * c]; }, (x, y, z, u) => (v ? meler(0x2c3a1e, 0x66743c, lisse(-0.2, 0.5, Math.sin(u * PI2 * 9 + 1.4 * fbm(y * 14 + g, u * 6, 2)))) : ton(0x9a8248, 0.8 + 0.25 * Math.cos(u * PI2 * 10))), { fermeU: true }); A.tube([[0, r * 0.85, 0, 0.008], [0.01, r * 0.85 + 0.05, 0.01, 0.005]], 4, 0x5a5230); A.fin(); } } }
 /** Pot de terre et son arbuste : basilic, myrte, jeune oranger. */
-export function pot_vert(A, { t = 1, h = 0.55 } = {}) { met(A, 'pot', 0, 0, 0, null, { t: 1.35 * t }); A.poser(0, 0.24 * t, 0); const n = A.finesse > 1 ? 60 : 170; A.matiere(m.poil); for (let i = 0; i < 4; i++) A.tube([[0, 0, 0, 0.012], [A.r(-0.1, 0.1), h * 0.75, A.r(-0.1, 0.1), 0.006]], 4, 0x4a3a28); for (let i = 0; i < n; i++) { const a = A.r(0, PI2), b = A.r(-0.5, 1.4), q = h * 0.42 * Math.cbrt(A.r(0.25, 1)), x = Math.cos(a) * Math.cos(b) * q, y = h * 0.55 + Math.sin(b) * q, z = Math.sin(a) * Math.cos(b) * q, e = (A.finesse > 1 ? 0.13 : 0.075) * A.r(0.8, 1.3), c = Math.cos(a), s = Math.sin(a); A.nappe(1, 2, (u, v) => { const w = (0.25 + Math.sin(v * Math.PI)) * (u - 0.5) * e, f = v * e * 1.7; return [x - s * w + c * f * 0.8, y + f * 0.6 - 2.5 * f * f, z + c * w + s * f * 0.8]; }, ton(A.parmi([0x3a4a22, 0x4c5c2c, 0x2f3f20]), A.r(0.75, 1.3)), { envers: true }); } A.fin(); }
+export function pot_vert(A,{t=1,h=.55}={}) {
+  met(A,'pot',0,0,0,null,{t:1.35*t});
+  A.poser(0,.24*t,0);
+  const loin=A.finesse>1, n=loin?9:19;
+  A.matiere(m.poil);
+  // Même formule pour les deux bouts du rameau et la naissance
+  // de chaque feuille. Les pousses partent de la terre du pot.
+  A.tube([[0,-.071,0,.026],[0,h*.35,0,.014],[0,h*.81,0,.006]],5,0x514333);
+  for(let i=0;i<n;i++) {
+    const a=2.39996*i,b=(i+.5)/n,u=Math.cos(a),v=Math.sin(a);
+    const r=h*(.41-.26*b),y=h*(.08+.48*b),dy=h*(.21+.19*b);
+    A.tube([[0,y,0,.008],[u*r,y+dy,v*r,.003]],3,0x55482c);
+    const m=loin?6:7;
+    for(let j=0;j<m;j++) {
+      const q=.23+.77*(j+1)/m, d=a+(j%2?1:-1)*A.r(.5,1.3);
+      const c=Math.cos(d),s=Math.sin(d),e=(loin ? .132 : .082)*A.r(.8,1.25);
+      A.nappe(1,2,(U,V)=>{
+        const w=(.08+Math.sin(V*Math.PI))*(.5-U)*e,f=V*e*1.65;
+        return [r*u*q-s*w+c*f*.8,y+dy*q+f*.68-2.8*f*f,r*v*q+c*w+s*f*.8];
+      },ton(A.parmi([0x3a4a22,0x4c5c2c,0x2f3f20]),A.r(.75,1.3)),{envers:true});
+    }
+  }
+  A.fin();
+}

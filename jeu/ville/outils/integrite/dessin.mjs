@@ -25,21 +25,24 @@ export function lire(prefixe,source) {
     };
   }
   function* surfaces(loin=false){
-    for(const [nom,debut,faces,T,place,pas,n] of d.lots){
-      if((debut>0)!==loin)continue;
+    for(const [nom,debut,faces,T,place,pas,n,,,entree,,,simple] of d.lots){
+      if((debut>0||nom.startsWith("Series/")&&(simple??entree>0))!==loin)continue;
       for(const [matiere,offset,N,L] of faces){
         if(!N||place>=0&&!pas)continue;
         const P=tableau(offset,N*3),I=L?tableau(offset+12*N,L,Int32Array):Int32Array.from({length:N},(_,i)=>i);
-        const origine=noms.get(nom)||matiere||nom.split('/')[0];
+        const origine=noms.get(nom.replace(/_haut$/,''))||matiere||nom.split('/')[0];
         for(let j=0;j<n;j++){
           const m=place<0?T:tableau(place+4*j*pas,12);
           const x=m[3]+(place<0?0:T[3]),y=m[7]+(place<0?0:T[7]),z=m[11]+(place<0?0:T[11]);
-          yield {P,I,m,x,y,z,offset,matiere,nom,origine,j};
+          yield {P,I,m,x,y,z,offset,matiere,nom,origine,j,pavage:matiere==='menu'?terrain:null};
         }
       }
     }
   }
-  return {...d,terrain,surfaces,solPays:dehors};
+  function matrice(l,i) {
+    return l[4]<0?l[3]:tableau(l[4]+4*i*l[5],12);
+  }
+  return {...d,terrain,surfaces,matrice,solPays:dehors,cintres:(d.cintres??[]).map(([o,n])=>tableau(o,3*n))};
 }
 export function racine(parents,i){
   while(parents[i]!==i)i=parents[i]=parents[parents[i]];
@@ -70,13 +73,24 @@ export function decouper({P,I}){
   for(let i=0;i<n;i++)groupes.get(racine(parents,i))?.ids.push(i*3);
   return [...groupes.values()];
 }
-export function monde({P,m,x,y,z}) {
+export function monde({P,m,x,y,z,pavage}) {
   const p=new Float32Array(P.length);
   for(let i=0;i<P.length;i+=3){
     const a=P[i],b=P[i+1],c=P[i+2];
     p[i]=m[0]*a+m[1]*b+m[2]*c+x;
     p[i+1]=m[4]*a+m[5]*b+m[6]*c+y;
     p[i+2]=m[8]*a+m[9]*b+m[10]*c+z;
+  }
+  // menu.gdshader reconstruit chaque brin sur le pavage, à sa pleine
+  // taille de près. Ne pas réutiliser l'altitude de l'ancien semis.
+  if(pavage){
+    const L=Math.hypot(m[1],m[5],m[9]);
+    if(L>1e-8)for(let i=0;i<p.length;i+=3){
+      const h=((p[i]-x)*m[1]+(p[i+1]-y)*m[5]+(p[i+2]-z)*m[9])/L;
+      const t=Math.max(0,Math.min(1,(h-.004)/.01));
+      const sol=pavage(p[i],p[i+2]);
+      if(Number.isFinite(sol))p[i+1]=sol+h-.002-.004*t*t*(3-2*t);
+    }
   }
   return p;
 }

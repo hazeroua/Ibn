@@ -175,6 +175,24 @@ export class Chantier {
     this.solides.push(b); this.collisions?.ajouterBoite(b);
     return this;
   }
+  // Conserver l'enveloppe utilisée pour le placement des petites scènes.
+  // Les contacts fins exportés ne doivent pas changer le tirage de toute la rue.
+  contacts(reservation, boites) {
+    if (!this.collisions?.contact) {
+      for (const b of boites) this.solide(...b);
+      return;
+    }
+    const monde = ([x,y,z,lx,ly,lz]) => {
+      const p=this.monde(x,y,z);
+      return {x:p.x,y:p.y,z:p.z,lx,ly,lz,rotY:p.angle,marchable:true};
+    };
+    if (reservation) {
+      const b=monde(reservation);
+      this.solides.push(b);
+      this.collisions.reserver(b);
+    }
+    for (const b of boites) this.collisions.contact(monde(b));
+  }
   /** Laisse passer une part de lumière à travers la dernière boîte posée (lattis, oculus, claustra). */
   ajoure(part) { this.solides[this.solides.length - 1].jour = part; return this; }
   /** Source de lumière fixe (point local, force en candelas) : prise en compte par la carte de lumière. */

@@ -16,7 +16,7 @@ const cuite = (nom, profil) => (A, { couleur = A.parmi(TERRES), t = 1, plein = n
   if (plein) { A.poser(0, H * 0.8, 0); if (plein === 'eau') eau(A, { k: R * 0.62 }); else contenu(A, { quoi: plein, k: R * 0.66 }); A.fin(); } A.fin();
 };
 export const jarre = cuite('jarre', [[0.07, 0], [0.11, 0.18], [0.1, 0.24], [0.08, 0.31]]), bouteille = cuite('bouteille', [[0.05, 0], [0.09, 0.12], [0.03, 0.26], [0.035, 0.34]]), pot = cuite('pot_evase', [[0.08, 0], [0.13, 0.22]]);
-export function eau(A, { k = 0.2, y = 0 } = {}) { A.matiere(m.oeil).nappe(16, 2, (u, v) => [Math.cos(u * PI2) * k * v, y, Math.sin(u * PI2) * k * v], 0x1a1c1a, { envers: true }); }
+export function eau(A, { k = 0.2, y = 0 } = {}) { A.matiere(m.oeil).nappe(16, 2, (u, v) => [Math.cos(u * PI2) * k * v, y, Math.sin(u * PI2) * k * v], 0x1a1c1a, { fermeU: true }); }
 /** Grande jarre à provisions, faite par le code pour ses formes : pansue, à anses, épaulée ; cordée, coulures. Grain fin : `terre`, matière de sol, y faisait des poils en lumière rasante. */
 export function grande_jarre(A, { h = A.r(0.75, 1.1), couleur = A.parmi(TERRES), couvercle = A.r() < 0.4, forme = Math.floor(A.r(0, 3)) } = {}) {
   const P = [[[0.14, 0], [0.3, 0.3], [0.35, 0.58], [0.26, 0.83], [0.16, 0.92], [0.19, 1], [0.15, 0.97], [0.13, 0.86]], [[0.1, 0], [0.22, 0.25], [0.27, 0.62], [0.2, 0.82], [0.12, 0.9], [0.15, 1], [0.12, 0.97], [0.1, 0.85]], [[0.2, 0], [0.3, 0.2], [0.33, 0.5], [0.3, 0.78], [0.23, 0.9], [0.26, 1], [0.22, 0.97], [0.2, 0.85]]][forme].map(([a, b]) => [a * h, b * h]), c = ton(couleur, 1), g = A.r(0, 9);
@@ -69,7 +69,31 @@ export function zellige_brise(A, { n = 14, k = 0.3 } = {}) { for (let i = 0; i <
 /** Couffin d'alfa souple à deux anses, affaissé. */
 export function couffin(A, { k = 0.24, h = 0.28, plein = null, couche = false } = {}) { const g = A.r(0, 9); if (couche) A.poser(0, k * 0.8, 0, 0, 1.35); A.matiere(m.tapis).tour(0, 0, 0, [[0, 0.004], [k * 0.75, 0], [k * 0.95, h * 0.35], [k * 1.08, h], [k * 1.04, h - 0.01], [k * 0.9, h * 0.35], [k * 0.7, 0.03], [0, 0.03]], 24, (x, y, z, u) => ton(ALFA, 0.75 + 0.25 * Math.sin(y * 170 + Math.sin(u * 60)) * 0.6 + (Math.abs(y - h * 0.7) < 0.02 ? -0.35 : 0)), { relief: (a, v) => 1 + 0.12 * Math.sin(a * 2 + g) * v }); A.matiere(m.cuir); for (const s of [-1, 1]) A.tube(Array.from({ length: 7 }, (_, i) => { const a = (i / 6) * Math.PI; return [Math.cos(a) * k * 0.45, h - 0.02 + Math.sin(a) * 0.13, s * k * (1.02 + 0.25 * Math.sin(a)), 0.011]; }), A.finesse > 1 ? 3 : 6, ALFA, { corde: 14 }); if (plein) { A.poser(0, h * 0.72, 0); if (typeof plein === 'function') plein(A, k * 0.9); else contenu(A, { quoi: plein, k: k * 0.98, h: 0.09 }); A.fin(); } if (couche) A.fin(); }
 export function panier(A, { plein = null, couvercle = false } = {}) { A.scan('panier') || couffin(A); if (plein) { A.poser(0, 0.14, 0); contenu(A, { quoi: plein, k: 0.09 }); A.fin(); } if (couvercle) { A.poser(0.16, 0, 0.08, 1, 0, 0.3); A.scan('panier_couvercle'); A.fin(); } }
-export function corbeille(A, { plein = null, t = 1.2 } = {}) { A.poser(0, 0, 0).taille(t); A.scan('corbeille') || couffin(A); if (plein) { A.poser(0, 0.06, 0); if (typeof plein === 'function') plein(A, 0.13); else contenu(A, { quoi: plein, k: 0.13, h: 0.05 }); A.fin(); } A.fin(); }
+/** Corbeille basse. Deux parois reliées par le boudin de bord.
+ * Le fond intérieur porte les denrées. Même vannerie que les couffins.
+ * Pas de tirage aléatoire supplémentaire dans une composition de rue. */
+export function corbeille(A, { plein = null, t = 1.2 } = {}) {
+  A.poser(0, 0, 0).taille(t);
+  const loin = A.finesse > 1;
+  const profil = loin
+    ? [[0,0],[.105,0],[.169,.078],[.152,.08],[.119,.043],[0,.043]]
+    : [[0,0],[.086,0],[.112,.006],[.135,.018],[.151,.039],
+      [.161,.068],[.167,.072],[.167,.079],[.161,.084],[.154,.081],
+      [.15,.074],[.144,.046],[.131,.031],[.105,.025],[0,.025]];
+  const depart = A.u.length;
+  A.matiere(m.tapis).tour(0,0,0,profil,32,ALFA,{
+    relief:(a,v)=>1+.026*Math.sin(2*a+.41)+.014*Math.cos(a*3+v)
+  });
+  // Coordonnées développées en mètres, sans couper les brins à chaque pan.
+  for(let i=depart;i<A.u.length;i++)A.u[i]=16+A.u[i]*t;
+  if (plein) {
+    A.poser(0,.039,0);
+    if (typeof plein === 'function') plein(A,.143);
+    else contenu(A,{quoi:plein,k:.145,h:.068});
+    A.fin();
+  }
+  A.fin();
+}
 /** Fruits et légumes en tas : grenades, citrons, oignons, courges. */
 export function fruits(A, { quoi = 'grenade', n = 9, k = 0.13 } = {}) { const q = { grenade: 0.052, citron: 0.036, oignon: 0.036 }[quoi]; let i = 0; for (let e = 0; e < 3 && i < n; e++) for (let j = 0, l = Math.max(1, Math.round((n - i) * 0.62)); j < l && i < n; j++, i++) { const a = (j / l) * PI2 + e, s = l > 1 ? k * (1 - e * 0.35) * A.r(0.35, 1) : 0; A.poser(Math.cos(a) * s, e * q * 1.35 + (quoi === 'citron' ? q * 0.9 : 0), Math.sin(a) * s, A.r(0, 6), quoi === 'citron' ? 1.4 : A.r(-0.5, 0.5)).taille(A.r(0.85, 1.12)); A.scan(quoi, { clair: { grenade: 0.62, citron: 0.6, oignon: 0.75 }[quoi], niveau: Math.max(1, A.finesse) }) || A.masse(0, q, 0, q, q, q, 0x7a3a24); A.fin(); } }
 export function grenade_ouverte(A) { A.matiere(m.cuir).nappe(12, 6, (u, v) => { const a = u * PI2, b = v * 1.5708; return [Math.cos(a) * Math.sin(b) * 0.05, 0.05 - Math.cos(b) * 0.05, Math.sin(a) * Math.sin(b) * 0.05]; }, 0x6a2a1c, { fermeU: true }); A.poser(0, 0.044, 0); A.matiere(m.ivoire); for (let i = 0; i < (A.finesse ? 12 : 26); i++) { const a = A.r(0, PI2), q = 0.045 * Math.sqrt(A.r()); A.masse(Math.cos(a) * q, 0, Math.sin(a) * q, 0.006, 0.006, 0.006, 0x5a120e, { n: 6 }); } A.fin(); }

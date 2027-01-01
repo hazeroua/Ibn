@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ville/outils/photos_volumes.gd" id="1"]
+
+[node name="PhotosIntegrite" type="Node3D"]
+script = ExtResource("1")
+metadata/lieu = "res://ville/lieux/volumes_tunis.json"
+
+[node name="Camera" type="Camera3D" parent="."]
+near = 0.045
+far = 800.0
+

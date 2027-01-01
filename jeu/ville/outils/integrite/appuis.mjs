@@ -67,7 +67,7 @@ export function appuis(d,signaler,sabotage=false){
         }
       }
       const i=pieces.length;
-      b.origine=origine;b.i=i;b.faces=g.faces.length;
+      b.origine=origine;b.i=i;b.faces=g.faces.length;b.lot=s.nom;b.indice=g.faces[0];
       pieces.push(b);
       if(b.y<=terre+.03)appui.add(i);
       if(s.matiere==='bati'){
@@ -139,7 +139,7 @@ export function appuis(d,signaler,sabotage=false){
     const k=racine(parents,a.i);
     if(k===sol||vus.has(k))continue;
     vus.add(k);
-    signaler(1,a.origine,(a.x+a.X)/2,a.y,(a.z+a.Z)/2,Math.max(a.X-a.x,a.Y-a.y,a.Z-a.z));
+    signaler(1,a.origine,(a.x+a.X)/2,a.y,(a.z+a.Z)/2,Math.max(a.X-a.x,a.Y-a.y,a.Z-a.z),[a.lot,a.indice,a.faces,...[a.X-a.x,a.Y-a.y,a.Z-a.z].map(q=>+q.toFixed(3))]);
   }
   for(const [a,nom] of attaches){
     let dist=Infinity;

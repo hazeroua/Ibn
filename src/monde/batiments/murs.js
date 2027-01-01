@@ -43,7 +43,7 @@ function peindre(B, { l, p, h, hp, e, mur, pied, soub, facade, couvre, i = 0 }, 
       { y: Y(0), o: 0.34, v: 3, c: BOUE }, { y: q => 0.07 + 0.045 * Math.sin(q[0] * 1.7 + q[1] * 1.3 + w), o: 0.12, v: 1.6, c: BOUE }, { y: q => 0.13 + 0.06 * Math.sin(q[0] * 1.7 + q[1] * 1.3 + w), o: 0.04, v: 0.4, c: ton(pied, 0.55) }, { y: q => 0.22 + 0.06 * Math.sin(q[0] * 2.3 + q[1] + w), o: 0.03, v: 0.12, c: ton(pied, 0.8) }, { y: q => soub + vague(q) * 0.9, o: 0.004, c: pied, coupe: true }, { y: q => soub + vague(q) * 0.9, o: 0.004, c: ton(mur, 0.8) },
       { y: Y(soub + (h - soub) * 0.35), o: 0, c: moyen }, { y: crete(-0.24), o: -0.012, c: ton(mur, 1.0) },
     ] : [{ y: Y(0), o: 0, c: sombre }, { y: crete(-0.24), o: 0, c: mur }];
-    rangs.push({ y: crete(-0.05), o: -0.035, v: 0.6, c: ton(clair, 1.02) }, { y: crete(0), dedans: e - 0.03, v: 2, s: -1, c: couvre }, { y: Y(h - 0.02), dedans: e + 0.02, v: 0.2, s: -1, c: ton(mur, 0.68) });
+    rangs.push({ y: crete(-0.05), o: -0.035, v: 0.6, c: ton(clair, 1.02) }, { y: crete(0), dedans: e - 0.03, v: 2, s: -1, c: couvre }, { y: Y(h), dedans: e, v: 0.2, s: -1, c: ton(mur, 0.68) });
     peau(m, pts, rangs, l, p, trous);
   });
 }

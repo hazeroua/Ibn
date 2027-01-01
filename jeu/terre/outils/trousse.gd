@@ -64,6 +64,7 @@ func tube(nom: StringName, t: Transform3D, bas: float, haut: float, hauteur: flo
 
 
 func coupole(nom: StringName, t: Transform3D, rayon: float, teinte: Color, cotes := 20, rangs := 7) -> void:
+	var peau := PackedVector3Array()
 	for j in rangs:
 		var f0 := PI / 2.0 * j / rangs
 		var f1 := PI / 2.0 * (j + 1) / rangs
@@ -79,7 +80,27 @@ func coupole(nom: StringName, t: Transform3D, rayon: float, teinte: Color, cotes
 				s[1].append((t.basis * v).normalized())
 				s[2].append(Vector2(atan2(v.z, v.x) * rayon, -asin(clampf(v.y, -1, 1)) * rayon))
 				s[3].append(teinte)
-			s[4].append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+			# Au sommet les deux derniers sommets se rejoignent.
+			var indices := [o, o + 1, o + 2]
+			if j < rangs - 1:
+				indices.append_array([o, o + 2, o + 3])
+			for indice: int in indices:
+				s[4].append(indice)
+				peau.append(s[0][indice])
+			if j == 0:
+				# Fermer au nu du tambour et employer exactement les mêmes
+				# triangles pour les pieds sur le toit et pour la vue.
+				var centre: int = s[0].size()
+				s[0].append(t.origin)
+				s[1].append(-t.basis.y.normalized())
+				s[2].append(Vector2.ZERO)
+				s[3].append(teinte)
+				for indice: int in [centre, o + 1, o]:
+					s[4].append(indice)
+					peau.append(s[0][indice])
+	var coque := ConcavePolygonShape3D.new()
+	coque.set_faces(peau)
+	solides.append([Transform3D.IDENTITY, coque])
 
 
 ## Mur percé d'un arc en plein cintre, centré sur X, épais selon Z. `jambe` : hauteur où l'arc commence.
@@ -112,8 +133,11 @@ func arche(nom: StringName, t: Transform3D, large: float, haut: float, epais: fl
 		var z := Vector3(0, 0, e)
 		var y := Vector3(0, haut, 0)
 		_oriente(nom, t * (x - z), t * (x + z), t * (x + z + y), t * (x - z + y), teinte, t.basis * Vector3(c, 0, 0))
+		# La tête d'une pile ne couvre pas forcément toute la portée,
+		# notamment en pente ou au droit d'une travée ruinée.
+		var r := Vector3(c * rayon, 0, 0)
+		_oriente(nom, t * (x-z), t * (x+z), t * (r+z), t * (r-z), teinte.darkened(.08), t.basis * Vector3.DOWN)
 		if jambe > 0.0:
-			var r := Vector3(c * rayon, 0, 0)
 			var j := Vector3(0, jambe, 0)
 			_oriente(nom, t * (r - z), t * (r + z), t * (r + z + j), t * (r - z + j), teinte.darkened(0.06), t.basis * Vector3(-c, 0, 0))
 	var h := Vector3(0, haut, 0)

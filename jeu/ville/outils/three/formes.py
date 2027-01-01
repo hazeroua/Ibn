@@ -10,8 +10,10 @@ import numpy as np
 from mathutils import Vector
 
 dossier=Path(__file__).resolve().parents[2]/'.banc'
-ville=json.loads((dossier/'tunis.json').read_text(encoding="utf-8"))
-flux=(dossier/'tunis.bin').read_bytes()
+import os
+prefixe="coques0_" if os.environ.get('ETAPE')=='avant' else ''
+ville=json.loads((dossier/(prefixe+'tunis.json')).read_text(encoding="utf-8"))
+flux=(dossier/(prefixe+'tunis.bin')).read_bytes()
 
 def lire(f,n,dtype=np.float32):
     offset,taille=f
@@ -177,92 +179,93 @@ def vider():
 def modele(nom,offset,col):
     s=next(s for s in ville["series"] if s['nom']==nom)
     piece(s['forme'],offset,np.array([1,0,0,0,0,1,0,0,0,0,1,0,*col,0,.68,.21,.08,0]))
-# Même planche que dans la ville. Garder les dimensions et les couleurs
-# de la première instance de chaque variante, alignées sur le banc.
-for variante in range(3):
-    lot=next((s for s in ville["series"] if not s['loin'] and s['nom']==f'tapis long|{variante}'),None)
-    if lot is None:
-        continue
-    instance=lire(lot['lots'][0]['places'],20)[0].copy()
-    m=instance[:12].reshape((3,4))
-    m[:,:3]=np.diag(np.linalg.norm(m[:,:3],axis=0))
-    m[:,3]=0.
-    piece(lot['forme'],[(variante-1)*1.69,0,0],instance)
-ajouter(np.array([[-5,.01,-4],[5,.01,-4],[5,.01,4],[-5,.01,4]]),
-        np.array([[0,2,1],[0,3,2]]),np.full((4,3),[.55,.38,.23]))
-scene.render.resolution_percentage=200
-photo("variantes",[0,.012,0],[.12,5.25,2.1],55)
-scene.render.resolution_percentage=100
-vider()
-# Contrôle de la silhouette de la toison au repos. Export facultatif
-# de fabriquer(0)[0] depuis terre/outils/estive.mjs.
-if (dossier/'mouton.json').exists():
-    mouton=json.loads((dossier/'mouton.json').read_text())
-    sommets=np.array(mouton["sommets"])
-    corps=sommets[:,:3].copy()
-    def doux(a,b,z):
-        k=np.clip((z-a)/(b-a),0,1)
-        return k*k*(3-2*k)
-    def grains(z):
-        u=(z*.1031)%1
-        u*=u+33.33
-        return (u*(u+u))%1
-    def touche(p):
-        xyz=p%1
-        i=np.floor(p)@[1,57,113]
-        x,y,z=(xyz*xyz*(3.-2.*xyz)).T
-        return sum(grains(i+j+57*k+113*l)*(x if j else 1-x)*(y if k else 1-y)*(z if l else 1-z)
-                   for j in [0,1] for k in [0,1] for l in [0,1])
-    a,b=sommets[:,-4:-2].T
-    cou,tete,patte,queue=(a%256)/255,(a//256)/255,(b%256)/255,(b//256)/255
-    laine=(1-tete)*(1-queue)*doux(.21,.36,corps[:,1])*(sommets[:,18]!=6)
-    raccord=4*np.maximum(cou*(1-cou),patte*(1-patte))
-    masse=touche(corps*[19,15,20]+[3.,1.,0.])
-    epaisseur=laine*(.016*doux(.22,.82,masse)-.003+.009*raccord)
-    corps+=sommets[:,3:6]*epaisseur[:,None]
-    corps[:,1]-=laine*(.005+.009*masse)*(1.-sommets[:,4]**2)
-    faces=np.array(mouton['faces']).reshape((-1,3))[:,::-1]
-    peau=ajouter(corps,faces,sommets[:,6:9])
-    peau.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
-    photo('brebis',[0,.52,.07],[-2.15,.21,0],58)
+if __name__ == '__main__':
+    # Même planche que dans la ville. Garder les dimensions et les couleurs
+    # de la première instance de chaque variante, alignées sur le banc.
+    for variante in range(3):
+        lot=next((s for s in ville["series"] if not s['loin'] and s['nom']==f'tapis long|{variante}'),None)
+        if lot is None:
+            continue
+        instance=lire(lot['lots'][0]['places'],20)[0].copy()
+        m=instance[:12].reshape((3,4))
+        m[:,:3]=np.diag(np.linalg.norm(m[:,:3],axis=0))
+        m[:,3]=0.
+        piece(lot['forme'],[(variante-1)*1.69,0,0],instance)
+    ajouter(np.array([[-5,.01,-4],[5,.01,-4],[5,.01,4],[-5,.01,4]]),
+            np.array([[0,2,1],[0,3,2]]),np.full((4,3),[.55,.38,.23]))
+    scene.render.resolution_percentage=200
+    photo("variantes",[0,.012,0],[.12,5.25,2.1],55)
+    scene.render.resolution_percentage=100
     vider()
-modele('jarre grande|0',[0,0,0],[.57,.27,.12])
-modele('jarre grande|1',[.63,0,0],[.53,.39,.2])
-# Modeler un tour et son plateau pour lire les contacts et les anses en ombre.
-bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=1.44,depth=.09,location=(0,-.045,0),rotation=(radians(90),0,0))
-plateau=bpy.context.object
-biseau=plateau.modifiers.new('Chant du tour','BEVEL')
-biseau.width=.012
-biseau.segments=4
-photo("poteries",[0,.4,0],[.52,.47,1.56],68)
-vider()
-puits=[d for d in ville['decors'] if d['nom']=='le puits des jardiniers' and d['pres'] and d['genre']=='decor']
-x,y,z=[puits[0][q] for q in 'xyz']
-for d in puits:
-    piece(d['f'],[x,y,z])
-sol(x,z)
-photo('puits',[x,y+.88,z],[1.19,.47,2.92],77)
-vider()
-linge=next(d for d in ville['decors'] if d['nom']=='le linge des voisines' and d['pres'])
-piece(linge['f'],[0,0,0])
-p=lire(linge['f']['pos'],3)
-c=(p.max(axis=0)+p.min(axis=0))/2
-photo('lessive',c,[.95,.16,3.8] if np.ptp(p[:,0])>np.ptp(p[:,2]) else [3.8,.16,.95],66)
-vider()
-cadres=json.loads((dossier.parent/'lieux/formes_tunis.json').read_text())
-liaisons=json.loads((dossier/'liaisons.json').read_text())['changements']
-for indice,m in enumerate(ville['morceaux'],1):
-    if m['genre']!='bati' or not m['pres']:
-        continue
-    f=m['pres']
-    p=lire(f['pos'],3)+[m['x'],ville['sol'],m['z']]
-    if all(np.linalg.norm(p-cible,axis=1).min()>4 for _,cible,_,_ in cadres):
-        continue
-    liaison=liaisons.get('Quartiers/pres_'+str(indice),{}).get('0',{})
-    piece(f,[m['x'],ville['sol'],m['z']],liaison=liaison)
-for q in ville['morceaux']:
-    if q['genre']=='toile' and q['pres']:
-        piece(q['pres'],[q['x'],ville['sol'],q['z']])
-for nom,cible,recul,angle in cadres:
-    if nom in ("tapis","tapis_8m","fanion","coussin","marches","pilier"):
-        photo(nom,cible,recul,angle)
+    # Contrôle de la silhouette de la toison au repos. Export facultatif
+    # de fabriquer(0)[0] depuis terre/outils/estive.mjs.
+    if (dossier/'mouton.json').exists():
+        mouton=json.loads((dossier/'mouton.json').read_text())
+        sommets=np.array(mouton["sommets"])
+        corps=sommets[:,:3].copy()
+        def doux(a,b,z):
+            k=np.clip((z-a)/(b-a),0,1)
+            return k*k*(3-2*k)
+        def grains(z):
+            u=(z*.1031)%1
+            u*=u+33.33
+            return (u*(u+u))%1
+        def touche(p):
+            xyz=p%1
+            i=np.floor(p)@[1,57,113]
+            x,y,z=(xyz*xyz*(3.-2.*xyz)).T
+            return sum(grains(i+j+57*k+113*l)*(x if j else 1-x)*(y if k else 1-y)*(z if l else 1-z)
+                       for j in [0,1] for k in [0,1] for l in [0,1])
+        a,b=sommets[:,-4:-2].T
+        cou,tete,patte,queue=(a%256)/255,(a//256)/255,(b%256)/255,(b//256)/255
+        laine=(1-tete)*(1-queue)*doux(.21,.36,corps[:,1])*(sommets[:,18]!=6)
+        raccord=4*np.maximum(cou*(1-cou),patte*(1-patte))
+        masse=touche(corps*[19,15,20]+[3.,1.,0.])
+        epaisseur=laine*(.016*doux(.22,.82,masse)-.003+.009*raccord)
+        corps+=sommets[:,3:6]*epaisseur[:,None]
+        corps[:,1]-=laine*(.005+.009*masse)*(1.-sommets[:,4]**2)
+        faces=np.array(mouton['faces']).reshape((-1,3))[:,::-1]
+        peau=ajouter(corps,faces,sommets[:,6:9])
+        peau.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
+        photo('brebis',[0,.52,.07],[-2.15,.21,0],58)
+        vider()
+    modele('jarre grande|0',[0,0,0],[.57,.27,.12])
+    modele('jarre grande|1',[.63,0,0],[.53,.39,.2])
+    # Modeler un tour et son plateau pour lire les contacts et les anses en ombre.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=1.44,depth=.09,location=(0,-.045,0),rotation=(radians(90),0,0))
+    plateau=bpy.context.object
+    biseau=plateau.modifiers.new('Chant du tour','BEVEL')
+    biseau.width=.012
+    biseau.segments=4
+    photo("poteries",[0,.4,0],[.52,.47,1.56],68)
+    vider()
+    puits=[d for d in ville['decors'] if d['nom']=='le puits des jardiniers' and d['pres'] and d['genre']=='decor']
+    x,y,z=[puits[0][q] for q in 'xyz']
+    for d in puits:
+        piece(d['f'],[x,y,z])
+    sol(x,z)
+    photo('puits',[x,y+.88,z],[1.19,.47,2.92],77)
+    vider()
+    linge=next(d for d in ville['decors'] if d['nom']=='le linge des voisines' and d['pres'])
+    piece(linge['f'],[0,0,0])
+    p=lire(linge['f']['pos'],3)
+    c=(p.max(axis=0)+p.min(axis=0))/2
+    photo('lessive',c,[.95,.16,3.8] if np.ptp(p[:,0])>np.ptp(p[:,2]) else [3.8,.16,.95],66)
+    vider()
+    cadres=json.loads((dossier.parent/'lieux/formes_tunis.json').read_text())
+    liaisons=json.loads((dossier/'liaisons.json').read_text())['changements']
+    for indice,m in enumerate(ville['morceaux'],1):
+        if m['genre']!='bati' or not m['pres']:
+            continue
+        f=m['pres']
+        p=lire(f['pos'],3)+[m['x'],ville['sol'],m['z']]
+        if all(np.linalg.norm(p-cible,axis=1).min()>4 for _,cible,_,_ in cadres):
+            continue
+        liaison=liaisons.get('Quartiers/pres_'+str(indice),{}).get('0',{})
+        piece(f,[m['x'],ville['sol'],m['z']],liaison=liaison)
+    for q in ville['morceaux']:
+        if q['genre']=='toile' and q['pres']:
+            piece(q['pres'],[q['x'],ville['sol'],q['z']])
+    for nom,cible,recul,angle in cadres:
+        if nom in ("tapis","tapis_8m","fanion","coussin","marches","pilier"):
+            photo(nom,cible,recul,angle)

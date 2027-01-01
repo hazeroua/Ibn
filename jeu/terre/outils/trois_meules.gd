@@ -184,10 +184,9 @@ func _oratoire() -> void:
 	pres.arche(&"pierre",_de(q,0,0,-2.71),1.94,2.77,0.5,0.68,1.53,PIERRE)
 	pres.solides.append([_de(q,0,1.35,-2.69),Vector3(1.97,2.74,0.53)])
 	pres.boite(&"terre",_de(q,0,0,-2.92),Vector3(1.52,2.46,0.12),Color("916f52"))
-	pres.boite(&"pierre",_de(q,0,-0.03,0),Vector3(7.86,0.12,5.91),PIERRE,true)
+	pres.boite(&"chaux_lisse",_de(q,0,-0.03,0),Vector3(7.86,0.12,5.91),Color("d4ba91"),true)
 	var eau := _de(q,2.7,0,5.25)
-	pres.tube(&"pierre",eau,0.87,0.95,0.55,24,PIERRE,true,true)
-	pres.tube(&"terre",_de(eau,0,0.55,0),0.77,0.77,0.01,24,Color("48716d"))
+	preload("res://terre/outils/puisage.gd").bassin(pres,eau,.95,.55)
 	_contreforts(q)
 	_tour(q)
 
@@ -456,24 +455,11 @@ func _chantier(atelier: SceneTree) -> void:
 	atelier.call(&"_finir","MeulesGue",t,87.0)
 
 func _margelle(t: Transform3D) -> void:
-	# Deux lits de moellons et un couronnement débordant, polis par les seaux.
-	for j in 3:
-		for i in 18:
-			var a := t.rotated_local(Vector3.UP,(i+j*0.5)*TAU/18)
-			var r := 1.24 if j==2 else 1.19
-			var h := 0.19 if j==2 else 0.41
-			var ton := PIERRE.lightened(0.06*((i+3*j)%4))
-			var o := _de(a,0,j*0.4-0.034,-r)
-			pres.boite(&"pierre",o,Vector3(0.475,h,0.36+0.042*sin(i)),ton,false,0.021)
 	for s: float in [-1,1]:
 		pres.perche(t,Vector3(3.1,2.52,0),Vector3(3.1,3.04,0.18*s),0.063,BOIS)
 	pres.perche(t,Vector3(3.1,2.8,-0.23),Vector3(3.1,2.8,0.23),0.042,BOIS)
 	for j in 5:
 		pres.tube(&"laine",_de(t,3.1,2.21+j*0.045,0),0.147,0.147,0.041,9,LIN,false)
-	var seau := _de(t,0.15,1.08,0)
-	pres.tube(&"bois",seau,0.16,0.21,0.32,12,BOIS,false)
-	for y: float in [0.03,0.26]:
-		pres.tube(&"bois",_de(seau,0,y,0),0.174+y*0.17,0.18+y*0.17,0.038,12,BOIS.darkened(0.46),false)
 
 
 func _chambre(o: Transform3D, d: Vector3, ton: Color) -> void:

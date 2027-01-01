@@ -14,13 +14,19 @@ func _initialize() -> void:
 	t.coupole(&"coupole", Transform3D.IDENTITY, 1.0, Color.WHITE)
 	for nom in t.formes:
 		var s := t.formes[nom]
+		# L'origine appartient au fond plat d'une coupole fermée.
+		# Le centre des extrêmes est intérieur aux trois témoins convexes.
+		var bornes := AABB(s[0][0],Vector3.ZERO)
+		for point: Vector3 in s[0]:
+			bornes = bornes.expand(point)
+		var interieur := bornes.get_center()
 		var faux := 0
 		for i in range(0, s[4].size(), 3):
 			var a: Vector3 = s[0][s[4][i]]
 			var b: Vector3 = s[0][s[4][i + 1]]
 			var c: Vector3 = s[0][s[4][i + 2]]
 			var n := (c - a).cross(b - a)
-			if n.length() > 1e-6 and (n.dot(a + b + c) <= 0.0 or n.dot(s[1][s[4][i]]) <= 0.0):
+			if n.length() > 1e-6 and (n.dot(a + b + c - 3.0 * interieur) <= 0.0 or n.dot(s[1][s[4][i]]) <= 0.0):
 				faux += 1
 		_dire("faces dehors, " + nom, faux == 0, "%d à l'envers sur %d" % [faux, s[4].size() / 3])
 	t = Trousse.new()

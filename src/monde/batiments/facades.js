@@ -25,9 +25,39 @@ const HABITS = {
   niche: [0.7, 1, (B, r, x, l, o, v) => { // niche à lampe : cintrée, carrée, étroite, double ou simple trou
     const y = r.entre(1.2, 1.7), k = r.entre(0.85, 1.15), P = ton(C.pierreClaire, r.entre(0.8, 1)); suie(B, r, x, y + 0.36 * k, r.entre(0.2, 0.42), o.mur);
     const trou = (X, l0, h0) => { if (!E.niche(B, X, y, l0, h0 + l0 / 2, o.mur)) E.fondArc(B.d, X, y, l0, h0, 0.025, C.ombre); }, carre = (X, l0, h0) => E.niche(B, X, y, l0, h0, o.mur, { cintre: false }) || B.d.quad([X - l0 / 2, y, 0.025], [X + l0 / 2, y, 0.025], [X + l0 / 2, y + h0, 0.025], [X - l0 / 2, y + h0, 0.025], C.ombre);
-    if (v === 0) { trou(x, 0.42 * k, 0.3); E.bandeau(B.d, { x, hn: y + 0.3, R: 0.21 * k, S: 0.21 * k + 0.09, z: 0.02, ep: 0.05, blocs: 7, brise: 1, coul: i => ton(P, 0.92 + (i % 2) * 0.1) }); for (const s of [-1, 1]) B.d.boite(x + s * (0.21 * k + 0.045), y, 0.045, 0.09, 0.3, 0.09, ton(P, 0.92)); } else if (v === 1) { carre(x, 0.36 * k, 0.4); B.d.boite(x + 0.02, y + 0.4, 0.05, 0.56, 0.08, 0.12, C.bois); } else if (v === 2) trou(x, 0.2, 0.42 * k); else if (v === 3) { trou(x - 0.17, 0.24, 0.2); trou(x + 0.17, 0.24, 0.2); B.d.boite(x, y - 0.02, 0.05, 0.08, 0.36, 0.1, P); } else { carre(x, 0.26, 0.2); B.d.poutre([x - 0.2, y + 0.18, 0.03], [x, y + 0.36, 0.03], 0.05, C.brique); B.d.poutre([x + 0.2, y + 0.18, 0.03], [x, y + 0.36, 0.03], 0.05, C.brique); }
+    if (v === 0) { trou(x, 0.42 * k, 0.3); E.bandeau(B.d, { x, hn: y + 0.3, R: 0.21 * k, S: 0.21 * k + 0.09, z: 0.02, ep: 0.05, blocs: 7, brise: 1, coul: i => ton(P, 0.92 + (i % 2) * 0.1) }); for (const s of [-1, 1]) B.d.boite(x + s * (0.21 * k + 0.045), y, 0.045, 0.09, 0.3, 0.09, ton(P, 0.92)); } else if (v === 1) { carre(x, 0.36 * k, 0.4); B.d.boite(x + 0.02, y + 0.4, 0.05, 0.56, 0.08, 0.12, C.bois); } else if (v === 2) trou(x, 0.2, 0.42 * k); else if (v === 3) { trou(x - 0.17, 0.24, 0.2); trou(x + 0.17, 0.24, 0.2); B.d.boite(x, y - 0.02, 0.05, 0.08, 0.36, 0.1, P); } else {
+      if(!E.niche(B,x,y,.31,.41,o.mur,{prof:.092,fond:ton(o.mur,.3)}))
+        E.fondArc(B.d,x,y,.31,.255,.025,C.ombre);
+      E.bandeau(B.d,{x,hn:y+.255,R:.155,S:.224,z:.015,ep:.065,blocs:7,brise:1,
+        coul:i=>ton(P,.93+.06*Math.cos(i*9))});
+      for(const s of [-1,1]) {
+        B.d.boite(x+s*.19,y,.044,.069,.258,.086,P,{arr:.014,plein:true});
+        B.d.boite(x+s*.166,y-.105,.062,.071,.053,.117,P,{arr:.014,plein:true});
+      }
+    }
     if (v !== 2) B.d.boite(x, y - 0.06, 0.09, v === 3 ? 0.74 : 0.56 * k, 0.06, 0.18, v === 1 ? C.bois : P); const X = v === 3 ? x + 0.17 : x;
-    B.d.tour(X, y, 0.1, [[0.05, 0, ton(C.terre, 0.6)], [0.075, 0.035, C.terre], [0.03, 0.05, C.terre], [0, 0.05, C.ombre]], 7, C.terre); B.l.tour(X + 0.05, y + 0.045, 0.12, [[0.008, 0, 0xff9a3c], [0.016, 0.03, 0xffc46a], [0, 0.085, 0xff8a2c]], 5, 0xffb45a); B.lampe(X, y + 0.25, 0.45, 1.5); }],
+    // Réservoir bas, galerie ajourée et chapeau de la lampe à huile.
+    if(v!==4){
+      B.d.tour(X,y,.091,[[0,0],[.052,0],[.073,.022],[.047,.048],[0,.041,C.ombre]],9,C.terre);
+      B.d.seul(m=>m.cylindre(X+.039,y+.043,.12,.005,.017,5,C.boisSombre));
+    } else {
+    B.d.lointain(m=>m.tour(X,y,.085,[[.064,0],[.071,.13],[0,.184]],6,C.laiton));
+    B.d.seul(m=>{
+      const z=.086,cuivre=ton(C.cuivre,.79),verre=de(0xffcd74,'oeil');
+      m.tour(X,y,z,[[0,0],[.065,0],[.078,.014],[.074,.039],[.055,.052],
+        [.057,.136],[.081,.148],[.078,.159],[.047,.18],[.022,.186],[.019,.201],[0,.202]],14,cuivre);
+      m.tour(X,y,z,[[.056,.045],[.063,.055],[.063,.132],[.057,.139]],12,verre);
+      for(let j=0;j<6;j++){
+        const a=j*Math.PI/3;
+        m.cylindre(X+.063*Math.cos(a),y+.042,z+.063*Math.sin(a),.005,.101,5,C.laiton);
+      }
+      for(let j=0;j<10;j++){
+        const anse=a=>[X+.027*Math.cos(a),y+.224+.027*Math.sin(a),z];
+        m.poutre(anse(j*Math.PI/5),anse((j+1)*Math.PI/5),.008,C.laiton);
+      }
+    });
+    }
+    B.lampe(X, y + 0.25, 0.45, 1.5); }],
   tombe: [1.4, 3, (B, r, x, l, o) => { const ry = r.entre(0.45, 1.05); tomber(B, r, x, r.entre(ry * 0.8, 1.9), l * r.entre(0.36, 0.5), ry, o.mur); }], // grand pan d'enduit à terre
   repare: [1.2, 2.4, (B, r, x, l, o) => { const y = r.entre(1, 2.2); if (reprise(B, r, x, y, l * 0.5, o.mur, o.h) && r.chance(0.4)) reprise(B, r, x + l * 0.3, y + 0.5, l * 0.24, o.mur, o.h); }],
   lucarne: [0.8, 1.1, (B, r, x, l, o) => { const y = r.entre(1.55, 2.1); E.fenetre(B, x, y, { l: r.entre(0.42, 0.6), h: r.entre(0.5, 0.75), coul: r.parmi([C.bleu, C.vertPorte, C.bois, C.boisClair]), allumee: r.chance(0.45) }); if (r.chance(0.35)) E.auvent(B, x, y + 0.95, 1.1, 0.5, r.parmi([C.grenat, C.bleu, C.terre]), C.blanc, r); }],

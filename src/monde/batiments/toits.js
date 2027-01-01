@@ -71,11 +71,23 @@ export function toits(B, sol, r) {
   planche(B, -45, 58, 54, H.t5, H.t6);
   // T6 : figues qui sèchent
   B.ici(-45, 48).pose(0, H.t6, 0); for (let i = 0; i < 4; i++) { B.d.boite(-40 - i * 2, 0.25, 44, 1.6, 0.06, 2.4, C.paille, { faces: 'EOSNH' }); for (const s of [-1, 1]) B.d.boite(-40 - i * 2 + s * 0.6, 0, 44, 0.08, 0.26, 2, C.bois, { faces: 'EOSN' }); for (let k = 0; k < 14; k++) B.d.tronc(-40 - i * 2 + r.entre(-0.6, 0.6), 0.3, 44 + r.entre(-1, 1), 0.15, 0.09, 0.15, 0.5, 0x6b3a5c, 0x8f5a70); B.solide(-40 - i * 2, 0, 44, 1.6, 0.35, 2.4); }
-  marchepied(B, -51.55, 0, 48, 0.85, 2); E.linge(B, [-39.6, 2, 52.8], [-39.6, 2, 46.4], r, 4); B.fin();
+  marchepied(B, -51.55, 0, 48, 0.85, 2); E.linge(B, [-39.6, 2, 52.8], [-39.6, 2, 46.4], r, 4, 0); B.fin();
   B.ici(-58, 47).pose(0, H.t7, 0); E.treille(B, -61.6, 0, 43.6, 3.6, 5, 2.3, r); E.tapis(B, -61.6, 0.01, 43.6, 2.2, 3.4, C.terre, C.sable); B.g.coupole(-54.6, 0, 42.8, 1.7, 1.4, 10, 4, C.chaux, C.blanc); B.rond(-54.6, 0, 42.8, 1.7, 1.4); B.fin();
   planche(B, -58, 54, 58, H.t7, H.t8);
   // T8 : écheveaux du tisserand ; T9 : cages à pigeons
-  B.ici(-58, 66).pose(0, H.t8, 0); for (let i = 0; i < 3; i++) { const z = 61 + i * 3.4; for (const x of [-63.4, -60.4]) B.d.boite(x, 0, z, 0.1, 2, 0.1, C.bois); B.d.poutre([-63.4, 1.95, z], [-60.4, 1.95, z], 0.08, C.boisClair); for (let k = 0; k < 5; k++) { const x = -63 + k * 0.56, c = [C.grenat, C.safran, C.indigo, C.turquoise, C.terre][(k + i) % 5]; B.t.tissu([x, 1.9, z], [x + 0.4, 1.9, z], [x + 0.4, 0.7, z], [x, 0.7, z], 1, 2, c, 0, (u, v) => v * 0.6); } }
+  B.ici(-58, 66).pose(0, H.t8, 0); for (let i = 0; i < 3; i++) { const z = 61 + i * 3.4; for (const x of [-63.4, -60.4]) B.d.boite(x, 0, z, 0.1, 2, 0.1, C.bois);
+    B.d.poutre([-63.49,1.95,z],[-60.31,1.95,z],.073,C.bois);
+    for(const x of [-63.4,-60.4]) {
+      B.d.boite(x,0,z,.156,.118,.156,C.boisSombre,{arr:.014,plein:true});
+      for(let j=0;j<3;j++)B.d.cylindre(x,1.86+.018*j,z,.073,.016,9,C.paille);
+    }
+    for (let k=0;k<5;k++) {
+      const t=k*7.7+i*2.46, x=-63+k*.56, l=.43+.067*Math.sin(t), bas=.68+.24*Math.cos(t);
+      const c=[C.grenat,C.safran,0x354977,C.turquoise,C.terre][(k+i)%5];
+      B.t.tissu([x,1.95,z],[x+l,1.95,z],[x+l,bas+.062*Math.cos(t),z],
+        [x,bas,z],1,2,c,0,(u,v)=>v*.44,null,null,true);
+    }
+  }
   marchepied(B, -58, 0, 71.55, 2, 0.85, C.bois); B.fin();
   B.ici(-56, 78).pose(0, H.t9, 0); for (let i = 0; i < 3; i++) { B.d.boite(-50.5 - i * 1.6, 0.5, 82.8, 1.3, 1, 0.9, C.bois, { haut: C.boisClair }); B.d.quad([-51 - i * 1.6, 0.65, 82.34], [-50 - i * 1.6, 0.65, 82.34], [-50 - i * 1.6, 1.35, 82.34], [-51 - i * 1.6, 1.35, 82.34].map(v => v), C.ombre); } B.solide(-52.1, 0, 82.8, 4.6, 1.5, 0.9);
   B.bloc(-49.6, 0, 75, 2.4, 2.5, 3, ton(C.chaux, 0.8), { haut: C.blanc }); E.jarre(B, -61.8, 0, 83, 1.1); E.jarre(B, -61, 0, 83.1, 0.8, C.turquoise); B.fin();
@@ -101,7 +113,7 @@ function serment(B, h, r) {
   B.bloc(-93.1, 0, 73.4, 0.9, 0.42, 3, ton(C.chaux, 0.8), { haut: C.blanc }); for (const [z, c] of [[72.6, C.terre], [73.6, C.safran], [74.4, C.turquoise]]) B.d.coussin(-93.1, 0.42, z, .348, .154 + .018*Math.sin(z*12), c);
   // Pavillon à quatre arcs, coupole blanche, au sud-est : visible de toute la ville
   B.pose(-83.4, 0, 83.4); const w = 4.2;
-  for (let i = 0; i < 4; i++) { B.pose(0, 0, 0, i * Math.PI / 2); B.pose(0, 0, w / 2 - 0.2); B.g.murArc({ retour: true, l: w, h: 3.5, e: 0.4, ouv: 2.8, hn: 1.7, coul: ton(C.chaux, 0.82), haut: C.blanc }); E.zellige(B, -2, 2, 3.05, 0.21, 0.34, {}); B.fin(); B.solide(w / 2 - 0.3, 0, w / 2 - 0.3, 0.6, 3.5, 0.6); B.fin(); }
+  for (let i = 0; i < 4; i++) { B.pose(0, 0, 0, i * Math.PI / 2); B.pose(0, 0, w / 2 - 0.2); B.g.murArc({ cotes: true, l: w, h: 3.5, e: 0.4, ouv: 2.8, hn: 1.7, coul: ton(C.chaux, 0.82), haut: C.blanc }); E.zellige(B, -2, 2, 3.05, 0.21, 0.34, {}); B.fin(); B.solide(w / 2 - 0.3, 0, w / 2 - 0.3, 0.6, 3.5, 0.6); B.fin(); }
   B.g.boite(0, 3.5, 0, w + 0.3, 0.2, w + 0.3, C.tuile, { faces: 'EOSNHB' }); B.g.coupole(0, 3.7, 0, 1.9, 1.9, 14, 5, C.chaux, C.blanc); B.d.tour(0, 5.6, 0, [[0.05, 0], [0.18, 0.25], [0.05, 0.5], [0, 0.9]], 6, C.laiton); B.solide(0, 3.5, 0, w, 1.6, w);
   E.suspendue(B,0,3,0,1.15,0xffc061); B.d.poutre([0,2.96,0],[0,3.6,0],.014,C.boisClair); B.fin();
   // Voile d'ombre, plateau de cuivre et coussins, trois lanternes pendues à une corde : leur royaume

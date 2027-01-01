@@ -10,9 +10,38 @@ const PI = Math.PI;
 /** Un ensemble dans le repère de l'îlot : (x, z) son dos, a l'orientation (0 : il regarde vers +z). */
 function avec(nom, x, z, a = 0, sauf = []) {
   const E = SOL[nom], c = Math.cos(a), s = Math.sin(a), objets = E.objets.filter((o) => !sauf.includes(o[0])).map(([n, u, v, o = {}]) => [n, x + u * c + v * s, z - u * s + v * c, o.a === undefined ? o : { ...o, a: o.a + a }]);
+  // Les rouleaux dressés et la pile centrale dépassent nettement les
+  // plis de l'avant. Garder les deux hauteurs et le vide entre les lots.
+  if (nom === 'tapis') return { objets, solides: [
+    [x-.6,z+.21,.38,.16,1.52], [x-.41,z+.68,.34,.19,.44], [x+.45,z+.37,.55,.25,.71]
+  ] };
+  if (nom === 'ballots' && !a) return { objets, solides: [
+    [x-.67,z+.32,.24,.25,.55], [x,z+.32,.44,.25,1.23], [x+.69,z+.32,.22,.25,.83]
+  ] };
   return { objets, solides: E.dur ? [[x + E.d * 0.4 * s, z + E.d * 0.4 * c, E.l * 0.42, E.d * 0.34, E.dur, a]] : [] };
 }
-const ilot = (nom, x, z, a, parts, objets = [], solides = [], traces = []) => ({ nom, x, z, a, sale: [0.22, 0.03, 0], portee: 1.5, objets: [...parts.flatMap((p) => p.objets), ...objets], solides: [...parts.flatMap((p) => p.solides), ...solides], traces });
+function ilot(nom, x, z, a, parts, objets = [], solides = [], traces = []) {
+  const contenu = parts.flatMap(p => p.objets).concat(objets);
+  const dur = parts.flatMap(p => p.solides).concat(solides);
+  // Hors façade, le chevalet porte aussi la traverse haute et les bracons.
+  for (const [type, u, v, o] of contenu) {
+    if (type !== 'appentis' && type !== 'fil_echeveaux') continue;
+    o.libre = true;
+    const entraxe = type === 'appentis' ? .48 : .4;
+    for (const s of [-1,1]) dur.push([u + s*entraxe*o.l, v+.02, .055,.055,o.h]);
+    if (o.plancher) {
+      const [centre, largeur, profondeur, hauteur] = o.plancher;
+      for(const b of dur) if(b[4]<o.h && Math.abs(b[0]-u-centre)<largeur/2)b[4]+=hauteur;
+      dur.push([u+centre,v+profondeur/2,largeur/2,profondeur/2,hauteur]);
+      for (const piece of contenu) {
+        if (piece[0] === 'appentis' || piece[0] === 'fil_echeveaux') continue;
+        if (Math.abs(piece[1] - u - centre) > largeur/2) continue;
+        piece[3] = { ...piece[3], y: hauteur + (piece[3]?.y ?? 0) };
+      }
+    }
+  }
+  return { nom,x,z,a,sale:[.22,.03,0],portee:1.5,objets:contenu,solides:dur,traces };
+}
 /** Pieds d'un auvent de l sur p. */
 const pieds = (l, p, x = 0, z = 0) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [x + i * l * 0.5, z + j * p * 0.5, 0.05, 0.05, 2.4]);
 
@@ -30,7 +59,7 @@ export const ILOTS = [
   ilot('les dinandiers', 37.3, -15.6, 0.35, [avec('cuivres', -1.0, 0), avec('forge', 1.05, 0, 0, ['roue']), avec('cuivres', 1.0, -0.1, PI), avec('fers', -1.0, -0.1, PI)],
     [['auvent_ilot', 0, 0.1, { a: 0, l: 3.9, p: 2.6, h: 2.5, couleur: 0x7a4a3a, raies: 0xa08c60 }], ['cuivres_pendus', 0, 1.05, { a: 0, l: 3.5, h: 2.25, n: 11 }]], pieds(3.9, 2.6, 0, 0.1), [['tache', 0.9, 0.8, 0.9, 'suie', {}]]),
   ilot('les tapis au soleil', 38.6, 22.2, PI - 0.05, [avec('tapis', -2.1, 0), avec('ballots', 0, 0.05), avec('laine', 2.1, 0)],
-    [['appentis', -1.1, -0.1, { a: 0, l: 3.9, h: 2.65, p: 1.2, couleur: 0x97804a, raies: 0x6a3a2c }], ['tapis_roule', 0.5, 1.05, { a: 0.1, l: 1.7 }], ['fil_echeveaux', 2.1, 0, { a: 0, l: 1.8, h: 2.3, n: 9 }]], [], [['tache', 0, 1, 1.3, 'poussiere', {}]]),
+    [['appentis', -1.1, -0.1, { a: 0, plancher: [.28, 4.8, 1.48, .19], l: 3.9, h: 2.65, p: 1.2, couleur: 0x97804a, raies: 0x6a3a2c }], ['tapis_roule', 0.5, 1.05, { a: 0.1, l: 1.7 }], ['fil_echeveaux', 2.1, 0, { a: 0, l: 1.8, h: 2.3, n: 9 }]], [], [['tache', 0, 1, 1.3, 'poussiere', {}]]),
   ilot('le bois et le charbon', 48.6, 22.6, PI + 0.05, [avec('bois_four', -1.1, 0), avec('bois_four', 0.9, 0.05, 0.1, ['balai']), avec('sacs', 2.9, 0)],
     [['branchages', -0.2, 0.4, { n: 14, t: 1.3, y: 0.42, a: 0.1 }]], [], [['tache', -0.3, 1, 1, 'suie', {}]]),
   // Au pied de la Kasbah : la garde fait vivre tout un petit monde. Le milieu reste libre pour les cavaliers

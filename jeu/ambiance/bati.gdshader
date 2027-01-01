@@ -18,11 +18,14 @@ varying vec3 v_p;
 varying vec3 v_n;
 varying flat int v_mat;
 varying flat float v_mur;
+#include "res://ambiance/eau_cuve.gdshaderinc"
+varying flat float v_cuve;
 
 void vertex() {
 	int code = int(COLOR.a * 255.0 + 0.5);
 	v_mur = code >= 128 ? 1.0 : 0.0;
 	v_mat = min(code % 128, 25);
+	v_cuve = code%128==26 ? 1. : 0.;
 	v_teinte = mat_deplier(COLOR.rgb);
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(0.0, 12.0, 0.0);
 	v_n = NORMAL;
@@ -72,6 +75,18 @@ void fragment() {
 	position_nuage = v_p.xz;
 	vec3 vue = normalize(CAMERA_POSITION_WORLD - v_p - vec3(0.0, 12.0, 0.0));
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+	if (v_cuve>.5) {
+		vec3 onde_cuve, fond_cuve, reflet_cuve;
+		eau_de_puisage(v_p.xz,fond,vue,1.,onde_cuve,fond_cuve,reflet_cuve);
+		n = onde_cuve;
+		NORMAL = mat3(VIEW_MATRIX)*n;
+		r = .19;
+		ROUGHNESS = r;
+		METALLIC = 0.;
+		SPECULAR = .23;
+		ALBEDO = fond_cuve;
+		EMISSION = reflet_cuve;
+	}
 	vec3 irr, rad;
 	float ciel;
 	am_eclairer(v_p + vec3(0.0, 12.0, 0.0), n, vue, r, irr, rad, ciel);

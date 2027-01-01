@@ -162,7 +162,7 @@ function toit(B, m, r, mur, hp, e, pied, soub) {
   const v = r();
   if (v < 0.3) edicule(B, r.entre(-i + 1.3, i - 1.3), -j + 1.1, h, mur, r);
   else if (v < 0.42 && l > 7) { const q = Math.min(i, j) * 0.55; g.cylindre(0, h, 0, q + 0.15, 0.35, 10, ton(mur, 0.9), q + 0.15, mur); g.coupole(0, h + 0.35, 0, q, q * 0.85, 10, 4, ton(C.chaux, 0.9), C.blanc); B.rond(0, h, 0, q, q + 0.2); }
-  else if (v < 0.62 && l > 6) E.linge(B, [-i + 0.4, h + 1.9, r.entre(-j + 0.6, j - 0.6)], [i - 0.4, h + 1.9, r.entre(-j + 0.6, j - 0.6)], r, r.entier(3, 5));
+  else if (v < 0.62 && l > 6) E.linge(B, [-i + 0.4, h + 1.9, r.entre(-j + 0.6, j - 0.6)], [i - 0.4, h + 1.9, r.entre(-j + 0.6, j - 0.6)], r, r.entier(3, 5), h);
   else if (v < 0.74 && l > 6 && p > 5) E.treille(B, 0, h, 0, Math.min(3.4, l - 2), Math.min(2.6, p - 2), 2.1, r, r.chance(0.6));
   if (r.chance(0.24)) for (let k = 0; k < r.entier(1, 3); k++) E.jarre(B, i - 0.45 - k * 0.6, h, j - 0.5, r.entre(0.6, 1), r.parmi([C.terre, C.brique, C.sable]));
   if (r.chance(0.3)) E.tapis(B, r.entre(-i + 1.2, i - 1.2), h, 0, 1.5, 2.2, r.parmi(E.COULEURS_TISSUS), r.parmi(E.COULEURS_TISSUS), r() * 3);
@@ -189,6 +189,9 @@ function patio(B, m, r, mur, solT, i, j) {
     g.quad([T[q][0], f, T[q][1]], [T[k][0], f, T[k][1]], [T[k][0], h, T[k][1]], [T[q][0], h, T[q][1]], ton(mur, 0.5), ton(mur, 0.5), ton(mur, 0.95), ton(mur, 0.95));
     const V = [T[k], T[q]].map(([x, z]) => [x + Math.sign(x) * 0.28, z + Math.sign(z) * 0.28]);
     g.quad([V[0][0], h + 0.05, V[0][1]], [V[1][0], h + 0.05, V[1][1]], [T[q][0], h + 0.05, T[q][1]], [T[k][0], h + 0.05, T[k][1]], C.tuile, ton(C.tuile, 1.2));
+    // Les tuiles ont deux chants visibles, côté terrasse et côté vide.
+    g.quad([T[q][0],h,T[q][1]],[T[k][0],h,T[k][1]],[T[k][0],h+.05,T[k][1]],[T[q][0],h+.05,T[q][1]],ton(C.tuile,.8));
+    g.quad([V[0][0],h,V[0][1]],[V[1][0],h,V[1][1]],[V[1][0],h+.05,V[1][1]],[V[0][0],h+.05,V[0][1]],C.tuile);
   }
   g.quad([-u, f, v], [u, f, v], [u, f, -v], [-u, f, -v], ton(C.pierreClaire, 0.7));
   B.solide(0, 0, 0, l, f, p);

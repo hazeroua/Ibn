@@ -1,3 +1,4 @@
+import {embrasures} from './embrasures.mjs';
 import {decouper} from './dessin.mjs';
 import {paliers} from './paliers.mjs';
 import {accorder,etageres} from './comptoirs.mjs';
@@ -183,6 +184,13 @@ function choisir(w,largeur,profondeur,H) {
       const t=bord*(L/2-r-avance);
       const x=maison[0]-v*t+u*(recul-P/2),z=maison[2]+u*t+v*(recul-P/2),g=(P-recul+.012)/n;
       let note=avance+Math.abs(recul-1.05)+cote*.01;
+      // Dans la descente, une autre rive à portée de bras à la dernière
+      // marche déclenche l'escalade. Préférer un palier où l'on peut freiner.
+      for(const [X,Y,Z,l,b,p,A] of voisins){
+        if(Y+b<y+.5||Y+b>y+2.35||Y>y+1.4)continue;
+        const dx=x-u*1.1-X,dz=z-v*1.1-Z,c=Math.cos(A),s=Math.sin(A);
+        if(Math.abs(dx*c-dz*s)<l/2+.12&&Math.abs(dx*s+dz*c)<p/2+.12)note+=2;
+      }
       for(let d=-.57;d<P-recul+.6;d+=.12){
         const h=y+Math.min(H,Math.max(0,Math.ceil(d/g)*(H-.3)/n));
         for(const [X,Y,Z,l,b,p,A] of voisins){
@@ -369,8 +377,16 @@ if(process.argv.includes('--raccorder')){
     const suite=nom=>JSON.parse(fs.readFileSync(dossier+'suite_'+nom+'.json'));
     S.push(...suite('parois'));
     raccorder(suite('vides'),suite('grille'),fs.readFileSync(dossier+'suite_retours.bin'),vols,bloc);
+    if(process.argv.includes('--finition')){
+      const fin=nom=>JSON.parse(fs.readFileSync(dossier+'fins_'+nom+'.json'));
+      raccorder(fin('vides'),fin('grille'),fs.readFileSync(dossier+'fins_retours.bin'),vols,bloc);
+      // Relevé du personnage, puis vérification dans le jeu sur le nouveau relief.
+      const recoins=JSON.parse(fs.readFileSync(new URL('../../lieux/recoins_tunis.json',import.meta.url)));
+      for(const volume of recoins.volumes)bloc(volume);
+    }
   }
 }
+embrasures(source,lire);
 // Le relevé du moteur peut être en attente pendant la préparation.
 const plan=dossier+'liaisons.json';
 fs.writeFileSync(plan+'.tmp',JSON.stringify(sortie));

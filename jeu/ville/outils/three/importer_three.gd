@@ -12,6 +12,8 @@ const DRAPEAUX := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 ## Un écran reste à cette distance des façades : niches et portes creusent le mur.
 const RETRAIT := 0.8
 
+var _groupes := {}
+var _erreur := false
 var _bin: FileAccess
 var _hauts: Dictionary[Vector2i, float] = {}
 var _dit: Dictionary
@@ -80,6 +82,7 @@ func _assembler() -> void:
 	atelier.add_child(quartiers)
 	atelier.add_child(decors)
 	plan.poser(atelier)
+	_relier_decors(_groupes)
 	atelier.remove_child(quartiers)
 	atelier.remove_child(decors)
 	atelier.free()
@@ -96,7 +99,31 @@ func _assembler() -> void:
 		quit(1)
 		return
 	_garder(_solides(),"solides","res://ville/assises.scn")
-	quit()
+	var inventaire := preload("res://ville/outils/integrite/effectifs.gd").new()
+	quit(1 if _erreur or not inventaire.verifier(_dit) or not _empreintes() else 0)
+
+
+func _empreintes() -> bool:
+	var journal := []
+	var chemin := ProjectSettings.globalize_path("res://")
+	var code := OS.execute(OS.get_executable_path(),["--headless","--path",chemin,
+		"--log-file",chemin.path_join("ville/.banc/series.log"),"-s","res://principal/outils/fabriquer_series.gd"],journal,true,false)
+	if code != 0:
+		push_error("Échec des limites de séries "+str(journal))
+		return false
+	return verifier_series()
+
+
+static func verifier_series() -> bool:
+	const Calcul := preload("res://principal/series.gd")
+	var r := ResourceLoader.load(Calcul.FICHIER,"",ResourceLoader.CACHE_MODE_IGNORE)
+	if not r or r.get_meta(&"version",0)!=Calcul.VERSION or \
+			r.get_meta(&"source","")!=FileAccess.get_sha256("res://ville/series_liees.scn") or \
+			r.get_meta(&"decors","")!=FileAccess.get_sha256("res://ville/decors_lies.scn"):
+		push_error("Empreintes du démarrage rapide périmées")
+		return false
+	print("Empreintes des séries et du décor vérifiées")
+	return true
 
 
 var _degres: Dictionary = {}
@@ -107,10 +134,14 @@ func _garder(racine: Node3D, nom: String, cible := "") -> void:
 	for n in racine.find_children("*", "", true, false):
 		n.owner = racine
 	var s := PackedScene.new()
-	s.pack(racine)
+	if s.pack(racine)!=OK:
+		_erreur = true
+		racine.free()
+		return
 	if cible.is_empty():
 		cible = OU + nom + ".scn"
 	var erreur := ResourceSaver.save(s, cible, ResourceSaver.FLAG_COMPRESS)
+	_erreur = _erreur or erreur != OK
 	print("%s : %d nœuds, %.1f Mo, erreur %d" % [nom, racine.get_child_count(), FileAccess.get_file_as_bytes(cible).size() / 1e6, erreur])
 	racine.free()
 
@@ -275,7 +306,7 @@ func _series() -> Node3D:
 	var k := 0
 	for s: Dictionary in _dit["series"]:
 		var famille := String(s.nom).get_slice("|", 0).get_slice(" ", 0)
-		var fin := not bool(s.loin) and famille in ["jarre", "pot", "lanterne", "panier", "sac", "porte", "arc", "tapis"]
+		var fin := not bool(s.loin) and famille in ["jarre", "pot", "lanterne", "panier", "sac", "porte", "tapis"]
 		var maille := _maille(s["forme"], "serie", null, fin, String(s.nom).begins_with("jarre grande"))
 		for d: Dictionary in s["lots"]:
 			k += 1
@@ -287,9 +318,49 @@ func _series() -> Node3D:
 	return racine
 
 
+# Un lot de marchandises a plusieurs matières et deux résolutions. Toutes
+# ses pièces partagent le même centre de tri. Comme pour les quartiers,
+# seul le parent lointain arbitre la bascule, y compris au premier affichage.
+func _relier_decors(lots: Dictionary) -> void:
+	for liste: Array in lots.values():
+		var parent: GeometryInstance3D
+		var boite := AABB()
+		var fin := 0.0
+		for i: GeometryInstance3D in liste:
+			if i.visibility_range_begin > 0.0:
+				parent = i
+				fin = maxf(fin,i.visibility_range_end)
+			if i is MeshInstance3D:
+				var b := i.get_aabb()
+				boite = boite.merge(b) if boite.has_volume() else b
+			elif i is MultiMeshInstance3D:
+				var m := (i as MultiMeshInstance3D).multimesh
+				var forme := m.mesh.get_aabb()
+				# Le serveur sans affichage renvoie l'identité pour get_instance_transform
+				# après écriture en bloc. Lire les trois lignes du tampon final.
+				var a := m.buffer
+				for k in range(0,a.size(),16):
+					var t := Transform3D(Vector3(a[k],a[k+4],a[k+8]),Vector3(a[k+1],a[k+5],a[k+9]),
+						Vector3(a[k+2],a[k+6],a[k+10]),Vector3(a[k+3],a[k+7],a[k+11]))
+					var b := t * forme
+					boite = boite.merge(b) if boite.has_volume() else b
+		if not parent:
+			continue
+		for i: GeometryInstance3D in liste:
+			if boite.has_volume():
+				i.custom_aabb = boite
+			if i.visibility_range_begin == 0.0:
+				i.visibility_parent = i.get_path_to(parent)
+				i.visibility_range_end = 0.0
+				i.visibility_range_end_margin = 0.0
+			else:
+				i.visibility_range_end = fin
+
+
 func _decors() -> Node3D:
 	var racine := Node3D.new()
 	var k := 0
+	var lots := {}
 	for d: Dictionary in _dit["decors"]:
 		k += 1
 		var r := float(d["r"])
@@ -301,16 +372,30 @@ func _decors() -> Node3D:
 		var ombre: bool = d["ombre"] and d["genre"] != "trace" and not d["menu"]
 		_montrer(racine, _maille(d["f"], d["genre"]), "d%d" % k, Vector3(d["x"], d["y"], d["z"]), portee.x, portee.y,
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		if d.genre == "decor" and not (d.pres and d.loin):
+			var cle := [d.nom,d.x,d.y,d.z]
+			if not lots.has(cle):
+				lots[cle] = []
+			lots[cle].append(racine.get_child(-1))
 	var formes: Array[Mesh] = []
 	for f: Dictionary in _dit["formes"]:
 		var fin: bool = int(f.f.tri) >= 800 and String(f.nom) in ["jarres_eau","huile","poteries","robes_m","linge_a","linge_b","souk_tapis","s_tapis"]
 		formes.append(_maille(f["f"], f["genre"], null, fin))
 	for d: Dictionary in _dit["poses"]:
 		k += 1
-		var portee := Vector2(0.0, 34.0) if d["pres"] else Vector2(34.0, 50.0 if d["menu"] else 74.0)
+		# Le relais concerne désormais le lot entier, y compris les petites pièces.
+		var portee := Vector2(0.0, 30.0) if d["pres"] else Vector2(30.0, 50.0 if d["menu"] else 69.0)
 		if d.has("court"):
 			portee = Vector2(0.0, 26.0)
 		_semer(racine, formes[int(d["f"])], d, "p%d" % k, false, portee, not d["menu"])
+		if not d.has("court"):
+			var cle := [_dit.formes[int(d.f)].nom,d.x,d.z]
+			if not lots.has(cle):
+				lots[cle] = []
+			lots[cle].append(racine.get_child(-1))
+	_groupes = lots
+	if not "--assembler" in OS.get_cmdline_user_args():
+		_relier_decors(lots)
 	return racine
 
 

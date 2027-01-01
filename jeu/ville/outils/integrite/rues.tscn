@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ville/outils/integrite/rues.gd" id="1"]
+
+[node name="PhotosIntegrite" type="Node3D"]
+script = ExtResource("1")
+metadata/lieu = "res://ville/lieux/rues_tunis.json"
+
+[node name="Camera" type="Camera3D" parent="."]
+near = 0.035
+far = 4500.0
+
+
+[node name="Observateur" type="CharacterBody3D" parent="."]
+collision_layer = 0
+collision_mask = 0

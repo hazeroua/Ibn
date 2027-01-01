@@ -144,7 +144,17 @@ func _poser_lieux(cartes: Dictionary) -> void:
 		var m: Mesh = lot.multimesh.mesh if lot else (n as MeshInstance3D).mesh
 		for k in m.get_surface_count():
 			var nom := StringName((m as ArrayMesh).surface_get_name(k))
-			if nom == &"marche":
+			if nom == &"calcaire":
+				var roche := ShaderMaterial.new()
+				roche.shader = load("res://terre/calcaire.gdshader")
+				roche.set_shader_parameter(&"mat_couleurs",Ambiance.couches("matieres_couleurs"))
+				roche.set_shader_parameter(&"mat_reliefs",Ambiance.couches("matieres_reliefs"))
+				m.surface_set_material(k,roche)
+			elif nom == &"eau_cuve":
+				var nappe := ShaderMaterial.new()
+				nappe.shader = load("res://terre/eau_cuve.gdshader")
+				m.surface_set_material(k,nappe)
+			elif nom == &"marche":
 				m.surface_set_material(k, Ambiance.matiere(nom))
 			elif lot and (String(n.name).begins_with("Aqueduc") or String(n.name).begins_with("ArcadesLac")):
 				var arche := nom == &"pierre_taillee" and ("Tablier" in String(n.name) or "Arcade" in String(n.name).trim_prefix("ArcadesLac"))

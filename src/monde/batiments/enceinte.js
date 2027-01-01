@@ -40,7 +40,7 @@ function courtine(B, L, ouvert = null) {
  * Ce qu'un grand mur de pisé porte sur lui : trous de boulin en quinconce (un bouchon de bois y reste parfois), lits de brique,
  * reprises d'enduit et coulées sous les merlons. Extérieur vers +z, face du mur en z.
  */
-export function peauDeRempart(B, L, y0, h, z, graine) {
+export function peauDeRempart(B, L, y0, h, z, graine, glacis = 0) {
   const r = alea(Math.round(graine * 977) + 5), a = L / 2;
   for (let y = y0 + 1.1, j = 0; y < h - 1.6; y += 1.75, j++) {
     B.g.boite(0, y + 0.86, z - 0.03, L, 0.07, 0.1, ton(C.brique, 0.86), { faces: 'SHB', arr: 0.02 });
@@ -51,7 +51,7 @@ export function peauDeRempart(B, L, y0, h, z, graine) {
   }
   // Reprises, lézardes, pans tombés et coulées : peu, tous différents (accidents.js)
   B.pose(0, y0, z + 0.004); const ht = h - y0;
-  for (let x = -a + r.entre(0.6, 2); x < a - 0.5; x += r.entre(1.7, 4.2)) { const t = r(), k = r.entre(0.4, 1.1), y = r.entre(0.7, Math.max(0.8, Math.min(ht - 1.2, 4.5))); if (t < 0.4) reprise(B, r, x, y, k, OCRE, ht); else if (t < 0.6) lezarde(B, r, x, ht); else if (t < 0.8) plaque(B, r, x, y, k * 0.9, k * 0.6, OCRE); else if (y0 < 1) salpetre(B, r, x, OCRE); }
+  for (let x = -a + r.entre(0.6, 2); x < a - 0.5; x += r.entre(1.7, 4.2)) { const t = r(), k = r.entre(0.4, 1.1), y = r.entre(0.7, Math.max(0.8, Math.min(ht - 1.2, 4.5))); if (t < 0.4) reprise(B, r, x, y, k, OCRE, ht); else if (t < 0.6) lezarde(B, r, x, ht); else if (t < 0.8) plaque(B, r, x, y, k * 0.9, k * 0.6, OCRE, Infinity, y0, glacis); else if (y0 < 1) salpetre(B, r, x, OCRE); }
   for (let x = -a + r.entre(0.4, 1.6); x < a - 0.3; x += r.entre(2.2, 5)) coulure(B, r, x, ht - 0.1, OCRE); B.fin();
 }
 
@@ -61,11 +61,17 @@ export function tour(B, l, h, p, z = 0) {
   g.tronc(0, 0, z, l + 1.2, 2.4, p + 1.2, l / (l + 1.2), OCRE_PIED, OCRE); g.tronc(0, 0, z, l + 3, 0.5, p + 3, (l + 1) / (l + 3), BOUE, BOUE);
   g.boite(0, 2.2, z, l, h - 2.2, p, OCRE, { haut: OCRE_CLAIR, dessus: ton(C.pierre, 0.95) });
   g.boite(0, h - 1.5, z, l + 0.3, 0.3, p + 0.3, OCRE_CLAIR, { faces: 'EOSNHB' });
+  // Pied taluté et glacis au nu des deux troncs, sans élargir le couronnement.
   B.solide(0, 0, z, l, h, p);
+  B.contacts(null,[
+    [0,0,z,l+2.45,.46,p+2.45*(p+3)/(l+3)],
+    [0,0,z,l+.87,1.03,p+.87*(p+1.2)/(l+1.2)],
+    [0,0,z,l+.36,1.91,p+.36*(p+1.2)/(l+1.2)]
+  ]);
   for (const [a, d, L] of [[0, p / 2, l], [Math.PI, p / 2, l], [Math.PI / 2, l / 2, p], [-Math.PI / 2, l / 2, p]]) {
     B.pose(0, 0, z, a); B.pose(0, 0, d);
     merlons(B, -L / 2, L / 2, h, -0.28, 0.55, OCRE_CLAIR, { l: 0.85, h: 0.95, vide: 0.65 });
-    peauDeRempart(B, L, 2.2, h - 1.5, 0, L * 3.1 + h + a);
+    peauDeRempart(B, L, 2.2, h - 1.5, 0, L * 3.1 + h + a, 1.5);
     for (const x of L > 4 ? [-L / 5, L / 5] : [0]) B.d.quad([x - 0.1, h * 0.55, 0.02], [x + 0.1, h * 0.55, 0.02], [x + 0.1, h * 0.55 + 1.1, 0.02], [x - 0.1, h * 0.55 + 1.1, 0.02], C.ombre);
     B.fin().fin();
   }

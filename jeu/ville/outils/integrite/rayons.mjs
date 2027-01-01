@@ -73,7 +73,34 @@ export function mesurer(d,parcours,lieu,signaler,rayon=indexer(d)){
     }
     return false;
   }
-  let rayons=0;
+  // La verticale vers le ciel n'est pas une position du joueur. Conserver
+  // aussi la vue plongeante depuis les toits et l'angle rasant en bout de rue.
+  let rayons=0,cavites=0;
+  function visible(x,y,z,c,s,H){
+    for(const cote of [-1,1]){
+      for(const r of [.46,.96,1.8,3.2,5,7.5]){
+        for(const t of [0,.28,-.28]){
+          const X=x+c*r*cote+s*t,Z=z-s*r*cote+c*t;
+          const Y=parcours.debout(X,y,Z)+1.57;
+          if(!Number.isFinite(Y)||Math.abs(Y-y)>H+2)continue;
+          if(Math.abs(rayon(X,Y,Z,x-X,y-Y,z-Z,.999,true))>=1)return true;
+        }
+      }
+      // Depuis le toit, viser le joint juste sous l'arase, sans le
+      // confondre avec du ciel au-dessus d'un mur plus bas.
+      for(const d of [.45,.85,1.5]){
+        const X=x+s*d*cote,Z=z+c*d*cote;
+        const Y=parcours.debout(X,lieu.sol+H+1.57,Z)+1.57;
+        if(!Number.isFinite(Y)||Y<y+1)continue;
+        const bord=Math.min(Y-1.6,lieu.sol+H-.05);
+        if(bord<=y)continue;
+        const gauche=rayon(x,bord,z,-s,0,-c,.36),droite=rayon(x,bord,z,s,0,c,.36);
+        if(gauche>0&&droite>0&&gauche+droite<=.35&&
+          Math.abs(rayon(X,Y,Z,x-X,bord-Y,z-Z,.999,true))>=1)return true;
+      }
+    }
+    return false;
+  }
   for(const m of murs){
     const voisins=murs.filter(q=>q!==m&&Math.hypot(m.x-q.x,m.z-q.z)<m.r+q.r+.45);
     for(let k=0;k<4;k++){
@@ -86,18 +113,19 @@ export function mesurer(d,parcours,lieu,signaler,rayon=indexer(d)){
         for(const q of voisins)h=Math.min(h,coupe(q.b,x,z,s,c));
         if(h<.019||h>.351||h<=jour)continue;
         const y=lieu.sol+1.55;
-        const a1=Math.abs(rayon(x+s*h/2,y,z+c*h/2,-s,0,-c,.36));
-        const a2=Math.abs(rayon(x+s*h/2,y,z+c*h/2,s,0,c,.36));
+        const a1=rayon(x+s*h/2,y,z+c*h/2,-s,0,-c,.36);
+        const a2=rayon(x+s*h/2,y,z+c*h/2,s,0,c,.36);
+        if(a1<0||a2<0)continue; // Le milieu tombe déjà dans la maçonnerie.
         if(a1+a2<.02||a1+a2>.35)continue;
-        // Jour débouchant à l'air libre, ou observable de la rue à une extrémité.
-        if(!Number.isFinite(rayon(x+s*h/2,y,z+c*h/2,0,1,0,m.H+1))||
-          parcours.accessible(x+c,lieu.sol,z-s)||parcours.accessible(x-c,lieu.sol,z+s)){
-          jour=a1+a2;px=x+s*h/2;pz=z+c*h/2;
-        }
+        jour=a1+a2;px=x+s*h/2;pz=z+c*h/2;
+        if(visible(px,y,pz,c,s,m.H))break;
+        jour=0;
+        cavites++;
       }
       if(jour)signaler(3,'maçonnerie',px,lieu.sol+1.55,pz,jour);
     }
   }
+  console.log(cavites,'sondes de joints hors ligne de vue');
   const marches=new Set();
   for(const w of volees(S)){
     const {x,y,z,u,v,n,g,h,l}=w;
@@ -128,7 +156,7 @@ export function mesurer(d,parcours,lieu,signaler,rayon=indexer(d)){
   for(const b of S){
     const [x,y,z,l,h,p,a,genre]=b;
     const origine=genre!=='boite'?genre:marches.has(b)?'marche':h<.6?'socle ou acrotère':h<2?'obstacle bas':'mur';
-    let trou=0,ecart=0,position;
+    let trou=0,ecart=0,detail,lieuTrou;
     for(let k=0;k<4;k++){
       const c=Math.cos(a+k*Math.PI/2),s=Math.sin(a+k*Math.PI/2),L=k%2?p:l,P=k%2?l:p;
       const n=Math.ceil(L/.8);
@@ -142,12 +170,12 @@ export function mesurer(d,parcours,lieu,signaler,rayon=indexer(d)){
         rayons++;
         if(h>1.8&&P>.24&&L>.4&&(r===Infinity||r<0&&Math.abs(r)>.56)){
           trou=Math.max(trou,P);
-          position=[X,hauteur,Z];
+          lieuTrou=[X,hauteur,Z,-s,-c,r];
         }
         const erreur=Number.isFinite(r)?Math.abs(Math.abs(r)-.5):.5+Math.min(P,.65);
         if(erreur>.06&&erreur>ecart){
           ecart=erreur;
-          if(!trou)position=[X,hauteur,Z];
+          detail=[X,hauteur,Z,-s,-c,r];
         }
       }
     }
@@ -156,15 +184,15 @@ export function mesurer(d,parcours,lieu,signaler,rayon=indexer(d)){
       const r=rayon(x,haut+1.55,z,0,-1,0,1.9);
       rayons++;
       if(!Number.isFinite(r)||r<0){
-        if(!position)position=[x,haut+1.55,z];
+        lieuTrou=[x,haut+1.55,z,0,0,r];
         trou=Math.max(trou,h);
       }else if(Math.abs(r-1.55)>.06){
+        if(Math.abs(r-1.55)>ecart)detail=[x,haut+1.55,z,0,0,r];
         ecart=Math.max(ecart,Math.abs(r-1.55));
-        if(!position)position=[x,haut+1.55,z];
       }
     }
-    if(trou)signaler(4,origine,...position,trou);
-    if(ecart)signaler(5,origine,...position,ecart);
+    if(trou)signaler(4,origine,...lieuTrou.slice(0,3),trou,[b,lieuTrou]);
+    if(ecart)signaler(5,origine,...detail.slice(0,3),ecart,[b,detail]);
   }
   // Sens inverse. Les pans verticaux qu'on peut traverser n'ont pas
   // nécessairement de solide d'où lancer le contrôle précédent.

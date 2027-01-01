@@ -3,7 +3,7 @@
 export function accorder(source,lire){
   const poses=[];
   for(const lot of source.poses){
-    if(!lot.pres)continue;
+    if(!lot.pres||lot.court||lot.menu)continue;
     const t=lire(lot.places);
     for(let i=0;i<t.length;i+=16){
       if(Math.abs(t[i+7])>.08)continue;
@@ -17,6 +17,29 @@ export function accorder(source,lire){
     if(coupes.has(cle))return coupes.get(cle);
     const f=source.formes[id].f,P=lire(f.pos),ind=lire(f.ind);
     const I=new Int32Array(ind.buffer,ind.byteOffset,ind.length),tranches=[];
+    // Une coupe entre les pieds d'un banc et un panier à son côté
+    // décalait la collision jusque dans la rue. Chercher en premier une
+    // planche porteuse, dans le maillage qui possède les montants.
+    const dessus=new Map();
+    for(let i=0;i<I.length;i+=3) {
+      const a=3*I[i],b=3*I[i+1],c=3*I[i+2],y=P[a+1];
+      if(Math.abs(y-h)>.11||Math.abs(P[b+1]-y)>.006||Math.abs(P[c+1]-y)>.006)continue;
+      const d=(P[b]-P[a])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c]-P[a]);
+      if(d<1e-6)continue;
+      const k=Math.round(y*100),q=dessus.get(k)??[Infinity,-Infinity,Infinity,-Infinity,y,0];
+      for(const j of [a,b,c]) {
+        q[0]=Math.min(q[0],P[j]);q[1]=Math.max(q[1],P[j]);
+        q[2]=Math.min(q[2],P[j+2]);q[3]=Math.max(q[3],P[j+2]);
+      }
+      q[5]+=d/2;
+      dessus.set(k,q);
+    }
+    for(const q of [...dessus.values()].sort((a,b)=>b[5]-a[5])) {
+      if(q[5]<.15||q[1]-q[0]<.7||q[5]<.65*(q[1]-q[0])*(q[3]-q[2]))continue;
+      const r=q.slice(0,5);
+      coupes.set(cle,r);
+      return r;
+    }
     for(const y of [.5*h,.65*h,.75*h]){
       const segments=[];
       for(let j=0;j<I.length;j+=3){

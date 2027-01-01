@@ -134,7 +134,7 @@ func _aqueduc(prefixe: String, de: Vector2, fin: Vector2, altitude: float, doubl
 	var tablier := Trousse.new()
 	tablier.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS, 3.5, 0.0, PIERRE)
 	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.24, 0)), Vector3(BAIE, 0.51, EPAIS + 0.52), PIERRE.lightened(0.05), false, 0.0, true)
-	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.69, 0)), Vector3(BAIE, 1.31, 2.2), PIERRE.darkened(0.06))
+	tablier.boite(&"pierre", Transform3D(Basis.IDENTITY, Vector3(0, 5.69, 0)), Vector3(BAIE, 1.31, 2.2), PIERRE.darkened(0.06), false, 0.0, true)
 	# L’étage intermédiaire porte le second rang de piles, sans canal.
 	var arcade := Trousse.new()
 	arcade.arche(&"pierre_taillee", Transform3D.IDENTITY, BAIE, 5.3, EPAIS + 0.04, 3.5, 0.0, PIERRE)
@@ -237,11 +237,11 @@ func _marabout() -> void:
 	var o := _sol(374, 459, 0.35, 0.5)
 	t.boite(&"chaux", o, Vector3(6.4, 0.9, 6.4), CHAUX.darkened(0.08), true)
 	t.boite(&"chaux", o.translated_local(Vector3(0, 0.9, 0)), Vector3(5.8, 3.4, 5.8), CHAUX, true, 0.08)
-	t.boite(&"chaux", o.translated_local(Vector3(0, 4.3, 0)), Vector3(6.0, 0.28, 6.0), CHAUX.lightened(0.02))
+	t.boite(&"chaux", o.translated_local(Vector3(0, 4.3, 0)), Vector3(6.0, 0.28, 6.0), CHAUX.lightened(0.02), true, 0.0, true)
 	for x: float in [-2.8, 2.8]:
 		for z: float in [-2.8, 2.8]:
 			t.boite(&"chaux", o.translated_local(Vector3(x, 4.55, z)), Vector3(0.42, 0.55, 0.42), CHAUX, false, 0.12)
-	t.tube(&"chaux", o.translated_local(Vector3(0, 4.5, 0)), 2.35, 2.25, 0.55, 28, CHAUX, false)
+	t.tube(&"chaux", o.translated_local(Vector3(0, 4.5, 0)), 2.35, 2.25, 0.5, 28, CHAUX, true, true)
 	t.coupole(&"chaux_lisse", o.translated_local(Vector3(0, 5.0, 0)), 2.25, CHAUX)
 	t.tube(&"metal", o.translated_local(Vector3(0, 7.2, 0)), 0.05, 0.03, 0.7, 6, Color("a8853f"))
 	_porte(t, o.translated_local(Vector3(0, 0.9, -2.95)), VERT)
@@ -267,13 +267,11 @@ func _cimetiere() -> void:
 			var o := _sol(p.x, p.y, a + _r.randf_range(-0.05, 0.05), 0.12)
 			var teinte := (CHAUX if _r.randf() < 0.6 else PIERRE).darkened(_r.randf_range(0.0, 0.12))
 			var matiere: StringName = &"chaux" if teinte.get_luminance() > 0.7 else &"pierre"
-			t.boite(matiere, o, Vector3(0.8, 0.34, 1.95), teinte, false, 0.03)
-			t.boite(matiere, o.translated_local(Vector3(0, 0.34, 0)), Vector3(0.45, 0.14, 1.6), teinte, false, 0.05)
+			t.boite(matiere, o, Vector3(0.8, 0.34, 1.95), teinte, true, 0.03)
+			t.boite(matiere, o.translated_local(Vector3(0, 0.34, 0)), Vector3(0.45, 0.14, 1.6), teinte, true, 0.05, true)
 			for z: float in [-0.9, 0.9]:
 				var penche := Basis(Vector3.RIGHT, _r.randf_range(-0.07, 0.07))
-				t.boite(&"pierre", o.translated_local(Vector3(0, 0.1, z)) * Transform3D(penche, Vector3.ZERO), Vector3(0.36, 0.78 if z < 0 else 0.6, 0.1), PIERRE.lightened(0.08), false, 0.03)
-			# Assez haut pour qu'on en fasse le tour, jamais pour qu'on marche dessus.
-			t.solides.append([o.translated_local(Vector3(0, 0.45, 0)), Vector3(0.9, 0.95, 2.05)])
+				t.boite(&"pierre", o.translated_local(Vector3(0, 0.1, z)) * Transform3D(penche, Vector3.ZERO), Vector3(0.36, 0.78 if z < 0 else 0.6, 0.1), PIERRE.lightened(0.08), true, 0.03)
 			n += 1
 	for k in 40:
 		var b := TAU * k / 40.0
@@ -296,20 +294,18 @@ func _puits() -> void:
 
 
 func balancier(t: Trousse, o: Transform3D) -> void:
-	t.tube(&"pierre", o, 1.35, 1.25, 1.1, 24, PIERRE, false, true)
-	t.tube(&"pierre", o.translated_local(Vector3(0, 1.1, 0)), 1.35, 1.35, 0.14, 24, PIERRE.lightened(0.06))
-	t.tube(&"terre", o.translated_local(Vector3(0, 1.245, 0)), 0.85, 0.85, 0.004, 24, Color("2a211c"))
+	var eau := preload("res://terre/outils/puisage.gd")
+	eau.bassin(t,o,1.35,1.24,true)
+	eau.seau(t,o)
 	# Le balancier : une fourche, une longue perche, sa pierre d'un côté et la corde de l'autre.
 	var f := o.translated_local(Vector3(3.1, 0, 0))
 	t.tube(&"bois", f, 0.17, 0.12, 3.3, 8, BOIS, true, true)
 	var perche := f.translated_local(Vector3(1.9, 1.95, 0)) * Transform3D(Basis(Vector3.BACK, 1.05), Vector3.ZERO)
 	t.tube(&"bois", perche, 0.1, 0.05, 5.6, 7, BOIS.lightened(0.08))
 	t.boite(&"pierre", f.translated_local(Vector3(1.9, 1.55, 0)), Vector3(0.6, 0.6, 0.5), PIERRE.darkened(0.12), false, 0.06)
-	t.tube(&"laine", o.translated_local(Vector3(0.15, 1.2, 0)), 0.02, 0.02, 3.5, 5, Color("d9c7a3"))
 	for z: float in [-3.4, 3.6]:
 		var a := o.translated_local(Vector3(-1.4, 0, z)) * Transform3D(Basis(Vector3.UP, 0.15 * signf(z)), Vector3.ZERO)
-		t.boite(&"pierre", a, Vector3(3.6, 0.85, 1.1), PIERRE.darkened(0.04), true, 0.04)
-		t.boite(&"terre", a.translated_local(Vector3(0, 0.851, 0)), Vector3(3.1, 0.004, 0.62), Color("4e6f6a"))
+		eau.auge(t,a)
 
 
 func _maison(t: Trousse, o: Transform3D, taille: Vector3, teinte: Color, porte: Color, details: Trousse = null) -> void:

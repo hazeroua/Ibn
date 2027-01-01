@@ -1,4 +1,5 @@
 // Intérieurs ouverts : maison familiale (patio, bibliothèque, terrasse), madrasa, funduq, boutique d'apothicaire.
+import { puisage, balle } from './puisage.js';
 import { bassinRond, vantail } from './charpente.js';
 import { C, de, ton } from './outils.js';
 import { EMPRISES } from './plan.js';
@@ -63,8 +64,14 @@ function patioFamilial(B, P, H, r) {
   const plan = (a, b, c, d, y, k) => B.d.quad([a, y, d], [b, y, d], [b, y, c], [a, y, c], k);
   plan(P.a, P.b, P.c, P.d, 0.07, de(0xb98f68, 'pierre_lisse')); plan(cx - 2.6, cx + 3.2, P.c + 0.9, P.d - 1.6, 0.078, de(C.turquoise, 'zellige'));
   // Arcades du patio
-  const cote = (x, z, L, a, n) => { B.pose(x, 0, z, a); const w = L / n; for (let i = 0; i < n; i++) { const X = -L / 2 + (i + 0.5) * w; B.pose(X, 0, 0); g.murArc({ l: w, h: H - 0.3, e: 0.36, ouv: w - 0.5, hn: 2.15, n: 6, coul: ton(C.chaux, 0.85), haut: C.blanc }); B.fin(); if (i) { B.d.cylindre(X - w / 2, 0, 0, 0.19, 2.1, 12, C.pierreClaire, 0.16, C.blanc); B.solide(X - w / 2, 0, 0, 0.4, H - 0.3, 0.36); } } E.zellige(B, -L / 2, L / 2, H - 0.62, 0.19, 0.3, {}); B.fin(); };
+  const cote = (x, z, L, a, n) => { B.pose(x, 0, z, a); const w = L / n; for (let i = 0; i < n; i++) { const X = -L / 2 + (i + 0.5) * w; B.pose(X, 0, 0); g.murArc({ l: w, h: H - 0.3, e: 0.36, retrait: [i === 0 ? .18 : 0, i === n-1 ? .18 : 0], ouv: w - 0.5, hn: 2.15, n: 6, coul: ton(C.chaux, 0.85), haut: C.blanc }); B.fin(); if (i) { B.d.cylindre(X - w / 2, 0, 0, 0.19, 2.1, 12, C.pierreClaire, 0.16, C.blanc); B.solide(X - w / 2, 0, 0, 0.4, H - 0.3, 0.36); } } E.zellige(B, -L / 2, L / 2, H - 0.62, 0.19, 0.3, {}); B.fin(); };
   cote(cx, P.d, l, Math.PI, 3); cote(P.b, cz, p, -Math.PI / 2, 3); cote(P.a, cz, p, Math.PI / 2, 3); cote(cx, P.c, l, 0, 3);
+  // Les deux travées viennent mourir sur le même dé, sans jour ni peau superposée.
+  for (const x of [P.a, P.b]) for (const z of [P.c, P.d]) {
+    g.boite(x, 0, z, .36, H-.3, .36, ton(C.chaux,.85), { haut: C.blanc, arr: 0, faces: 'EOSNHB' });
+    // Les deux jambages débordent de 7 cm du côté des ouvertures.
+    B.solide(x+.035*Math.sign(cx-x),0,z+.035*Math.sign(cz-z),.43,H-.3,.43);
+  }
   // Bassin et oranger
   bassinRond(B, 68.2, 57, 1.05, 0.5); B.rond(68.2, 0, 57, 1.05, 0.5);
   E.pot(B, 69.8, 0, 61, 0.52, 0.55); E.arbre(B, 69.8, 0.3, 61, 4.3, r, 'oranger'); B.solide(69.8, 0, 61, 1, 0.5, 1);
@@ -106,7 +113,7 @@ function corpsACour(B, { l, p, h, d, dFront, mur, porteL = 3, porteH = 3.6, trav
   for (const s of [-1, 1]) { B.bloc(s * (a - d / 2), 0, 0, d, h, p, bas, opt); const w = a - d - porteL / 2; B.bloc(s * (porteL / 2 + w / 2), 0, b - dFront / 2, w, h, dFront, bas, opt); }
   B.bloc(0, porteH + 1.4, b - dFront / 2, porteL, h - porteH - 1.4, dFront, mur, { ...opt, faces: 'NSHB' });
   if (iwan) { for (const s of [-1, 1]) { const w = (lc - iwan) / 2; B.bloc(s * (iwan / 2 + w / 2), 0, -b + d / 2, w, h, d, bas, opt); } B.bloc(0, 0, -b + 0.3, iwan, h, 0.6, bas, opt); B.bloc(0, 5, -b + d / 2, iwan, h - 5, d, mur, { ...opt, faces: 'SHB' }); } else B.bloc(0, 0, -b + d / 2, lc, h, d, bas, opt);
-  for (const [cx, cz, L, ang] of [[0, b, l, 0], [0, -b, l, Math.PI], [a, 0, p, Math.PI / 2], [-a, 0, p, -Math.PI / 2]]) { B.pose(cx, h, cz, ang); E.merlons(B, -L / 2, L / 2, 0, -0.2, 0.36, haut, { l: 0.65, h: 0.5, vide: 0.5 }); B.solide(0, 0, -0.2, L, 0.6, 0.36); B.fin(); }
+  for (const [cx, cz, L, ang] of [[0, b, l, 0], [0, -b, l, Math.PI], [a, 0, p, Math.PI / 2], [-a, 0, p, -Math.PI / 2]]) { B.pose(cx, h, cz, ang); E.merlons(B, -L / 2, L / 2, 0, -0.2, 0.36, haut, { l: 0.65, h: 0.5, vide: 0.5, solides: true }); B.fin(); }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const u = lc / 8, v = pc / 8, x = -lc / 2 + i * u, z = zc0 + j * v, k = ton((i + j) % 2 ? 0xe2c194 : 0xcf9f72, 0.9 + ((i * 5 + j * 3) % 4) * 0.05); g.quad([x, 0.07, z + v], [x + u, 0.07, z + v], [x + u, 0.07, z], [x, 0.07, z], k); }
   // Galeries
   const G = 1.9, H1 = 3.7;
@@ -119,12 +126,25 @@ function corpsACour(B, { l, p, h, d, dFront, mur, porteL = 3, porteH = 3.6, trav
       if (i !== saut) { B.pose(X, 0, 0.02); E.porte(B, 0, null, { l: 1.1, h: 1.75, coul: garde, cadre: C.pierreClaire }); B.fin(); }
       if (niveaux > 1) {
         B.d.boite(X - w / 2, H1 + 0.2, G, 0.16, h - H1 - 0.3, 0.16, C.bois, { faces: 'EOSN' }); B.d.boite(X, H1 + 1.1, G, w, 0.09, 0.12, C.boisClair, { faces: 'SNHB' });
-        for (let k = 1; k < 7; k++) B.d.boite(X - w / 2 + (k / 7) * w, H1 + 0.2, G, 0.05, 0.9, 0.05, C.bois, { faces: 'SN' });
+        for (let k = 1; k < 7; k++) B.d.boite(X - w / 2 + (k / 7) * w, H1 + 0.2, G, 0.05, 0.9, 0.05, C.bois, { faces: 'EOSN' });
         E.fenetre(B, X, H1 + 1, { l: 0.8, h: 1.2, coul: garde, allumee: i % 2 === 0 });
       }
     }
-    B.g.boite(0, H1, G / 2 + 0.1, L, 0.22, G + 0.3, ton(C.boisClair, 0.6), { faces: 'SHB' });
-    if (niveaux > 1) { B.g.quad([-L / 2, h - 0.35, G + 0.5], [L / 2, h - 0.35, G + 0.5], [L / 2, h + 0.25, 0], [-L / 2, h + 0.25, 0], ton(C.tuile, 0.8), ton(C.tuile, 0.8), C.tuile, C.tuile); B.g.quad([L / 2, h - 0.37, G + 0.5], [-L / 2, h - 0.37, G + 0.5], [-L / 2, h + 0.23, 0], [L / 2, h + 0.23, 0], C.boisSombre); }
+    B.bloc(0, H1, G / 2 + 0.1, L, 0.22, G + 0.3, ton(C.boisClair, 0.6), { faces: 'SHB' });
+    if (niveaux > 1) {
+      // Même pente et même tuile de dessus, avec le chant et le soffite joints.
+      const avant = G+.5, a = L/2, z = h-.35, t = h+.25;
+      const bois = C.boisSombre, terre = ton(C.tuile,.8);
+      g.quad([-a,z,avant],[a,z,avant],[a,t,0],[-a,t,0],terre,terre,C.tuile,C.tuile);
+      g.quad([a,z-.08,avant],[-a,z-.08,avant],[-a,t-.08,0],[a,t-.08,0],bois);
+      g.quad([-a,z-.08,avant],[a,z-.08,avant],[a,z,avant],[-a,z,avant],terre);
+      g.quad([a,t-.08,0],[-a,t-.08,0],[-a,t,0],[a,t,0],bois);
+      for(const s of [-1,1]) {
+        const x=s*a;
+        g.quad(...(s>0?[[x,z-.08,avant],[x,t-.08,0],[x,t,0],[x,z,avant]]:
+                      [[x,z,avant],[x,t,0],[x,t-.08,0],[x,z-.08,avant]]),terre);
+      }
+    }
     B.fin();
   };
   rang(-lc / 2, zm, pc, Math.PI / 2, cote); rang(lc / 2, zm, pc, -Math.PI / 2, cote);
@@ -139,7 +159,8 @@ export function madrasa(B, sol, r) {
   const c = corpsACour(B, { l, p, h, d: 3.6, dFront: 4, mur: C.chaux, cote: 4, garde: C.vertPorte, iwan: 5.4 });
   // Portail de pierre et de zellige sur la place
   B.pose(0, 0, p / 2);
-  B.pose(0, 0, 0.2); g.murArc({ l: 5.2, h: 6.9, e: 0.4, ouv: 3, hn: 2.6, coul: ton(C.pierreClaire, 0.8), haut: C.pierreClaire, dos: false, cotes: true }); B.fin();
+  B.pose(0, 0, 0.2); g.murArc({ l: 5.2, h: 6.9, e: 0.4, ouv: 3, hn: 2.6, coul: ton(C.pierreClaire, 0.8), haut: C.pierreClaire, cotes: true }); B.fin();
+  for (const s of [-1,1]) B.solide(s*2.05,0,.2,1.1,6.9,.40);
   E.zellige(B, -2.5, 2.5, 5, 0.42, 0.55, { tons: [C.vertPorte, C.bleu, C.safran] }); E.zellige(B, -2.5, 2.5, 5.7, 0.42, 0.8, { fond: C.chaux, tons: [C.turquoise, C.grenat] });
   toitTuiles(B, 0, 7, 0.5, 5.4, 1.4, 0.8);
   for (const s of [-1, 1]) { E.lanterne(B, s * 2.1, 2.7, 0.75); E.banc(B, s * 4.4, 0.3, 2.6); E.fenetre(B, s * 4.3, 4.6, { l: 0.9, h: 1.3, coul: C.vertPorte, allumee: true }); E.fenetre(B, s * 7, 4.6, { l: 0.9, h: 1.3, coul: C.vertPorte }); }
@@ -157,15 +178,15 @@ export function funduq(B, sol, r) {
   const [x0, x1, z0, z1] = EMPRISES.funduq, l = z1 - z0, p = x1 - x0, h = 7.4;
   B.ici(69, 16).pose((x0 + x1) / 2, sol, (z0 + z1) / 2, -Math.PI / 2);
   const c = corpsACour(B, { l, p, h, d: 4, dFront: 5, mur: 0xe6c08a, porteL: 3.4, porteH: 3.6, travees: 3, cote: 4, garde: C.bleu });
-  B.pose(0, 0, p / 2); B.pose(0, 0, 0.15); B.g.murArc({ l: 5.4, h: 6, e: 0.3, ouv: 3.4, hn: 2.6, coul: ton(C.brique, 0.8), haut: C.brique, dos: false, cotes: true }); B.fin();
+  B.pose(0, 0, p / 2); B.pose(0, 0, 0.15); B.g.murArc({ l: 5.4, h: 6, e: 0.3, ouv: 3.4, hn: 2.6, coul: ton(C.brique, 0.8), haut: C.brique, cotes: true }); B.fin();
+  for (const s of [-1,1]) B.solide(s*2.2,0,.15,1,6,.30);
   for (const s of [-1, 1]) { E.lanterne(B, s * 2.3, 2.7, 0.6); E.fenetre(B, s * 5, 4.4, { l: 0.9, h: 1.2 }); E.fenetre(B, s * 8, 4.4, { l: 0.9, h: 1.2, allumee: true }); for (let i = 0; i < 3; i++) E.jarre(B, s * (3.6 + i * 0.7), 0, 0.4, r.entre(0.8, 1.2), r.parmi([C.terre, C.sable, C.brique])); }
   E.auvent(B, -7, 3.1, 3.4, 1.3, C.bleu, C.blanc, r); E.auvent(B, 7.4, 3.1, 3.4, 1.3, C.grenat, C.blanc, r); B.fin();
   // Ballots, amphores et charrette dans la cour
-  for (let i = 0; i < 10; i++) { const x = -c.lc / 2 + 3 + (i % 5) * 0.9, z = c.zc0 + 3.2 + Math.floor(i / 5) * 0.9, k = r.parmi(E.COULEURS_TISSUS); B.pose(x, 0, z, r.entre(-0.3, 0.3)); B.d.boite(0, 0, 0, 0.75, 0.6, 0.6, ton(k, 0.7), { haut: k }); B.d.boite(0, 0.25, 0, 0.78, 0.07, 0.63, C.paille); B.fin(); }
+  for (let i = 0; i < 10; i++) { const x = -c.lc / 2 + 3 + (i % 5) * 0.9, z = c.zc0 + 3.2 + Math.floor(i / 5) * 0.9, k = r.parmi(E.COULEURS_TISSUS); B.pose(x, 0, z, r.entre(-0.3, 0.3)); balle(B,k,i); B.fin(); }
   B.solide(-c.lc / 2 + 4.8, 0, c.zc0 + 3.6, 4.4, 0.62, 1.6);
   E.charrette(B, c.lc / 2 - 3.4, c.zc1 - 3.5, 2.4, r); for (let i = 0; i < 6; i++) E.sac(B, c.lc / 2 - 2.6 - (i % 3) * 0.7, 0.05, c.zc0 + 3 + Math.floor(i / 3) * 0.8, 1.25, r.parmi([C.paille, C.safran, C.terre]));
-  B.g.boite(0, 0, c.zm - 1, 1.8, 0.75, 1.8, ton(C.pierre, 0.8), { haut: C.pierreClaire, dessus: C.eau }); B.solide(0, 0, c.zm - 1, 1.8, 0.75, 1.8);
-  for (const s of [-1, 1]) B.d.poutre([s * 0.95, 0.7, c.zm - 1], [s * 0.95, 2.5, c.zm - 1], 0.14, C.bois); B.d.poutre([-1.1, 2.4, c.zm - 1], [1.1, 2.4, c.zm - 1], 0.14, C.boisSombre); B.d.poutre([0, 2.4, c.zm - 1], [0, 1, c.zm - 1], 0.03, C.paille);
+  puisage(B,0,c.zm-1);
   B.fin();
 }
 

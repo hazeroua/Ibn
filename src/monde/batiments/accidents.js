@@ -6,7 +6,7 @@
  * Repère : le mur est dans le plan z = 0, tourné vers +z ; x le long du mur, y depuis le sol.
  */
 import { C, alea, de, melange, rvb, ton } from './outils.js';
-import { niche } from './baies.js';
+import { enduitDisponible, niche } from './baies.js';
 
 const F = [0, 0, 1], PI2 = Math.PI * 2, RAYON = 62, N = 36;
 const BRIQUE = de(0xa06c4c, 'pierre'), MOELLON = de(0xb09670, 'pierre'), TERRE = de(0x93714e, 'pise'), GOBETIS = de(0xa98c68, 'pise'), CHAUX = de(0xf0e8d6, 'chaux'), SEL = de(0xe9e4d8, 'chaux'), CHARBON = de(0x2e2825, 'chaux_lisse'), NOIR = rvb(0x4d4034);
@@ -58,7 +58,19 @@ function couronne(m, L, k0, k1, x, y, z, rx, ry, c0, c1) { // c0, c1 : couleur s
   const pas = m.simple ? 3 : 1; for (let i = 0; i < N; i += pas) { const j = i + pas, a = point(L, i, k1, x, y, z, rx, ry), b = point(L, j, k1, x, y, z, rx, ry), ca = c1(i), cb = c1(j % N); if (!k0) m.facette([x, y, z], a, b, F, F, F, c0(i), ca, cb); else m.pan(point(L, i, k0, x, y, z, rx, ry), a, b, point(L, j, k0, x, y, z, rx, ry), F, F, F, F, c0(i), ca, cb, c0(j % N)); }
 }
 /** Des deux côtés du détail : de près, et de loin pour les grandes. */
-const peindre = (B, grande, f) => { B.g.seul(f); if (grande) B.g.lointain(f); };
+// Le tirage des taches reste le même. Seule leur émission dépend du support.
+function peindre(B, grande, f) {
+  const appliquer = m => {
+    if (!B.perce?.trous?.length) return f(m);
+    f({
+      simple: m.simple,
+      facette(...args) { if (enduitDisponible(B,args,3)) m.facette(...args); },
+      pan(...args) { if (enduitDisponible(B,args,4)) m.pan(...args); }
+    });
+  };
+  B.g.seul(appliquer);
+  if (grande) B.g.lointain(appliquer);
+}
 
 /** Auréole ou retouche plate : bord fondu dans le mur, sans contour net. `libre` : mur nu de chaque côté de x ; au-delà, une porte en retrait la laisserait flotter. */
 export function tache(B, r, genre, x, y, rx, ry, z, coul, { bord = coul, dents = 0.16, libre = Infinity } = {}) {
@@ -68,7 +80,7 @@ export function tache(B, r, genre, x, y, rx, ry, z, coul, { bord = coul, dents =
 
 const DESSOUS = { brique: [BRIQUE, 0.085, [0.2, 0.26]], moellon: [MOELLON, 0.17, [0.14, 0.36]], terre: [TERRE, 0.2, [0.05, 0.12]], mixte: [MOELLON, 0.13, [0.16, 0.3]] };
 /** Plâtre tombé : l'enduit de surface, le gobetis rugueux, puis la maçonnerie ; les miettes au bord, les gravats au pied. */
-export function plaque(B, r, x, y, rx, ry, mur, libre = Infinity) {
+export function plaque(B, r, x, y, rx, ry, mur, libre = Infinity, socle = 0, glacis = 0) {
   const L = chercher(B, r, 'plaque', x, y, rx, ry, 0.24); if (!L) return false; const quoi = r.parmi(['brique', 'moellon', 'moellon', 'terre', 'mixte']), [M, pas, [l0, l1]] = DESSOUS[quoi], prof = r.entre(0.55, 0.82), grand = Math.max(rx, ry) > 0.42;
   // L'épaisseur de l'enduit : ombre sous le bord du haut, lèvre claire en bas
   const ombre = (k) => (i) => { const v = Math.sin((i / N) * PI2); return ton(M, k * (0.72 - 0.34 * v)); }, gob = (i) => { const v = Math.sin((i / N) * PI2); return ton(melange(GOBETIS, mur, 0.35), 0.86 - 0.34 * Math.max(0, v) + 0.1 * Math.max(0, -v)); };
@@ -78,8 +90,8 @@ export function plaque(B, r, x, y, rx, ry, mur, libre = Infinity) {
     const brique = quoi === 'brique' || (quoi === 'mixte' && j % 3 === 1), l = brique ? r.entre(0.19, 0.25) : r.entre(l0, l1), h = brique ? 0.062 : quoi === 'terre' ? r.entre(0.03, 0.07) : pas * r.entre(0.62, 0.9), K = brique ? BRIQUE : quoi === 'terre' ? MOELLON : M;
     if (y + Y > 0.05 && (quoi !== 'terre' || r.chance(0.3)) && [[-l / 2, 0], [l / 2, 0], [0, h], [0, 0]].every(([a, b]) => dedans(X + a, Y + b, prof * 0.98))) B.d.boite(x + X, y + Y, 0.012, l, h, r.entre(0.02, 0.045), ton(K, r.entre(0.68, 1.12)), { faces: 'EOSHB', arr: brique ? 0 : 0.02 }); X += l + 0.02;
   }
-  B.g.seul((m) => { for (let i = 0; i < 5 + rx * 9; i++) { const a = r() * PI2, k = L[Math.floor(a / PI2 * N) % N] * r.entre(1.05, 1.5), X = x + Math.cos(a) * rx * k, Y = y + Math.sin(a) * ry * k, e = r.entre(0.008, 0.035), t = r() * 6, c = ton(melange(GOBETIS, mur, 0.5), r.entre(0.7, 0.95)); if (Y > 0.06 && Math.abs(X - x) < libre) m.facette([X + Math.cos(t) * e, Y + Math.sin(t) * e, 0.008], [X + Math.cos(t + 2) * e * 1.5, Y + Math.sin(t + 2) * e, 0.008], [X + Math.cos(t + 4.2) * e, Y + Math.sin(t + 4.2) * e * 1.4, 0.008], F, F, F, c, c, c); } });
-  if (y < 2.6) for (let i = 0; i < 2 + rx * 6; i++) B.f.boite(x + r.entre(-rx, rx), 0, r.entre(0.04, 0.24), r.entre(0.03, 0.1), r.entre(0.02, 0.06), r.entre(0.03, 0.09), ton(r.chance(0.5) ? M : melange(GOBETIS, mur, 0.6), r.entre(0.7, 1)), { arr: 0.012 });
+  peindre(B, false, (m) => { for (let i = 0; i < 5 + rx * 9; i++) { const a = r() * PI2, k = L[Math.floor(a / PI2 * N) % N] * r.entre(1.05, 1.5), X = x + Math.cos(a) * rx * k, Y = y + Math.sin(a) * ry * k, e = r.entre(0.008, 0.035), t = r() * 6, c = ton(melange(GOBETIS, mur, 0.5), r.entre(0.7, 0.95)); if (Y > 0.06 && Math.abs(X - x) < libre) m.facette([X + Math.cos(t) * e, Y + Math.sin(t) * e, 0.008], [X + Math.cos(t + 2) * e * 1.5, Y + Math.sin(t + 2) * e, 0.008], [X + Math.cos(t + 4.2) * e, Y + Math.sin(t + 4.2) * e * 1.4, 0.008], F, F, F, c, c, c); } });
+  if (y < 2.6) for (let i = 0; i < 2 + rx * 6; i++) B.f.boite(x + r.entre(-rx, rx), -socle, r.entre(0.04, 0.24) + glacis, r.entre(0.03, 0.1), r.entre(0.02, 0.06), r.entre(0.03, 0.09), ton(r.chance(0.5) ? M : melange(GOBETIS, mur, 0.6), r.entre(0.7, 1)), { arr: 0.012 });
   return true;
 }
 
@@ -94,7 +106,7 @@ const FISSURES = [
 ];
 export function lezarde(B, r, x, h) {
   const v = r.entier(0, FISSURES.length - 1), H = r.entre(0.7, Math.min(2.4, h - 0.6)), y = r.entre(0.3, Math.max(0.35, h - H - 0.2)); if (!unique(B, 'lezarde-' + v, x, y + H / 2, H / 2)) return false; const s = r.chance(0.5) ? 1 : -1, e = r.entre(0.0025, 0.0055);
-  B.g.seul((m) => { for (const [b, L] of FISSURES[v].entries()) { const P = [], n = 5; for (let i = 0; i < L.length - 1; i++) for (let j = i ? 1 : 0; j <= n; j++) { const t = j / n, q = (i + t) / (L.length - 1); P.push([x + s * (L[i][0] + (L[i + 1][0] - L[i][0]) * t) * H + (j % n ? r.entre(-0.022, 0.022) : 0), Math.max(0.02, y + (L[i][1] + (L[i + 1][1] - L[i][1]) * t) * H), (b ? 0.6 : 1) * e * (0.35 + 1.1 * Math.sin(Math.PI * Math.min(0.96, 0.12 + q)) * r.entre(0.6, 1.3))]); } ruban(m, P, 0.007, NOIR, NOIR); } }); return true;
+  peindre(B, false, (m) => { for (const [b, L] of FISSURES[v].entries()) { const P = [], n = 5; for (let i = 0; i < L.length - 1; i++) for (let j = i ? 1 : 0; j <= n; j++) { const t = j / n, q = (i + t) / (L.length - 1); P.push([x + s * (L[i][0] + (L[i + 1][0] - L[i][0]) * t) * H + (j % n ? r.entre(-0.022, 0.022) : 0), Math.max(0.02, y + (L[i][1] + (L[i + 1][1] - L[i][1]) * t) * H), (b ? 0.6 : 1) * e * (0.35 + 1.1 * Math.sin(Math.PI * Math.min(0.96, 0.12 + q)) * r.entre(0.6, 1.3))]); } ruban(m, P, 0.007, NOIR, NOIR); } }); return true;
 }
 
 /** Coulures sous le toit : [décalage, longueur, largeur] de chaque filet. */
@@ -111,7 +123,7 @@ export function boulins(B, r, x, h, mur) {
   for (const [dx, dy, q] of BOULINS[v]) { const X = x + s * dx, Y = y + dy, w = r.entre(0.05, 0.075), e = r.entre(0.055, 0.085);
     const pente = r.entre(-0.01, 0.01); if (q === 'p' || !niche(B, X, Y, 2 * w, 2 * e, mur, { cintre: false, prof: 0.17, fond: C.ombre })) B.d.quad([X - w, Y, 0.007], [X + w, Y + pente, 0.007], [X + w * 0.9, Y + e * 2, 0.007], [X - w, Y + e * 1.9, 0.007], q === 'p' ? ton(MOELLON, 0.85) : C.ombre);
     if (q === 'b') B.d.poutre([X, Y + e, -0.05], [X + r.entre(-0.04, 0.04), Y + e - 0.02, r.entre(0.08, 0.3)], w * 1.3, C.bois); if (q === 'n') for (let i = 0; i < 9; i++) B.f.poutre([X + r.entre(-w, w), Y + r.entre(0, e), 0], [X + r.entre(-0.12, 0.12), Y - r.entre(0.02, 0.16), r.entre(0.03, 0.09)], 0.008, C.paille);
-    if (r.chance(0.6)) B.g.seul((m) => ruban(m, [[X, Y, w * 0.8], [X + 0.01, Y - 0.2, w * 0.5], [X, Y - r.entre(0.35, 0.8), 0.01]], 0.0055, ton(mur, 0.7), ton(mur, 0.95))); }
+    if (r.chance(0.6)) peindre(B, false, (m) => ruban(m, [[X, Y, w * 0.8], [X + 0.01, Y - 0.2, w * 0.5], [X, Y - r.entre(0.35, 0.8), 0.01]], 0.0055, ton(mur, 0.7), ton(mur, 0.95))); }
   return true;
 }
 
@@ -119,7 +131,7 @@ export function boulins(B, r, x, h, mur) {
 const MAINS = [[[0, 0, 1, 0.1, 0]], [[-0.12, 0, 0.9, 0.25, 0], [0.12, 0.03, 0.95, -0.2, 0]], [[0, 0, 0.75, -0.3, 0.35]], [[-0.3, -0.12, 0.7, 0.1, 0], [0, 0.02, 0.85, 0, 0], [0.32, 0.2, 1.05, -0.15, 0]], [[0, 0, 1.35, 0, 0], [0.2, -0.16, 0.65, 0.4, 0]], [[-0.1, 0.1, 0.8, 0.9, 0.2], [0.18, -0.1, 0.8, -0.6, 0]]];
 export function mains(B, r, x, mur) {
   const v = r.entier(0, MAINS.length - 1), y = r.entre(0.85, 1.2), c = r.chance(0.72) ? CHAUX : de(0x7d93a4, 'chaux'); if (!unique(B, 'main-' + v, x, y, 0.2)) return false;
-  B.g.seul((m) => { for (const [dx, dy, t, p, coule] of MAINS[v]) { const X = x + dx, Y = y + dy, k = t * 0.085, co = Math.cos(p), si = Math.sin(p), W = (a, b) => [X + (a * co - b * si) * k, Y + (a * si + b * co) * k], g = r.chance(0.5) ? 1 : -1, cc = melange(c, mur, r.entre(0.05, 0.3));
+  peindre(B, false, (m) => { for (const [dx, dy, t, p, coule] of MAINS[v]) { const X = x + dx, Y = y + dy, k = t * 0.085, co = Math.cos(p), si = Math.sin(p), W = (a, b) => [X + (a * co - b * si) * k, Y + (a * si + b * co) * k], g = r.chance(0.5) ? 1 : -1, cc = melange(c, mur, r.entre(0.05, 0.3));
     for (let i = 0; i < 9; i++) { const a = (i / 9) * PI2, b = ((i + 1) / 9) * PI2, A = W(Math.cos(a) * 0.5, Math.sin(a) * 0.52), D = W(Math.cos(b) * 0.5, Math.sin(b) * 0.52), O = W(0, 0); m.facette([...O, 0.008], [...A, 0.008], [...D, 0.008], F, F, F, melange(cc, mur, 0.35), cc, cc); }
     for (const [fx, fy, a, l] of [[-0.42, 0.42, 0.28, 0.62], [-0.15, 0.54, 0.08, 0.76], [0.13, 0.55, -0.06, 0.72], [0.38, 0.44, -0.24, 0.54], [0.5, -0.05, -0.95, 0.5]]) { const q = W(g * fx, fy), z = W(g * fx + Math.sin(-a * g) * l, fy + Math.cos(a) * l); ruban(m, [[...q, k * 0.13], [(q[0] + z[0]) / 2, (q[1] + z[1]) / 2, k * 0.14], [...z, k * 0.09]], 0.0085, cc); }
     if (coule) ruban(m, [[X, Y - 0.03, k * 0.4], [X + 0.02, Y - coule * 0.5, k * 0.25], [X + 0.01, Y - coule, 0.003]], 0.0075, cc, mur); } }); return true;
@@ -133,24 +145,24 @@ const DESSINS = [
 ];
 export function dessin(B, r, x, mur) {
   const v = r.entier(0, DESSINS.length - 1), y = r.entre(0.6, 1), t = r.entre(0.3, 0.5); if (!unique(B, 'dessin-' + v, x, y + t / 2, t / 2)) return false; const c = r.chance(0.7) ? melange(CHARBON, mur, 0.25) : melange(CHAUX, mur, 0.2);
-  B.g.seul((m) => { for (const L of DESSINS[v]) ruban(m, L.map(([a, b]) => [x + (a + r.entre(-0.02, 0.02)) * t, y + (b + r.entre(-0.02, 0.02)) * t, r.entre(0.003, 0.006)]), 0.0085, c); }); return true;
+  peindre(B, false, (m) => { for (const L of DESSINS[v]) ruban(m, L.map(([a, b]) => [x + (a + r.entre(-0.02, 0.02)) * t, y + (b + r.entre(-0.02, 0.02)) * t, r.entre(0.003, 0.006)]), 0.0085, c); }); return true;
 }
 
 /** Salpêtre : une frange blanche et poudreuse au-dessus du pied humide. */
 export function salpetre(B, r, x, mur, libre = Infinity) {
   const rx = r.entre(0.5, 1.4), y = r.entre(0.45, 0.85), ry = r.entre(0.16, 0.34); if (!tache(B, r, 'salpetre', x, y, rx, ry, 0.0055, melange(mur, SEL, 0.55), { bord: ton(mur, 0.9), dents: 0.34, libre })) return false;
-  B.g.seul((m) => { for (let i = 0; i < 26; i++) { const X = x + r.entre(-1.2, 1.2) * rx, Y = Math.max(0.05, y + r.entre(-1.5, 1.7) * ry), e = r.entre(0.006, 0.022), c = melange(mur, SEL, r.entre(0.3, 0.75)); if (Math.abs(X - x) < libre) m.facette([X - e, Y, 0.0065], [X + e * 1.2, Y - e * 0.4, 0.0065], [X + e * 0.2, Y + e, 0.0065], F, F, F, c, c, c); } }); return true;
+  peindre(B, false, (m) => { for (let i = 0; i < 26; i++) { const X = x + r.entre(-1.2, 1.2) * rx, Y = Math.max(0.05, y + r.entre(-1.5, 1.7) * ry), e = r.entre(0.006, 0.022), c = melange(mur, SEL, r.entre(0.3, 0.75)); if (Math.abs(X - x) < libre) m.facette([X - e, Y, 0.0065], [X + e * 1.2, Y - e * 0.4, 0.0065], [X + e * 0.2, Y + e, 0.0065], F, F, F, c, c, c); } }); return true;
 }
 /** Reprise à la chaux, à la main : la teinte n'est jamais tout à fait la bonne, on voit les coups de brosse. */
 export function reprise(B, r, x, y, k, mur, h = 9, libre = Infinity) {
   const c = melange(mur, r.parmi([CHAUX, 0xd9c8a6, 0xcdb48c, 0xe0d3b8, 0xc4a277]), r.entre(0.35, 0.7)), rx = k * r.entre(0.7, 1.3), ry = Math.min(h - y - 0.1, y, k * r.entre(0.5, 1.1)); if (!tache(B, r, 'reprise', x, y, rx, ry, 0.0065, c, { bord: melange(c, mur, 0.6), dents: 0.12, libre })) return false;
-  const p = r.entre(-0.6, 0.6); B.g.seul((m) => { for (let i = 0; i < 5; i++) { const X = x + r.entre(-0.45, 0.45) * rx, Y = y + r.entre(-0.45, 0.45) * ry, l = r.entre(0.12, 0.3) * k; ruban(m, [[X - Math.cos(p) * l, Y - Math.sin(p) * l, 0.02], [X, Y + 0.01, 0.04], [X + Math.cos(p) * l, Y + Math.sin(p) * l, 0.012]], 0.0075, ton(c, r.entre(0.93, 1.07)), c); } }); return true;
+  const p = r.entre(-0.6, 0.6); peindre(B, false, (m) => { for (let i = 0; i < 5; i++) { const X = x + r.entre(-0.45, 0.45) * rx, Y = y + r.entre(-0.45, 0.45) * ry, l = r.entre(0.12, 0.3) * k; ruban(m, [[X - Math.cos(p) * l, Y - Math.sin(p) * l, 0.02], [X, Y + 0.01, 0.04], [X + Math.cos(p) * l, Y + Math.sin(p) * l, 0.012]], 0.0075, ton(c, r.entre(0.93, 1.07)), c); } }); return true;
 }
 /** Mur repeint jusqu'où montait le bras, d'une autre couleur ; le bord suit la brosse. */
 export function repeint(B, r, x, h, mur) {
   const l = r.entre(1.3, 2.6), H = r.entre(1.5, 2.2), v = r.entier(0, 6), c = melange(mur, [0x9db0b4, 0xc98f66, 0xa9b598, 0xd8b06c, 0xb9877a, CHAUX, 0x8fa3b5][v], r.entre(0.4, 0.62)); if (h < 2.6 || !unique(B, 'repeint-' + v, x, H / 2, l / 2)) return false; const g = r() * 9, n = 12, haut = (i) => H + 0.09 * Math.sin(i * 1.7 + g) + 0.07 * Math.sin(i * 3.1) + r.entre(-0.05, 0.05);
   peindre(B, true, (m) => { let a = haut(0); for (let i = 0; i < n; i++) { const b = haut(i + 1), X = x - l / 2 + (i / n) * l, Y = X + l / n, u = i ? 0 : r.entre(0.04, 0.1), w = i < n - 1 ? 0 : r.entre(0.04, 0.1), bas = ton(c, 0.72), clair = ton(c, 1.02); m.pan([X + u, 0.02, 0.005], [Y - w, 0.02, 0.005], [Y, b, 0.005], [X, a, 0.005], F, F, F, F, bas, bas, clair, clair); a = b; } });
-  B.g.seul((m) => { for (let i = 0; i < 7; i++) { const X = x + r.entre(-0.5, 0.5) * l, Y = H + r.entre(-0.05, 0.05); ruban(m, [[X, Y - 0.05, 0.035], [X + 0.02, Y + r.entre(0.05, 0.2), 0.012]], 0.0055, c); } }); return true;
+  peindre(B, false, (m) => { for (let i = 0; i < 7; i++) { const X = x + r.entre(-0.5, 0.5) * l, Y = H + r.entre(-0.05, 0.05); ruban(m, [[X, Y - 0.05, 0.035], [X + 0.02, Y + r.entre(0.05, 0.2), 0.012]], 0.0055, c); } }); return true;
 }
 
 /** Tapis et tentures sortis à l'air : largeur, tombée, teintes (fond, bande, filet), dessin, franges, plis. Dix, jamais deux pareils en vue. */

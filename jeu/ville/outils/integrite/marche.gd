@@ -22,6 +22,9 @@ func essayer(parent: Node3D, vols: Array) -> Array:
 			var bas := pied-axe*approche
 			var haut := pied+axe*(longueur+arrivee)+Vector3.UP*float(v.h)
 			var but := haut if sens>0 else bas
+			# Une prise amorcée sur le passage précédent visait encore
+			# l'ancien toit après téléportation sur une autre volée.
+			h.escalade.effacer()
 			h._rebord = false
 			h.global_position = (bas if sens>0 else haut)+Vector3.UP*0.06
 			h.rotation.y = atan2(-d.x,-d.z)
@@ -33,7 +36,10 @@ func essayer(parent: Node3D, vols: Array) -> Array:
 				var avant := h.position
 				h._marcher(dt)
 				var avance := (h.position-avant).dot(d)
-				arret = arret+dt if avance<0.08*dt else 0.0
+				# La première partie d'un franchissement est verticale.
+				# Conserver les mêmes critères d'arrivée et le délai global.
+				var monte := h.escalade.actif and h.position.y-avant.y>.08*dt
+				arret = arret+dt if avance<0.08*dt and not monte else 0.0
 				if arret>0.32 or absf((h.position-pied).dot(axe.cross(Vector3.UP)))>float(v.l)*0.5:
 					break
 				if (but-h.position).dot(d)<0.05 and absf(h.position.y-but.y)<0.18 and h.is_on_floor():

@@ -39,6 +39,8 @@ export function monter() {
   const collisions = {
     ...grille,
     ajouterBoite(b) { boites.push(b); return grille.ajouterBoite(b); },
+    reserver(b) { return grille.ajouterBoite(b); },
+    contact(b) { boites.push(b); },
     ajouterCylindre(c) { cylindres.push(c); return grille.ajouterCylindre(c); },
   };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 5000);

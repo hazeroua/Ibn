@@ -86,7 +86,7 @@ const RANGS = { poteries: ['bol', 'jarre', 'cruche', 'bol', 'couvert'], epices: 
 function etageres(B, genre, r, i) {
   const metal = genre === 'cuivres' || genre === 'lanternes', formes = RANGS[genre] ?? RANGS.epices;
   [1.2, 1.9, 2.6].forEach((y, j) => {
-    B.d.boite(0, y, 0.16, 3.5, 0.05, 0.32, C.boisClair, { faces: 'SH' });
+    B.d.boite(0, y, 0.16, 3.5, 0.05, 0.32, C.boisClair, { faces: 'SH', plein: true });
     for (let k = 0; k < 8; k++) {
       const n = i * 53 + j * 11 + k, u = des(n), v = des(n + 0.37), w = des(n + 0.71), x = -1.55 + k * 0.44 + (u - 0.5) * 0.15, t = r.parmi(E.COULEURS_TISSUS);
       if (genre === 'tissus' || genre === 'tapis') { // une pile de pièces pliées, jamais tout à fait d'équerre
@@ -116,6 +116,7 @@ const MARCHANDISES = {
   epices(B, r) { for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) E.sac(B, -1.45 + i * 0.72, -0.12 + (j ? 0 : 0.14), 0.3 - j * 0.62, 1.05, POUDRES[(i * 2 + j * 5 + r.entier(0, 1)) % POUDRES.length]); },
   tissus(B, r) {
     for (let i = 0; i < 6; i++) for (let j = 0; j < r.entier(2, 4); j++) { const q = des(i * 17 + j * 5 + B.q.j), c = r.parmi(E.COULEURS_TISSUS), x = -1.5 + i * 0.6 + (q - 0.5) * 0.05, y = j * 0.13; B.d.lointain((d) => d.boite(x, y, 0.05, 0.52, 0.125, 0.9, c)); B.d.seul((d) => d.empiler([[0, 0.9], [0.022, 1], [0.05, 1], [0.062, 0.955], [0.074, 1], [0.105, 1], [0.128, 0.88], [0.13, 0]].map(([h, k], n) => ({ y: y + h, lx: (0.5 + 0.05 * q) * k, lz: 0.88 * k, r: 0.05 * Math.max(k, 0.01), c: ton(c, n === 3 ? 0.55 : 0.8 + 0.25 * k) })), x, 0.05 + 0.04 * (q - 0.5), 1)); }
+    B.d.poutre([-1.81,2.45,.35],[1.81,2.45,.35],.055,C.bois);
     for (let i = 0; i < 5; i++) { const x = -1.5 + i * 0.75, k = r.parmi(E.COULEURS_TISSUS), l = r.parmi(E.COULEURS_TISSUS);
       const largeur = .21+.12*des(i+3.073), bas = 1.09+.39*des(i*7+1);
       B.t.tissu([x-largeur, 2.45, 0.35], [x+largeur, 2.45, 0.35], [x+largeur*.95, bas + 0.07 * des(i * 3 + 1), 0.38], [x-largeur*.97, bas - 0.06 * des(i * 5), 0.38], 2, 14, (a, b) => ton(b === 11 || b === 9 ? l : k, a ? 1 : 0.9), 0, (u, v) => v * 0.3, 0.045); }
@@ -124,9 +125,13 @@ const MARCHANDISES = {
   poteries(B, r) { for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) E.jarre(B, -1.5 + i * 0.6, 0, 0.32 - j * 0.6, r.entre(0.45, 0.75), r.parmi([C.terre, C.turquoise, C.sable, C.bleu, C.brique, 0xd9c07a])); },
   cuivres(B, r) {
     for (let i = 0; i < 6; i++) { const c = i % 2 ? C.cuivre : C.laiton, x = -1.5 + i * 0.6; B.d.tour(x, 0, 0.2, [[0.1, 0, ton(c, 0.6)], [0.22, 0.14, c], [0.12, 0.3, ton(c, 0.8)], [0.17, 0.42, ton(c, 1.25)], [0.03, 0.4, C.ombre]], 24, c); }
-    for (let i = 0; i < 5; i++) { const x = -1.4 + i * 0.7, c = i % 2 ? C.laiton : C.cuivre; B.pose(x, 1.95, 0.38, 0, Math.PI / 2); B.d.tour(0, 0, 0, [[0, 0, ton(c, 1.3)], [0.13, 0.015, ton(c, 0.75)], [0.28, 0, ton(c, 1.15)], [0.3, -0.05, c]], 24, c); B.fin(); }
+    for (let i = 0; i < 5; i++) { const x = -1.4 + i * 0.7, c = i % 2 ? C.laiton : C.cuivre; B.d.poutre([x,2.19,.38],[x,2.61,.38],.018,C.fer);
+      B.pose(x, 1.95, 0.38, 0, Math.PI / 2);
+      B.d.tour(0, 0, 0, [[0,-.015,ton(c,.61)],[.268,-.015,ton(c,.76)],[.3,-.05,c],[.28,0,ton(c,1.15)],[.13,.015,ton(c,.75)],[0,0,ton(c,1.3)]], 24, c);
+      B.fin();
+    }
   },
-  lanternes(B, r) { for (let i = 0; i < 9; i++) { const x = -1.6 + i * 0.4, y = 1.35 + (i % 3) * 0.32, z = 0.3 - (i % 2) * 0.35, c = i % 2 ? C.laiton : C.cuivre; B.d.poutre([x,y+.4,z],[x,2.55,z],.011,C.boisClair); E.suspendue(B,x,y+.4,z,.94,ton(r.parmi([0xffb04a,0xe8a55c,0xd99650]),3),c); } },
+  lanternes(B, r) { for (let i = 0; i < 9; i++) { const x = -1.6 + i * 0.4, y = 1.35 + (i % 3) * 0.32, z = 0.3 - (i % 2) * 0.35, c = i % 2 ? C.laiton : C.cuivre; B.d.poutre([x,y+.4,z],[x,2.61,z],.011,C.boisClair); E.suspendue(B,x,y+.4,z,.94,ton(r.parmi([0xffb04a,0xe8a55c,0xd99650]),3),c); } },
   figues(B, r) {
     for (let i = 0; i < 4; i++) { // grands plateaux inclinés de figues de Djerba, sur feuilles
       const x = -1.35 + i * 0.86; B.pose(x, 0.02, 0.1, 0, 0.22);
@@ -143,14 +148,22 @@ const MARCHANDISES = {
   },
   olives(B, r) { for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) E.panier(B, -1.45 + i * 0.72, 0, 0.28 - j * 0.6, 0.31, 0.24, C.boisClair, [C.olive, 0x3f3a3c, 0xa2a75a, 0x685638, 0xbda666][(i + j * 2) % 5]); },
   dattes(B, r) { for (let i = 0; i < 6; i++) { const x = -1.5 + i * 0.6; B.pose(x, 0, 0.1); B.d.boite(0, 0, 0, 0.52, 0.16, 0.8, C.boisClair, { dessus: 0x74533f }); for (let k = 0; k < 8; k++) boule(B, r.entre(-0.18, 0.18), 0.14, r.entre(-0.3, 0.3), 0.075, r.parmi([0x74533f, 0x9d7755, 0x573d2f])); for (let k = 0; k < 30; k++) { const n = i * 61 + k, u = des(n), v = des(n + 0.4); datte(B, (u - 0.5) * 0.4, 0.175 + (1 - Math.abs(u - 0.5) * 2) * 0.03 * v, (v - 0.5) * 0.66, [0x74533f, 0x9d7755, 0x573d2f, 0x8a6242][k % 4], n); } B.fin(); } for (let i = 0; i < 3; i++) B.d.tronc(-1.1 + i * 1.1, 1.5, 0.3, 0.2, 0.6, 0.2, 1.7, 0x946f50, C.safran); },
-  babouches(B, r) { for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const c = r.parmi([C.safran, C.grenat, C.blanc, C.turquoise, C.terre]); B.pose(-1.55 + i * 0.44, 0.05 + j * 0.14, 0.4 - j * 0.32, 0.1); for (const s of [-1, 1]) B.d.tronc(s * 0.08, 0, 0, 0.13, 0.1, 0.28, 0.5, ton(c, 0.75), c); B.fin(); } },
+  babouches(B, r) {
+    // Les trois rangées sont exposées sur un présentoir en gradins.
+    for (let j = 0; j < 3; j++) {
+      B.d.boite(0,0,.4-j*.32,3.54,.05+j*.14,.32,C.bois,{plein:true,arr:.009});
+      for (let i = 0; i < 8; i++) { const c = r.parmi([C.safran, C.grenat, C.blanc, C.turquoise, C.terre]); B.pose(-1.55 + i * 0.44, 0.05 + j * 0.14, 0.4 - j * 0.32, 0.1); for (const s of [-1, 1]) B.d.tronc(s * 0.08, 0, 0, 0.13, 0.1, 0.28, 0.5, ton(c, 0.75), c); B.fin(); }
+    }
+  },
   paniers(B, r) { for (let i = 0; i < 5; i++) { const x = -1.4 + i * 0.7; E.corbeilleBols(B, x, 0, 0.1, 0.3, 2 + Math.floor(des(i * 3 + B.q.j) * 2.99), [C.bois, 0xb98f5e, 0x9a6f48]); } for (let i = 0; i < 4; i++) { B.pose(-1.2 + i * 0.8, 1.9, 0.4, 0, Math.PI / 2); B.d.tour(0, 0, 0, [[0, 0.05, C.grenat], [0.14, 0.03, C.safran], [0.3, 0, C.paille]], 20, C.paille); B.fin(); } },
 };
 
 /** Couverture : arcs tous les 4 m, travées voûtées percées d'oculus, travées de lattis et de toiles qui laissent tomber des rais de lumière. */
 function toiture(B, r) {
   const W = 6.4, R = W / 2;
-  for (let i = 0; i <= TRAVEES; i++) { B.ici(30, Z0 + i * PAS).pose(30, 0, Z0 + i * PAS); if (i && i < TRAVEES) { B.g.murArc({ l: 6.2, h: 6.2, e: 0.45, ouv: 5.6, hn: 3.1, n: 8, coul: ton(C.sable, 0.7), haut: C.chaux, brise: 0.95 }); } B.fin(); }
+  for (let i = 0; i <= TRAVEES; i++) { B.ici(30, Z0 + i * PAS).pose(30, 0, Z0 + i * PAS); if (i && i < TRAVEES) { B.g.murArc({ l: 6.2, h: 6.2, e: 0.45, ouv: 5.6, hn: 3.1, n: 8, coul: ton(C.sable, 0.7), haut: C.chaux, brise: 0.95 });
+    B.contacts(null,[...[-1,1].map(s=>[s*2.95,0,0,.30,6.2,.45]),[0,5.79,0,5.6,.41,.45]]);
+  } B.fin(); }
   for (let i = 0; i < TRAVEES; i++) {
     const z = Z0 + i * PAS, voute = i % 4 === 1 || i % 4 === 2;
     B.ici(30, z + PAS / 2);
@@ -159,19 +172,47 @@ function toiture(B, r) {
         const f = k => { const a = Math.PI - (k / n) * Math.PI; return [30 + Math.cos(a) * R, 5.4 + Math.sin(a) * 1.9, Math.cos(a) * 1.9, Math.sin(a) * R]; }, bas = ton(de(0xcdb692, 'chaux'), 0.74), cle = ton(de(0xb9a07c, 'chaux'), 0.7), dos = ton(C.chaux, 0.9), haut = ton(C.blanc, 1);
         for (let k = 0; k < n; k++) {
           const [a, b, p, q] = f(k), [c, d, s, t] = f(k + 1), trou = k >= n * 3 / 8 && k < n * 5 / 8, N = [p, q, 0], M = [s, t, 0], n0 = [-p, -q, 0], m0 = [-s, -t, 0];
-          for (const [u, v] of trou ? [[0, 1.3], [2.7, PAS]] : [[0, PAS]]) { g.pan([a, b, z + v], [c, d, z + v], [c, d, z + u], [a, b, z + u], N, M, M, N, dos, haut, haut, dos); g.pan([a, b - 0.02, z + u], [c, d - 0.02, z + u], [c, d - 0.02, z + v], [a, b - 0.02, z + v], n0, m0, m0, n0, bas, cle, cle, bas); }
+          for (const [u, v] of trou ? [[0, 1.3], [2.7, PAS]] : [[0, PAS]]) { g.pan([a, b, z + v], [c, d, z + v], [c, d, z + u], [a, b, z + u], N, M, M, N, dos, haut, haut, dos); g.pan([a, b - 0.02, z + u], [c, d - 0.02, z + u], [c, d - 0.02, z + v], [a, b - 0.02, z + v], n0, m0, m0, n0, bas, cle, cle, bas);
+            for(const w of [u,v]) {
+              const D=[0,0,w===u?-1:1];
+              g.pan([a,b,z+w],[c,d,z+w],[c,d-.02,z+w],[a,b-.02,z+w],D,D,D,D,cle);
+            }
+          }
+          // Retombées du berceau et chants longitudinaux de l'oculus.
+          for(const j of [k,k+1]) {
+            if(j!==0&&j!==n&&!(trou&&(j===n*3/8||j===n*5/8)))continue;
+            const [x,y]=f(j), D=[j===0||j===n*5/8?-1:1,0,0],u=trou?1.3:0,v=trou?2.7:PAS;
+            g.pan([x,y,z+u],[x,y,z+v],[x,y-.02,z+v],[x,y-.02,z+u],D,D,D,D,cle);
+          }
         }
       };
       B.g.seul(g => berceau(g, 16)); B.g.lointain(g => berceau(g, 8));
       B.g.seul(g => { // nervures de brique, joues et lèvre de l'oculus : la voûte a une épaisseur
         const p = (a, d) => [30 + Math.cos(a) * (R - d), 5.4 + Math.sin(a) * (1.9 - d)], n = 16, c = de(0xb08a6c, 'pierre_lisse'), s = ton(c, 0.55), Q = (a, b, c2, d, N, k, l = k) => g.pan(a, b, c2, d, N, N, N, N, k, k, l, l);
         for (const u of [0.42, 1.3, 2.7, 3.58]) for (let k = 0; k < n; k++) { const a = Math.PI * (1 - k / n), b = Math.PI * (1 - (k + 1) / n), [x0, y0] = p(a, 0.09), [x1, y1] = p(b, 0.09), [X0, Y0] = p(a, 0), [X1, Y1] = p(b, 0), w = 0.1, N = [-Math.cos((a + b) / 2), -Math.sin((a + b) / 2), 0], t = ton(c, k % 2 ? 0.8 : 0.9); Q([x0, y0, z + u - w], [x1, y1, z + u - w], [x1, y1, z + u + w], [x0, y0, z + u + w], N, t); for (const q of [-1, 1]) Q([x0, y0, z + u + q * w], [x1, y1, z + u + q * w], [X1, Y1, z + u + q * w], [X0, Y0, z + u + q * w], [0, 0, q], t, s); }
-        for (const u of [1.3, 2.7]) for (let k = 6; k < 10; k++) { const [x0, y0] = p(Math.PI * (1 - k / n), 0), [x1, y1] = p(Math.PI * (1 - (k + 1) / n), 0), q = u < 2 ? 1 : -1; Q([x0, y0, z + u], [x1, y1, z + u], [x1, y1 + 0.3, z + u], [x0, y0 + 0.3, z + u], [0, 0, q], ton(C.chaux, 0.8), C.chaux); }
-        for (const k of [6, 10]) { const [x0, y0] = p(Math.PI * (1 - k / n), 0); Q([x0, y0, z + 1.3], [x0, y0, z + 2.7], [x0, y0 + 0.3, z + 2.7], [x0, y0 + 0.3, z + 1.3], [k < 8 ? 1 : -1, 0, 0], ton(C.chaux, 0.8), C.chaux); }
+        // Relever un cadre continu autour de l'oculus. Les quatre angles
+        // partagent leurs sommets sur l'intrados comme sur le couronnement.
+        const chaux=ton(C.chaux,.8), blanc=C.chaux;
+        const anneau=[];
+        for(const s of [-1,1]) for(let i=0;i<=4;i++){
+          const k=s===-1?6+i:10-i, a=Math.PI*(1-k/n);
+          const [x,y]=p(a,0), ex=k===6?-.105:k===10?.105:0;
+          const z0=z+PAS/2+s*.7;
+          anneau.push([[x,y-.025,z0],[x,y+.30,z0],[x+ex,y+.30,z0+s*.105],[x+ex,y-.07,z0+s*.105]]);
+        }
+        for(const [i,A] of anneau.entries()){
+          const D=anneau[(i+1)%anneau.length];
+          const dx=D[0][0]-A[0][0], dz=D[0][2]-A[0][2];
+          const L=Math.hypot(dx,dz);
+          Q(A[0],D[0],D[1],A[1],[-dz/L,0,dx/L],chaux,blanc);
+          Q(A[1],D[1],D[2],A[2],[0,1,0],blanc);
+          Q(A[2],D[2],D[3],A[3],[dz/L,0,-dx/L],blanc,chaux);
+          Q(A[3],D[3],D[0],A[0],[0,-1,0],chaux);
+        }
       });
     } else {
       for (let k = 0; k < 11; k++) B.d.boite(30, 6.2, z + 0.25 + k * 0.35, W, 0.07, 0.13, k % 3 ? C.boisClair : C.bois, { faces: 'EOSNHB' });
-      for (const s of [-1.6, 1.6]) B.d.boite(30 + s, 6.07, z + PAS / 2, 0.14, 0.13, PAS, C.boisSombre, { faces: 'EOB' });
+      for (const s of [-1.6, 1.6]) B.d.boite(30 + s, 6.07, z + PAS / 2, 0.14, 0.13, PAS, C.boisSombre, { faces: 'EOB', plein: true });
       const c = [0x74574a, 0xa3906e, 0x6b736a, 0x93785f][i % 4];
       E.voile(B, [27.2, 5.55, z + 2], [32.8, 5.55, z + 2], 1.5, c);
       B.solide(30, 6.1, z + PAS / 2, W, 0.18, PAS).ajoure(0.34);
