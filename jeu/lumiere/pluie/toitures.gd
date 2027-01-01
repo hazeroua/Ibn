@@ -25,9 +25,29 @@ var occupe := false
 const CACHE := "res://lumiere/pluie/pays.res"
 
 
+# Les deux scènes fournissent le décor fixe. Les maillages de remplacement
+# peuvent provenir d'une réserve distincte de la scène qui les porte.
+func _signature(terre: Node, chemin: String) -> String:
+	if not terre: return ""
+	var sources := {}
+	for branche: NodePath in [^"Lieux",^"Estive/Nomades"]:
+		var scene := terre.get_node_or_null(branche)
+		if not scene or scene.scene_file_path.is_empty(): return ""
+		sources[scene.scene_file_path] = true
+		for n: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			if n.mesh and n.mesh.resource_path.begins_with("res://"):
+				sources[n.mesh.resource_path.get_slice("::",0)] = true
+	var cle := ReleveToits.signature(chemin)
+	for source: String in sources:
+		var empreinte := FileAccess.get_sha256(source)
+		if empreinte.is_empty(): return ""
+		cle += empreinte
+	return cle.sha256_text()
+
+
 func _fixe(terre: Node, chemin: String) -> void:
-	var signature := ReleveToits.signature(chemin)
-	if ResourceLoader.exists(CACHE):
+	var signature := _signature(terre,chemin)
+	if not signature.is_empty() and ResourceLoader.exists(CACHE):
 		var plan := ResourceLoader.load(CACHE,"",ResourceLoader.CACHE_MODE_IGNORE) as ReleveToits
 		if plan and plan.empreinte==signature:
 			fixe = plan
@@ -44,7 +64,8 @@ func _fixe(terre: Node, chemin: String) -> void:
 func cuire(terre: Node, chemin: String) -> Error:
 	_projeter(terre,chemin)
 	var plan := ReleveToits.new()
-	plan.empreinte = ReleveToits.signature(chemin)
+	plan.empreinte = _signature(terre,chemin)
+	if plan.empreinte.is_empty(): return ERR_FILE_CANT_READ
 	plan.ranger(pages)
 	print("Planche et index ",plan.octets()," octets")
 	plan.eaux = eaux
@@ -136,8 +157,8 @@ func _maillage(n: MeshInstance3D) -> void:
 			for j in range(0,sommets.size(),3):
 				_triangle(sommets[j],sommets[j+1],sommets[j+2])
 		else:
-			if m.surface_get_name(k)=="terre" and a[Mesh.ARRAY_COLOR]!=null:
-				_disques(sommets,indices,a[Mesh.ARRAY_COLOR])
+			if m.surface_get_name(k)=="eau_cuve":
+				_disques(sommets,indices)
 			for j in range(0,indices.size(),3):
 				_triangle(sommets[indices[j]],sommets[indices[j+1]],sommets[indices[j+2]])
 
@@ -176,14 +197,12 @@ func _triangle(a: Vector3, b: Vector3, c: Vector3) -> void:
 				page.set_pixelv(pixel,h)
 
 
-# Dans les lots du paysage, l'eau est un disque bleu-vert triangulé
-# en éventail. Relever son centre et son rayon une fois au montage.
-func _disques(p: PackedVector3Array, ind: PackedInt32Array, tons: PackedColorArray) -> void:
+# La cuve est un éventail de triangles alternant avec des faces dégénérées.
+# Les couleurs codent le matériau, seule la géométrie donne le rayon.
+func _disques(p: PackedVector3Array, ind: PackedInt32Array) -> void:
 	var faces := {}
 	for i in range(0,ind.size(),3):
 		var a := ind[i]
-		var ton := tons[a]
-		if ton.b<=ton.r or ton.g<=ton.r: continue
 		var b := p[ind[i+1]]-p[a]
 		var c := p[ind[i+2]]-p[a]
 		if absf(b.y)+absf(c.y)>.002 or b.length_squared()<.04 or absf(b.length_squared()-c.length_squared())>.002:

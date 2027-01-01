@@ -361,6 +361,8 @@ func _passants() -> void:
 	# Ce témoin n'a pas de squelette pour recevoir le geste et son accessoire.
 	var objet := passant.geste.get(&"_objet") as Node
 	if objet and not objet.get_parent(): objet.free()
+	var relais := passant.geste.get(&"relais") as Node
+	if relais and not relais.get_parent(): relais.free()
 	passant.geste.free()
 	passant.free()
 
