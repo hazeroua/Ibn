@@ -111,7 +111,6 @@ func _habit(m: MeshInstance3D) -> void:
 	indices=a[Mesh.ARRAY_INDEX]
 	patron=a[Mesh.ARRAY_TEX_UV]
 	var second: Vector4=m.get_meta(&"bain_dessus",Vector4.ZERO)
-	var chaine: float=mat.get_shader_parameter(&"chaine")
 	var bain: Vector4=m.get_meta(&"bain_cousu",Vector4.ZERO)
 	var formes := modele.surface_get_blend_shape_arrays(0)
 	for j in formes.size():
@@ -147,13 +146,13 @@ func _habit(m: MeshInstance3D) -> void:
 		normales[i]=n.normalized()
 		tangentes[i]=t.normalized()
 		var col := tons[i]
-		var uv := patron[i]
-		if bain.w>0 and uv.x>.001 and uv.x<.56 and (uv.y<.556 or (uv.x<.383 and uv.y<.824)):
-			var valeur := clampf(col.get_luminance()*bain.w,.42,1.42)
-			col=col.lerp(Color(bain.x*valeur,bain.y*valeur,bain.z*valeur,col.a),.91)
-		if second.w>0 and uv.y<.888 and ((uv.x>.561 and (uv.y<.778 or chaine!=1.0)) or (uv.x>.387 and uv.y>.56 and uv.x<.56)):
-			var eclat := clampf(col.get_luminance()*second.w,.4,1.46)
-			col=col.lerp(Color(second.x*eclat,second.y*eclat,second.z*eclat,col.a),.9)
+		var code := roundi(col.a*255.)
+		var groupe := code/64
+		col.a=float(code%64)/63.
+		var ton := bain if groupe==1 else second
+		if ton.w>0 and groupe in [1,2]:
+			var valeur := clampf(col.get_luminance()*ton.w,.4,1.33)
+			col=col.lerp(Color(ton.x*valeur,ton.y*valeur,ton.z*valeur,col.a),.935)
 		teintes[i]=Vector3(col.r,col.g,col.b)*(1.0 if patron[i].x>0 else .35+.65*col.a)
 
 func _colorier() -> void:
@@ -199,8 +198,8 @@ func _colorier() -> void:
 					var uv := r*patron[i]+s*patron[j]+t*patron[k]
 					var pixel := texture.get_pixel(clampi(int(uv.x*texture.get_width()),0,texture.get_width()-1),clampi(int(uv.y*texture.get_height()),0,texture.get_height()-1))
 					var tx := (r*tangentes[i]+s*tangentes[j]+t*tangentes[k]).normalized()
-					n=(n+tx*(pixel.r*2-1)-n.cross(tx)*(pixel.g*2-1)).normalized()
-					col=col.lerp(teinte_fil,pixel.a)*(.35+.65*pixel.b)
+					n=(n+tx*clampf(pixel.r*2-1,-.43,.43)-n.cross(tx)*clampf(pixel.g*2-1,-.43,.43)).normalized()
+					col=col.lerp(teinte_fil,pixel.a)*(.35+.65*maxf(.56,pixel.b))
 					if taille<1.0:
 						var grain := float(hash(Vector2i(uv*8192.0))&255)/255.0
 						col*=.952+.096*grain

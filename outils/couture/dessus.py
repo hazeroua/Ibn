@@ -199,10 +199,8 @@ def burnous(h,robe):
         rejet=doux((p[:,0]-.105)/.167)*doux(chute*4.9)
         p[:,2]-=.071*rejet
         p[:,0]*=1-.296*rejet
-    if port=='cavalier':
-        # Les pointes raccourcies dégagent la besace et le haut de la cuisse.
-        p[:,2]-=.051*taille
-        p[:,0]*=1-.12*taille
+    # La besace passe devant le bras. Conserver la verticale du lé du dos
+    # et laisser la pose de selle reprendre le tissu sur la croupe.
     lisser(t,1,.13)
     return t
 

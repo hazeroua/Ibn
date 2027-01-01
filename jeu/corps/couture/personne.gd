@@ -8,11 +8,12 @@ const DOSSIER := "res://corps/couture/"
 
 const SECONDE := {"marchand":"marchand_ville","porteur":"porteur_marche","porteuse":"porteuse_simple",
 		"paysan":"paysan_berger","apprenti":"apprenti_atelier"}
-const BAINS := ["a54938","c69751","864537","466575","6e7651","cdb78d","6e3f47",
-		"c9baa1","3a595b","865331","b88965","5a7081","94713f","8e9176","d3c4a4"]
-const CAPES := ["65392c","79433a","3a5368","544441","50593c","643540","9a744e","3f4651"]
+const BAINS := ["924333","aa814a","794532","365773","67704c","bdab84","713945",
+		"bcb39e","345856","81533b","ab7859","496582","866440","828769","d3c4a4"]
+const CAPES := ["65392c","79433a","815432","544441","50593c","643540","9a744e","554436"]
 const VOILES := ["d3bc94","d7cab0","c6aa84","bda381","ddd1ba"]
 static var _collection: Dictionary[String,ArrayMesh] = {}
+static var _simples: Dictionary[String,ArrayMesh] = {}
 static var _origines: Array[Resource] = []
 static var _liens: Dictionary[Skin,Skin] = {}
 
@@ -41,8 +42,18 @@ static func precharger() -> void:
 			continue
 		var peau := load(chemin) as ArrayMesh
 		_collection[nom]=peau
+		if peau.has_meta(&"robes"):
+			var robes: Array=peau.get_meta(&"robes")
+			var ville := _sans_dessus(peau,robes)
+			var portraits: Array[ArrayMesh]=[]
+			for autre: ArrayMesh in peau.get_meta(&"variantes"):
+				portraits.append(_sans_dessus(autre,robes))
+			ville.set_meta(&"variantes",portraits)
+			_simples[nom]=ville
+			_valeur(robes[0])
 		var mat := (peau.get_meta(&"niveaux")[0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
 		mat.set_shader_parameter(&"armures",fils)
+		Plis.Contacts.preparer(mat)
 		_valeur(peau.get_meta(&"niveaux")[0])
 	# La première utilisation d'un maintien reconstruit sa bibliothèque de
 	# marche. L'effectuer pendant le chargement, avant l'arrivée des passants.
@@ -57,15 +68,43 @@ static func precharger() -> void:
 			Foulee.installer(exemple)
 			exemple.free()
 
+static func _sans_dessus(peau: ArrayMesh,robes: Array) -> ArrayMesh:
+	var simple := peau.duplicate(false) as ArrayMesh
+	var suite: Array=peau.get_meta(&"niveaux").duplicate()
+	for i in 4:
+		suite[2*i]=robes[i]
+	simple.set_meta(&"port","simple")
+	simple.set_meta(&"niveaux",suite)
+	return simple
+
+## Identités distinctes pour les quatre dessus de la réserve. Les orants
+## supplémentaires portent la robe seule. Les costumes du récit sont imposés.
+static func tenue_de_rue(profils: Array,i: int,metiers: Array) -> Dictionary:
+	var profil: StringName=profils[i]
+	var variante := profils.slice(0,i).count(profil)
+	var dessus := variante==[&"ancien",&"lettre",&"marchand",&"paysan"].find(profil)
+	var options := {"profil":profil,"variante":variante,"dessus":dessus}
+	if i<metiers.size():
+		options["metier"]=metiers[i]
+	return options
+
+static func _dessus(nom: String,graine: int,options: Dictionary) -> bool:
+	if options.has("dessus"): return bool(options.dessus)
+	if options.has("tenue"):
+		return str(options.tenue)=="burnous" or options.has("manteau")
+	if options.has("age"): return false
+	var rang := ["marchand","ancien","lettre","paysan"].find(nom)
+	return rang>=0 and posmod(graine,6)==rang
+
 static func _coupe(nom: String,graine: int,options: Dictionary) -> String:
 	if not SECONDE.has(nom) or not _collection.has(SECONDE[nom]):
 		return nom
+	if nom=="marchand" or nom=="paysan":
+		var dessus := _dessus(nom,graine,options)
+		if nom=="marchand": return nom if dessus else "marchand_ville"
+		return "paysan_berger" if dessus else nom
 	var demande := str(options.get("tenue",""))
 	if demande!="":
-		if nom=="marchand":
-			return nom if demande=="burnous" else "marchand_ville"
-		if nom=="paysan":
-			return "paysan_berger" if demande=="burnous" else nom
 		if nom=="porteuse":
 			return nom if demande=="haik" else "porteuse_simple"
 		if nom=="porteur":
@@ -81,6 +120,10 @@ static func passant(graine: int,options: Dictionary={}) -> CorpsAnime:
 	var c := Corps.passant(graine,options.merged({"variante":0},true)) as CorpsAnime
 	var cle := _coupe(str(c.get_meta(&"personne")),graine,options)
 	var peau := _collection[cle]
+	if _simples.has(cle) and not _dessus(cle,graine,options):
+		peau=_simples[cle]
+	var ample: bool=peau.get_meta(&"port") in Plis.Suspension.PORTS
+	c.set_meta(&"dessus",cle if ample else "")
 	var variante := posmod(int(options.get("variante",hash(Vector2i(79,graine)))),4)
 	c.set_meta(&"variante_imposee",options.has("variante"))
 	if not options.has("tenue"):
@@ -91,7 +134,7 @@ static func passant(graine: int,options: Dictionary={}) -> CorpsAnime:
 		if g.nom==c.get_meta(&"personne"):
 			for t: Dictionary in g.tenues:
 				if t.nom==peau.get_meta(&"tenue"):
-					c.traine=t.cape
+					c.traine=t.cape and ample
 					break
 			break
 	c.set_meta(&"couture",cle)
@@ -139,7 +182,7 @@ static func _raccorder(invite: CorpsAnime,source: MeshInstance3D,habit: MeshInst
 	habit.skin=plis.habit.skin
 	habit.mesh=source.mesh.get_meta(&"niveaux")[0]
 	_teindre(habit,invite,source.mesh)
-	habit.material_override=null
+	habit.material_override=Plis.Contacts.preparer(habit.mesh.surface_get_material(0))
 	habit.visible=true
 	plis.partager(source,habit,invite.get_meta(&"couture"))
 	_regie(habit).inviter(source,habit)
@@ -151,6 +194,7 @@ static func creer(nom: String, graine := 42, detail := 0) -> CorpsAnime:
 	var peau := _collection[nom]
 	var c := Corps.passant(graine,{"profil":nom.get_slice("_",0),"tenue":peau.get_meta(&"tenue"),"variante":0}) as CorpsAnime
 	c.set_meta(&"couture",nom)
+	if peau.get_meta(&"port","") in Plis.Suspension.PORTS: c.set_meta(&"dessus",nom)
 	_preparer(c,peau,detail)
 	c._manuel=true
 	return c
@@ -195,6 +239,7 @@ static func _habiller(c: CorpsAnime, peau: ArrayMesh, detail: int) -> void:
 		s.reset_bone_pose(j)
 		if neuf:
 			liens.add_bind(j,t.affine_inverse())
+	Plis.Suspension.installer(s,liens,neuf)
 	habit.material_override = null
 	chair.skin = liens
 	habit.skin = liens
@@ -223,7 +268,7 @@ static func _teindre(habit: MeshInstance3D,c: CorpsAnime,peau: ArrayMesh) -> voi
 	var rng := RandomNumberGenerator.new()
 	rng.seed=hash(Vector2i(i,3967))
 	var ton := Color(BAINS[rng.randi_range(0,BAINS.size()-1)]).srgb_to_linear()
-	teindre(habit,ton*rng.randf_range(.83,1.08))
+	teindre(habit,ton*rng.randf_range(.85,1.02))
 	var port := str(peau.get_meta(&"port"))
 	if port in ["simple","cuir","tablier"]:
 		return

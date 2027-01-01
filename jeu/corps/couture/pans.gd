@@ -1,6 +1,16 @@
 extends SkeletonModifier3D
 ## La laine ne se simule qu'en atelier. Ici huit guides amortis suivent
 ## les segments de jambe et cèdent progressivement la place aux formes assises.
+const Passage:=preload("res://corps/couture/passage.gd")
+var couloir:=Vector2.ZERO
+const Contacts:=preload("res://corps/couture/contacts.gd")
+var contacts:=Contacts.new()
+var relais: SkeletonModifier3D
+var plan_impose:=false
+var _plan_scene:=false
+const Giron:=preload("res://corps/couture/giron.gd")
+const Suspension := preload("res://corps/couture/suspension.gd")
+var laine: Suspension
 const SEUILS := [6.5,13.0,24.0]
 var sujet: CorpsAnime
 var habit: MeshInstance3D
@@ -15,30 +25,7 @@ var dechausse := false
 var rang: Array[MeshInstance3D]=[]
 var fondu := Vector2.ZERO
 
-# Hauteurs d'appui mesurées en millimètres depuis le genou par outils/appuis.
-# Pour chaque main, banc, tailleur, talons puis accroupi. Aucune lecture des
-# sommets en jeu. Le même appui convient aux quatre portraits de la coupe.
-const CONTACTS := {
-	"heros":[Vector4(124,100,101,147),Vector4(124,93,101,154)],
-	"ancien":[Vector4(120,97,112,144),Vector4(120,87,106,145)],
-	"apprenti":[Vector4(136,115,160,147),Vector4(144,100,159,149)],
-	"apprenti_atelier":[Vector4(133,123,157,145),Vector4(136,104,156,146)],
-	"boulanger":[Vector4(145,139,174,204),Vector4(146,137,171,210)],
-	"fillette":[Vector4(131,102,103,143),Vector4(133,93,103,145)],
-	"forgeron":[Vector4(136,157,162,186),Vector4(143,131,168,189)],
-	"garcon":[Vector4(129,147,155,145),Vector4(131,126,155,146)],
-	"lettre":[Vector4(124,101,102,150),Vector4(124,94,102,155)],
-	"marchand":[Vector4(121,108,102,153),Vector4(125,96,102,157)],
-	"marchand_ville":[Vector4(123,106,105,148),Vector4(122,94,104,153)],
-	"mere":[Vector4(132,112,108,155),Vector4(134,109,108,155)],
-	"paysan":[Vector4(131,132,155,148),Vector4(134,116,155,150)],
-	"paysan_berger":[Vector4(129,144,153,145),Vector4(130,125,153,146)],
-	"porteur":[Vector4(134,137,158,154),Vector4(141,113,156,154)],
-	"porteur_marche":[Vector4(146,154,175,193),Vector4(146,129,172,195)],
-	"porteuse":[Vector4(121,102,101,146),Vector4(124,93,102,149)],
-	"porteuse_simple":[Vector4(121,102,101,143),Vector4(122,94,102,145)],
-	"tisseuse":[Vector4(126,107,102,150),Vector4(127,97,102,152)],
-}
+const CONTACTS:=Contacts.CONTACTS
 var hauteurs: Array[Vector4]=[]
 
 func _appuis(coupe: String) -> void:
@@ -53,6 +40,9 @@ func _appuis(coupe: String) -> void:
 
 func partager(portrait: MeshInstance3D,vetement: MeshInstance3D,coupe: String) -> void:
 	_appuis(coupe)
+	tablier_toile=tablier_toile or portrait.mesh.get_meta(&"port","")=="tablier"
+	if not laine and portrait.mesh.get_meta(&"port","") in Suspension.PORTS:
+		laine=Suspension.new()
 	rang.append(portrait)
 	rang.append(vetement)
 
@@ -63,7 +53,9 @@ var tailleur := 0.0
 var accroupi := 0.0
 var selle := 0.0
 var cavalier := false
+var burnous_bleu := false
 var tunique := false
+var tablier_toile := false
 const Mise := preload("res://heros/mise_en_selle.gd")
 var transfert: Mise
 var virage := 0.0
@@ -77,10 +69,15 @@ var _direction := PackedVector3Array()
 
 func installer(c: CorpsAnime,m: MeshInstance3D,source: ArrayMesh,detail: int) -> void:
 	sujet=c
+	couloir=Passage.couloir(source.get_meta(&"port",""))
+	tablier_toile=source.get_meta(&"port","")=="tablier"
+	contacts.installer(self)
 	passant=c.get_parent() as PassantFoule
 	c.child_entered_tree.connect(_observer)
 	c.squelette.child_entered_tree.connect(_observer)
 	habit=m
+	if source.get_meta(&"port","") in Suspension.PORTS:
+		laine=Suspension.new()
 	_angle=c.global_rotation.y
 	_precedent=c._temps
 	niveaux.append(source)
@@ -92,17 +89,26 @@ func installer(c: CorpsAnime,m: MeshInstance3D,source: ArrayMesh,detail: int) ->
 			var j := i+1+doigt*3
 			_direction.append(c.squelette.get_bone_rest(j+1).origin.normalized())
 	cavalier=niveaux[1].get_blend_shape_count()>3
-	tunique=c.get_meta(&"personne",&"") in [&"garcon",&"apprenti",&"porteur",&"forgeron",&"boulanger",&"paysan"]
+	burnous_bleu=source.get_meta(&"port","")=="cavalier"
+	tunique=c.get_meta(&"couture","") in preload("res://corps/couture/ordre.gd").Coupons.COURTES
 	_appuis(c.get_meta(&"couture","heros"))
 	if cavalier and c.get_parent() is Heros:
 		transfert=(c.get_parent() as Heros).passage
 	regler(detail)
 
 func _observer(noeud: Node) -> void:
+	if noeud is SkeletonModifier3D and noeud.get(&"pans")==self and noeud.has_method(&"_lecture"):
+		relais=noeud
+		# Lire la consigne de la scène avant les verrous temporaires du clip.
+		sujet.arbre.mixer_applied.connect(_consigne)
 	if noeud is Serment:
 		serment=noeud
 	if noeud is Teinture:
 		teinture=noeud
+
+func _consigne() -> void:
+	_plan_scene=sujet.get_meta(&"plan_rapproche",false)
+	plan_impose=_plan_scene
 
 func regler(detail: int) -> void:
 	if niveau==detail:
@@ -121,6 +127,7 @@ static func habiller(portrait: MeshInstance3D,tissu: MeshInstance3D,choix: Array
 	var soude := maille.has_meta(&"fusion")
 	portrait.mesh=choix[2*detail]
 	tissu.mesh=maille
+	tissu.material_override=Contacts.preparer(maille.surface_get_material(0)) if detail==0 else null
 	for i in mini(formes.size(),tissu.get_blend_shape_count()):
 		if formes[i]!=0:
 			tissu.set_blend_shape_value(i,formes[i])
@@ -143,13 +150,32 @@ func _process_modification_with_delta(delta: float) -> void:
 	if is_instance_valid(teinture) and teinture.pieds_nus!=dechausse:
 		dechausse=teinture.pieds_nus
 		habit.set_instance_shader_parameter(&"sans_souliers",float(dechausse))
-	var fixe := bool(sujet.get_meta(&"plan_rapproche",false))
+	var naturel:=is_instance_valid(relais) and relais.active
+	# Un clip peut imposer le mouvement des bras, même si les paumes
+	# sont encore dans le vêtement. Distinguer ce cas des poses imposées
+	# par le récit. Conserver les appuis du giron et le dégagement latéral
+	# de la laine, sans rappeler les gestes de repos sur le clip naturel.
+	var fixe := _plan_scene if naturel else bool(sujet.get_meta(&"plan_rapproche",false))
+	if naturel and plan_impose and sujet.pose not in [&"assis_siege",&"assis",&"priere",&"debout",&"en_selle"]:
+		fixe=true
 	var assis := sujet.pose==&"assis_siege"
 	var sol := sujet.pose==&"assis"
 	banc=lerpf(banc,1.0 if assis else 0.0,f)
+	# L'animation s'assoit à la cadence de chaque passant. Ne pas
+	# déployer le pan à plat avant que le bassin ait fini de descendre.
+	if assis:
+		banc=clampf((.96-s.get_bone_global_pose(1).origin.y)/.405,0.,1.)
 	tailleur=lerpf(tailleur,1.0 if sol else 0.0,f)
+	if not sol and tailleur>.01:
+		# La transition du bassin démarre parfois une pose après l'ordre de
+		# se lever. Garder le repli au sol jusqu'au départ effectif des hanches.
+		tailleur=maxf(tailleur,1.-smoothstep(.155,.78,s.get_bone_global_pose(1).origin.y))
 	accroupi=lerpf(accroupi,1.0 if sujet.get_meta(&"accroupi",false) else 0.0,f)
-	if accroupi>.001:
+	if naturel:
+		# Le clip naturel a déjà plié les jambes. N'appliquer le repli
+		# qu'au vêtement et aux guides, sans déplacer une seconde fois les os.
+		accroupi=float(relais.get(&"plie"))
+	elif accroupi>.001:
 		plier(s,accroupi)
 	var monte := transfert!=null and transfert.actif
 	if cavalier:
@@ -169,17 +195,29 @@ func _process_modification_with_delta(delta: float) -> void:
 	var talons := 0.0
 	if sujet.pose==&"priere":
 		talons=(1.-smoothstep(.247,.323,s.get_bone_global_pose(1).origin.y))*smoothstep(.48,.74,s.get_bone_global_pose(5).origin.y)
-	var siege := lerpf(banc,1.,talons) if tunique else banc
+	var siege := banc
+	if tunique and sujet.pose==&"priere":
+		# La toile se pose à mesure que le giron se ferme, sans attendre
+		# le contact des fesses avec les talons.
+		var haut:=s.get_bone_global_pose(28).origin
+		var axe:=s.get_bone_global_pose(29).origin-haut
+		var angle:=atan2(-axe.z,-axe.y)
+		var pli:=smoothstep(.41,1.04,angle)
+		siege=lerpf(.72*pli,1.,talons)
 	habit.set_blend_shape_value(0,siege)
-	habit.set_blend_shape_value(1,tailleur)
+	var plie:=tailleur
+	if plie>.001:
+		var ecart:=s.get_bone_global_pose(53).origin.x-s.get_bone_global_pose(29).origin.x
+		plie*=smoothstep(.19,.465,ecart)
+	habit.set_blend_shape_value(1,plie)
 	habit.set_blend_shape_value(2,accroupi)
 	# Après la prière les invités se mettent aussi en tailleur. Le squelette
 	# se partage, mais chaque instance garde ses propres valeurs de mélange.
-	if sujet.rang and not rang.is_empty():
+	if not rang.is_empty():
 		for j in range(1,rang.size(),2):
 			var autre := rang[j]
-			if is_instance_valid(autre) and autre.is_visible_in_tree() and absf(autre.get_blend_shape_value(1)-tailleur)>.0001:
-				autre.set_blend_shape_value(1,tailleur)
+			if is_instance_valid(autre) and autre.is_visible_in_tree() and absf(autre.get_blend_shape_value(1)-plie)>.0001:
+				autre.set_blend_shape_value(1,plie)
 			if tunique and is_instance_valid(autre) and autre.is_visible_in_tree() and absf(autre.get_blend_shape_value(0)-siege)>.0001:
 				autre.set_blend_shape_value(0,siege)
 	var bassin := s.get_bone_global_pose(1)
@@ -187,9 +225,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	var angle := sujet.global_rotation.y
 	virage=lerpf(virage,clampf(angle_difference(_angle,angle)/dt,-3,3),f)
 	_angle=angle
+	if laine:
+		laine.suivre(s,sujet,avance,virage,appui,burnous_bleu)
 	for cote in 2:
+		if tunique:
+			Giron.placer(s,cote,talons,tablier_toile)
+			continue
 		var genou := inverse*s.get_bone_global_pose(_mollets[cote]).origin
 		var pied := inverse*s.get_bone_global_pose(_souliers[cote]).origin
+		# Les deux pans postérieurs partagent le même point de suspension.
+		var bas := Vector3.ZERO
 		for pan in 4:
 			var index := 2*cote+4*(pan/2)+pan%2
 			var avant := pan<2
@@ -202,25 +247,20 @@ func _process_modification_with_delta(delta: float) -> void:
 				_prier(s,index,cote,avant,court)
 				if talons>0:
 					var guide := s.get_bone_pose(69+index)
-					if tunique:
-						var but := s.get_bone_rest(69+index)
-						but.origin.x-=signf(but.origin.x)*.017
-						if not avant:
-							but.origin.y+=.057
-						guide=guide.interpolate_with(but,talons)
-					elif not avant:
+					if not avant:
 						guide.origin.z+=.122*talons
 					s.set_bone_pose(69+index,guide)
 				continue
 			# La capsule pousse le panneau du côté de l'appui uniquement.
 			var rayon := .103 if court else .127
-			if tunique and court:
-				# Le seroual dépasse la jambe nue, surtout au pli du genou.
-				# Réserver sa largeur avant de relâcher le bas de la tunique.
-				rayon+=.069*smoothstep(.02,.167,absf(contact.z))
 			var limite := contact.z+(-rayon if avant else rayon)-repos.z
 			var glisse := .013*virage*signf(repos.x)+.009*sujet._marche
 			var cible := Vector3((contact.x-repos.x)*.42,0,glisse+.18*contact.z)
+			if court and not avant and burnous_bleu:
+				# Rentrer la robe sous le burnous quand le pied est posé.
+				var pince := (1.-smoothstep(.0,.93,sujet._vitesse))*(1.-appui)
+				cible.z-=pince*.045
+				limite-=pince*.035
 			if avant:
 				cible.z=minf(limite,cible.z)
 			else:
@@ -257,20 +297,129 @@ func _process_modification_with_delta(delta: float) -> void:
 					var elan := smoothstep(.16,.33,phase)*(1.-smoothstep(.43,.58,phase))
 					ici.x-=transfert.cote*.057*elan
 					ici.z+=(.076 if not avant else -.034)*elan
+			if not avant and laine and not monte and appui<.99:
+				# La robe et la cape se déplacent ensemble au passage de la
+				# jambe. Garder la robe sous le pli intérieur du manteau.
+				if court: bas=s.get_bone_global_pose(79+3*cote).origin
+				var ourlet := bas.lerp(s.get_bone_global_pose(78+3*cote).origin,.21) if court else bas
+				var sous := (inverse*ourlet).z-repos.z-(.068 if court else .017)
+				ici.z=lerpf(minf(ici.z,sous),ici.z,appui)
 			position_pan[index]=ici
 			s.set_bone_pose_position(69+index,repos+ici*(1.0-appui))
 	var prise := (is_instance_valid(serment) and serment.active)
 	if passant and passant.geste.active:
 		prise=prise or passant.geste.importance>0 or passant.geste._accessoire or passant.geste.libre._suivi
+	if fixe and naturel and not prise and sujet.pose==&"priere" and not sujet.get_meta(&"plan_rapproche",false):
+		Passage.saluer(s,bassin,talons)
 	if fixe or prise:
+		contacts.suivre(s,self,habit,rang,tunique)
 		return
 	if sujet.pose==&"priere":
 		# La tête et le bassin distinguent le repos sur les talons des
 		# deux prosternations. Ne jamais attirer vers les genoux une main au sol.
 		if talons>.001:
 			_paumes(s,talons,talons)
-	elif assis or sol or accroupi>.01 or (niveau<2 and sujet.pose==&"debout" and sujet.sobre):
+		else:
+			_genoux(s,bassin)
+			_rapprocher(s,bassin.origin.y)
+		if bassin.origin.y<.46 and talons<.999: _franchir(s,talons)
+	elif assis or sol or (not naturel and accroupi>.01) or (not naturel and niveau<2 and sujet.pose==&"debout" and sujet.sobre):
 		_paumes(s,clampf(banc+tailleur+accroupi,0.,1.))
+
+	# Décoller la paume avant que le bras retombe le long du pan. Le
+	# pli du banc persiste pendant les premiers pas du retour au repos.
+	if not assis and banc>.02:
+		for j in 2:
+			var paume:=s.get_bone_global_pose(_mains[j])
+			var cible:=paume.origin
+			var cote:=-1. if j==0 else 1.
+			var genou:=s.get_bone_global_pose(_mollets[j]).origin
+			var passage:=smoothstep(.044,.54,banc)
+			cible.y=maxf(cible.y,genou.y+.271)
+			cible.x=cote*maxf(cote*cible.x,.302)
+			_joindre(s,_bras[j],cible,cote,passage)
+			paume.origin=s.get_bone_global_pose(_mains[j]).origin
+			s.set_bone_global_pose(_mains[j],paume)
+	var libre:=sujet.pose==&"debout" or ((assis or sol) and bassin.origin.y>.87)
+	if sujet.pose==&"en_selle" and not monte:
+		Passage.renes(s,bassin.origin,couloir)
+		libre=bassin.origin.y>.864
+	if laine and sujet.pose==&"priere" and bassin.origin.y>.77: libre=true
+	if libre and appui<.90 and not monte:
+		Passage.degager(s,couloir,appui,burnous_bleu)
+	contacts.suivre(s,self,habit,rang,tunique)
+
+# Au salut incliné le genou se porte derrière la verticale du bassin.
+# Garder la main sur le devant du pli, puis laisser le film poser les
+# paumes au sol. L'inclinaison sert également lors de la remontée.
+func _genoux(s: Skeleton3D,bassin: Transform3D) -> void:
+	var haut:=smoothstep(.548,.649,bassin.origin.y)
+	if haut<=0.: return
+	var courbe:=smoothstep(.52,.92,-bassin.basis.get_euler().x)
+	for j in 2:
+		var main:=_mains[j]
+		var signe:=-1. if j==0 else 1.
+		var paume:=s.get_bone_global_pose(main)
+		var vise:=paume.origin
+		var distance:=maxf(0.,hauteurs[j].x-.12)
+		var decolle:=1.-smoothstep(.94,1.19,vise.y)
+		var repos:=smoothstep(.79,.92,bassin.origin.y)*decolle
+		vise.x+=signe*(.043+distance*.7)*repos
+		var inclinaison:=smoothstep(.054,.111,bassin.origin.z)*smoothstep(.87,.914,bassin.origin.y)
+		vise.z-=.046*inclinaison*(1.-courbe)
+		vise.z-=.055*repos
+		# La main repliée remonte devant la poitrine, doigts compris.
+		vise.z-=.131*smoothstep(1.0,1.125,vise.y)*smoothstep(1.40,1.22,vise.y)
+		if laine: vise.z-=.058*repos
+		vise.z-=.068*smoothstep(.08,.165,bassin.origin.z)*(1.-courbe)
+		var appui:=s.get_bone_global_pose(_mollets[j]).origin
+		appui+=Vector3(.029*signe,.071,-.237-1.55*distance-.024*smoothstep(.022,.025,distance))
+		appui.z-=.034*smoothstep(.023,.026,distance)
+		vise=vise.lerp(appui,courbe)
+		if vise.distance_squared_to(paume.origin)<.000001: continue
+		_joindre(s,_bras[j],vise,signe,haut)
+		# La manche suit l'avant-bras. Tourner la main autour du poignet.
+		var pose:=s.get_bone_global_pose(main)
+		var sens:=Vector3(.15*signe*(1.-courbe),-1.,-.52*courbe).normalized()
+		var retour:=Quaternion(-paume.basis.y.normalized(),sens)
+		pose.basis=Basis(Quaternion.IDENTITY.slerp(retour,haut*maxf(courbe,repos)))*paume.basis
+		s.set_bone_global_pose(main,pose)
+
+# Dans un rang serré, ramener les coudes vers les côtes. L'axe du bras
+# se replie dans le plan de la jambe. La paume garde son orientation.
+func _rapprocher(s: Skeleton3D,h: float) -> void:
+	var dose:=smoothstep(.277,.389,h)*(1.-smoothstep(.701,.845,h))
+	if dose<.001: return
+	for j in 2:
+		var main:=_mains[j]
+		var signe:=-1. if j==0 else 1.
+		var paume:=s.get_bone_global_pose(main)
+		var vise:=paume.origin
+		var sol:=1.-smoothstep(.072,.245,vise.y)
+		vise.x=signe*lerpf(.169,.186,sol)
+		vise.z-=.079*(1.-sol)
+		_joindre(s,_bras[j],vise,signe,dose,lerpf(.087,.38,sol))
+		paume.origin=s.get_bone_global_pose(main).origin
+		s.set_bone_global_pose(main,paume)
+
+# Entre le repos sur les talons et le sol, décrire un arc au-dessus
+# de l'ourlet. Il faut dégager les phalanges avant de basculer le poignet.
+func _franchir(s: Skeleton3D,talons: float) -> void:
+	for j in 2:
+		var main:=_mains[j]
+		var signe:=-1. if j==0 else 1.
+		var paume:=s.get_bone_global_pose(main)
+		var genou:=s.get_bone_global_pose(_mollets[j]).origin
+		var but:=paume.origin
+		var vers:=smoothstep(-.168,-.043,but.z-genou.z)
+		var passage:=vers*smoothstep(.84,.24,talons)
+		if passage<=0: continue
+		var y:=genou.y+.290
+		if but.y>=y: continue
+		but.y=lerpf(but.y,y,passage)
+		_joindre(s,_bras[j],but,signe,1.,.144)
+		paume.origin=s.get_bone_global_pose(main).origin
+		s.set_bone_global_pose(main,paume)
 
 func _prier(s: Skeleton3D,index: int,cote: int,avant: bool,court: bool) -> void:
 	var genou := s.get_bone_global_pose(_mollets[cote]).origin
@@ -283,7 +432,7 @@ func _prier(s: Skeleton3D,index: int,cote: int,avant: bool,court: bool) -> void:
 	var sol := 1.-smoothstep(.085,.44,genou.y)
 	var appui := genou if court else cheville+tibia*.126
 	if court:
-		angle=lerp_angle(angle,angle+.16 if tunique else -.29,sol)
+		angle=lerp_angle(angle,-.29,sol)
 	else:
 		angle=flexion
 	var axe := Basis(Vector3.RIGHT,angle)
@@ -294,13 +443,8 @@ func _prier(s: Skeleton3D,index: int,cote: int,avant: bool,court: bool) -> void:
 	# tibia et le dos du vêtement recouvre le talon.
 	lieu.y=maxf(lieu.y,.027 if avant else .148*sol)
 	if court:
-		if tunique:
-			# Le lé s'arrête sur le haut du genou. Le pantalon prend le relais.
-			lieu.z+=.082*sol
-			lieu.y=lerpf(lieu.y,.213 if avant else .101,sol)
-		else:
-			lieu.z-=.026*sol
-			lieu.y=lerpf(lieu.y,.049 if avant else .186,sol)
+		lieu.z-=.026*sol
+		lieu.y=lerpf(lieu.y,.049 if avant else .186,sol)
 	else:
 		lieu.z+=.038*sol
 	lieu.x+=signf(lieu.x)*.036*sol
@@ -325,14 +469,16 @@ static func plier(s: Skeleton3D,k: float) -> void:
 static func _tourner(s: Skeleton3D,i: int,a: float,k: float) -> void:
 	s.set_bone_pose_rotation(i,s.get_bone_pose_rotation(i).slerp(Quaternion(Vector3.RIGHT,a),k))
 
-func _joindre(s: Skeleton3D,bras: int,cible: Vector3,signe: float,dose: float) -> void:
+func _joindre(s: Skeleton3D,bras: int,cible: Vector3,signe: float,dose: float,ouverture:=.44) -> void:
 	# La manche suit le coude. Résoudre les deux segments sans étirer le bras.
 	var epaule := s.get_bone_global_pose(bras).origin
 	var axe := epaule.direction_to(cible)
 	var haut := s.get_bone_rest(bras+1).origin.length()
 	var bas := s.get_bone_rest(bras+3).origin.length()
 	var ecart := clampf(epaule.distance_to(cible),absf(haut-bas)+.001,haut+bas-.001)
-	var cote := Vector3(signe*.44,-.54,1)
+	# Écarter le coude au passage du bord de la cuisse, jusque sous le tablier.
+	var coude_haut:=smoothstep(.221,.063,cible.y)
+	var cote := Vector3(signe*(ouverture+.36*banc),lerpf(-.54,.18,coude_haut),1)
 	var appui := (cote-axe*axe.dot(cote)).normalized()
 	var projection := (haut*haut-bas*bas+ecart*ecart)/(2.0*ecart)
 	var coude := epaule+axe*projection+appui*sqrt(maxf(0,haut*haut-projection*projection))
@@ -357,6 +503,7 @@ func _paumes(s: Skeleton3D, appui: float, talons := 0.0) -> void:
 			s.set_bone_pose_rotation(bras,Quaternion.from_euler(r))
 		if appui>.01:
 			var cible := s.get_bone_global_pose(_mollets[cote]).origin
+			var pente := 0.
 			# La couche extérieure est comprimée par la paume. Le poignet
 			# entraîne l'avant-bras et la manche, puis les doigts épousent la pente.
 			var h := hauteurs[cote]
@@ -364,9 +511,60 @@ func _paumes(s: Skeleton3D, appui: float, talons := 0.0) -> void:
 			cible+=Vector3(-signe*(.023+.041*tailleur),hauteur,.126-.048*accroupi-.026*tailleur-.028*talons)
 			# Laisser le pan se déplier avant de poser le poids du bras.
 			cible.y+=.105*(1.-smoothstep(.53,.97,appui))
+			if sujet.pose==&"assis_siege":
+				# Au départ, dégager la main du côté du pan avant de la rabattre.
+				if is_instance_valid(relais):
+					# Le siège animé porte la hanche plus en avant et présente
+					# les deux genoux en biais. Décoller aussi l'avant-bras.
+					cible.x+=signe*.401*(1.-smoothstep(.17,.48,appui))
+					if not tunique:
+						cible.x=lerpf(cible.x,signe*.148,smoothstep(.57,.96,appui))
+						cible.z-=.054*smoothstep(.34,.91,appui)
+						var monte_rotule:=smoothstep(.497,.523,s.get_bone_global_pose(_mollets[cote]).origin.y)
+						var contact:=.033 if cote==0 else .029
+						cible.y-=(contact+.013*monte_rotule)*smoothstep(.865,1.,appui)
+				else:
+					cible.x+=signe*.32*(1.-smoothstep(.06,.30,appui))
+				var ecart:=s.get_bone_global_pose(1).origin.y-.555
+				# À cadence réduite le bassin peut être déjà posé alors que le
+				# genou est encore haut. Le tablier se lève moins que le pantalon.
+				var leve:=maxf(0.,cible.y-hauteur-(.4882 if cote==0 else .4861))
+				# Le guide de tunique suit la rotation de la cuisse jusque sur
+				# le banc. L'ancien retrait ne concerne que les robes longues.
+				if tunique:
+					var prolongement:=smoothstep(.15,.16,h.z)
+					var correction:=.10*smoothstep(.16,.17,h.z)-.038*prolongement
+					# Le cuir est plus raide sur la cuisse qui se lève.
+					if cavalier: correction+=.112 if cote==0 else .027
+					cible.y+=leve*correction
+					if cote==1 and is_instance_valid(relais): cible.y-=.0035*smoothstep(.058,.081,leve)
+				else:
+					cible.y-=(.931 if cote==0 else .961)*leve*(1.-smoothstep(.001,.008,absf(ecart)))
+					cible.y+=clampf(ecart,-.05,0.)*1.36
+					if is_instance_valid(relais):
+						var rotule:=s.get_bone_global_pose(_mollets[cote]).origin.y
+						cible.y-=(.014*smoothstep(.497,.516,rotule)+.016*smoothstep(.536,.576,rotule))*smoothstep(.88,.985,appui)
+				var reste:=maxf(0.,ecart)
+				var tablier:=smoothstep(.134,.145,h.x)
+				pente=.057*smoothstep(.0,.055,reste)
+				cible.y+=.004*smoothstep(.002,.026,reste)-.005*smoothstep(.036,.051,reste)
+				cible.y+=minf(.23,reste*(1.01+.25*tablier))-.007*(1.-tablier)*smoothstep(.0,.048,reste)
+				cible.z-=smoothstep(.0,.24,reste)*.087
+				cible.y+=.030*smoothstep(.13,.25,reste)
+			if tailleur>.01:
+				# Avant que les jambes s'ouvrent, les paumes contournent les
+				# deux genoux. Laisser de la place pour la longueur des doigts.
+				var passage:=smoothstep(.15,.43,s.get_bone_global_pose(1).origin.y)
+				cible.x=signe*lerpf(signe*cible.x,.285,passage)
+				cible.z-=.062*passage
+				cible.y+=.190*passage+.017*smoothstep(.133,.171,s.get_bone_global_pose(1).origin.y)*smoothstep(.285,.22,s.get_bone_global_pose(1).origin.y)
+			if accroupi>.01:
+				var passage:=1.-smoothstep(.62,.974,accroupi)
+				cible.x=signe*lerpf(signe*cible.x,.314,passage)
+				cible.y+=.034*passage
 			_joindre(s,bras,cible,signe,appui)
 			var paume := s.get_bone_global_pose(main)
-			var vers := Vector3(-signe*.115,-.116-.04*talons-.06*tailleur,-1).normalized()
+			var vers := Vector3(-signe*.115,-.116-pente-.04*talons-.06*tailleur,-1).normalized()
 			var x := Vector3.UP*signe
 			var y := -vers
 			var z := x.cross(y).normalized()

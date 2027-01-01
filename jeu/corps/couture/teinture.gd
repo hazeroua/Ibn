@@ -8,11 +8,11 @@ func installer(c: CorpsAnime,tunique: bool) -> void:
 	set_process(false)
 	if tunique:
 		var habit := c.squelette.get_node(^"Habit") as MeshInstance3D
-		Couture.teindre(habit,Color("d98c21").srgb_to_linear())
+		Couture.teindre(habit,Color("a06b38").srgb_to_linear())
 		var a := habit.mesh.surface_get_arrays(0)
-		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-		for p in uv:
-			if p.x>.001 and p.x<.56 and (p.y<.556 or (p.x<.383 and p.y<.824)):
+		var tons: PackedColorArray=a[Mesh.ARRAY_COLOR]
+		for ton in tons:
+			if roundi(ton.a*255.)/64==1:
 				touches+=1
 
 func dechausser(oui: bool) -> void:

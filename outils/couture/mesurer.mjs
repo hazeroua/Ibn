@@ -20,7 +20,7 @@ export const costumes = [
   { corps:'mere', tenue:'haik', patron:'robe', laine:'546553', dessus:'d4c6a9', bande:'5c4936', fil:'a27f51', largeur:.677, bas:1.17, ourlet:.126, port:'haik', ceint:false, traine:.429, jet:.142, drap:.406 },
   { corps:'garcon', tenue:'ceinte', patron:'tunique', laine:'44697b', dessus:'93613e', bande:'905233', fil:'caa264', largeur:.492, bas:.74, ourlet:.484, port:'simple', seroual:'a08862', fibre:2 },
   { corps:'fillette', tenue:'foulard', patron:'robe', laine:'b67836', dessus:'804138', bande:'793727', fil:'e4bc82', largeur:.485, bas:.942, ourlet:.218, port:'foulard', fibre:2, ceint:false },
-  { corps:'heros', tenue:'burnous', patron:'jebba', laine:'a3977f', dessus:'33424e', bande:'4a302b', fil:'ae8e58', largeur:.559, bas:1.117, ourlet:.192, port:'cavalier', cape:.718, cuir:'5f4529' }
+  { corps:'heros', tenue:'burnous', patron:'jebba', laine:'a3977f', dessus:'33424e', bande:'4a302b', fil:'ae8e58', largeur:.559, bas:1.117, ourlet:.192, port:'cavalier', cape:1.101, cuir:'5f4529' }
 ];
 
 // Seules les pièces d'apparat reçoivent un fil contrasté. La teinte du

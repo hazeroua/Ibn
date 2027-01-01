@@ -1,6 +1,6 @@
 # Tenues cousues
 
-Le héros, les acteurs du récit, les personnages de la tente et les deux cavaliers de l'escorte portent les maillages de ce dossier. Le contrôleur du héros conserve la marche, les appuis, la réception, les mouvements des doigts, les transitions de selle et la pause. La fabrique conserve la classe `CorpsAnime`, les 69 os du jeu et les quatre portraits par profil de passant. Huit guides de tissu sont ajoutés en fin de squelette.
+Le héros, les acteurs du récit, les personnages de la tente et les deux cavaliers de l'escorte portent les maillages de ce dossier. Le contrôleur du héros conserve la marche, les appuis, la réception, les mouvements des doigts, les transitions de selle et la pause. La fabrique conserve la classe `CorpsAnime`, les 69 os du jeu et les quatre portraits par profil de passant. Les huit guides de jupe gardent leurs indices. Six guides indépendants de manteau les suivent en fin de squelette.
 
 ## Raccords actifs
 
@@ -14,7 +14,7 @@ Dans `PriereFoule._fabriquer`, le portrait est transféré avant le vêtement. �
 
 | Profil | Coupe habituelle | Seconde coupe |
 | --- | --- | --- |
-| Marchand | Jebba ceinte et burnous | Robe droite de ville et turban |
+| Marchand | Jebba ceinte et manteau ouvert à manches | Robe droite de ville et turban |
 | Porteur | Gilet et corde | Tablier et lien de cuir |
 | Paysan | Tunique sur pantalon | Burnous de berger |
 | Porteuse | Voile et robe ceinte | Foulard et robe libre |
@@ -158,3 +158,63 @@ Les deux séries de photos en rendu Forward+ ont pris 150 s pour les comparaison
 Le contrôle de couture en mode détaillé ferme les 48 passants sans fuite. Le chargement de toutes les scènes signale deux autres corps physiques. En instanciant puis en libérant chaque scène sans entrer dans l'arbre, les deux orphelins apparaissent à `res://sons/outils/bilan_sons.tscn`. Le script de cette scène construit les deux doublures de test `_heros` et `_barq` avant son entrée dans l'arbre. Les scripts du son sont restés intacts.
 
 Pour ne pas écrire d'imports dans les répertoires des autres équipes, les contrôles ont utilisé une copie de travail temporaire des scripts et des ressources du jeu. L'accès au magasin de certificats de Windows a échoué. Les racines publiques intégrées à Node ont servi de repli pendant la seconde vérification hors ligne. Cette configuration est limitée à la copie de contrôle. Les 982 fichiers ont été chargés sans erreur de ressource. La commande globale sort avec une erreur car l'importeur signale encore l'accès aux certificats et le contrôle signale les deux doublures du bilan sonore.
+
+## Manteaux et arrêt après la course
+
+Deux techniques ont guidé le choix. [Remedy décrit les attaches de la veste d’Alan Wake](https://www.gamedeveloper.com/programming/the-secrets-of-cloth-simulation-in-i-alan-wake-i-), avec compensation de la rotation des épaules et mouvement contraint du bas. [Naughty Dog explique comment The Last of Us Part II entraîne le détail par une représentation simplifiée](https://80.lv/articles/how-naughty-dog-created-the-immersive-world-of-the-last-of-us-part-ii). Ici deux chaînes de trois points suffisent au mouvement du manteau.
+
+Le défaut principal existait avant le premier pas. Le patron du héros mesurait 71,8 cm, avec un décalage supplémentaire de 5,1 cm vers le dos après détente. La moyenne du bord dans la maille au repos se trouvait à 75,9 cm du sol, à 33 cm derrière l'origine. Une fois habillé, le bassin et les guides de la jupe entraînaient aussi ce bord. Une seconde après un arrêt lancé à 5,8 m/s, il restait à 72,6 cm du sol. Le regard et le changement de distance reproduisaient la même bosse.
+
+La reprise des ressources existantes part des lés déjà cousus et de leurs coordonnées de coupe. Elle conserve les portraits, les cartes de relief et les appuis des poses assises. `tombe.gd` applique ce travail lors de l'import. Le patron de la prochaine fabrication Blender mesure 1,101 m et le recul forcé a été supprimé. Les ressources livrées ici ont été reprises sur les mailles existantes, sans refaire de simulation Blender.
+
+Dans `suspension.gd`, les deux attaches hautes suivent la poitrine. Le bassin transporte les deux autres points de chaque côté sans leur imposer sa rotation. L'amortissement critique est intégré analytiquement. Une enveloppe de jambe repousse les guides et la jupe reste sous le manteau. Les limites s'appliquent avant la déformation des sommets. Les replis assis et de selle restent dans le repère du bassin. Les six guides existent aussi sur les squelettes de partage, car une même pose peut porter plusieurs vêtements. Un sujet sans manteau ni invité en manteau ne résout pas la suspension.
+
+Les 48 identités de la réserve se partagent quatre vêtements extérieurs différents. Le berger garde la cape courte, l'ancien porte le burnous fermé, le lettré l'étole et le marchand le manteau à manches. Les autres anciens et lettrés gardent leur jebba seule, préparée à l'import. Le choix des groupes tient compte des passants déjà placés et des membres réservés pour le groupe. Un départ ne déshabille personne en cours de plan. La règle d'un sur six concerne le peuplement, elle ne garantit pas une proportion pour un cadrage arbitraire. Les costumes demandés explicitement dans le récit restent prioritaires.
+
+- `res://corps/couture/outils/retombee.tscn` examine les bords réellement indexés à la fin de la pose. L'option `--detail` imprime les mesures et `--seul` limite le défilé au héros. Les quatre niveaux utilisent les mêmes transformations finales, appliquées aux sommets et aux poids propres à chaque maille. Les quatre visages d'une coupe portent le même habit.
+- `outils/couture/vues-capes/freinage.csv` indique la hauteur moyenne du bord, le recul moyen depuis la surface du dos et le jeu maximal au mollet, en millimètres. La référence du dos est à 11 cm de la colonne. Le mollet est représenté par une capsule de rayon 7,2 cm, relevée à 36 % du tibia en partant du genou. Le contrôle utilise l'angle maximal des sommets de l'ourlet arrière. Les voiles, capuches et pans ont un contrôle de déplacement par rapport à leur repos et au bassin.
+- Avec `VUES` défini, `res://corps/couture/outils/photos_capes.tscn` enregistre huit vues du jeu et dix vues du freinage lues de gauche à droite. `--coupes` ajoute les quatre vêtements extérieurs de face et de dos. `res://corps/couture/outils/photos_draps.tscn` reprend les trois angles de la tente, à partir de la dernière seconde de mouvement avant chaque prise.
+
+### Contrôle de la chute
+
+À 30 pas par seconde, les 58 320 relevés des 21 tenues sur quatre niveaux passent. Le bord du héros revient à 33,4 cm du sol après une seconde. Pour les manteaux longs, l'écart maximal au mollet à l'arrêt atteint 11,2 cm et le dernier retour dans les limites survient à 0,933 seconde. L'angle maximal relevé en course est de 18,54°. Sur la même scène, l'option `--foulees` reprend le héros à sept phases différentes, à 60 pas par seconde. Les 48 384 relevés passent avec des maxima de 11,73 cm, 0,967 seconde et 20,11°. Le délai est mesuré depuis la commande d'arrêt, en conservant la décélération du corps. Le mollet est un volume de contact simplifié.
+
+Le contrôle de la réserve reprend maintenant les identités et les métiers de la rue. En marche il donne 219 561 triangles et 96 surfaces pour 48 personnes, avec 23,33 Mio de textures partagées. En rang très serré, la priorité aux visages à moins de 5 m maintient 347 153 triangles et 104 surfaces. Les six guides de manteau ne demandent ni texture ni surface supplémentaire.
+
+### Lecture des prises
+
+Les [huit vues du jeu](../../../outils/couture/vues-capes/) montrent le profil, le dos, la face, la marche, la course, le demi-tour, douze passants et la selle. Les photos proviennent de plusieurs passages. Les vues 1 et 2 sont les plus récentes. Les vues 3 à 5 précèdent le dernier pli du col. Les vues 6 à 8 et la [planche](../../../outils/couture/vues-capes/arret.jpg) précèdent les dernières reprises de l'épaule, de l'étole et de la pose sur la croupe. La planche livrée va du départ à 0,9 seconde, par dixièmes. Le script prend désormais les instants de 0,1 à 1 seconde.
+
+Les trois photos de la tente précèdent la dernière reprise des manches et des plis. Sans rendu, `photos_draps.tscn` contrôle les trois poses et sonde aussi la jonction de la manche de Tamerlan. Les 4 212 rayons du plan 3 rencontrent le tissu du manteau. Il reste à vérifier visuellement ces plis sous l'éclairage du feu et le contact avec la croupe en selle.
+
+## Contrôle de la cape, des manches et des bains
+
+Les [dix prises de l’arrêt](../../../outils/couture/vues-etoffes/arret.jpg) vont du dernier pas de course à 0,9 s, par dixièmes. Le studio de Godot conserve les mailles, les matières, le squelette et les gestes du jeu sur fond neutre. Il permet de lire [le coude](../../../outils/couture/vues-etoffes/epaule.jpg), [le profil](../../../outils/couture/vues-etoffes/profil.jpg), [le col](../../../outils/couture/vues-etoffes/col.jpg) et [le dos](../../../outils/couture/vues-etoffes/dos.jpg).
+
+Le haut du burnous suivait le buste et laissait le bras traverser le revers. Au départ en course, le poignet peut même partir derrière le coude. Le patron du héros se referme sur la clavicule. Le bord extérieur reçoit une partie du mouvement du bras. Les guides du dos prennent appui sur le coude et le poignet, chacun de son côté. Les triangles restent entiers. La limite du bas de robe suit le pli intérieur de la cape. La chausse a été resserrée au-dessus du soulier. Les traits au sommet des plis venaient du retournement de la normale par pixel sous un angle rasant.
+
+Le masque du dessus recouvrait une partie du rectangle réservé à la deuxième jambe. La position de ce rectangle varie avec la capuche et le manteau. À l’import, `coupons.gd` inscrit le bain dans les deux bits de poids fort du canal alpha. Les six autres portent l’occlusion. Les codes 0 à 3 désignent les accessoires non teints, la tunique, le dessus et le seroual. La teinture du seroual reste celle du patron. Le capuchon porté reçoit le bain de la tunique. Voir [les deux apprentis](../../../outils/couture/vues-etoffes/apprentis.jpg).
+
+### Essais sans rendu
+
+Depuis le projet Godot, lancer les scènes de `res://corps/couture/outils/` avec `--headless --fixed-fps 30`. Les options propres à une scène viennent après `--`.
+
+| Scène | Options | Résultat observé |
+|---|---|---|
+| `manches.tscn` | `--foulees` | 0 sur 1 344 images à 30 Hz |
+| `manches.tscn` | `--foulees --fin` | 0 sur 2 688 images à 60 Hz |
+| `manches.tscn` | `--foulees --arret` | 0 sur 336 images de freinage après la marche et la course |
+| `bains.tscn` | | 84 maillages, 149 070 triangles d’habit et 120 paires vérifiés |
+| `retombee.tscn` | `--foulees` | Héros à 60 Hz, 19,68° au maximum, écart au mollet de 111,9 mm au maximum et retour en 0,95 s |
+| `appuis.tscn` | | 1 472 appuis conformes |
+| `photos_draps.tscn` | | Trois plans conformes, 4 212 rayons sur le manteau de Tamerlan |
+
+Le contrôle de manche sonde les arêtes des deux maillages dans les deux sens après mélange des formes et application des os. Une seule intersection sur un seul des quatre niveaux fait échouer le contrôle. Le pas est simulé, indépendamment de la vitesse de rendu. Les sept départs donnent pour chaque mouvement 336 images à 30 Hz et 672 à 60 Hz. Le test de selle couvre la pose montée. Une animation de bras différente demande un nouveau contrôle.
+
+Les 300 configurations comparées aux fichiers de début de passe gardent les mêmes triangles, sommets et surfaces. Le héros compte 11 909, 5 079, 2 181 puis 1 096 triangles. `controle.tscn` compte en marche 219 561 triangles et 96 surfaces pour 48 personnes, avec 24 467 520 octets de textures partagées. Le cas serré à moins de 5 m garde ses 347 153 triangles et 104 surfaces. Sur un passage de `mesure.tscn`, le héros demande 66,2 µs pour l’animation et 23,3 µs pour les guides. Ce temps dépend de la charge de la machine. Le banc ne mesure ni le pilote ni le rendu.
+
+### Planches
+
+Définir `VUES` sur un dossier de sortie existant. Lancer `essayage.tscn` hors écran une fois avec `--revue`, puis séparément avec `--noms`. Lancer ensuite `--headless --script res://corps/couture/outils/planche.gd` avec le même dossier. Les pages numérotées gardent la résolution d’inspection.
+
+La [planche générale](../../../outils/couture/vues-etoffes/catalogue.jpg) montre les 19 tenues puis les 47 entrées des fiches du récit et des cercles. Les index [tenues](../../../outils/couture/vues-etoffes/tenues.txt) et [portraits](../../../outils/couture/vues-etoffes/portraits.txt) donnent l’ordre. Le studio emploie les profils et les variantes imposés lorsqu’ils existent. Pour les rôles sans acteur défini, il présente une proposition par métier. Dans la tente, le studio montre les couleurs des costumes sur les corps debout, sans le remplacement de tête propre au film.

@@ -75,6 +75,7 @@ func _initialize() -> void:
 			autre.set_meta(&"niveaux",suite)
 			variantes.append(autre)
 		portrait.set_meta(&"variantes",variantes)
+	preload("res://corps/couture/outils/finitions.gd").reprendre(portrait,nom)
 	err = ResourceSaver.save(portrait,SORTIE+nom+".res",ResourceSaver.FLAG_COMPRESS)
 	if err!=OK:
 		push_error(error_string(err))
@@ -122,6 +123,8 @@ static func _visible(modele: ArrayMesh, niveau: int,voile: bool) -> ArrayMesh:
 				liste[j*taille+m]=a[k][i*taille+m]
 		resultat[k]=liste
 	resultat[Mesh.ARRAY_INDEX]=index
+	preload("res://corps/couture/outils/finir.gd").portrait(resultat)
+	preload("res://corps/couture/outils/ajustage.gd").coiffe(resultat)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,resultat,[],{},FORMAT)
 	mesh.surface_set_material(0,modele.surface_get_material(0))
@@ -206,6 +209,10 @@ func _tissu(nom: String,cavalier: bool,fond: ArrayMesh,transfert: bool,fiche: Di
 			piece[Mesh.ARRAY_VERTEX]=points
 		formes.append(ample)
 	preload("res://corps/couture/outils/repassage.gd").ajuster(a,formes,niveau,fiche.patron=="tunique",fiche.port)
+	preload("res://corps/couture/outils/tombe.gd").ajuster(a,formes,fiche.port,fiche.cle)
+	preload("res://corps/couture/outils/finir.gd").ajuster(a,formes,fiche.cle,fiche.port,niveau)
+	preload("res://corps/couture/outils/reprises.gd").ajuster(a,formes,fiche.cle,fiche.port,niveau)
+	preload("res://corps/couture/outils/superposer.gd").appliquer(a,formes,fiche.cle,fiche.port,niveau)
 	if fond:
 		_fusionner(fond,a,formes)
 		mesh.set_meta(&"fusion",true)
@@ -231,6 +238,7 @@ func _fusionner(fond: ArrayMesh, a: Array,formes: Array) -> void:
 		tangentes.append_array(PackedFloat32Array([1,0,0,1]))
 	a[Mesh.ARRAY_COLOR]=couleurs
 	a[Mesh.ARRAY_TEX_UV]=uv
+	if a[5]!=null: a[5].resize(uv.size())
 	for cle: int in [Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS]:
 		var attribut: Variant=a[cle]
 		attribut.append_array(visage[cle])

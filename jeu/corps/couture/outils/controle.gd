@@ -55,7 +55,7 @@ func _controle() -> void:
 		add_child(c)
 		var s := c.squelette
 		var p := s.get_node(^"Pans") as Plis
-		_exiger(s.get_bone_count()==77 and s.find_bone(&"pan_0")==69,nom+" squelette")
+		_exiger(s.get_bone_count()==83 and s.find_bone(&"laine_0")==77 and s.find_bone(&"pan_0")==69,nom+" squelette")
 		_exiger(c._distances==null and p.habit.visible,nom+" changement de maille")
 		c.regarder(Vector3(.5,1.6,-1.7))
 		await _avancer(c,30,1.15)
@@ -131,7 +131,7 @@ func _reserve() -> void:
 	for i in 48:
 		var debut := Time.get_ticks_usec()
 		var p := PassantFoule.new()
-		p.corps=Fabrique.passant(i)
+		p.corps=Fabrique.passant(i,Fabrique.tenue_de_rue(Foule.PROFILS,i,Foule.METIERS))
 		Fabrique.Foulee.installer(p.corps)
 		p.add_child(p.corps)
 		p.numero=i

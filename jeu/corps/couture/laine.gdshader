@@ -15,18 +15,21 @@ instance uniform float sans_souliers = 0.0;
 instance uniform vec2 fondu_cousu = vec2(0.0);
 varying flat float distance_couture;
 
+#ifdef COUCHES_COUTURE
+#include "res://corps/couture/couches.gdshaderinc"
+#endif
 void vertex() {
-	// Patron principal et ses deux manches. Les peaux fusionnées, le
-	// pantalon, le cuir et les dessus ont leurs propres plages dans l'atlas.
-	if (bain_cousu.w > 0.0 && UV.x > 0.001 && UV.x < 0.56 &&
-			(UV.y < 0.556 || (UV.x < 0.383 && UV.y < 0.824))) {
-		float valeur_cousue = dot(COLOR.rgb, vec3(.2126,.7152,.0722))*bain_cousu.w;
-		COLOR.rgb = mix(COLOR.rgb,bain_cousu.rgb*clamp(valeur_cousue,.42,1.42),.91);
-	}
-	if (bain_dessus.w > 0.0 && UV.y < .888 && ((UV.x > .561 && UV.y < .778)
-			|| (UV.x > .387 && UV.y > .56 && UV.x < .56) || (UV.x > .561 && chaine != 1.0))) {
-		float valeur_dessus = dot(COLOR.rgb, vec3(.2126,.7152,.0722))*bain_dessus.w;
-		COLOR.rgb = mix(COLOR.rgb,bain_dessus.rgb*clamp(valeur_dessus,.4,1.46),.9);
+#ifdef COUCHES_COUTURE
+	VERTEX=cou_habiller(VERTEX,UV2,UV,COLOR.a);
+#endif
+	// Deux bits du canal de visibilité identifient le bain du lé entier.
+	float fil_code = floor(COLOR.a * 255.0 + 0.5);
+	float fil_bain = floor(fil_code / 64.0);
+	COLOR.a = (fil_code - 64.0 * fil_bain) / 63.0;
+	vec4 fil_ton = fil_bain == 1.0 ? bain_cousu : bain_dessus;
+	if (fil_ton.w > 0.0 && (fil_bain == 1.0 || fil_bain == 2.0)) {
+		float fil_valeur = dot(COLOR.rgb, vec3(.2126,.7152,.0722)) * fil_ton.w;
+		COLOR.rgb = mix(COLOR.rgb,fil_ton.rgb * clamp(fil_valeur,.40,1.33),.935);
 	}
 	if (sans_souliers > .5 && UV.x == 0.0 && VERTEX.y < .093) {
 		COLOR.rgb = vec3(.332,.178,.091)*mix(.62,1.,smoothstep(.0,.045,VERTEX.y));
@@ -45,13 +48,14 @@ void fragment() {
 	}
 	vec3 laine_couleur = COLOR.rgb;
 	float laine_creux = COLOR.a;
-	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
+	// Le moteur oriente déjà le revers. Une seconde inversion par pixel
+	// dessinerait un trait mobile au sommet des plis rasants.
 	if (distance_couture < 9.0 && UV.x > 0.001) {
 		vec4 carte_cousue = texture(relief_cousu, UV);
 		float dose_cousue = 1.0 - smoothstep(6.0,9.0,distance_couture);
-		laine_creux = mix(laine_creux,carte_cousue.b,dose_cousue);
+		laine_creux = max(.56,mix(laine_creux,carte_cousue.b,dose_cousue));
 		laine_couleur = mix(laine_couleur,soie,carte_cousue.a*dose_cousue);
-		vec2 pente_cousue = (carte_cousue.rg*2.0-1.0)*dose_cousue;
+		vec2 pente_cousue = clamp(carte_cousue.rg*2.0-1.0,vec2(-.43),vec2(.43))*dose_cousue;
 		NORMAL = normalize(NORMAL + TANGENT*pente_cousue.x + BINORMAL*pente_cousue.y);
 		if (distance_couture < 4.5) {
 			// La carte de fils est celle de la peau habillée, au droit-fil du patron.
@@ -64,8 +68,8 @@ void fragment() {
 			vec4 laine_nappe = texture(armures,vec3(toile_cousue*0.246+vec2(.147,.526),rang_cousu));
 			vec4 fils_cousus = texture(armures, vec3(toile_cousue,rang_cousu));
 			float nuage_cousu = fils_cousus.a - 0.5;
-			laine_couleur *= 1.0 + fil_cousu*(0.69*(fils_cousus.b-0.5)+0.36*nuage_cousu+0.32*(laine_nappe.a-0.5));
-			vec2 armure_cousue = ((fils_cousus.rg-0.5)*1.48+(laine_nappe.rg-0.5)*.49)*fil_cousu;
+			laine_couleur *= 1.0 + fil_cousu*(0.49*(fils_cousus.b-0.5)+0.36*nuage_cousu+0.32*(laine_nappe.a-0.5));
+			vec2 armure_cousue = ((fils_cousus.rg-0.5)*1.14+(laine_nappe.rg-0.5)*.49)*fil_cousu;
 			NORMAL = normalize(NORMAL + TANGENT*armure_cousue.x + BINORMAL*armure_cousue.y);
 		}
 	}
