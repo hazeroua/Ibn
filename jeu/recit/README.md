@@ -1,10 +1,10 @@
-# Les toits de Tunis
+# Les toits de Tunis et Trois cent mille cavaliers
 
-Au menu, **Histoire** ouvre le manuscrit. Si la partie est commencée, le titre du chapitre apparaît dessous et **Histoire** reprend au signet. **Balade libre** démarre sans charger le récit. Si la balade a un signet, **Continuer** le retrouve.
+Au menu, **Histoire** ouvre le manuscrit. Si la partie est commencée, le titre du chapitre apparaît dessous. Le premier choix devient **Reprendre** à la deuxième mission. **Balade libre** démarre sans charger le récit. Si la balade a un signet, **Continuer** le retrouve.
 
-E ou X pour parler et prendre les figues. Les flèches ou la croix directionnelle choisissent la réponse, Entrée ou A la confirme. Espace ou A passe une page ou une réplique. En pause, **Histoire** permet de recommencer l’étape ou d’abandonner en gardant son signet. Après le carton, on peut rejouer le chapitre depuis la pause.
+E ou X pour parler et prendre les figues. Les flèches ou la croix directionnelle choisissent la réponse, Entrée ou A la confirme. Espace ou A passe une page ou une réplique. En pause, **Histoire** permet de recommencer l’étape ou d’abandonner en gardant son signet. Après le carton de Bab Jedid, on peut rejouer l’histoire depuis la pause.
 
-Les arguments de jeu sont `--histoire` et `--etape=m1_figues` (ou un autre identifiant de `mission1.json`). L’ouverture directe enregistre la nouvelle étape. Les essais utilisent un fichier temporaire distinct et le reportage n’enregistre aucune progression.
+Les arguments de jeu sont `--histoire` et `--etape=m1_figues` (ou une étape jouable des deux missions). L’ouverture directe enregistre la nouvelle étape. Les essais utilisent un fichier temporaire distinct et le reportage n’enregistre aucune progression.
 
 ## Données
 
@@ -37,6 +37,26 @@ Les autres parties sont `--marche` pour la descente à pied, `--monde` pour la p
 
 Ouvrir `photos_recit.tscn` seule avec la variable d’environnement `VUES` pour les huit JPEG. Sans fenêtre, la scène contrôle les instants, le dégagement de la vue dans la rue et le rapprochement des mains. Elle indique les positions des yeux, sans écrire d’image.
 
-## Chapitre suivant
+## Trois jours plus tard
 
-Les quatorze entrées de la mission 2 sont lues sans lancement. Restent à mettre en scène le lendemain à la Zitouna, la leçon, le conteur et l’envoi, la prise de Barq et Bab Jedid. Il manque aussi la collecte et l’examen des trois preuves (eau, feux, hommes), le sac, le rapport au maître, le débat avec Bou Saïd, les tambours au rempart et les scènes de révélation, de l’armée et de la tente.
+Le serment mène à `m2_matin`, puis `m2_lecon`, `m2_conteur`, `m2_envoi`, `m2_barq` et `m2_porte`. La fleur indique le prochain passage et rougit si Ibn se presse sur les nattes. Une remarque suffit. Le maître et les élèves laissent leur place à la prière. Une fois la salle libre, il faut choisir de reprendre la conversation.
+
+Les places de la salle viennent de la journée Three dans `ecole.json`, la paire portée à la main de `babouche.json`. Les détours autour des étals, la largeur du passage et la reprise hors des murs figurent dans `tunis.json`. F ou Y pour monter. La sortie se fait en selle par la porte du sud. Une fois dehors, le signet garde `m2_porte` et le passage accompli. À la réouverture, Ibn est à pied près de Barq. La suite du récit reste dans les données.
+
+```sh
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 190 --matin
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 190 --monde2
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 150 --lecon
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 150 --place
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 120 --trajet2
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 120 --reprises2
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 245 --priere2 --basse
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 240 --monde2 --cavalier=1 --nombre=2
+node outils/godot.mjs lancer res://recit/outils/essai_recit.tscn 85 --budget2
+```
+
+`--matin` joue les six étapes avec la ville, le sol, le cheval et le héros. `--monde2` utilise le jeu complet. Les essais de la leçon et de la place vérifient les six réponses, les champs de caméra et les distances entre les bras. `--trajet2` permet une halte et une remontée. `--reprises2` recharge les six étapes et abandonne en cours de leçon. `--priere2` attend la fin de la prière en accélérant le temps de cet essai pendant les deux séquences.
+
+Pour les dix départs avec la foule, lancer les paires 1, 3, 5, 7 et 9. On peut les séparer en omettant `--nombre=2`. Le pilote utilise les commandes du joueur. Entre la monte et la sortie, le contrôle refuse toute discontinuité de Barq, tout secours et toute descente. `--budget2` compte les triangles et les surfaces des deux groupes, hors décor, et compare neuf séries de 60 pas avant et pendant la leçon.
+
+Ouvrir `photos_recit2.tscn` seule pour les huit vues `mis-1.jpg` à `mis-8.jpg` dans `VUES`. Les deux plans à cheval sont des prises indépendantes. Sans fenêtre, la scène contrôle les instants, la vue vers le ciel, les groupes et les axes vers les yeux sans enregistrer d’image.

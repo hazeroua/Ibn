@@ -7,6 +7,7 @@ signal rejouer
 signal abandonner
 var chapitre_fini := false
 var _confirmation := false
+var _deuxieme := false
 
 # Le livre de base pose aussi son signet à la fermeture de la fenêtre.
 # Pendant l'histoire seul le ConfigFile du chapitre peut changer.
@@ -38,9 +39,11 @@ func _ready() -> void:
 	super._ready()
 
 func _titre() -> String:
+	_deuxieme = false
 	var f := ConfigFile.new()
 	if sauvegarde.is_empty() or f.load(sauvegarde)!=OK:
 		return ""
+	_deuxieme = str(f.get_value("chapitre","etape","")).begins_with("m2_")
 	if f.has_section_key("chapitre","titre"):
 		return str(f.get_value("chapitre","titre"))
 	# Les premiers signets ne portaient que l'identifiant d'étape.
@@ -54,7 +57,7 @@ func _titre() -> String:
 func _zones() -> void:
 	if _colonne.visible and _page.page == Page.TITRE:
 		(_page as Feuillet).mission = _titre()
-		_page.choix.assign(["Histoire","Balade libre","Réglages","Quitter"])
+		_page.choix.assign(["Reprendre" if _deuxieme else "Histoire","Balade libre","Réglages","Quitter"])
 		if _marque.existe and not demonstration:
 			_page.choix.insert(2,"Continuer")
 	elif en_recit and _colonne.visible and _page.page == Page.PAUSE:

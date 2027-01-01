@@ -14,6 +14,13 @@ if (!verifier) mkdirSync(sortie, {recursive: true});
 // en mémoire pour que secrets et muletier donnent leur version histoire.
 registerHooks({
   load(nom, contexte, suite) {
+    if (nom === source("recit/objets").href) {
+      const texte = lire(new URL(nom));
+      const debut = texte.indexOf("let cuir"), fin = texte.indexOf("/** La paire");
+      assert.ok(debut>0 && fin>debut);
+      return {format:'module', shortCircuit:true, source:
+        "import * as THREE from '../../vendor/three/three.module.js';\n"+texte.slice(debut,fin)};
+    }
     // Les seules déclarations nécessaires, sans initialisation du rendu ni chargement de textures.
     if (nom === source('monde/tunis').href) return {format:'module', shortCircuit:true,
       source: 'export { ANCRES } from "./batiments/plan.js";'};
@@ -28,6 +35,7 @@ registerHooks({
 });
 
 const totaux = {};
+let matin = 0;
 function paroles(objet, cle = '') {
   if (typeof objet === 'string') return ['texte','t','textes','attendre','attrape','tombe','encouragements'].includes(cle) ? [objet] : [];
   if (Array.isArray(objet)) return objet.flatMap(x => paroles(x,cle));
@@ -50,6 +58,7 @@ function exporter(nom, donnees) {
   assert.deepEqual(avant, apres, nom);
   assert.deepEqual(relu, JSON.parse(JSON.stringify(donnees)), nom);
   if (avant.length) totaux[nom] = avant.length;
+  if (nom==='mission2') matin = paroles(relu.etapes.slice(0,6)).length;
 }
 
 for (const fichier of readdirSync(url('../../../src/recit/donnees/')).filter(x=>x.endsWith('.js'))) {
@@ -85,10 +94,27 @@ const a = await creerAncres({terrain:{LIEUX,hauteur:()=>0},collisions:{sol:()=>0
 const parcours = a.parcours();
 assert.ok(parcours.some(x=>x.saut),'Le parcours des toits manque');
 const ancres = Object.fromEntries([...noms].map(n=>[n,a.ancre(n)]));
+// Le relevé à vide employait le repli de la cour. Reprendre les places
+// réellement réservées dans la salle par la journée Three.
+const jour = await import(source('personnages/priere/journee'));
+const {SALLE} = await import(source('monde/batiments/mosquee_plan'));
+jour.placesDuJour();
+const ecole = (await creerAncres({terrain:{LIEUX,hauteur:()=>0},collisions:{sol:()=>SALLE.sol,libre:()=>true}})).ecole();
+assert.ok(ecole.salle);
+const places = {lecon_place:ecole.place,maitre:ecole.maitre};
+ecole.voisins.forEach((v,i)=>places[['younes','eleve1','eleve2','eleve3'][i]]=v);
+exporter('ecole',{salle:SALLE,places});
+const {babouche} = await import(source('recit/objets'));
+const arrondir = a=>Array.from(a,x=>+x.toFixed(5));
+exporter('babouche',babouche().children.map(({geometry:g,material:m})=>({
+  points:arrondir(g.attributes.position.array), normales:arrondir(g.attributes.normal.array),
+  indices:g.index?Array.from(g.index.array):[], couleur:m.color.getHexString()
+})));
 const descente = a.chemin(['maison_descente']);
 for (const [prefixe,liste] of [['descente',descente],['toit',parcours]]) liste.forEach((p,i)=>ancres[prefixe+i]=p);
 exporter('ancres',ancres);
 exporter('chemins',{maison_descente:descente.map((_,i)=>'descente'+i),parcours:parcours.map((_,i)=>'toit'+i)});
 console.log('Textes contrôlés, choix inclus',totaux,'Ancres',Object.keys(ancres).length);
 console.log('Premier chapitre',totaux.prologue + totaux.mission1 + totaux.serment);
+console.log('De la maison à Bab Jedid',matin + totaux.lecon);
 

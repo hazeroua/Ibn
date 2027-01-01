@@ -35,6 +35,7 @@ class Membre:
 			genou_d = s.to_global(s.get_bone_global_pose(tibias.y).origin)
 
 var personnes: Array[Membre] = []
+var cercle: Dictionary[String,Membre] = {}
 var bras := INF
 var mains := INF
 var touche := INF
@@ -54,6 +55,12 @@ func installer(r: Node) -> void:
 		var fiche := Membre.new()
 		fiche.installer(c)
 		personnes.append(fiche)
+	if r.deux:
+		for id: String in r.matin.cercle.gens:
+			var fiche := Membre.new()
+			fiche.installer(r.matin.cercle.gens[id].corps)
+			personnes.append(fiche)
+			cercle[id] = fiche
 
 func mesurer(r: Node) -> void:
 	if not r.mise or r.fin:
@@ -63,6 +70,8 @@ func mesurer(r: Node) -> void:
 	if r.ligne>=0 and r.ligne<r.dialogue.size() and r.mise.plan!="ciel" and r.temps>.2:
 		var qui: String = r.dialogue[r.ligne].qui
 		var fiche := personnes[0 if qui=="ibn" else (2 if qui=="hamdan" else 1)]
+		if cercle.has(qui):
+			fiche = cercle[qui]
 		var vue: Camera3D = r.mise.camera
 		var encre: Node2D = r.ecran.encre
 		lignes = maxi(lignes,encre.lignes.size())

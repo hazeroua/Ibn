@@ -1,5 +1,8 @@
 extends Node3D
 ## Le livre ne vit qu'en histoire. Les scènes et la rue lisent les mêmes fiches.
+const Matin := preload("res://recit/matin.gd")
+var matin: Matin
+var deux := false
 const Lieux := preload("res://recit/lieux.gd")
 const Acteur := preload("res://recit/acteur.gd")
 const Navigation := preload("res://recit/navigation.gd")
@@ -57,7 +60,7 @@ func commencer(depart: String, livre: Menu) -> bool:
 	menu.recommencer.connect(_recommencer)
 	menu.rejouer.connect(_rejouer)
 	fichier = menu.sauvegarde
-	for nom: String in ["mission1","mission2","personnages","prologue","serment","intrigues","rue","voix","ville"]:
+	for nom: String in ["mission1","mission2","personnages","prologue","serment","lecon","intrigues","rue","voix","ville"]:
 		var contenu: Variant = Lieux.lire(nom)
 		if contenu == null:
 			return false
@@ -108,6 +111,8 @@ func commencer(depart: String, livre: Menu) -> bool:
 	zone.body_exited.connect(_sortir)
 	add_child(zone)
 	demande = lire(depart)
+	if demande>etapes.size() and not Monde.barq:
+		return false
 	process_physics_priority = 15
 	pret = true
 	return true
@@ -129,6 +134,9 @@ func lire(depart := "") -> int:
 func _rang(depart: String) -> int:
 	if depart=="fin":
 		return etapes.size()
+	for i in Matin.ETAPES.size():
+		if Matin.ETAPES[i]==depart:
+			return etapes.size()+1+i
 	for i in etapes.size():
 		if etapes[i].id==depart:
 			return i
@@ -139,7 +147,7 @@ func sauver() -> void:
 		return
 	var f := ConfigFile.new()
 	f.set_value("chapitre","etape",id)
-	f.set_value("chapitre","titre",donnees.mission1.titre)
+	f.set_value("chapitre","titre",donnees.mission2.titre if deux else donnees.mission1.titre)
 	f.set_value("chapitre","traces",traces)
 	if f.save(fichier)!=OK:
 		push_warning("La partie n’a pas pu être enregistrée.")
@@ -176,7 +184,11 @@ func _poser(nom: String, cap: float) -> void:
 		h.camera.rejoindre(cap)
 
 func ouvrir(i: int, reprise := true) -> void:
-	if libre:
+	if deux:
+		matin.sortir(i<=etapes.size())
+		menu.chapitre_fini = false
+		menu.veille.fermer()
+	elif libre:
 		menu.chapitre_fini = false
 		menu.veille.fermer()
 		zone.reparent(self,false)
@@ -200,6 +212,16 @@ func ouvrir(i: int, reprise := true) -> void:
 	ecran.effacer()
 	fin = i==etapes.size()
 	libre = false
+	deux = i>etapes.size()
+	if deux:
+		if not matin:
+			matin = Matin.new()
+			matin.installer(self)
+		etape = donnees.mission2.etapes[i-etapes.size()-1]
+		id = etape.id
+		matin.ouvrir(reprise)
+		sauver()
+		return
 	etape = etapes[mini(i,etapes.size()-1)]
 	id = "fin" if fin else etape.id
 	etal.visible = id in ["m1_suivre","m1_distraction","m1_figues","m1_cri","m1_poursuite"]
@@ -273,6 +295,9 @@ func _zone(p: Vector3, rayon: float) -> void:
 		_entrer(h)
 
 func _entrer(n: Node3D) -> void:
+	if deux:
+		matin.entrer(n)
+		return
 	if n!=h or fin or ligne>=0 or prise:
 		return
 	proche = true
@@ -282,7 +307,11 @@ func _entrer(n: Node3D) -> void:
 		ecran.objectif("",0)
 
 func _sortir(n: Node3D) -> void:
+	if deux and n==matin.b:
+		matin.passage = false
 	if n==h:
+		if deux:
+			matin.guide.lu = ""
 		proche = false
 		ecran.invite("")
 
@@ -295,12 +324,18 @@ func _converser(phrases: Array) -> void:
 
 func _phrase() -> void:
 	if ligne>=dialogue.size():
-		_suite()
+		if deux:
+			matin.apres_dialogue()
+		else:
+			_suite()
 		return
 	var p: Dictionary = dialogue[ligne]
 	var choix: Array = p.get("choix",[])
 	ecran.dire(donnees.personnages[p.qui].nom,p.texte,choix)
-	mise.regard(p.qui,p.get("geste",""),ligne,lieux.points[lieux.ville.sortie] if id=="m1_cri" else Vector3.INF)
+	if deux:
+		matin.cercle.phrase(p)
+	else:
+		mise.regard(p.qui,p.get("geste",""),ligne,lieux.points[lieux.ville.sortie] if id=="m1_cri" else Vector3.INF)
 	duree = clampf(1.42+p.texte.length()*.057,2.1,7.0) if choix.is_empty() else INF
 
 func avancer() -> void:
@@ -322,6 +357,8 @@ func avancer() -> void:
 				dialogue.insert(ligne+1+j,suite[j])
 		ligne += 1
 		_phrase()
+	elif deux:
+		matin.action()
 	elif id=="m1_prologue":
 		page += 1
 		if page==1:
@@ -428,6 +465,10 @@ func _physics_process(dt: float) -> void:
 	if demande>=0:
 		ouvrir(demande,index<0)
 	temps += dt
+	if deux:
+		if not libre:
+			matin.avancer(dt)
+		return
 	if temps_parole>0:
 		var autre := rachid if parole=="ibn" else acteurs[parole]
 		mise.ibn.regarder(autre.global_position+Vector3.UP*autre.hauteur)
@@ -485,6 +526,9 @@ func _physics_process(dt: float) -> void:
 			rappel = 0
 
 func _sortie_libre() -> void:
+	if Monde.barq:
+		_suite()
+		return
 	libre = true
 	mise.liberer()
 	ecran.effacer()

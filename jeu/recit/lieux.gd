@@ -2,6 +2,7 @@ extends RefCounted
 ## Noms Three et sens d'origine conservés. Les ajouts du lieu ne masquent jamais la source.
 var ancres: Dictionary
 var ville: Dictionary
+var ecole: Dictionary
 var points: Dictionary[String,Vector3] = {}
 var chemins: Dictionary
 var marche: Array[String] = []
@@ -17,6 +18,8 @@ static func lire(nom: String) -> Variant:
 func ouvrir(etapes: Array) -> bool:
 	ancres = lire("ancres")
 	ville = lire("tunis")
+	ecole = lire("ecole")
+	ancres.merge(ecole.places,true)
 	chemins = lire("chemins")
 	var ecarts: Dictionary = lire("ecarts")
 	for nom: String in ancres:

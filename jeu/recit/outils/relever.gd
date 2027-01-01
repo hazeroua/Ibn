@@ -20,6 +20,7 @@ func _ready() -> void:
 	sonde.shape = capsule
 	sonde.collision_mask = Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS
 	var ancres: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recit/donnees/ancres.json"))
+	ancres.merge(preload("res://recit/lieux.gd").lire("ecole").places,true)
 	var ecarts := {}
 	for nom: String in ancres:
 		var a: Dictionary = ancres[nom]

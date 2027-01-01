@@ -20,11 +20,19 @@ func _ready() -> void:
 		Reglages.appliquer(false)
 	var depart := 0
 	var nombre := 1
+	var cavalier := 0
 	for arg in arguments:
 		if arg.begins_with("--depart="):
 			depart = int(arg.trim_prefix("--depart="))
+		if arg.begins_with("--cavalier="):
+			cavalier = int(arg.trim_prefix("--cavalier="))
 		if arg.begins_with("--nombre="):
 			nombre = int(arg.trim_prefix("--nombre="))
+	if cavalier>0 or "--matin" in arguments or "--lecon" in arguments or "--place" in arguments or "--monde2" in arguments or "--reprises2" in arguments or "--trajet2" in arguments or "--budget2" in arguments or "--priere2" in arguments:
+		var second := preload("res://recit/outils/essai_matin.gd").new()
+		await second.jouer(self,cavalier,nombre)
+		_verdict()
+		return
 	if depart>0 or "--marche" in arguments:
 		var piste := preload("res://recit/outils/piste.gd").new()
 		add_child(piste)
@@ -123,7 +131,8 @@ func _contacts() -> void:
 	voir(controle.bras>=0 and controle.mains>=0,"traversée")
 	voir(absf(controle.touche)<=.006,"paumes jointes")
 	voir(absf(controle.peau)<.002,"contact des deux peaux")
-	print("Distance des genoux ",controle.ecart_genoux)
+	print("Distance des genoux ",controle.ecart_genoux," sommets teints ",r.rachid.teinture.touches)
+	voir(r.rachid.teinture.touches>0,"tunique ocre")
 	voir(controle.ecart_genoux>.17 and is_finite(controle.ecart_genoux),"genoux séparés")
 	voir(controle.bouche<=.33,"voix basse")
 
@@ -257,16 +266,17 @@ func _passer() -> void:
 
 func _verifier_vue() -> void:
 	var qui: String = r.dialogue[r.ligne].qui
-	var cible := h.global_position+Vector3.UP*(.83 if r.mise.assis else 1.53)
+	var cible := h.global_position+Vector3.UP*(.83 if r.mise.assis or r.deux and r.matin.cercle.assis else 1.53)
 	if qui!="ibn":
-		var a := r.acteurs[qui]
-		cible = a.global_position+Vector3.UP*(.83 if r.mise.assis else a.hauteur)
+		var a := r.matin.cercle.gens[qui] if r.deux else r.acteurs[qui]
+		cible = a.global_position+Vector3.UP*(.83 if r.mise.assis or r.id=="m2_lecon" else a.hauteur)
 	var rayon := PhysicsRayQueryParameters3D.create(r.mise.camera.global_position,cible,Monde.COUCHE_DECOR)
 	rayon.hit_from_inside = true
 	voir(get_world_3d().direct_space_state.intersect_ray(rayon).is_empty(),"champ bouché "+r.id+" "+qui)
 	voir(r.mise.camera.is_position_in_frustum(cible),"hors cadre "+r.id+" "+qui)
 	if qui=="ibn":
-		voir(not h.camera.corps_en_retrait,"héros masqué "+r.id)
+		var chair: MeshInstance3D = r.mise.ibn.squelette.get_node(^"Chair")
+		voir(chair.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and chair.transparency<.01 and chair.is_visible_in_tree(),"héros masqué "+r.id)
 
 func _echecs() -> void:
 	r.ouvrir(r.lire("m1_suivre"))
@@ -365,7 +375,11 @@ func _chapitre() -> void:
 	await _passer()
 	voir(r.fin and not r.question.is_empty(),"carton")
 	r.avancer()
-	voir(r.libre and h.is_physics_processing() and r.lire()==r.etapes.size(),"monde libre")
+	if Monde.barq:
+		await pas(5)
+		voir(r.id=="m2_matin" and r.matin.carton,"trois jours plus tard")
+	else:
+		voir(r.libre and h.is_physics_processing() and r.lire()==r.etapes.size(),"monde libre de secours")
 
 func _monde() -> void:
 	var jeu := preload("res://principal/principal.tscn").instantiate()
@@ -454,7 +468,7 @@ func _budget() -> void:
 func _geometrie(corps: Node3D) -> Vector2i:
 	var total := Vector2i.ZERO
 	for n: MeshInstance3D in corps.find_children("*","MeshInstance3D",true,false):
-		if n.mesh and n.visible:
+		if n.mesh and n.is_visible_in_tree():
 			for i in n.mesh.get_surface_count():
 				total.y += 1
 				var table := n.mesh.surface_get_arrays(i)

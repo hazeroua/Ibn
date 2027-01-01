@@ -105,7 +105,7 @@ func _reportage() -> void:
 
 func _cadre(n: int) -> bool:
 	match n:
-		1: return not menu._partie and menu._page.choix.has("Histoire")
+		1: return not menu._partie and menu._page.choix.front() in ["Histoire","Reprendre"]
 		2: return r.ecran.livre and not r.ecran.encre.page.is_empty()
 		3: return r.ecran.encre.options.size()==3
 		4:

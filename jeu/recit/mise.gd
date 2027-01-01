@@ -103,7 +103,7 @@ func liberer() -> void:
 		a.exprimer(&"repos")
 		a.corps.ne_plus_regarder()
 
-func _viser(de: Vector3, vers: Vector3, angle: float, duree: float, force: float) -> void:
+func viser(de: Vector3, vers: Vector3, angle: float, duree: float, force: float) -> void:
 	if mouvement:
 		mouvement.kill()
 	camera.fov = angle
@@ -162,16 +162,16 @@ func regard(qui: String, geste: String, numero: int, sortie: Vector3) -> void:
 		_serment(r,numero)
 	elif etal:
 		if parle:
-			_viser(cible+Vector3(-1.82,.07,-.97),cible-Vector3.UP*.44,48,4.0,.62)
+			viser(cible+Vector3(-1.82,.07,-.97),cible-Vector3.UP*.44,48,4.0,.62)
 		else:
-			_viser(partenaire+Vector3(1.97,.13,.61),partenaire-Vector3.UP*.44,49,5.0,1.18)
+			viser(partenaire+Vector3(1.97,.13,.61),partenaire-Vector3.UP*.44,49,5.0,1.18)
 	else:
 		var axe := (partenaire-cible).normalized()
 		var devers := axe.cross(Vector3.UP)
 		if parle:
-			_viser(cible+axe*1.95+devers*.87+Vector3.UP*.065,cible+devers*.08-Vector3.UP*.56,52,6.0,.37)
+			viser(cible+axe*1.95+devers*.87+Vector3.UP*.065,cible+devers*.08-Vector3.UP*.56,52,6.0,.37)
 		else:
-			_viser(partenaire-axe*1.98+devers*.87,partenaire-Vector3.UP*.45,47,4.0,.35)
+			viser(partenaire-axe*1.98+devers*.87,partenaire-Vector3.UP*.45,47,4.0,.35)
 
 func _serment(r: Acteur, numero: int) -> void:
 	var centre := h.global_position.lerp(r.global_position,.5)+Vector3.UP*.78
@@ -180,9 +180,9 @@ func _serment(r: Acteur, numero: int) -> void:
 		return
 	plan = cadre
 	match cadre:
-		"deux": _viser(centre+Vector3(-2.6,.44,-.5),centre-Vector3.UP*.306,34,13.0,.49)
-		"serment": _viser(centre+Vector3(-2.02,.37,.26),centre-Vector3.UP*.282,36,16.0,.47)
-		"ciel": _viser(centre+Vector3(3.12,.66,-.49),centre+Vector3(-3,.26,.23),43,10.0,0)
+		"deux": viser(centre+Vector3(-2.72,.025,-.55),centre-Vector3.UP*.128,36,13.0,.49)
+		"serment": viser(centre+Vector3(-2.34,-.012,.23),centre-Vector3.UP*.118,37,16.0,.47)
+		"ciel": viser(centre+Vector3(3.12,.66,-.49),centre+Vector3(-3,.26,.23),43,10.0,0)
 
 func prendre(fruit: Vector3) -> void:
 	tenir()
@@ -192,4 +192,4 @@ func prendre(fruit: Vector3) -> void:
 	prise.temps = 0
 	prise.active = true
 	ibn.regarder(fruit)
-	_viser(fruit+Vector3(.88,.49,-1.03),fruit+Vector3(.25,.06,0),34,1.05,.69)
+	viser(fruit+Vector3(.88,.49,-1.03),fruit+Vector3(.25,.06,0),34,1.05,.69)

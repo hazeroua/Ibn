@@ -30,13 +30,17 @@ func installer(c: CorpsAnime, compagnon: bool) -> void:
 func _voix_basse() -> void:
 	if not active:
 		return
-	var valeur: Variant = visage.get_instance_shader_parameter(&"mimique")
+	ouverture = voix_basse(visage)
+
+static func voix_basse(chair: MeshInstance3D) -> float:
+	var valeur: Variant = chair.get_instance_shader_parameter(&"mimique")
 	if valeur is Vector4:
 		var jeu: Vector4 = valeur
 		jeu.x = minf(.32,jeu.x*.36)
 		jeu.y = minf(.17,jeu.y*.36)
-		ouverture = jeu.x
-		visage.set_instance_shader_parameter(&"mimique",jeu)
+		chair.set_instance_shader_parameter(&"mimique",jeu)
+		return jeu.x
+	return 0.0
 
 func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()

@@ -8,6 +8,8 @@ const PROFILS := {
 	"marchand":{"profil":"marchand","tenue":"ceinte","variante":0},
 	"garde":{"profil":"forgeron","tenue":"ceinte","variante":2}
 }
+const Teinture := preload("res://recit/teinture.gd")
+var teinture: Teinture
 var corps: CorpsAnime
 var agent: NavigationAgent3D
 var reseau: Reseau
@@ -26,11 +28,14 @@ var hauteur := 0.0
 var attente := 0.0
 var etal := false
 
-func installer(id: String, fiche: Dictionary, reseau_local: Reseau) -> void:
+func installer(id: String, fiche: Dictionary, reseau_local: Reseau, options: Dictionary = {}) -> void:
 	name = id
 	reseau = reseau_local
-	corps = Corps.passant(fiche.apparence.get("graine",id.hash()),PROFILS[fiche.tenue]) as CorpsAnime
+	corps = Corps.passant(fiche.get("apparence",{}).get("graine",id.hash()),PROFILS[fiche.tenue] if options.is_empty() else options) as CorpsAnime
 	add_child(corps)
+	if id=="rachid":
+		teinture = Teinture.new()
+		teinture.installer(corps,true)
 	main = Main.new()
 	Main.attacher(corps.squelette,main)
 	hauteur = 1.58*corps.echelle
@@ -70,6 +75,15 @@ func installer(id: String, fiche: Dictionary, reseau_local: Reseau) -> void:
 	voisinage.body_entered.connect(_approche)
 	voisinage.body_exited.connect(_sortie)
 	add_child(voisinage)
+	if not options.is_empty():
+		# Le passage reste libre quand le cercle se disperse.
+		visibility_changed.connect(_presence.bind(obstacle,voisinage))
+
+func _presence(obstacle: NavigationObstacle3D,voisinage: Area3D) -> void:
+	obstacle.avoidance_enabled = visible
+	voisinage.monitoring = visible
+	if not visible:
+		voisins.clear()
 
 func _approche(n: Node3D) -> void:
 	if n is PassantFoule:
