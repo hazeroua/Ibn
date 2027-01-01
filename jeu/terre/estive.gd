@@ -21,6 +21,10 @@ var _matieres: Array[ShaderMaterial] = []
 var _bergers: Array[CorpsAnime] = []
 var _niveaux := Vector2i(-1, -1)
 var _distance := 1.0
+var fin_troupeau := 0.
+var _camp := 0.
+var _fin_camp := 0.
+var _fin_berger := 0.
 var _ombre := 0.0
 
 
@@ -88,7 +92,25 @@ func _ready() -> void:
 
 
 func _regler() -> void:
-	_distance = float(Reglages.niveau()["distance"])
+	var vue := Reglages.vision
+	_distance = vue.projection.z
+	fin_troupeau = 0.
+	for e in _matieres.size():
+		var h := 0.
+		for k in 3: h = maxf(h,_catalogue.betes[3*e+k].get_aabb().size.y)
+		h *= 1.2
+		_matieres[e].set_shader_parameter(&"hauteur_bete",h)
+		fin_troupeau = maxf(fin_troupeau,vue.limite(h)*vue.BORD+24.)
+	var b := _tentes[1].get_aabb()
+	_camp = b.size.y*14.*_distance
+	_fin_camp = vue.limite(b.size.y)*vue.BORD+b.size.length()
+	_fin_berger = vue.limite(2.)*vue.BORD
+	fin_troupeau = maxf(fin_troupeau,_fin_berger)
+	for berger in _bergers:
+		for n: GeometryInstance3D in berger.find_children("*","GeometryInstance3D",true,false):
+			n.visibility_range_end = _fin_berger-16.
+			n.visibility_range_end_margin = n.visibility_range_end*(1.-1./vue.BORD)
+			n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_ombre = 41.0 * _distance
 	_niveaux = Vector2i(-1, -1)
 
@@ -216,7 +238,7 @@ var _visiteur := Vector3.INF
 func _process(delta: float) -> void:
 	_temps = fmod(_temps + delta, REPOS + FOULEES * PERIODE)
 	for i in 2:
-		if _troupeaux[i].visible:
+		if _troupeaux[i].visible and _niveaux[i]<2:
 			_ronde(i, fmod(_temps + 6.7 * i, REPOS + FOULEES * PERIODE))
 
 
@@ -283,15 +305,19 @@ func _ronde(i: int, temps: float) -> void:
 
 func suivre(oeil: Vector3, visiteur: Vector3) -> void:
 	var d := oeil.distance_to(_tentes[0].global_position)
-	var proche := d < 83.0 * _distance
+	for mat in _matieres: Reglages.vision.transmettre(mat)
+	var proche := d<_camp
+	var part := smoothstep(.83*_camp,_camp,d)
+	_tentes[0].set_instance_shader_parameter(&"part_camp",1.-part)
+	_tentes[1].set_instance_shader_parameter(&"part_camp",-part*(1.-smoothstep(_fin_camp/Reglages.vision.BORD,_fin_camp,d)))
 	_tentes[0].visible = proche
 	_tentes[0].cast_shadow = DOUBLE if d < _ombre + 22.0 else SANS
-	_tentes[1].visible = not proche and d < 540.0 * _distance
+	_tentes[1].visible = part>0. and d<_fin_camp
 	_tentes[1].cast_shadow = SANS
 	for i in 2:
 		var groupe := _troupeaux[i]
 		d = oeil.distance_to(groupe.position)
-		var dans_vue := d < 157.0 * _distance
+		var dans_vue := d<fin_troupeau
 		groupe.visible = dans_vue
 		if not dans_vue:
 			continue
@@ -310,14 +336,14 @@ func suivre(oeil: Vector3, visiteur: Vector3) -> void:
 			lot.fondre(d, seuil)
 			lot.cast_shadow = DOUBLE if d < _ombre else SANS
 		var berger := _bergers[i]
-		berger.visible = d < 115.0 * _distance
+		berger.visible = d<_fin_berger
 		if d < 18.0:
 			berger.regarder(visiteur + Vector3.UP * 1.4 if visiteur.distance_to(groupe.position) < 11.0 else groupe.position + Vector3.UP)
 
 
 func _physics_process(delta: float) -> void:
 	for i in 2:
-		if _troupeaux[i].visible and _bergers[i].visible:
+		if _troupeaux[i].visible and _bergers[i].visible and _niveaux[i]<2:
 			_bergers[i].animer(Vector3.ZERO, true, delta)
 
 

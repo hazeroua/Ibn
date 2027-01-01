@@ -9,6 +9,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 
 uniform sampler2DArray couleurs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2DArray reliefs : filter_linear_mipmap, repeat_disable;
+#include "res://terre/semis.gdshaderinc"
 uniform vec3 oeil;
 uniform vec4 cible;
 // Apparition (début, fin) puis disparition (début, fin), en mètres.
@@ -28,7 +29,7 @@ float trame(vec2 p) {
 void vertex() {
 	vec3 pied = MODEL_MATRIX[3].xyz;
 	float loin = distance(pied.xz, oeil.xz);
-	v_fondu = vec2(smoothstep(portee.x, portee.y, loin), smoothstep(portee.z, portee.w, loin));
+	v_fondu = semis_fondus(portee,vec3(MODEL_MATRIX[0].y,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y),pied,loin);
 	float code = floor(COLOR.r * 255.0 + 0.5);
 	float genre = floor(code / 16.0);
 	v_quoi = vec3(code - genre * 16.0, genre, COLOR.a);

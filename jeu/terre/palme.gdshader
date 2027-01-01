@@ -9,6 +9,7 @@ uniform sampler2D pennon : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D ecorce : filter_linear_mipmap, repeat_enable;
 uniform sampler2D regimes : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D silhouettes : source_color, filter_linear_mipmap, repeat_disable;
+#include "res://terre/semis.gdshaderinc"
 uniform vec3 oeil;
 uniform vec4 cible;
 uniform vec4 portee = vec4(-2.0,-1.0,1000.0,1010.0);
@@ -22,7 +23,7 @@ varying vec3 verticale;
 void vertex() {
 	vec3 pied = MODEL_MATRIX[3].xyz;
 	float distance_sol = distance(pied.xz,oeil.xz);
-	fondu = vec2(smoothstep(portee.x,portee.y,distance_sol),smoothstep(portee.z,portee.w,distance_sol));
+	fondu = semis_fondus(portee,vec3(MODEL_MATRIX[0].y,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y),pied,distance_sol);
 	float code = floor(COLOR.r*255.0+0.5);
 	float nuance = fract(dot(pied.xz,vec2(0.319,0.783)));
 	espece = vec3(code,nuance,COLOR.a);

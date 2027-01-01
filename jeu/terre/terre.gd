@@ -9,6 +9,8 @@ const RALENTIR := 1860.0
 
 var relief: DonneesRelief
 var _matieres: Array[ShaderMaterial] = []
+var _objets: Array[GeometryInstance3D] = []
+const Plan := preload("res://ville/outils/plan_tunis.gd")
 var _tuiles: TuilesSol
 var _proche: ReliefProche
 var _semis: SemisTerre
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_poser_bords()
 	var cartes := _cartes()
 	var sol := _matiere("res://terre/sol.gdshader", cartes)
+	sol.set_shader_parameter(&"enceinte_sol",Plan.REMPART)
 	_photos(sol)
 	sol.set_shader_parameter(&"souches", TapisTerre.souches())
 	sol.set_shader_parameter(&"debris", TapisTerre.brindilles())
@@ -44,8 +47,8 @@ func _ready() -> void:
 	fin.set_shader_parameter(&"relief_fin", true)
 	_matieres.append(fin)
 	var regler_sol := func() -> void:
-		sol.set_shader_parameter(&"qualite_sol", Reglages.qualite)
-		fin.set_shader_parameter(&"qualite_sol", Reglages.qualite)
+		sol.set_shader_parameter(&"qualite_sol", Reglages.profil)
+		fin.set_shader_parameter(&"qualite_sol", Reglages.profil)
 	regler_sol.call()
 	Reglages.change.connect(regler_sol)
 	_proche = ReliefProche.new()
@@ -53,9 +56,10 @@ func _ready() -> void:
 	add_child(_proche)
 	_poser_eau(cartes)
 	_poser_horizon(cartes)
-	_poser_silhouettes(cartes)
 	_poser_flore(cartes)
 	_poser_lieux(cartes)
+	_regler_objets()
+	Reglages.change.connect(_regler_objets)
 	_estive = Estive.new()
 	_estive.name = "Estive"
 	_estive.bruit = cartes[&"carte_bruit"]
@@ -73,13 +77,20 @@ func _process(_delta: float) -> void:
 		_suivre(c.global_position, -c.global_basis.z)
 
 
+var suivi_us := 0
+var sol_us := 0
+
+
 func _suivre(p: Vector3, avant: Vector3) -> void:
+	var debut := Time.get_ticks_usec()
 	var h := Monde.heros
 	for m in _matieres:
 		m.set_shader_parameter(&"oeil", p)
 	_tuiles.suivre(p, avant)
 	_proche.suivre(p)
+	var entree := Time.get_ticks_usec()
 	_semis.suivre(p, avant)
+	suivi_us = Time.get_ticks_usec()-entree
 	var cible := Vector4(h.global_position.x, h.global_position.y + 1.0, h.global_position.z, 1.0) if h else Vector4.ZERO
 	for m in _semis.feuillages_proches:
 		m.set_shader_parameter(&"cible", cible)
@@ -87,6 +98,7 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 		t.suivre(p)
 	for pre in _pres:
 		pre.suivre(p, avant)
+	sol_us = Time.get_ticks_usec()-debut-suivi_us
 	var pas := Vector4(0, -999, 0, 0.72)
 	var sabots := Vector4(0, -999, 0, 1.38)
 	if is_instance_valid(h) and not is_instance_valid(h.get(&"monture")):
@@ -100,7 +112,17 @@ func _suivre(p: Vector3, avant: Vector3) -> void:
 		sabots = Vector4(pied.x, pied.y, pied.z, 1.42)
 	var visiteur := h.global_position if is_instance_valid(h) else Vector3(0,-500,0)
 	_estive.suivre(p,visiteur)
-	_village.suivre(p,visiteur)
+	var distance_hameau := p.distance_to(_village.position)
+	if distance_hameau<140.*Reglages.vision.portee:
+		_village.suivre(p,visiteur)
+	else:
+		# La silhouette des bêtes garde sa trame au-delà de la zone d'animation.
+		_village.visible = distance_hameau<_estive.fin_troupeau
+		if _village._niveau!=2:
+			_village._niveau = 2
+			_village.troupeau.multimesh.mesh = _estive._catalogue.betes[2]
+			_village.troupeau.cast_shadow = Estive.SANS
+	_village.fumee.transparency = smoothstep(_estive.fin_troupeau*.7,_estive.fin_troupeau,distance_hameau)
 	for m in _tiges:
 		m.set_shader_parameter(&"pas", pas)
 		m.set_shader_parameter(&"sabots", sabots)
@@ -139,8 +161,19 @@ func _poser_flore(cartes: Dictionary) -> void:
 func _poser_lieux(cartes: Dictionary) -> void:
 	var pierres := {}
 	var lieux := (load(DONNEES + "lieux.scn") as PackedScene).instantiate()
+	var profils := {}
+	const LOIN := "res://principal/lointains.res"
+	if ResourceLoader.exists(LOIN):
+		var reserve := load(LOIN)
+		if reserve.get_meta(&"lieux","")==FileAccess.get_sha256(lieux.scene_file_path):
+			profils = reserve.get_meta(&"pays")
 	for n in lieux.find_children("*", "GeometryInstance3D", true, false):
+		if n.visibility_range_end>0.: _objets.append(n)
 		var lot := n as MultiMeshInstance3D
+		var chemin := lieux.get_path_to(n)
+		if profils.has(chemin):
+			if lot: lot.multimesh.mesh=profils[chemin]
+			else: n.mesh=profils[chemin]
 		var m: Mesh = lot.multimesh.mesh if lot else (n as MeshInstance3D).mesh
 		for k in m.get_surface_count():
 			var nom := StringName((m as ArrayMesh).surface_get_name(k))
@@ -173,6 +206,16 @@ func _poser_lieux(cartes: Dictionary) -> void:
 	add_child(lieux)
 
 
+func _regler_objets() -> void:
+	for i in _objets:
+		var b := i.get_aabb()
+		var plein := Reglages.vision.limite(b.size.y)+b.size.length()*.5
+		i.visibility_range_end = plein*Reglages.vision.BORD
+		i.visibility_range_end_margin = i.visibility_range_end-plein
+		i.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		i.lod_bias = Reglages.vision.detail
+
+
 ## Les touffes groupées ont un décalage par pied dans UV2. Pour les petits
 ## lots unitaires le pied est l’origine, avec la même déclaration de sommets.
 func _pied_unique(source: Mesh) -> Mesh:
@@ -183,7 +226,14 @@ func _pied_unique(source: Mesh) -> Mesh:
 		pieds.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		pieds.fill(Vector2.ZERO)
 		a[Mesh.ARRAY_TEX_UV2] = pieds
-		copie.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var lod := {}
+		if a[Mesh.ARRAY_INDEX]!=null:
+			var modele := ImporterMesh.new()
+			modele.add_surface(Mesh.PRIMITIVE_TRIANGLES,a)
+			modele.generate_lods(65.,65.,[])
+			var total := modele.get_surface_lod_count(0)
+			if total>0: lod[.006] = modele.get_surface_lod_indices(0,total-1)
+		copie.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],lod)
 		copie.surface_set_material(i, source.surface_get_material(i))
 	return copie
 
@@ -191,6 +241,8 @@ func _pied_unique(source: Mesh) -> Mesh:
 func _etendre(cartes: Dictionary, maille: Mesh, sorte: int, carreau: float, rayon: float, densite: float) -> ShaderMaterial:
 	var m := _matiere("res://terre/tapis.gdshader", cartes)
 	m.set_shader_parameter(&"sorte", sorte)
+	m.set_shader_parameter(&"enceinte_tapis",Plan.REMPART)
+	m.set_shader_parameter(&"hauteur_tapis",maille.get_aabb().size.y)
 	if sorte == 1:
 		m.set_shader_parameter(&"halte", Monde.IFRIQIYA.lieu())
 	m.set_shader_parameter(&"couleurs", load("res://terre/flore/couleurs.webp"))
@@ -360,18 +412,3 @@ func _nappe(nom: String, m: Material, ou: Vector3, taille: Vector2) -> void:
 	add_child(i)
 
 
-func _poser_silhouettes(cartes: Dictionary) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://terre/silhouettes.gdshader")
-	m.set_shader_parameter(&"carte_bruit", cartes[&"carte_bruit"])
-	var i := MeshInstance3D.new()
-	i.name = "Silhouettes"
-	i.mesh = load(DONNEES + "silhouettes.res") as Mesh
-	i.extra_cull_margin = 12.0
-	i.material_override = m
-	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(i)
-	var regler := func() -> void:
-		m.set_shader_parameter(&"distance_arbres", SemisTerre.ARBRE[-1] * float(Reglages.niveau()["distance"]))
-	regler.call()
-	Reglages.change.connect(regler)

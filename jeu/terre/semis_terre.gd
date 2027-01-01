@@ -1,31 +1,25 @@
 class_name SemisTerre
 extends Node3D
-## Arbres, haies, murets et rochers : un lot par espèce et par niveau de détail, refait quand la caméra bouge ou
-## tourne, avec seulement ce qui est devant elle. Le nuanceur fond les niveaux l'un dans l'autre, plante par plante.
-
-## Côtés des trois quadrillages, du proche au lointain, et la plus grande portée servie par chacun.
-const COTES: Array[float] = [16.0, 32.0, 64.0]
-const PORTEE_MAX: Array[float] = [80.0, 300.0, 740.0]
-## Cosinus du demi-angle gardé devant la caméra : plus large que l'image, pour tourner sans trou.
-const CONE := 0.45
-const FONDU := 5.0
-## Avance prise sur le mouvement, pour que rien n'entre dans une portée avant d'être dans un lot.
-const AVANCE := 2.75
-## Portée de chaque niveau de détail, en mètres ; la dernière est celle où la plante disparaît.
-const ARBRE: Array[float] = [5.0, 12.0, 30.0, 74.0, 740.0]
-const PALMIER: Array[float] = [24.0, 75.0, 740.0]
-const BUISSON: Array[float] = [5.0, 12.0, 30.0, 160.0]
-const PIERRE: Array[float] = [12.0, 160.0]
-const CAILLASSE: Array[float] = [9.0, 90.0]
-const MURET: Array[float] = [5.5, 20.0, 270.0]
-const FRICHE: Array[float] = [16.0, 72.0]
-const ROSEAU: Array[float] = [20.0, 290.0]
+## Une silhouette permanente par plante. Les lots des détails sont préparés
+## par espèce en tranches, dans toutes les directions, avant leur fondu.
+const COTE := 16.
+const GARDE := 6.5
+## Hauteurs projetées en pixels de référence pour les relais. Zéro indique
+## le dernier modèle, dont la fin dépend seulement de la projection commune.
+const ARBRE := [760.,320.,128.,52.,0.]
+const PALMIER := [440.,136.,0.]
+const BUISSON := [300.,135.,54.,0.]
+const PIERRE := [65.,0.]
+const CAILLASSE := [32.,0.]
+const MURET := [135.,44.,0.]
+const FRICHE := [55.,0.]
+const ROSEAU := [95.,0.]
 const FAMILLES: Dictionary[StringName, Array] = {
 	&"lentisque_a": BUISSON, &"lentisque_c": BUISSON, &"epineux_a": BUISSON, &"laurier": BUISSON, &"tamaris": BUISSON,
 	&"bloc_a": PIERRE, &"bloc_c": PIERRE, &"bloc_d": PIERRE, &"pierre_a": CAILLASSE, &"pierre_b": CAILLASSE,
 	&"palmier_a": PALMIER, &"palmier_b": PALMIER, &"muret": MURET, &"roseau": ROSEAU, &"asphodeles": FRICHE,
 }
-const OMBRE := 38.0
+const OMBRE := 15.0
 
 var flore: DonneesFlore
 var semis: DonneesSemis
@@ -33,10 +27,24 @@ var matieres: Array[ShaderMaterial] = []
 var feuillages_proches: Array[ShaderMaterial] = []
 
 
+class Ilot:
+	var boite := AABB()
+	var retenu := false
+	var centre: Vector2
+	var rayon := 0.
+	var places := PackedFloat32Array()
+	var hauteur := 0.
+
+
 class Espece:
 	var portees: Array[float] = []
-	## Pour chaque quadrillage, les niveaux qui s'y servent.
-	var etages: Array[Array] = [[], [], []]
+	var nom: StringName
+	var dimensions: Vector3
+	var cases := {}
+	var centre := Vector2.INF
+	var ilots: Array[Ilot] = []
+	var maximum := 0.
+	var dernier := Vector2.INF
 	## Un lot par niveau, puis celui des ombres.
 	var lots: Array[MultiMesh] = []
 	var noeuds: Array[MultiMeshInstance3D] = []
@@ -54,14 +62,12 @@ class Espece:
 
 
 var _especes: Array[Espece] = []
-## Par quadrillage : case vers (rang de l'espèce vers ses plantes).
-var _cases: Array[Dictionary] = [{}, {}, {}]
 var _faites: Dictionary[String, ShaderMaterial] = {}
-var _oeil := Vector2(INF, INF)
-var _regard := Vector2.RIGHT
-var _oeil_loin := Vector2(INF, INF)
-var _regard_loin := Vector2.RIGHT
-var _facteur := 1.0
+var _oeil := Vector2.INF
+var _rang := 0
+var _rang_ilot := 0
+var _derniere_projection := Vector4.ZERO
+var _en_selle := false
 var _couleurs: TextureLayered
 var _reliefs: TextureLayered
 
@@ -86,13 +92,11 @@ func _ready() -> void:
 
 
 func _regler() -> void:
-	_facteur = clampf(float(Reglages.niveau()["distance"]), 0.6, 1.3)
-	for cle in _faites:
-		var bornes := cle.split_floats(" ")
-		_faites[cle].set_shader_parameter(&"portee", Vector4(bornes[0] * _facteur - FONDU, bornes[0] * _facteur, bornes[1] * _facteur - FONDU, bornes[1] * _facteur) if bornes[0] > 0.0
-			else Vector4(-2.0, -1.0, bornes[1] * _facteur - FONDU, bornes[1] * _facteur))
-	_oeil = Vector2(INF, INF)
-	_oeil_loin = _oeil
+	_oeil = Vector2.INF
+	for e in _especes:
+		e.dernier = Vector2.INF
+		for bloc in e.ilots:
+			bloc.rayon = Reglages.vision.limite(bloc.hauteur)*Reglages.vision.BORD+bloc.boite.size.length()*.5+48.
 
 
 static func matiere_dattier() -> ShaderMaterial:
@@ -105,8 +109,8 @@ static func matiere_dattier() -> ShaderMaterial:
 	return m
 
 
-func _matiere(de: float, a: float, dattier := false) -> ShaderMaterial:
-	var cle := "%.0f %.0f %d" % [de, a, int(dattier)]
+func _matiere(dimensions: Vector3, de: float, a: float, dattier := false, ombre := false) -> ShaderMaterial:
+	var cle := str(dimensions,de," ",a," ",dattier," ",ombre)
 	if not _faites.has(cle):
 		var m := matiere_dattier() if dattier else ShaderMaterial.new()
 		if not dattier:
@@ -115,7 +119,9 @@ func _matiere(de: float, a: float, dattier := false) -> ShaderMaterial:
 			m.set_shader_parameter(&"reliefs", _reliefs)
 		_faites[cle] = m
 		matieres.append(m)
-		if de < 30.0 and a != OMBRE:
+		m.set_shader_parameter(&"semis_dimensions",dimensions)
+		m.set_shader_parameter(&"portee",Vector4(de,a,float(ombre),1.))
+		if not ombre and a>0.:
 			feuillages_proches.append(m)
 	return _faites[cle]
 
@@ -139,33 +145,147 @@ func _preparer(nom: StringName, en_plus: PackedFloat32Array) -> void:
 				for k in 3:
 					places[i+j*4+k] = b[k][j]
 	var e := Espece.new()
-	var rang := _especes.size()
+	e.nom = nom
 	e.portees.assign(FAMILLES.get(nom, ARBRE))
+	# Les dernières mailles des pierres atteignent encore 268 faces. Un
+	# volume partagé ou une couronne de feuillage suffit au bout du champ.
+	if e.portees==ARBRE:
+		# La cime croisée conserve le ton des feuilles de la même espèce.
+		formes = formes.duplicate()
+		formes.append(_profil(formes.back(),true,false,true))
+		e.portees.insert(e.portees.size()-1,24.)
+	elif e.portees!=PALMIER:
+		var feuilles := e.portees==BUISSON or e.portees==ROSEAU or e.portees==FRICHE
+		formes = formes.duplicate()
+		formes.append(_profil(formes.back(),feuilles,e.portees==MURET))
+		e.portees.insert(e.portees.size()-1,21. if feuilles else 17.)
+	var fin := e.portees.size()-1
+	e.dimensions = formes[0].get_aabb().size.max(formes[fin].get_aabb().size)
+	var ilots := {}
+	for j in range(0,places.size(),12):
+		var pied := Vector2(places[j+3],places[j+11])
+		var c := Vector2i((pied/COTE).floor())
+		var tuile := Vector2i((pied/88.).floor())
+		if not e.cases.has(c): e.cases[c] = PackedFloat32Array()
+		if not ilots.has(tuile):
+			var ilot := Ilot.new()
+			ilots[tuile] = ilot
+			e.ilots.append(ilot)
+		var t := places.slice(j,j+12)
+		e.cases[c].append_array(t)
+		var bloc: Ilot = ilots[tuile]
+		var sommet := Vector3(t[3],t[7],t[11])
+		bloc.boite = AABB(sommet,Vector3.ZERO) if bloc.places.is_empty() else bloc.boite.expand(sommet)
+		bloc.places.append_array(t)
+		bloc.hauteur = maxf(bloc.hauteur,Vector3(t[4],t[5],t[6]).abs().dot(e.dimensions))
+		e.maximum = maxf(e.maximum,bloc.hauteur)
 	for k in e.portees.size():
-		var g := 0 if e.portees[k] <= PORTEE_MAX[0] else (1 if e.portees[k] <= PORTEE_MAX[1] else 2)
-		e.etages[g].append(k)
-		_lot(e, formes[k], _matiere(e.portees[k - 1] if k else 0.0, e.portees[k], dattier), false)
-	_lot(e, formes[1 if dattier else mini(3, formes.size() - 1)], _matiere(0.0, OMBRE, dattier), true)
+		var mat := _matiere(e.dimensions,e.portees[k-1] if k else 0.,e.portees[k],dattier)
+		_lot(e,formes[k],mat,false)
+	_lot(e, formes[1 if dattier else mini(3,formes.size()-1)], _matiere(e.dimensions,0.,OMBRE,dattier,true), true)
 	e.tailles.resize(e.lots.size())
+	# Borne commune de préparation, jamais utilisée comme seuil de disparition.
+	var detail := _capacite(places,180.) # 92 × 1,70 + réserve et rayon de case
+	var proche := _capacite(places,82.)
 	for k in e.lots.size():
-		var rayon := OMBRE if k == e.portees.size() else e.portees[k]
-		var g := 0 if rayon <= PORTEE_MAX[0] else (1 if rayon <= PORTEE_MAX[1] else 2)
-		# Même les cases prises en entier entrent dans ce disque majoré.
-		var marge := (16.0 if g == 2 else AVANCE) + 1.42 * COTES[g]
-		var capacite := _capacite(places, rayon * 1.3 + marge)
-		e.lots[k].instance_count = capacite
-		e.tampons[k].resize(capacite * 12)
-	_especes.append(e)
-	for g in 3:
-		# Le premier quadrillage sert toujours : c'est celui des ombres.
-		if g and e.etages[g].is_empty():
+		if k==fin:
+			for bloc in e.ilots:
+				var p := bloc.boite.get_center()
+				bloc.centre = Vector2(p.x,p.z)
+			e.lots[k].instance_count = places.size()/12
+			e.tampons[k].resize(places.size())
 			continue
-		for i in range(0, places.size(), 12):
-			var c := Vector2i(floori(places[i + 3] / COTES[g]), floori(places[i + 11] / COTES[g]))
-			var ici: Dictionary = _cases[g].get_or_add(c, {})
-			if not ici.has(rang):
-				ici[rang] = PackedFloat32Array()
-			ici[rang].append_array(places.slice(i, i + 12))
+		var capacite := detail if k==fin-1 or (k<fin and e.maximum*940./e.portees[k]>24.) else proche
+		e.lots[k].instance_count = capacite
+		e.tampons[k].resize(capacite*12)
+	_especes.append(e)
+
+
+## Un tampon par matière. Les îlots sont regroupés sans tri ni découpe
+## par angle. À 12 m/s, 48 m de garde couvrent plus de deux tours de file.
+func _assembler(e: Espece,ici: Vector2) -> void:
+	var change := not e.dernier.is_finite()
+	e.dernier=ici
+	for bloc in e.ilots:
+		var utile := ici.distance_squared_to(bloc.centre)<bloc.rayon*bloc.rayon
+		if utile!=bloc.retenu: change=true
+		bloc.retenu=utile
+	if not change: return
+	var k := e.portees.size()-1
+	e.tailles[k]=0
+	var boite := AABB()
+	for bloc in e.ilots:
+		if not bloc.retenu: continue
+		boite = bloc.boite if e.tailles[k]==0 else boite.merge(bloc.boite)
+		e.copier(k,bloc.places,0,bloc.places.size())
+	var n := e.noeuds[k]
+	n.visible = e.tailles[k]>0
+	e.lots[k].visible_instance_count = e.tailles[k]/12
+	if n.visible:
+		e.lots[k].buffer = e.tampons[k]
+		n.custom_aabb = boite.grow(2.*maxf(e.maximum,e.dimensions.length())+1.)
+
+
+func _profil(source: ArrayMesh,feuilles: bool,muret: bool,arbre := false) -> Mesh:
+	var a := source.surface_get_arrays(0)
+	var couleurs: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var ton := couleurs[0]
+	var b := source.get_aabb()
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if feuilles:
+		# Une couronne reprend la vignette du premier bouquet. Afficher
+		# la planche entière alignerait seize bouquets séparés dans le ciel.
+		var vignettes: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var cadre := Rect2(Vector2.ZERO,Vector2.ONE)
+		for j in couleurs.size():
+			var code := roundi(couleurs[j].r*255.)
+			if code>=16 and code<80:
+				ton = couleurs[j]
+				if code<48 and j+3<vignettes.size():
+					var image := Rect2(vignettes[j],Vector2.ZERO)
+					for k in range(j+1,j+4): image=image.expand(vignettes[k])
+					if image.has_area(): cadre=image
+				break
+		if arbre:
+			# Les quatre triangles du feuillage laissent le tronc visible.
+			var bas := b.get_center()-Vector3.UP*b.size.y*.5
+			for axe: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+				for v: Vector3 in [-axe*.025,axe*.025,Vector3.UP*.54]:
+					s.set_normal(Vector3.UP)
+					s.set_uv(Vector2(.5,.5))
+					s.set_color(couleurs[0])
+					s.add_vertex(bas+b.size*v)
+			b.position.y += b.size.y*.2
+			b.size.y *= .8
+		for axe: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+			for k: int in [0,1,2,1,3,2]:
+				var u := Vector2(k%2,k/2)
+				s.set_uv(cadre.position+u*cadre.size)
+				s.set_color(ton)
+				s.set_normal((axe.cross(Vector3.UP)+Vector3.UP).normalized())
+				s.add_vertex(b.get_center()+b.size*(axe*(u.x-.5)+Vector3.UP*(u.y-.5)))
+	elif muret:
+		# Le parement garde sa longueur et son arase. Une coupe au milieu
+		# maintient l'épaisseur quand on le regarde dans son axe.
+		for axe: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+			for k: int in [0,1,2,1,3,2]:
+				var u := Vector2(k%2,k/2)
+				s.set_color(ton)
+				s.set_uv(u)
+				s.set_normal(axe.cross(Vector3.UP))
+				s.add_vertex(b.get_center()+b.size*(axe*(u.x-.5)+Vector3.UP*(u.y-.5)))
+	else:
+		for j in 4:
+			var p := Vector3.RIGHT.rotated(Vector3.UP,j*PI*.5)
+			var q := Vector3.RIGHT.rotated(Vector3.UP,(j+1)*PI*.5)
+			for v: Vector3 in [p,q,Vector3.UP,q,p,Vector3.DOWN]:
+				s.set_color(ton)
+				s.set_uv(Vector2(v.x+v.z,v.y)*.45+Vector2(.5,.5))
+				s.set_normal(v)
+				s.add_vertex(b.get_center()+b.size*v*.5)
+	s.index()
+	return s.commit()
 
 
 ## Un carré de côté deux rayons tient dans quatre cases de ce côté.
@@ -197,93 +317,68 @@ func _lot(e: Espece, forme: Mesh, matiere: Material, ombre: bool) -> void:
 	e.tampons.append(PackedFloat32Array())
 
 
-func suivre(p: Vector3, avant: Vector3) -> void:
-	var ici := Vector2(p.x, p.z)
-	var regard := Vector2(avant.x, avant.z).normalized()
-	var pres := ici.distance_to(_oeil) > 2.5 or regard.dot(_regard) < 0.985
-	# Les lointains débordent largement de leur portée : ils attendent qu'on ait fait du chemin ou tourné.
-	var chemin := ici.distance_to(_oeil_loin)
-	var tour := regard.dot(_regard_loin)
-	var loin := chemin > 12.0 or tour < 0.985
-	# Jamais les deux dans la même image, sauf quand la vue saute : le travail se partage.
-	if pres and loin and chemin < 16.0 and tour > 0.96:
-		loin = false
-	if pres:
-		_oeil = ici
-		_regard = regard
-		_refaire(false, ici, regard)
-	if loin:
-		_oeil_loin = ici
-		_regard_loin = regard
-		_refaire(true, ici, regard)
+func suivre(p: Vector3, _avant: Vector3) -> void:
+	var ici := Vector2(p.x,p.z)
+	var vue := Reglages.vision
+	if vue.projection!=_derniere_projection or _en_selle or vue.galop>0.:
+		_derniere_projection = vue.projection
+		_en_selle = vue.galop>0.
+		for m in matieres: vue.transmettre(m)
+	# Première pose ou téléportation. Sinon, au plus quatre espèces par
+	# image. La réserve couvre un cycle entier à 12 m/s et 15 images/s.
+	var saut := ici.distance_squared_to(_oeil)>GARDE*GARDE
+	for j in (_especes.size() if saut else 1):
+		var e := _especes[_rang_ilot]
+		_rang_ilot = (_rang_ilot+1)%_especes.size()
+		if saut or ici.distance_squared_to(e.dernier)>400.: _assembler(e,ici)
+	_oeil = ici
+	for j in (_especes.size() if saut else 4):
+		var e := _especes[_rang]
+		_rang = (_rang+1)%_especes.size()
+		if saut or ici.distance_squared_to(e.centre)>2.25:
+			_preparer_detail(e,ici)
 
 
-## Refait les lots proches, ou les lointains.
-func _refaire(lointains: bool, oeil: Vector2, regard: Vector2) -> void:
-	for e in _especes:
-		for k in e.tampons.size():
-			if (k in e.etages[2]) == lointains:
-				e.tailles[k] = 0
-	if lointains:
-		_ramasser(2, oeil, regard)
-	else:
-		_ramasser(0, oeil, regard)
-		_ramasser(1, oeil, regard)
-	for e in _especes:
-		for k in e.lots.size():
-			if (k in e.etages[2]) == lointains:
-				_remplir(e.lots[k], e.noeuds[k], e.tampons[k], e.tailles[k] / 12, (OMBRE if k == e.portees.size() else e.portees[k] * _facteur) + COTES[2], oeil)
-
-
-## Derrière la caméra, rien à dessiner ; l'ombre, elle, peut entrer dans l'image.
-func _ramasser(g: int, oeil: Vector2, regard: Vector2) -> void:
-	var cote := COTES[g]
-	var coin := cote * 0.71
-	var avance := 16.0 if g == 2 else AVANCE
-	var porte := Vector2.ONE * (PORTEE_MAX[g] * _facteur + avance)
-	var a := Vector2i(((oeil - porte) / cote).floor())
-	var large := Vector2i(((oeil + porte) / cote).floor()) - a + Vector2i.ONE
-	for rang_case in large.x * large.y:
-		var c := a + Vector2i(rang_case % large.x, rang_case / large.x)
-		if not _cases[g].has(c):
-			continue
-		var v := (Vector2(c) + Vector2(0.5, 0.5)) * cote - oeil
-		var d := v.length()
-		if d > PORTEE_MAX[g] * _facteur + coin + avance:
-			continue
-		var vue := v.dot(regard) > d * CONE - coin
-		var ombre := g == 0 and d < OMBRE * _facteur + coin + AVANCE
-		if not vue and not ombre:
-			continue
-		var ici: Dictionary = _cases[g][c]
-		for rang: int in ici:
-			var e := _especes[rang]
-			var plantes: PackedFloat32Array = ici[rang]
-			if ombre:
-				var ombres := e.portees.size()
-				var limite := OMBRE * _facteur + AVANCE
-				if d + coin <= limite:
-					e.copier(ombres, plantes, 0, plantes.size())
-				elif d - coin < limite:
-					for i in range(0, plantes.size(), 12):
-						var pied := Vector2(plantes[i + 3], plantes[i + 11])
-						if pied.distance_squared_to(oeil) <= limite * limite:
-							e.copier(ombres, plantes, i, 12)
-			if not vue:
-				continue
-			for k: int in e.etages[g]:
-				var bas := (e.portees[k - 1] * _facteur - FONDU if k else 0.0) - avance
-				var haut := e.portees[k] * _facteur + avance
-				if d - coin > haut or d + coin < bas:
-					continue
-				if g == 2 or (d + coin < haut and d - coin > bas):
-					e.copier(k, plantes, 0, plantes.size())
-					continue
-				for q in range(0, plantes.size(), 12):
-					var vers := Vector2(plantes[q + 3], plantes[q + 11]) - oeil
-					var l := vers.length()
-					if l > bas and l < haut and (l < 9.0 or vers.dot(regard) > l * CONE):
-						e.copier(k, plantes, q, 12)
+func _preparer_detail(e: Espece,ici: Vector2) -> void:
+	var vue := Reglages.vision
+	e.centre = ici
+	var ombres := e.portees.size()
+	var fin := ombres-1
+	var precision := vue.projection.z
+	var ombre := OMBRE*minf(1.,precision)
+	var rayon := maxf(ombre,minf(92.,e.maximum*940./e.portees[fin-1]*(1.46 if vue.galop>0. else 1.))*precision)
+	var secteur := maxf(rayon,vue.avance+18. if vue.galop>0. else 0.)+GARDE
+	var a := Vector2i(((ici-Vector2.ONE*secteur)/COTE).floor())
+	var b := Vector2i(((ici+Vector2.ONE*secteur)/COTE).floor())
+	for k in e.tailles.size():
+		if k!=fin: e.tailles[k]=0
+	for z in range(a.y,b.y+1):
+		for x in range(a.x,b.x+1):
+			var c := Vector2i(x,z)
+			if not e.cases.has(c): continue
+			var centre := (Vector2(c)+Vector2(.5,.5))*COTE
+			var d := centre.distance_to(ici)
+			var bord := COTE*.71
+			var pres := d-bord
+			var t: PackedFloat32Array = e.cases[c]
+			var couloir := vue.galop>0. and (Geometry2D.get_closest_point_to_segment(centre,vue.origine,vue.milieu).distance_to(centre)<bord+20. or Geometry2D.get_closest_point_to_segment(centre,vue.milieu,vue.arrivee).distance_to(centre)<bord+20.)
+			if pres>rayon+GARDE and not couloir: continue
+			for j in range(0,t.size(),12):
+				var pied := Vector2(t[j+3],t[j+11])
+				var l := pied.distance_to(ici)
+				if l<ombre+GARDE: e.copier(ombres,t,j,12)
+				var h := Vector3(t[j+4],t[j+5],t[j+6]).abs().dot(e.dimensions)
+				var bas := 0.
+				for k in fin:
+					var seuil := minf(92.,h*940./e.portees[k])*precision
+					var haut := minf(92.*precision,seuil*1.46) if vue.galop>0. else seuil
+					# Le niveau intermédiaire attend déjà le cavalier au prochain virage.
+					if couloir and k==fin-1: haut = maxf(haut,vue.avance+12.)
+					if l<haut+GARDE and l>bas-GARDE: e.copier(k,t,j,12)
+					bas = seuil*.61
+	for k in e.lots.size():
+		if k!=fin:
+			_remplir(e.lots[k],e.noeuds[k],e.tampons[k],e.tailles[k]/12,secteur+16.,ici)
 
 
 ## La capacité ne varie pas quand la caméra tourne.

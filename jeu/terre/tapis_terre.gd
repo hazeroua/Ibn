@@ -11,6 +11,7 @@ var rayon := 30.0
 var densite := 1.5
 var chaume := false
 
+const Plan := preload("res://ville/outils/plan_tunis.gd")
 var _portee := 0.0
 var _lot: MultiMesh
 var _derniere := Vector3.INF
@@ -24,7 +25,10 @@ var _debord := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_n = ceili(rayon * 2.0 / carreau) + 1
+	if not chaume:
+		# La petite maille a ses propres index simplifiés au-delà du premier plan.
+		rayon = maxf(rayon,maille.get_aabb().size.y*(105. if matiere.get_shader_parameter(&"sorte")==1 else 185.))
+	_n = ceili((rayon*1.65+carreau*.5+1.)*2./carreau)+1
 	_lot = _semer()
 	_regler()
 	Reglages.change.connect(_regler)
@@ -41,10 +45,9 @@ func _ready() -> void:
 
 ## Un seul tampon par famille. Les premiers échantillons couvrent déjà tout le carreau.
 func _regler() -> void:
-	var q := Reglages.qualite
-	var distance: float = [0.62, 0.82, 1.0, 1.0][q]
-	var part: float = [0.41, 0.70, 0.90, 1.0][q]
-	_portee = rayon * distance
+	var distance := sqrt(Reglages.vision.projection.z)
+	var part := Reglages.vision.densite
+	_portee = rayon * distance * (1.06 if chaume else 1.15)
 	_lot.visible_instance_count = ceili(_lot.instance_count * part)
 	matiere.set_shader_parameter(&"rayon", _portee)
 	matiere.set_shader_parameter(&"echelle", distance)
@@ -80,7 +83,8 @@ func _semer() -> MultiMesh:
 
 
 func suivre(p: Vector3) -> void:
-	if p.distance_squared_to(_derniere) < 0.0225:
+	Reglages.vision.transmettre(matiere)
+	if p.distance_squared_to(_derniere) < 1.:
 		return
 	_derniere = p
 	for k in _noeuds.size():
@@ -94,7 +98,7 @@ func suivre(p: Vector3) -> void:
 		# de marge couvre le décalage aléatoire du pied avant le test de distance.
 		var dx := maxf(maxf(x - p.x, p.x - x - carreau) - _debord, 0.0)
 		var dz := maxf(maxf(z - p.z, p.z - z - carreau) - _debord, 0.0)
-		var dedans := dx * dx + dz * dz < (_portee + 0.16) * (_portee + 0.16)
+		var dedans := dx * dx + dz * dz < (_portee + 1.1) * (_portee + 1.1)
 		if c == _places[k]:
 			var visible_ici := dedans and _utiles[k] != 0
 			if n.visible != visible_ici:
@@ -102,7 +106,7 @@ func suivre(p: Vector3) -> void:
 			continue
 		_places[k] = c
 		n.position = Vector3(x, 0.0, z)
-		var ville := maxf(absf(x), absf(x + carreau)) < 171.0 and maxf(absf(z), absf(z + carreau)) < 151.0
+		var ville := maxf(absf(x), absf(x + carreau)) < Plan.REMPART.x+1. and maxf(absf(z), absf(z + carreau)) < Plan.REMPART.y+1.
 		var utile := not ville and (not chaume or _contient_ble(x, z))
 		_utiles[k] = int(utile)
 		n.visible = utile and dedans

@@ -10,7 +10,7 @@ var _noeud := MultiMeshInstance3D.new()
 var _tours: Array[Basis] = []
 var _places: Array[Vector3i] = []
 var _centre := Vector2.INF
-var _regard := Vector2.ZERO
+const Plan := preload("res://ville/outils/plan_tunis.gd")
 var _portee: float
 var _densite: int
 var _debord: float
@@ -50,7 +50,7 @@ func preparer(maille: Mesh, densite: float) -> void:
 	_triangles = nombre * indices.size() / 3
 	_lot.transform_format = MultiMesh.TRANSFORM_3D
 	_lot.mesh = s.commit()
-	_lot.instance_count = 4 * (ceili(2 * rayon / carreau) + 4) ** 2
+	_lot.instance_count = 4 * (ceili(2 * rayon * 2.5 / carreau) + 5) ** 2
 	_places.resize(_lot.instance_count)
 	_places.fill(Vector3i(0, 0, -1))
 	_lot.visible_instance_count = 0
@@ -67,39 +67,36 @@ func preparer(maille: Mesh, densite: float) -> void:
 
 
 func _regler() -> void:
-	var q := Reglages.qualite
-	var distance: float = [0.62, 0.82, 1.0, 1.0][q]
-	_densite = 2 if q == 0 else (3 if q == 1 else 4)
-	_portee = rayon * distance
+	var distance := sqrt(Reglages.vision.projection.z)
+	_densite = mini(4,Reglages.profil+1)
+	# Le sol reprend les teintes et les rangs après les derniers éventails.
+	_portee = rayon*distance*(1.03 if sorte==0 else (1.24 if sorte==4 else 1.08))
 	matiere.set_shader_parameter(&"rayon", _portee)
 	matiere.set_shader_parameter(&"echelle", distance)
 	matiere.set_shader_parameter(&"largeur_relative", sqrt(4.0 / _densite))
 	_centre = Vector2.INF
 
 
-func suivre(p: Vector3, avant: Vector3) -> void:
+func suivre(p: Vector3, _avant: Vector3) -> void:
 	var ici := Vector2(p.x, p.z)
-	var direction := Vector2(avant.x, avant.z).normalized() if absf(avant.y) < 0.6 else Vector2.ZERO
-	if ici.distance_squared_to(_centre) < 0.16 and direction.distance_squared_to(_regard) < 0.004:
+	Reglages.vision.transmettre(matiere)
+	if ici.distance_squared_to(_centre) < 1.:
 		return
 	_centre = ici
-	_regard = direction
 	var n := 0
-	var rayon_utile := _portee + _debord + 0.43
+	var rayon_utile := _portee + _debord + 2.3
 	var coin := carreau * 0.71
-	var marge := coin + _debord + 1.8
 	var limite := rayon_utile + coin
-	var champ := 0.47 if direction != Vector2.ZERO else 0.0
-	if maxf(absf(p.x) - 170.0, absf(p.z) - 150.0) > -limite:
+	if maxf(absf(p.x) - Plan.REMPART.x, absf(p.z) - Plan.REMPART.y) > -limite:
 		for j in range(floori((p.z - rayon_utile) / carreau), ceili((p.z + rayon_utile) / carreau)):
 			var z := (j + 0.5) * carreau
 			for i in range(floori((p.x - rayon_utile) / carreau), ceili((p.x + rayon_utile) / carreau)):
 				var x := (i + 0.5) * carreau
-				if maxf(absf(x) - 170.0, absf(z) - 150.0) < -coin:
+				if maxf(absf(x) - Plan.REMPART.x, absf(z) - Plan.REMPART.y) < -coin:
 					continue
 				var v := Vector2(x, z) - ici
 				var d := v.length()
-				if d > limite or v.dot(direction) < d * champ - marge:
+				if d > limite:
 					continue
 				var decalage := (i * 13 + j * 7) & 3
 				for k in _densite:

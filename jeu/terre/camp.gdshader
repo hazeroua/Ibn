@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_burley;
 #include "res://terre/poussiere.gdshaderinc"
 
 uniform sampler2D carte_bruit : filter_linear_mipmap, repeat_enable;
+instance uniform float part_camp = 1.;
 varying vec3 ton;
 varying vec3 normale;
 varying vec3 lieu;
@@ -23,6 +24,8 @@ void vertex() {
 }
 
 void fragment() {
+	float grain_camp = fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+	if ((part_camp<0. ? 1.-grain_camp : grain_camp)>=abs(part_camp)) discard;
 	vec3 n = normalize(normale);
 	// La face qui regarde l'intérieur de la tente reste dans l'ombre.
 	float interieur = step(0.0, -dot(n, mat3(INV_VIEW_MATRIX) * VIEW));

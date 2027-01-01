@@ -5,6 +5,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://terre/poussiere.gdshaderinc"
 
 #include "res://terre/air.gdshaderinc"
+#include "res://principal/projection.gdshaderinc"
+uniform float hauteur_bete = 1.2;
 uniform int espece;
 uniform vec3 visiteur = vec3(0.0, -500.0, 0.0);
 instance uniform float fondu = 0.0;
@@ -205,6 +207,8 @@ void vertex() {
 }
 
 void fragment() {
+	float presence_bete = vue_presence(hauteur_bete,distance_lot);
+	if (presence_bete<1. && fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))))>=presence_bete) discard;
 	vec3 ton = peinture;
 	vec3 n = normalize(NORMAL);
 	float detail = 1.0-smoothstep(5.5,10.0,distance_lot);

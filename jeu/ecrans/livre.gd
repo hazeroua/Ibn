@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const Composition := preload("res://ecrans/composition.gd")
 const Page := Composition.Page
-const TRAITS := ["Qualité", "Couleurs", "Plein écran", "Taille du texte", "Son", "Ambiances",
+const TRAITS := ["Qualité", "Distance d’affichage", "Couleurs", "Plein écran", "Taille du texte", "Son", "Ambiances",
 	"Sensibilité", "Axe vertical", "Aides en jeu"]
 
 @onready var _lecture := preload("res://ecrans/preferences.gd").new()
@@ -77,7 +77,7 @@ func _adapter() -> void:
 	for i in _boutons.size():
 		var b := _boutons[i]
 		var reglage := _page.page == Page.REGLAGES and i < TRAITS.size()
-		var hauteur := 68.0 if reglage else (76.0 if _page.page==Page.PAUSE else 90.0)
+		var hauteur := 61.0 if reglage else (76.0 if _page.page==Page.PAUSE else 90.0)
 		var largeur := 640.0 if _partie else 712.0
 		b.size = Vector2(largeur, hauteur)*_page.scale
 		b.position = _page.position+Vector2(_page.centre, _page.ligne(i))*_page.scale-b.size*0.5
@@ -285,7 +285,8 @@ func _action(i: int, sens := 1) -> void:
 
 
 func _valeurs() -> void:
-	_page.valeurs.assign([String(Reglages.niveau()["nom"]), Reglages.COULEURS[Reglages.couleurs],
+	_page.valeurs.assign([String(Reglages.niveau()["nom"]), Reglages.DISTANCES[Reglages.distance],
+		Reglages.COULEURS[Reglages.couleurs],
 		"Oui" if _lecture.plein else "Non", Composition.TAILLES[_lecture.corps],
 		"%d %%" % roundi(Reglages.volume*100.0), "%d %%" % roundi(_lecture.ambiance*100.0),
 		"%d %%" % roundi(Reglages.souris*100.0), "Inversé" if _lecture.inverse else "Normal",
@@ -294,33 +295,36 @@ func _valeurs() -> void:
 
 func _changer(i: int, sens: int) -> void:
 	match i:
-		0: Reglages.qualite = wrapi(Reglages.qualite+sens, 0, Reglages.QUALITES.size())
-		1: Reglages.couleurs = wrapi(Reglages.couleurs+sens, 0, Reglages.COULEURS.size())
-		2:
+		0: Reglages.qualite = wrapi(Reglages.profil+sens, 0, Reglages.QUALITES.size())
+		1: Reglages.distance = wrapi(Reglages.distance+sens,0,Reglages.DISTANCES.size())
+		2: Reglages.couleurs = wrapi(Reglages.couleurs+sens, 0, Reglages.COULEURS.size())
+		3:
 			_lecture.plein = not _lecture.plein
 			_lecture.afficher()
-		3:
+		4:
 			_lecture.corps = wrapi(_lecture.corps+sens, 0, Composition.FORMAT.size())
 			_adapter()
-		4: Reglages.volume = clampi(roundi(Reglages.volume*10)+sens, 0, 10)*0.1
-		5:
+		5: Reglages.volume = clampi(roundi(Reglages.volume*10)+sens, 0, 10)*0.1
+		6:
 			_lecture.ambiance = clampi(roundi(_lecture.ambiance*10)+sens, 0, 10)*0.1
 			_lecture.mixer()
-		6:
+		7:
 			Reglages.souris = clampi(roundi(Reglages.souris*10)+sens, 2, 30)*0.1
 			_lecture.orienter()
-		7:
+		8:
 			_lecture.inverse = not _lecture.inverse
 			_lecture.orienter()
-		8:
+		9:
 			_lecture.invites = wrapi(_lecture.invites+sens, 0, _lecture.INVITES.size())
 			_actualiser_aides()
 		_: return
-	if i in [0,1,4,6]:
+	if i in [0,1,2,5,7]:
 		Reglages.appliquer(not demonstration)
 	elif not demonstration:
 		_lecture.sauver()
 	_valeurs()
+	if i==0 and _page.page==Page.REGLAGES:
+		_boutons[1].text = TRAITS[1] + "   " + _page.valeurs[1]
 	_boutons[_page.choix.find(TRAITS[i])].text = TRAITS[i] + "   " + _page.valeurs[i]
 	_page.queue_redraw()
 

@@ -37,7 +37,7 @@ func ligne(i: int) -> float:
 		Page.REGLAGES:
 			if i >= valeurs.size():
 				return 875.0 if i == valeurs.size() else 972.0
-			return 195.0 + 68.0*i + (20 if i >= 4 else 0) + (20 if i >= 6 else 0)
+			return 191.0 + 61.0*i + (18 if i >= 5 else 0) + (18 if i >= 7 else 0)
 		Page.COMMANDES:
 			return 955.0
 		Page.PAUSE:
@@ -59,8 +59,10 @@ func _draw() -> void:
 			signet(centre+241)
 		Page.REGLAGES:
 			_entete("Réglages")
-			for i in [3,5]:
-				filet(centre-252, ligne(i)+44, 504)
+			if not valeurs.is_empty() and valeurs[0] in ["Très belle","Ultra"]:
+				ecrire("Carte graphique puissante recommandée", centre, 831, 27, ROUGE, italique, 600, false)
+			for i in [4,6]:
+				filet(centre-252, ligne(i)+39, 504)
 		Page.COMMANDES:
 			_entete("Commandes")
 			_commandes()
@@ -137,7 +139,7 @@ func _reglage(i: int) -> void:
 	var bord := 276.0 if marge else 315.0
 	var demi := bord-(x-centre)
 	var nombre := valeurs[i].ends_with("%")
-	ecrire(choix[i], centre-bord, y, 49, ROUGE if actif else ENCRE, romain,
+	ecrire(choix[i], centre-bord, y, 42 if i==1 else 49, ROUGE if actif else ENCRE, romain,
 		bord+x-centre-demi-20, true, true)
 	ecrire(valeurs[i], x, y, 37 if nombre else 50, ROUGE if actif else LAPIS,
 		chiffres if nombre else gras, 2*demi-51)

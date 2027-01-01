@@ -6,7 +6,7 @@ const Poses := preload("res://principal/poses.gd")
 const LOTS := {
 	&"lumiere": ["fabrique/clarte.res","fabrique/feux.res","fabrique/tables.res",
 		"fabrique/matieres_couleurs.res","fabrique/matieres_reliefs.res","fabrique/rues.res","ville/pierres.res"],
-	&"terre": ["terre/donnees/relief.res","terre/donnees/mottes.res","terre/donnees/lieux.scn",
+	&"terre": ["principal/lointains.res","terre/donnees/relief.res","terre/donnees/mottes.res","terre/donnees/lieux.scn",
 		"terre/donnees/semis.res","terre/donnees/flore.res","terre/donnees/navigation.scn",
 		"terre/flore/couleurs.webp","terre/flore/reliefs.webp","corps/donnees/gestes.res",
 		"corps/donnees/peau_os.res","corps/donnees/tissages.res","corps/donnees/sillons.res"],

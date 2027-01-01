@@ -6,7 +6,7 @@ const regles = [
   [2, 'Objets entiers et posés', 'intégrité', 'formes', 'volumes'],
   [3, 'Sortir de tout creux', 'creux', 'intégrité'],
   [4, 'Même qualité partout', 'village', 'pluie', 'limites en dur pas encore contrôlées'],
-  [5, 'Aucune frontière visible', 'silhouettes', 'pluie', 'village'],
+  [5, 'Aucune frontière visible', 'apparitions', 'silhouettes', 'pluie', 'village'],
   [6, 'Pluie, lumière, vent et ciel progressifs', 'pluie'],
   [7, 'Sources de lumière et visages lisibles', 'pas encore contrôlé'],
   [8, 'Direction et appui des pieds', 'démarches', 'pieds', 'balade'],
@@ -35,6 +35,7 @@ const fichiers = [
   ['gestes', 'foule/outils/essai_gestes.tscn', /VERDICT essai_gestes .* 0 raté\(s\), 0 sans objet/],
   ['village', 'foule/outils/essai_village.tscn', /VERDICT village OK/],
   ['contacts', 'foule/outils/essai_contacts.tscn', /VERDICT essai_contacts .* 0 raté\(s\), 0 sans objet/],
+  ['apparitions', 'outils/apparitions.tscn', /VERDICT apparitions OK/],
   ['silhouettes', 'ville/outils/silhouettes.gd', /VERDICT silhouettes OK/],
   ['prière', 'corps/outils/controle_priere.tscn', /contrôle de la prière : tout passe/],
   ['intégrité', 'ville/outils/integrite/releve.tscn', /Relevé [1-9]\d* lots/],
@@ -64,7 +65,8 @@ function preparer() {
   base = fs.mkdtempSync(path.join(revue, 'banc-'))
   jeu = path.join(base, 'jeu')
   const source = path.join(racine, 'jeu')
-  fs.cpSync(source, jeu, {recursive:true, filter(f) {
+  // Le contrôle des réserves compare aussi les dates aux scènes de fabrication.
+  fs.cpSync(source, jeu, {recursive:true, preserveTimestamps:true, filter(f) {
     const rel = path.relative(source,f).split(path.sep)
     if (rel[0]==='.godot') return rel.length===1 || ['imported','global_script_class_cache.cfg','uid_cache.bin','.gdignore'].includes(rel[1])
     return !rel.at(-1).startsWith('.') && !fs.lstatSync(f).isSymbolicLink()
@@ -205,7 +207,7 @@ async function essayer([nom,fichier,verdict]) {
     if (nom==='volumes') args.push('--','--pays','--integrite-formes')
     const sortie = fichier.endsWith('.mjs')
       ? await lancer(process.execPath,[path.join(jeu,fichier)],nom,120)
-      : await lancer(moteurJeu,args,nom,rendu || nom==='pluie' ? 59 : 180)
+      : await lancer(moteurJeu,args,nom,rendu || nom==='pluie' || nom==='apparitions' ? 59 : 180)
     if (verdict && !verdict.test(sortie)) throw Error('verdict absent ou incomplet')
     if (nom==='intégrité') {
       // Le relevé vient de finir. L'analyse est celle du contrôle complet.
@@ -266,6 +268,7 @@ async function verifier() {
     ['gestes','contacts','prière','silhouettes','pluie'].map(parNom),
     fichiers.slice(obligatoires)
   ])
+  await essayer(parNom('apparitions'))
   await essayer(parNom('intégrité'))
   if (existe(path.join(jeu,'ville/outils/integrite_formes.mjs')))
     await essayer(['volumes',...parNom('intégrité').slice(1)])

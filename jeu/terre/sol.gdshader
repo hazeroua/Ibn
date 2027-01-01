@@ -15,7 +15,9 @@ uniform sampler2D carte_normales : filter_linear_mipmap_anisotropic, repeat_disa
 // Distance de détail d'une tuile, en côtés de tuile : la même que dans tuiles_sol.gd.
 uniform sampler2D souches : filter_linear_mipmap, repeat_enable;
 uniform sampler2D debris : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float pas_relief = 1.;
 uniform float etendue = 3.2;
+uniform vec2 enceinte_sol;
 uniform bool relief_fin = false;
 
 const float COTE_TUILE = 31.25;
@@ -29,11 +31,11 @@ void vertex() {
 		float distance_oeil = distance(p.xz, oeil.xz);
 		float fondu = 1.0 - smoothstep(5.5, 8.0, distance_oeil);
 		p.y = hauteur_sol(p.xz) + (petit_relief(p.xz) + 0.018) * fondu;
-		if (max(abs(p.x) - 170.0, abs(p.z) - 150.0) < 2.0) p.y -= 3.0;
+		if (max(abs(p.x)-enceinte_sol.x, abs(p.z)-enceinte_sol.y) < 2.0) p.y -= 3.0;
 	} else {
 		float cran = MODEL_MATRIX[0].x / PAS;
 		ivec2 ij = ivec2(round((p.xz + DEMI) / PAS));
-		int e = int(cran + 0.5);
+		int e = int(pas_relief*cran + 0.5);
 		float h = hauteur_point(ij);
 		ivec2 impair = (ij / e) % 2;
 		float gros = h;
@@ -225,7 +227,11 @@ void fragment() {
 		plaque = mix(max(plaque, smoothstep(-1.0, 0.8, bord) * 0.7), couvert, champ);
 	}
 	couleur = mix(couleur, couleur * vec3(0.97, 1.0, 0.84) * (0.72 + 0.5 * petit.g), plaque * 0.75);
-	couleur = mix(couleur, herbe * grain, plaque * (0.21 + 0.23 * vert));
+	// La couleur du pré et le grain calcaire prennent le relais des volumes.
+	float sol_touffes = smoothstep(9.,42.,loin);
+	float sol_gravier = smoothstep(.70,.95,petit.g)*smoothstep(8.,18.,loin);
+	couleur = mix(couleur, vec3(.34,.26,.18)*grain,sol_gravier*.19);
+	couleur = mix(couleur, herbe * grain, plaque * (0.21 + 0.23 * vert + .17*sol_touffes));
 	couleur *= 1.0 - 0.34 * max(creux, 0.0) - 0.14 * min(creux, 0.0);
 
 	// Le dernier anneau agricole reste hors des dunes, du sel et des djebels.
