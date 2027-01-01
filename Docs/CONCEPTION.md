@@ -330,3 +330,28 @@ Construites pour les missions à venir, dans l'ordre de l'histoire : **Fès** (a
 | **Villes** | Que devient-on, ailleurs ? | Les gens parlent d'où l'on vient | On entre et on repart | Reconnaître un pouvoir à sa ville | Chacune a son coin tranquille |
 | **Bêtes** | Que fuient-elles ? | Le chien qu'on a nourri | Rien à chasser d'obligatoire | Lire une trace, un vol d'oiseaux | Elles tiennent compagnie |
 | **Arabe** | — | — | Se change à tout moment | Lire les mots de la ville | On joue dans sa langue |
+
+## 13. Garde-fous
+
+L'auteur ne doit jamais signaler deux fois le même défaut (1er janvier 2027). Chaque remarque devient une règle générale, et chaque règle a son contrôle. `node outils/garde-fous.mjs` les lance tous ; **une version ne part pas sur son bureau si l'un d'eux échoue**. Un contrôle n'est valable que s'il échoue sur l'ancien défaut.
+
+**Le monde**
+1. Tout ce qu'on voit est un volume fermé : rien ne disparaît vu de derrière, rien n'est transparent.
+2. Tout objet touche ce qui le porte, et il est entier : ni flottant, ni enfoncé, ni sans pied.
+3. On sort de partout : aucun creux, toit ou bassin ne retient le joueur.
+4. Une même qualité partout : ce qui est soigné à Tunis l'est aussi au village et sur la route. Aucune limite de ville écrite en dur.
+5. Aucune frontière visible : ni carré, ni bord de zone, ni objet qui apparaît sous les yeux.
+6. Rien ne change d'un coup : pluie, lumière, vent et ciel ont un début, une montée et une fin.
+7. Toute lumière a une source visible, et un visage reste lisible à l'ombre.
+
+**Les gens**
+8. On marche dans la direction où l'on regarde, et les pieds ne glissent pas.
+9. Personne ne montre la pose neutre du squelette, ni ne reste debout sans raison visible.
+10. Une main levée ou occupée tient quelque chose qu'on voit.
+11. Le tissu tombe : ni cape qui remonte, ni vêtement gonflé, ni jambes de deux couleurs.
+12. Deux voisins n'ont ni la même tenue, ni la même posture, ni le même geste.
+13. On se touche vraiment, on ne se traverse pas et on ne fuit pas le joueur en glissant.
+
+**Le regard**
+14. De près, aucun objet ne se réduit à quelques plaques ou à un tambour à facettes.
+15. Toute nouveauté est jugée en image, de face, de dos et de près, avant d'être livrée.
