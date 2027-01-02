@@ -71,7 +71,12 @@ void fragment() {
 	float rude, creux, poli;
 	ALBEDO = clamp(mqMatiere(v_teinte, delta, rude, creux, poli), 0.0, 1.0);
 #ifdef MQ_UV
-	if (abs(vMqB.w-2.) < .1) ALBEDO = jonc(UV,length(fwidth(UV)))*(.67+ALBEDO.g);
+	if (abs(vMqB.w-2.) < .1) {
+		// La carte de base contient déjà un grand damier en relief.
+		// Laisser le jonc donner le fil et garder la patine à faible dose.
+		ALBEDO = jonc(UV,length(fwidth(UV)))*(.82+.16*ALBEDO.g);
+		delta *= .12;
+	}
 	if (abs(vMqB.w-4.) < .1 && abs(vMqB.z-12.) < .1) {
 		ALBEDO = texture(kilim,vec3(UV*1.25,0.)).rgb * v_teinte;
 		delta *= .18;
