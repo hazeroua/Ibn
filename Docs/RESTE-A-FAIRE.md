@@ -15,6 +15,8 @@
 - [x] `gestes`, `pluie` et `volumes` : réparés et confirmés par le contrôle général.
 - [ ] `démarches` : rare, un échec sur cinq passages. Deux voisins de la ruelle prennent la même pose à moins de 2,1 m, à 17 h (posture 7, `essai_allures.gd`).
 
+- [ ] Visages à l'ombre : essai du 1er janvier refusé. Il éclaircissait bien, mais les peaux foncées devenaient roses dans la mosquée, et son contrôle disait 0 défaut. À reprendre en exigeant que l'ordre et la teinte des peaux restent ceux du plein jour (essai gardé dans `.moteur/revue/ombre`).
+
 ## 2. Anciennes alertes de la ville
 - [ ] `volumes`, 1 545 cas : 354 appuis, 331 collisions, 325 dos, 255 fentes, 116 revers, 99 trous, 63 rives, 2 attaches.
 - [ ] `intégrité`, 4 305 cas : 3 533 collisions, 341 appuis, 255 fentes, 174 trous, 2 attaches. Les deux contrôles se recoupent.

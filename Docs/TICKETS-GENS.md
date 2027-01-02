@@ -23,19 +23,22 @@ Détail technique de chaque ticket (fichiers, lignes, mesures, sources) : `ticke
 
 | N° | Ticket | Ce que voit le joueur | Cause | Taille |
 | --- | --- | --- | --- | --- |
-| **G1** | Arrêter les gestes vides | Un homme bras tendu 8 s devant la fontaine | Prouvée : quand un échange se termine, `liens.gd` (`rompre`) ne stoppe ni le geste ni la pose. « Vendre » joue en boucle le film de la parole, même seul (`foulee.gd`) | L, 3-5 h |
-| **G2** | Se séparer proprement | L'un traverse l'autre après l'échange des pains | Prouvée : aucune sortie réservée, chacun repart selon sa propre minuterie, le pain n'est jamais transmis. Traversée exacte à confirmer | avec G1 |
+| **G1** ✅ | Arrêter les gestes vides | Un homme bras tendu 8 s devant la fontaine | Fait le 2 janvier : un geste demande un interlocuteur présent ou un objet en main, et la fin d'un échange relâche les bras en 0,3 s | fait |
+| **G2** ✅ | Se séparer proprement | L'un traverse l'autre après l'échange des pains | Fait le 2 janvier : sortie réservée, un seul part à la fois. Le pain reste au boulanger tant que la remise n'est pas une vraie animation à deux (G5) | fait |
 | **G3** | Faire retomber la cape à cheval | La cape se lève, s'élargit et garde deux pointes figées | Prouvée : en selle, le tissu calculé est remplacé à 100 % par une forme unique fixée au bassin, élargie de 58 à 88 cm et relevée de 28 à 47 cm | L, 6-10 h |
 | **G4** | Donner du poids à la cape à pied | Une boîte aux épaules carrées, aucun pli ne bouge | Prouvée : deux chaînes de trois os pour tout le dos, qui ne vont que d'avant en arrière. Ni poids ni vent dans le calcul | L, 12-18 h, outil commun |
-| **G5** | De vraies petites scènes | Des gens debout qui ne font rien | Prouvée : 1 059 observations, 20 travaux confirmés avec un objet, 0 dialogue réel. Les objets changent tout seuls, rien ne quitte l'étal | L |
+| **G5** | De vraies petites scènes | Des gens debout qui ne font rien | Prouvée : 1 059 observations, 20 travaux confirmés avec un objet, 0 dialogue réel. Huit scènes décrites dans `vie.md` V4 ; cinq se font avec ce qu'on a déjà (buveur à la fontaine, porteur au repos, balayeur, marchand de fruits, lectrice) | L, 11-17 h pour ces cinq |
 | **G6** | Recouper les manches et les bustes | Des habits comme une seconde peau | Prouvée : l'habit est resserré de 16 à 25 % vers l'axe à l'import et suit les os du corps. Presque aucun jeu au bras du porteur | L, 10-16 h puis 8-12 h |
-| **G7** | Rendre les bras au mouvement | Bras écartés, coude cassé | Prouvée dans le code : `passage.gd` peut écarter le bras jusqu'à 26° pour éviter l'habit. À confirmer personne par personne | L, 4-7 h, après G4 et G6 |
-| **G8** | Mains, démarches, arrêts, virages | Doigts tendus, marche raide, arrêt net | **Enquête en cours** : `corps.md` | à dire |
+| **G7** | Rendre aux bras et au torse la même foulée | Bras écartés, coudes déportés, épaules de travers | Prouvée : bassin et jambes viennent d'un film de marche, les bras d'un autre, décalé d'un demi-pas, puis `passage.gd` les écarte jusqu'à 26° pour éviter l'habit. `corps.md` 2 | L, 6-10 h, après G8a, G4 et G6 |
+| **G8a** | Un répertoire de vrais mouvements complets | Même démarche pour tous, arrêt net, demi-tour du buste | Prouvée : départ, arrêt et demi-tour n'existent pas dans nos deux banques de mouvements. À créer. `corps.md` 6 | L, 3-5 h et 2 à 4 jours d'animation |
+| **G8b** | Commencer, finir et tourner le pas | Arrivée brusque, pieds qui rattrapent | Prouvée : la vitesse passe à zéro d'un coup, sans dernier pas. `corps.md` 4 | L, 6-10 h, après G7 |
+| **G8c** | Détendre les mains vides | Paume en avant, doigts raides et parallèles | Prouvée : l'index garde le même angle pendant tout le pas, et les bras qui portent ne gardent que 3 % de leur mouvement. Un panier rétrécit quand les mains se rapprochent. `corps.md` 3 | L, 4-7 h, après G7 |
+| **G8d** | Ne plus marcher dans le vide | Piétiner contre un mur, semelle au-dessus du sol | En partie prouvée : un pied sans sol dessous est compté comme posé, et une personne bloquée peut emprunter le mouvement d'un marcheur. `corps.md` 5 | L, 5-8 h |
 | **G9** | Libérer le bas des robes et des tuniques | La robe suit la cuisse comme une plaque | Prouvée : aucun retard propre sur les tuniques courtes | L, 9-14 h |
 | **G10** | Lire les plis | Grandes surfaces sombres et plates | Supposée : la trame du fil couvre les plis | M à L |
-| **G11** | Finir les détails de la rue | Sosies, forgeron qui ne frappe pas, scribe qui ne touche pas la page, passants transparents | **Enquête en cours** : `vie.md` | à dire |
-| **G13** | Poser les étoles et les ceintures sur le corps | Une bande de tissu devant et derrière qui flotte autour de la personne | Prouvée : l'étole est dessinée par une formule, sans regarder le corps (détail plus bas) | S pour la retirer, L pour la refaire avec G4 |
-| **G12** | Changer les contrôles | Tout est vert et c'est raté | Prouvée, voir plus haut. Compter ce qui se voit : objet en main, interlocuteur présent, tissu qui bouge | M, puis L |
+| **G11** | Finir les détails de la rue | Sosies, forgeron qui ne frappe pas, scribe qui ne touche pas la page, passants transparents | **Enquête coupée** avant ces points, à reprendre | à dire |
+| **G13** ½ | Poser les étoles et les ceintures sur le corps | Une bande de tissu devant et derrière qui flotte autour de la personne | Étole retirée le 2 janvier. Restent, mesurés loin du corps : manteau ouvert 17 cm, burnous fermé 9 cm, ceintures 8 cm | L pour les refaire avec G4 |
+| **G12** ½ | Changer les contrôles | Tout est vert et c'est raté | Commencé le 2 janvier : `gens` compte les gestes vides, les bras levés, les croisements et les étoles ; `aiguillage` refuse de parler seul. Reste : compter la vie par lieu et par seconde (`vie.md` V3), le tissu qui bouge | M, puis L |
 
 ### G13, l'étole qui flotte
 Signalée par l'auteur le 1er janvier 2027 au soir. Image : `tickets-gens/planche-4-etole.jpg` (homme en vert au souk, vidéo du 1er janvier vers 48 s).
@@ -52,15 +55,15 @@ Signalée par l'auteur le 1er janvier 2027 au soir. Image : `tickets-gens/planch
 Le calcul du tissu se fait une fois pour toutes dans l'atelier (Blender), avec une coupe ample, un vrai corps et la gravité. Le jeu rejoue ensuite ce mouvement au rythme des pas ou du galop. C'est léger, donc compatible avec les ordinateurs moyens, et cela vaut pour toute ville future. Les ressorts et formes figées d'aujourd'hui sont supprimés. Total estimé par l'agent : 57 à 92 heures d'agent pour tout, 18 à 28 heures pour voir le héros juste à pied et à cheval. Estimation, pas une promesse.
 
 ## Par quoi commencer
-1. **Retirer l'étole (G13), puis G1, G2 et le début de G12.** Le moins cher, et cela se voit partout : plus de bras tendu dans le vide, plus de traversée.
-2. **G5, mais deux scènes seulement,** la vente du pain et le puits, complètes du début à la fin.
+1. ~~Retirer l'étole (G13), puis G1, G2 et le début de G12.~~ Fait le 2 janvier 2027, images relues. Pas encore dans la version jouable.
+2. **G5, deux scènes solo d'abord,** le buveur à la fontaine et le porteur au repos : tout existe déjà. Sans elles, la rue est plus juste mais plus immobile, car les gestes vides ont disparu. La vente du pain demande une animation à deux, à créer.
 3. **G4 puis G3 sur le héros seul.** C'est le personnage qu'on voit tout le temps. Montrer la vidéo à l'auteur avant d'aller plus loin.
-4. **G6, G7, G8, G9 sur trois habitants.** Nouvelle vidéo, nouvel accord.
+4. **G8a, puis G6, G7, G8b à G8d et G9 sur trois habitants.** Nouvelle vidéo, nouvel accord.
 5. Étendre aux autres, en gardant seulement les tenues réussies.
 
 Repli peu coûteux si les tokens manquent avant G3 : à cheval, rouler ou raccourcir la cape plutôt que de montrer une forme figée. C'est un pansement : le noter comme tel.
 
 ## État des enquêtes
 - [x] Habits : complète.
-- [ ] Corps et démarches : ticket 1 écrit, suite prévue dans la nuit du 1er au 2 janvier.
-- [ ] Vie des gens : mesures et trois tickets écrits, liste des scènes prévue cette nuit.
+- [x] Corps et démarches : complète, six tickets.
+- [ ] Vie des gens : mesures et quatre tickets écrits, dont les huit scènes. Restent les détails de G11.
