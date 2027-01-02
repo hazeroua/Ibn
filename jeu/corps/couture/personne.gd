@@ -2,6 +2,7 @@ extends RefCounted
 ## Le catalogue de Corps fournit les personnes et leurs gestes. La coupe et
 ## la teinture restent stables pour une même identité, même au retour en ville.
 const Plis := preload("res://corps/couture/pans.gd")
+const Manches := preload("res://corps/couture/manches.gd")
 const Regie := preload("res://corps/couture/foule.gd")
 const Foulee := preload("res://foule/gestes/donnees/foulee.gd")
 const DOSSIER := "res://corps/couture/"
@@ -247,6 +248,7 @@ static func _habiller(c: CorpsAnime, peau: ArrayMesh, detail: int) -> void:
 		if neuf:
 			liens.add_bind(j,t.affine_inverse())
 	Plis.Suspension.installer(s,liens,neuf)
+	Manches.installer(s,liens,neuf)
 	habit.material_override = null
 	chair.skin = liens
 	habit.skin = liens
@@ -254,6 +256,7 @@ static func _habiller(c: CorpsAnime, peau: ArrayMesh, detail: int) -> void:
 	plis.installer(c,habit,peau,detail)
 	_teindre(habit,c,peau)
 	s.add_child(plis)
+	s.add_child(Manches.new())
 	_suivre(plis)
 	c.tree_entered.connect(_suivre.bind(plis))
 

@@ -52,7 +52,7 @@ func preparer(s: Skeleton3D) -> void:
 				var b := bones[i*4]
 				if (b>=12 and b<=27) or (b>=36 and b<=51):
 					paume[int(b>=36)].append(i+debut)
-				elif n==habit and (b<=3 or b>=69 or b==28 or b==52) and q.y>.51 and q.y<1.38 and absf(q.x)<.42:
+				elif n==habit and (b<=3 or (b>=69 and b<83) or b==28 or b==52) and q.y>.51 and q.y<1.38 and absf(q.x)<.42:
 					devant[i] = 1
 			for i in range(0,indices.size(),3):
 				var u := indices[i]

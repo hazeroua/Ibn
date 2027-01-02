@@ -5,8 +5,8 @@ extends RefCounted
 
 static func couloir(port: String) -> Vector2:
 	match port:
-		"ferme": return Vector2(.339,.339)
-		"ouvert": return Vector2(.355,.355)
+		"ferme": return Vector2(.292,.292)
+		"ouvert": return Vector2(.325,.325)
 		"rejete": return Vector2(.302,.295)
 		"cavalier": return Vector2(.268,.314)
 		"haik","voile": return Vector2(.311,.311)

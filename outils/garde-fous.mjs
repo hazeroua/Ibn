@@ -12,7 +12,7 @@ const regles = [
   [8, 'Direction et appui des pieds', 'démarches', 'pieds', 'balade', 'murs'],
   [9, 'Poses justifiées', 'postures', 'prière'],
   [10, 'Mains occupées', 'gestes'],
-  [11, 'Tissu et jambes', 'capes'],
+  [11, 'Tissu et jambes', 'capes', 'manches'],
   [12, 'Voisins différents', 'postures', 'village', 'gestes'],
   [13, 'Contacts sans glissement', 'contacts'],
   [14, 'Détail des volumes de près', 'formes'],
@@ -34,6 +34,7 @@ const fichiers = [
   ['balade', 'faune/outils/balade.tscn', /essai : tout passe/],
   ['scenes', 'foule/outils/scenes.tscn', /VERDICT scènes OK/],
   ['murs', 'foule/outils/murs.tscn', /VERDICT murs OK/],
+  ['manches', 'corps/couture/outils/controle_manches.tscn', /VERDICT manches OK/],
   ['gens', 'foule/outils/gens.tscn', /VERDICT gens OK/],
   ['aiguillage', 'corps/naturel/aiguillage.tscn', /Erreurs 0\b/],
   ['gestes', 'foule/outils/essai_gestes.tscn', /VERDICT essai_gestes .* 0 raté\(s\), 0 sans objet/],
@@ -285,7 +286,7 @@ async function verifier() {
   await groupe([
     ['murs'].filter(voulu).map(parNom),
     ['balade','village','pieds'].filter(voulu).map(parNom),
-    ['scenes','gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
+    ['scenes','manches','gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
     fichiers.slice(obligatoires).filter(f => voulu(f[0]))
   ])
   if (voulu('apparitions')) await essayer(parNom('apparitions'))
