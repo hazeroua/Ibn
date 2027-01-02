@@ -10,6 +10,7 @@ const PATIENCE := 2.5
 const Croisements := preload("res://foule/croisements.gd")
 const Rues := preload("res://foule/rues.gd")
 var _rues: Rues
+var sortie := preload("res://foule/circulation.gd").Sortie.new()
 var geste := preload("res://foule/gestes/nuances.gd").new()
 var lien := preload("res://foule/liens.gd").new()
 var enfant := false
@@ -47,12 +48,10 @@ var poste := Vector3.ZERO
 var cap := 0.0
 var assis := false
 var siege := false
-## Demande une nouvelle destination à Foule.
 var sans_but := false
 var bloque := 0
 var appele := false
 var rentre := false
-## Temps avant de partir (vers la mosquée, ou après une pause).
 var attente := 0.0
 var _forme: CollisionShape3D
 var _sure := Vector3.ZERO
@@ -122,8 +121,9 @@ func protege() -> bool:
 	return appele or etat==Etat.VERS_RANG or etat==Etat.RANG or corps.pose==&"priere" or is_in_group(&"orant")
 func ranger() -> void:
 	geste.effacer()
-	geste.dernier = &""
+	# Une réapparition immédiate ne doit pas rejouer le geste qui vient de finir.
 	lien.oublier()
+	sortie.annuler()
 	tramer(0.0)
 	_obstacle.avoidance_enabled = false
 	if place:
@@ -180,7 +180,6 @@ func paraitre(p: Vector3, angle: float) -> void:
 	retour_choc = false
 	lasse = randf_range(0.0, 3.0)
 	corps.ne_plus_regarder()
-## Tenir une place : vendeur derrière son étal, ou membre d'un groupe.
 func tenir(pl: PlaceFoule, p: Vector3, angle: float, est_assis: bool, sur_place := false) -> void:
 	if not sur_place:
 		paraitre(p, angle)
@@ -214,9 +213,8 @@ func _reprendre_pose() -> void:
 func marcher_vers(p: Vector3) -> void:
 	geste.partir()
 	lien.tache = null
-	lien.rompre()
-	lien.voisin = null
-	lien.oriente = 0
+	lien.rompre(false)
+	sortie.annuler()
 	if geste.importance < 4:
 		geste.effacer()
 	if place:
@@ -243,6 +241,7 @@ func recueillir() -> void:
 	_cote_fixe = Vector3.ZERO
 	_sure = Vector3.ZERO
 	lien.oublier()
+	sortie.annuler()
 	geste.effacer()
 	geste.active = false
 	geste._objet.visible = false
@@ -288,6 +287,7 @@ func quitter_le_rang(p: Vector3) -> void:
 	geste.equiper(metier)
 	marcher_vers(p)
 func poser(nom: StringName) -> void:
+	if not geste.permis(corps.travail if nom==&"travail" else nom): nom=&"attendre"
 	if nom != _pose or corps.pose != nom:
 		assis = nom == &"assis" or nom == &"assis_siege"
 		if assis or nom == &"priere": geste.repos.annuler(corps)
@@ -299,10 +299,11 @@ func poser(nom: StringName) -> void:
 func tete() -> Vector3:
 	return global_position + Vector3.UP * (1.18 if assis else 1.58) * corps.echelle
 func au_loin() -> bool:
-	return not _proche and (etat==Etat.VENDEUR or etat==Etat.FLANEUR or ((etat==Etat.MARCHE or etat==Etat.PAUSE) and not local and corps.distance>18 and not agent.avoidance_enabled)) and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not corps.voisin
+	return not _proche and (etat==Etat.VENDEUR or etat==Etat.FLANEUR or ((etat==Etat.MARCHE or etat==Etat.PAUSE) and not local and corps.distance>18 and not agent.avoidance_enabled)) and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not sortie.autre and not corps.voisin
 func vivre(delta: float) -> void:
 	pas_lateral = false
 	var reserve := protege()
+	if lien.partenaire and (reserve or corps.equilibre._impact>0): lien.rompre()
 	if not reserve and (corps.equilibre._proche or corps.equilibre._reprise>0) and Croisements.rattraper(self,delta):
 		return
 	_dernier_ecart -= delta
@@ -321,7 +322,8 @@ func vivre(delta: float) -> void:
 			if not _s_ecarter(delta):
 				_tenir_place(delta)
 		Etat.PAUSE:
-			if not appele:
+			if sortie.autre and sortie.avancer(self,delta): return
+			if not appele and not lien.partenaire:
 				attente -= delta
 				sans_but = attente <= 0.0
 			if lien.oriente > 0 and lien.partenaire:
@@ -374,7 +376,6 @@ func _tenir_place(delta: float) -> void:
 	if absf(angle_difference(rotation.y, face)) > 0.001:
 		rotation.y = rotate_toward(rotation.y, face, delta * 1.65)
 	_immobile(delta)
-## N’attendre que si la place elle-même est occupée.
 func _place_prise() -> bool:
 	return Monde.heros.global_position.distance_squared_to(poste) < 0.36 or (Monde.barq != null and Monde.barq.global_position.distance_squared_to(poste) < 5.0)
 func tramer(fondu: float) -> void:

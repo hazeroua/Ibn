@@ -18,7 +18,7 @@ func _exercer() -> void:
 	p.geste.equiper(&"",&"libre")
 	var r := p.geste.relais
 	var erreurs := _souliers(r.pans.niveaux[1])
-	for etat: StringName in [&"debout",&"attendre",&"parler",&"assis_siege",&"priere",&"assis",&"bas",&"debout"]:
+	for etat: StringName in [&"debout",&"attendre",&"parler",&"vendre",&"assis_siege",&"priere",&"assis",&"bas",&"debout"]:
 		c.set_meta(&"accroupi",etat==&"bas")
 		p.poser(etat if etat!=&"bas" else &"attendre")
 		p.etat=PassantFoule.Etat.MARCHE if etat==&"debout" else PassantFoule.Etat.PAUSE
@@ -31,8 +31,9 @@ func _exercer() -> void:
 		print(etat," ",lu," ",c.squelette.get_bone_global_pose(12).origin)
 		if c._paumes.active or c._souplesse.bras or c._drape.bras: erreurs+=1
 		if not r.active or r.pans.relais!=r: erreurs+=1
-		if etat in [&"priere",&"assis",&"bas",&"parler"] and lu!=etat: erreurs+=1
-		if etat==&"assis_siege" and lu!=&"dialogue_assis": erreurs+=1
+		if etat in [&"priere",&"assis",&"bas"] and lu!=etat: erreurs+=1
+		if etat==&"assis_siege" and lu!=&"assis_siege": erreurs+=1
+		if etat in [&"parler",&"vendre"] and (lu in [&"parler",&"vendre"] or c.pose!=&"attendre"): erreurs+=1
 	p.etat=PassantFoule.Etat.PAUSE
 	p.poser(&"ecouter")
 	p.lien.tache=preload("res://foule/activites.gd").Poste.new()
@@ -70,4 +71,3 @@ func _souliers(maille: ArrayMesh) -> int:
 		bilan[int(p[j].x>0.)]+=sens.y
 	print("Orientation du cuir ",bilan)
 	return int(bilan.x<=0. or bilan.y<=0.)
-

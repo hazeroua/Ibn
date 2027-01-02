@@ -55,7 +55,8 @@ static func installer(c: CorpsAnime) -> void:
 		var a: Animation
 		match nom:
 			&"repos",&"attendre",&"monter",&"tomber": a=libre
-			&"parler",&"vendre": a=Prises.get_animation("Idle_Talking_Loop"+suffixe)
+			&"vendre": a=libre
+			&"parler": a=Prises.get_animation("Idle_Talking_Loop"+suffixe)
 			&"ecouter": a=collection.get_animation(REPOS[2+numero%2])
 			&"assis_siege": a=Prises.get_animation("Sitting_Idle_Loop"+suffixe)
 			&"en_selle",&"en_selle_galop": a=source.get_animation(nom)

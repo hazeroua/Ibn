@@ -115,10 +115,12 @@ func _suivre(site: String, heure: int) -> void:
 						if echos < 5:
 							print("Doublon ",site," ",heure," ",action," ",t)
 				gestes[action].append(p.position)
-			var travail := action in TRAVAUX
+			var outil := g._objet.is_visible_in_tree() and g._objet.mesh!=null
+			var frappe := action==&"marteler" and p.corps._marteau and p.corps._marteau.is_visible_in_tree()
+			var travail := action in TRAVAUX and (outil or frappe)
 			var charge := marche and g._objet.visible and Vie.marchandise(g._charge)
 			var regard := p.corps._vise and p.corps._cible.distance_squared_to(Monde.heros.position+Vector3.UP*1.58)<0.16
-			var parle := not marche and not travail and not p.assis and (p.lien.partenaire!=null or p.lien.voisin!=null or p.corps.pose==&"parler")
+			var parle := not marche and not travail and not p.assis and p.corps.pose==&"parler" and p.geste.present()
 			var etape := action if travail else (&"marche" if marche else (&"parle" if parle else &"repos"))
 			a[0]+=1
 			a[1]+=int(not marche and not travail)

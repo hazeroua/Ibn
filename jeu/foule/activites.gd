@@ -4,9 +4,9 @@ extends RefCounted
 const B := preload("res://foule/donnees/boucles.gd")
 const Etat := PassantFoule.Etat
 const OUTILS := B.OUTILS
-const MANUELS := [&"balayer",&"marteler",&"petrir"]
+const MANUELS := [&"balayer",&"marteler"]
 const SEUILS := [&"porter",&"trier",&"balai",&"boire",&"pain"]
-const CAMPAGNE := {&"puits":&"eau",&"meules":&"porter",&"four":&"petrir",&"banc":&"repos",
+const CAMPAGNE := {&"puits":&"eau",&"meules":&"porter",&"four":&"pain",&"banc":&"repos",
 	&"orge":&"trier",&"huile":&"trier",&"veille_four":&"pain",&"veille_cour":&"porter",
 	&"repos":&"boire",&"ombre":&"boire",&"veille_maison":&"porter",&"ruelle":&"porter",
 	&"conversation":&"trier"}
@@ -44,13 +44,13 @@ func _inscrire(pl: PlaceFoule, type: StringName, village := false, bassin := Vec
 	var principal := type
 	if pl.vendeur:
 		principal = OUTILS.get(type,Corps.GESTES.get(type,&"trier"))
-		if pl.assis[0] and principal in MANUELS:
+		if principal==&"petrir" or (pl.assis[0] and principal in MANUELS):
 			principal = &"pain" if type==&"pain" else &"trier"
 	elif type==&"":
 		if pl.spectateur and pl.centre.distance_squared_to(bassin)<13:
 			principal = &"eau" if cle%2 else &"boire"
 		elif pl.spectateur and not pl.au_sol:
-			principal = &"achat"
+			principal = &"porter"
 			# Les places de client sont déjà orientées vers l'étal.
 			var vers := Vector3.FORWARD.rotated(Vector3.UP,pl.caps[0])
 			for etal in foule.places:
@@ -92,7 +92,7 @@ func disponible(pl: PlaceFoule) -> bool:
 		return B.ouvert(Heure.heure,B.FORGE)
 	if pl.metier==&"balai":
 		return B.ouvert(Heure.heure,B.BALAI)
-	if a.boucle==&"achat" or a.boucle==&"drap":
+	if a.boucle==&"drap":
 		return Heure.heure>=7 and Heure.heure<19.2
 	return B.ouvert(Heure.heure,B.JOUR)
 
@@ -114,7 +114,7 @@ func occuper(p: PassantFoule, pl: PlaceFoule, i: int, arrive := false) -> void:
 		objet = choisir(p,objet)
 		if objet==&"libre":
 			role = &"trier" if not a.marche else &"boire"
-			objet = B.ACCESSOIRES[role] if not a.marche else &"libre"
+			objet = B.ACCESSOIRES[role]
 	elif marchandise(objet) and not _disponible(p,objet):
 		role = &"boire" if role==&"eau" else &"trier"
 		objet = B.ACCESSOIRES[role]
@@ -126,13 +126,11 @@ func occuper(p: PassantFoule, pl: PlaceFoule, i: int, arrive := false) -> void:
 	a.seconde = 0 if arrive else randf_range(0.0, float(a.lignes[-1][0])*.94)
 	if a.marche or (Heure.heure>=19.2 and not p.local and not p.assis):
 		a.seconde = float(a.lignes[-1][0])-randf_range(.2,2.4)
-	if role==&"marteler" or role==&"petrir":
+	if role==&"marteler":
 		p.corps.travail = role
 	p.lien.tache = a
 	if role==&"marteler":
 		p.geste.equiper(&"cuivres")
-	elif role==&"petrir":
-		p.geste.equiper(&"pain")
 	else:
 		p.geste.equiper(&"",objet)
 	if role==&"balai":
@@ -175,12 +173,10 @@ func avancer(p: PassantFoule, dt: float) -> void:
 		p.poser(&"ecouter")
 	if p.geste.importance>0 or passe>duree:
 		return
-	if a.boucle==&"achat" and ligne[0]>=15 and p.geste._charge==&"panier":
-		p.geste._objet.mesh = p.geste.Objets.formes[&"provisions"]
 	var hauteur := .63 if p.assis else 1.04
 	if geste==&"puiser" or geste==&"balayer":
 		hauteur = .35
-	if geste==&"rire" or geste==&"souffler" or geste==&"offre":
+	if geste==&"souffler":
 		hauteur += .48
 	var cible := p.position-p.global_basis.z*.69+Vector3.UP*hauteur
 	if p.assis and p.place.gens.size()>1 and (geste==&"souffler" or geste==&"examiner"):

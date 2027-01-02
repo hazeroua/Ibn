@@ -2,7 +2,7 @@ extends RefCounted
 ## Mémoire courte d'une rencontre. Rien ne survit au retour dans la réserve.
 const SALUT := [&"coeur", &"bonjour", &"oui"]
 const HEURT := [&"refuse", &"proteste", &"surpris"]
-enum Rencontre { SALUER, BAVARDER, RIRE, MARCHANDER, DUO, MONTRER, AIDER }
+enum Rencontre { SALUER, BAVARDER, RIRE, MARCHANDER, DUO, MONTRER }
 const Vie := preload("res://foule/activites.gd")
 var tache: Vie.Poste
 var scene := -1
@@ -28,10 +28,11 @@ var repos := 0.0
 var vise := Vector3.INF
 var regard := 0.0
 var oriente := 0.0
+var installation := 0.
 
 func oublier() -> void:
 	tache = null
-	rompre()
+	rompre(false)
 	voisin = null
 	cheval = false
 	croise = false
@@ -47,16 +48,27 @@ func oublier() -> void:
 	oriente = 0
 	allure = 1.0
 
-func rompre() -> void:
-	if partenaire:
-		partenaire.lien.scene = -1
-		scene = -1
-		partenaire.lien.partenaire = null
-		partenaire.lien.voisin = null
-		partenaire.lien.oriente = 0
-		partenaire = null
-		voisin = null
-		oriente = 0
+func rompre(separer := true) -> void:
+	if not is_instance_valid(partenaire):
+		partenaire=null
+		return
+	var autre:=partenaire
+	var moi:=autre.lien.partenaire
+	_liberer()
+	if is_instance_valid(moi) and moi.lien==self:
+		autre.lien._liberer()
+		if separer and moi.visible and autre.visible:
+			moi.sortie.preparer(moi,autre,meneur)
+			autre.sortie.preparer(autre,moi,not meneur)
+		moi.geste.terminer()
+		autre.geste.terminer()
+
+func _liberer() -> void:
+	scene=-1
+	partenaire=null
+	voisin=null
+	oriente=0.
+	regard=0.
 
 func temps(p: PassantFoule, dt: float) -> void:
 	occupation -= dt
@@ -72,24 +84,27 @@ func temps(p: PassantFoule, dt: float) -> void:
 				p.voir(vise, 0.9)
 			else:
 				regard = 0.01
+	if not is_instance_valid(partenaire) and scene>=0:
+		_liberer()
+		p.geste.terminer()
 	if is_instance_valid(voisin) and voisin.visible:
 		if p.distrait():
 			p.corps.regarder(voisin.tete())
-		if p.geste.nom == &"aider" and voisin.geste.nom == &"charger" and voisin.geste._objet.visible:
-			p.geste.but = voisin.geste._objet.global_position
 	if partenaire:
-		if partenaire.corps.equilibre._impact>0:
+		if scene!=Rencontre.DUO and not p.geste.present():
+			installation-=dt
+			if installation<=0 or not partenaire.visible or partenaire.protege() or partenaire.corps.equilibre._impact>0:
+				rompre()
 			return
-		fin -= dt
-		if fin <= 0 or p.appele or partenaire.appele or p.s_ecarte() or partenaire.s_ecarte() or not partenaire.visible or (scene!=Rencontre.DUO and p.etat==PassantFoule.Etat.MARCHE):
+		installation=0.
+		if meneur: fin -= dt
+		if (meneur and fin <= 0) or p.appele or partenaire.appele or p.s_ecarte() or partenaire.s_ecarte() or not partenaire.visible or (scene!=Rencontre.DUO and p.etat==PassantFoule.Etat.MARCHE):
 			rompre()
 		elif scene==Rencontre.DUO:
 			if p.etat!=PassantFoule.Etat.MARCHE or p.position.distance_squared_to(partenaire.position)>5 or p.global_basis.z.dot(partenaire.global_basis.z)<0.6:
 				rompre()
 			elif prochain<=0:
 				p.voir(partenaire.tete(),0.53)
-				if not p.enfant and not p.geste._deux:
-					p.geste.jouer(&"offre" if meneur else &"oui",1.24,2)
 				prochain = randf_range(1.7,3.8)
 			else:
 				prochain -= dt
@@ -114,7 +129,7 @@ func sursauter(p: PassantFoule, q: Vector3) -> void:
 	p.voir(q, occupation)
 	p.geste.jouer(dernier, occupation * 0.82, 5, q)
 	if not p.assis and (p.etat == PassantFoule.Etat.VENDEUR or p.etat == PassantFoule.Etat.PAUSE):
-		p.poser(&"parler")
+		p.poser(&"attendre")
 		delai = occupation
 
 func preter_attention(p: PassantFoule, autre: PassantFoule, parler: bool, geste := &"", attente := 0.0) -> void:
@@ -129,15 +144,13 @@ func preter_attention(p: PassantFoule, autre: PassantFoule, parler: bool, geste 
 	if geste != &"":
 		if not parler and geste==&"oui":
 			geste = &"oui" if p.geste.dernier!=&"oui" else &"ecoute"
-		elif partenaire and scene != Rencontre.AIDER:
+		elif partenaire and scene!=Rencontre.SALUER:
 			if geste==p.geste.dernier or geste==autre.geste.dernier:
 				geste = p.geste.style.autre if p.geste.style.mot in [p.geste.dernier,autre.geste.dernier] else p.geste.style.mot
-		else:
+		elif not partenaire:
 			geste = p.geste.style.dire(geste, p.geste.dernier, parler)
 		var cible := autre.tete() if autre else Vector3.INF
-		if geste == &"aider":
-			cible = p.tete().lerp(cible,0.5) - Vector3.UP * 0.42
-		var priorite := 4 if partenaire and scene!=Rencontre.AIDER else 2
+		var priorite := 4 if partenaire else 2
 		p.geste.jouer(geste,randf_range(1.28,1.71)*p.geste.style.lenteur if priorite==4 else 1.45,priorite,cible,attente)
 
 func suivre_du_regard(q: Vector3, retard: float) -> void:
@@ -161,6 +174,11 @@ func accorder(p: PassantFoule, v: Vector3) -> Vector3:
 	return v.normalized()*(allure_commune+ajustement)+ecart.normalized()*clampf(ecart.length()-0.94,-0.22,0.22)
 
 func rencontrer(p: PassantFoule, g: PassantFoule, choix: int) -> void:
+	# Sans prise commune, la corbeille reste au porteur. Aucun prix ni offre.
+	if choix!=Rencontre.DUO and (p.geste._charge==&"pain" or g.geste._charge==&"pain"):
+		choix=Rencontre.SALUER
+	installation=1.
+	g.lien.installation=1.
 	scene = choix
 	g.lien.scene = choix
 	precedent = g.numero
@@ -174,8 +192,8 @@ func rencontrer(p: PassantFoule, g: PassantFoule, choix: int) -> void:
 		fin = randf_range(1.2,2.4)
 	elif scene==Rencontre.DUO:
 		fin = randf_range(8.7,17.4)
-	g.lien.fin = fin
 	phase = 0
+	g.lien.phase = 0
 	prochain = 0
 	sujet = g.global_position.lerp(p.global_position, 0.42) + Vector3.UP * (0.72 if g.assis else 1.04)
 	if scene==Rencontre.DUO:
@@ -190,10 +208,10 @@ func _arreter(p: PassantFoule, duree: float) -> void:
 	if p.etat == PassantFoule.Etat.MARCHE or p.etat == PassantFoule.Etat.PAUSE:
 		p.etat = PassantFoule.Etat.PAUSE
 		p.sans_but = false
-		p.attente = duree + randf_range(0.1, 0.68)
+		p.attente = .35
 		p.agent.avoidance_priority = 1.0
 		p.agent.velocity = Vector3.ZERO
-		p.lien.oriente = p.attente
+		p.lien.oriente = duree
 
 func _echanger(p: PassantFoule, dt: float) -> void:
 	prochain -= dt
@@ -207,8 +225,8 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 	prochain = randf_range(1.66,2.14)
 	var g := partenaire
 	var marchand := g.etat == PassantFoule.Etat.VENDEUR
-	var porteur := scene==Rencontre.AIDER
 	if scene==Rencontre.SALUER and phase>0:
+		fin=0.
 		return
 	if phase==0 and scene==Rencontre.RIRE:
 		phase = 2
@@ -225,14 +243,8 @@ func _echanger(p: PassantFoule, dt: float) -> void:
 			g.lien.suivre_du_regard(sujet, 0.46)
 			suivre_du_regard(sujet, 0.74)
 		2:
-			if porteur:
-				preter_attention(p, g, false, &"aider")
-				g.lien.preter_attention(g, p, false, &"charger")
-				suivre_du_regard(sujet, 0.44)
-				g.lien.suivre_du_regard(sujet, 0.42)
-			else:
-				preter_attention(p, g, true, &"refuse" if marchand else (&"rire" if scene==Rencontre.RIRE else &"oui"))
-				g.lien.preter_attention(g, p, false, &"oui", .63)
+			preter_attention(p, g, true, &"refuse" if marchand else (&"rire" if scene==Rencontre.RIRE else &"oui"))
+			g.lien.preter_attention(g, p, false, &"oui", .63)
 		3:
 			g.lien.preter_attention(g, p, true, &"offre" if marchand else &"coeur")
 			preter_attention(p, g, false, &"oui", 0.39)

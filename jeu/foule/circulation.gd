@@ -5,6 +5,110 @@ var departs: Dictionary[Vector3, Vector3] = {}
 var passages: Array[Vector3] = []
 const Etat := PassantFoule.Etat
 const Rencontre := preload("res://foule/liens.gd").Rencontre
+# Une réservation par passant, réutilisée d'une rencontre à l'autre.
+# Le second reste à l'arrêt jusqu'à ce que le premier ait dégagé le couloir.
+class Sortie:
+	const PLAN := Vector3(1,0,1)
+	var autre: PassantFoule
+	var but := Vector3.INF
+	var repere := Vector3.ZERO
+	var blocage := 0.
+	var premier := false
+	var delai := 0.
+	var essai := 0.
+
+	func preparer(p: PassantFoule,g: PassantFoule,devant: bool) -> void:
+		if p.etat!=Etat.PAUSE or p.protege() or not p.visible: return
+		autre=g
+		but=Vector3.INF
+		premier=devant or g.etat!=Etat.PAUSE or g.protege()
+		delai=.35
+		essai=0.
+		p.attente=.35
+		p.sans_but=false
+
+	func annuler() -> void:
+		autre=null
+		but=Vector3.INF
+
+	func _libre(p: PassantFoule,pas: Vector3) -> bool:
+		if p.test_move(p.global_transform.translated(Vector3.UP*.08),pas): return false
+		var foule:=p.get_parent() as Foule
+		if not foule: return true
+		var cible:=p.position+pas
+		for g in foule.gens:
+			if p==g or not g.visible: continue
+			var pied:=Geometry3D.get_closest_point_to_segment(g.position,p.position,cible)
+			if pied.distance_squared_to(g.position)<.55: return false
+			if g.sortie.but.is_finite():
+				# Deux segments peuvent se couper même si leurs extrémités sont libres.
+				var a:=g.position-p.position
+				var b:=g.sortie.but-g.position
+				var det:=pas.cross(b).y
+				if absf(det)>.0001:
+					var t:=a.cross(b).y/det
+					var u:=a.cross(pas).y/det
+					if t>=0 and t<=1 and u>=0 and u<=1: return false
+				var point:=Geometry3D.get_closest_point_to_segment(g.sortie.but,p.position,cible)
+				if point.distance_squared_to(g.sortie.but)<.55: return false
+				point=Geometry3D.get_closest_point_to_segment(cible,g.position,g.sortie.but)
+				if point.distance_squared_to(cible)<.55: return false
+		return true
+
+	func _reserver(p: PassantFoule) -> bool:
+		var axe:=((autre.position-p.position)*PLAN).normalized()
+		var cote:=Vector3(-axe.z,0,axe.x)
+		for i in 4:
+			var pas:=cote*(1.12 if i%2==0 else -1.12)+axe*(.12 if i<2 else -.65)
+			if _libre(p,pas):
+				repere=p.position
+				blocage=0.
+				but=p.position+pas
+				p.poser(&"debout")
+				return true
+		return false
+
+	func avancer(p: PassantFoule,dt: float) -> bool:
+		if not is_instance_valid(autre) or not autre.visible or p.protege() or p.s_ecarte() or p.corps.equilibre._impact>0:
+			annuler()
+			return false
+		delai-=dt
+		if delai>0 or p.geste.retrait>0 or autre.geste.retrait>0:
+			p._immobile(dt)
+			return true
+		if not premier:
+			if autre.sortie.autre==p:
+				p._immobile(dt)
+				return true
+			annuler()
+			return false
+		if not but.is_finite():
+			essai-=dt
+			if essai>0 or not _reserver(p):
+				if essai<=0:
+					essai=.4
+					if autre.sortie.autre==p:
+						premier=false
+						autre.sortie.premier=true
+				p._immobile(dt)
+				return true
+		var reste: Vector3=(but-p.position)*PLAN
+		if reste.length_squared()<.012:
+			annuler()
+			return false
+		if ((repere-p.position)*PLAN).length_squared()>.01:
+			repere=p.position
+			blocage=0.
+		blocage+=dt
+		if blocage>.8:
+			# Quelqu'un est entré dans la voie réservée. Refaire le choix à l'arrêt.
+			but=Vector3.INF
+			p.poser(&"attendre")
+			p._immobile(dt)
+			return true
+		p._bouger((reste*4.).limit_length(1.16),dt,true)
+		return true
+
 var prochain_duo := 0
 var _turn := 0
 

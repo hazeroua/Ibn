@@ -117,8 +117,8 @@ func amorcer() -> void:
 # Les ustensiles appartiennent au poste. En particulier, la main qui
 # nettoyait l'oignon ne doit pas conserver la prise devant la poitrine.
 func partir() -> void:
+	repos.annuler(_corps)
 	if _p.protege():
-		repos.annuler(_corps)
 		return
 	style.choisir(_p,_charge)
 	if _charge in OUTILS_FIXES:
@@ -130,6 +130,7 @@ func _plateau() -> Vector3:
 	return Vector3(-_sens*.18,-.226,0)
 
 func effacer() -> void:
+	retrait=0.
 	if nom==&"peser" and pincee:
 		if _transfert:
 			_plein = not _plein
@@ -153,11 +154,53 @@ func _occupe(action: StringName, seconde: float) -> bool:
 					return true
 	return false
 
+# Même décision à l'entrée d'une pose, au lancement et pendant le geste.
+const PAROLES := [&"parler",&"vendre",&"offre",&"montre",&"compte",&"refuse",
+	&"coeur",&"bonjour",&"appel",&"proteste",&"rire",&"oui",&"sourire"]
+const PRISES := [&"charger",&"ranger",&"examiner",&"poser",&"boire",&"puiser",
+	&"plier",&"palper",&"nettoyer",&"peser",&"tisser",&"balayer"]
+var retrait := 0.
+
+func present() -> bool:
+	var g := _p.lien.partenaire
+	if not is_instance_valid(g) or g.lien.partenaire!=_p: return false
+	if not _p.is_visible_in_tree() or not g.is_visible_in_tree() or _p.protege() or g.protege(): return false
+	# Jamais la caméra ici : on ne cesse pas de se parler parce que le joueur se détourne.
+	if _p.s_ecarte() or g.s_ecarte(): return false
+	if _corps.equilibre._impact>0 or g.corps.equilibre._impact>0: return false
+	var d := g.global_position-_p.global_position
+	if d.length_squared()>6.25: return false
+	d.y=0.
+	d=d.normalized()
+	if -_p.global_basis.z.dot(d)<.45 or g.global_basis.z.dot(d)<.45: return false
+	var pluie := _p.get_node_or_null(^"../../Faune/Pluie")
+	return not pluie or pluie.intensite<=0.
+
+func permis(action: StringName) -> bool:
+	if action==&"aider" or action==&"payer": return false
+	if action in PAROLES: return present()
+	if action==&"petrir": return false
+	if action==&"marteler": return _charge==&"marteler"
+	if action==&"boire" and _charge!=&"gobelet": return false
+	if action==&"puiser" and _charge!=&"seau": return false
+	if action in PRISES:
+		return _accessoire and _objet.mesh!=null and _objet.is_visible_in_tree()
+	return true
+
+func terminer() -> void:
+	if _corps.pose==&"parler" or _corps.pose==&"vendre" or _corps.pose==&"ecouter":
+		_p.poser(&"attendre")
+	if importance and retrait<=0:
+		if temps<=0 or _p.protege() or not _p.visible:
+			effacer()
+		else:
+			retrait=.3
+
 func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.INF, delai := 0.0) -> bool:
 	if _p.etat==PassantFoule.Etat.MARCHE and (geste==&"soleil" or geste==&"front"):
 		return false
 	var programme := priorite==3 and _p.lien.tache!=null
-	if _p.protege() or geste == &"" or (geste == dernier and not programme):
+	if not permis(geste) or retrait>0 or _p.protege() or geste == &"" or (geste == dernier and (not programme or _p.etat!=PassantFoule.Etat.VENDEUR)):
 		return false
 	if importance >= priorite or (_repos > 0 and priorite < 4 and not programme):
 		return false
@@ -186,6 +229,11 @@ func jouer(geste: StringName, secondes: float, priorite: int, cible := Vector3.I
 
 func avancer(delta: float) -> void:
 	_repos -= delta
+	if (_corps.pose==&"parler" or _corps.pose==&"vendre") and not present(): terminer()
+	if importance and retrait<=0 and not permis(nom): terminer()
+	if retrait>0:
+		retrait-=delta
+		if retrait<.00001: effacer()
 	if not _accessoire or repos.index>=0:
 		repos.avancer(_p,not importance and not _p.protege() and not _accessoire and not _corps._etat in IMMOBILES,delta)
 	if _p.protege():

@@ -86,6 +86,7 @@ static func jouer(p: PassantFoule,proche: bool) -> void:
 	var action := g.nom if g.temps>0 and g.temps<g.duree else &""
 	var t := g.temps/g.duree if action!=&"" else 0.
 	var poids := smoothstep(0,.3,g.temps)*smoothstep(0,.3,g.duree-g.temps) if action!=&"" else 0.
+	if g.retrait>0: poids*=smoothstep(0.,.3,g.retrait)
 	var marche := p.etat==PassantFoule.Etat.MARCHE
 	var choc := maxf(c.equilibre.choc,absf(c.equilibre._epaule))
 	var signe := action in [&"oui",&"rire",&"ecoute",&"sourire"]

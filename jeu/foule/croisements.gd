@@ -88,9 +88,32 @@ static func retenir(p: PassantFoule, avant: Vector3, pousse: bool) -> void:
 		p.sol_ecart = INF
 	elif p.sol_ecart == INF:
 		p.sol_ecart = avant.y
-	if p.global_position.y > minf(avant.y + 0.045, p.sol_ecart + 0.12):
+	if p.global_position.y > minf(avant.y + 0.045, p.sol_ecart + 0.12) or _traverse(p,avant):
 		p.global_position = avant
 		p.velocity = Vector3.ZERO
+
+# La récupération sur un obstacle peut repousser un marcheur jusque
+# dans son voisin. Ne valider que le trajet réellement libre, même loin.
+const DIAMETRE := 2.*(preload("res://foule/rues.gd").RAYON+.02)
+static func _traverse(p: PassantFoule,avant: Vector3) -> bool:
+	var foule:=p.get_parent() as Foule
+	if not foule: return false
+	var fin:=p.global_position
+	var pas:=(fin-avant)*Vector3(1,0,1)
+	var longueur2:=pas.length_squared()
+	if longueur2<.000001: return false
+	for g in foule.gens:
+		if p==g or not g.visible: continue
+		var d:=g.global_position-avant
+		if (longueur2<.16 and d.length_squared()>2.) or absf(d.y)>1.: continue
+		d.y=0.
+		var projection:=pas.dot(d)
+		if projection<=0.: continue
+		if projection>=longueur2:
+			if (d-pas).length_squared()<DIAMETRE*DIAMETRE-.0001: return true
+		elif d.length_squared()-projection*projection/longueur2<DIAMETRE*DIAMETRE-.0001:
+			return true
+	return false
 
 static func rattraper(p: PassantFoule, dt: float) -> bool:
 	var avant := p.global_position

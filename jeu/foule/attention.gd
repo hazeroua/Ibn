@@ -159,9 +159,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 	var eau := ici.distance_squared_to(BASSIN)
 	if eau < 12.96 and p.etat != Etat.MARCHE and p.to_local(BASSIN).z < 0:
 		p.voir(BASSIN + Vector3.UP * 0.72, 1.96)
-		var remplir := p.geste.dernier != &"puiser" and (p.profil == &"porteuse" or randf() < 0.57)
-		var nom := &"puiser" if remplir else &"fraicheur"
-		p.geste.jouer(nom, randf_range(2.4, 3.6), 2)
+		if p.geste._charge==&"seau": p.geste.jouer(&"puiser",randf_range(2.4,3.6),2)
 		l.delai += 2.6
 		return
 	if Heure.est_nuit() or Heure.heure >= 18.2:
@@ -180,7 +178,6 @@ func observer(f: Foule, p: PassantFoule) -> void:
 		l.delai += 3.4
 	if not voisin and p.etat==Etat.PAUSE and randf()<0.43:
 		p.poser(&"attendre")
-		p.geste.jouer(&"front",randf_range(1.3,2.1),1)
 	elif voisin and p.etat!=Etat.MARCHE:
 		p.voir(voisin.tete(), 0.74)
 	elif p.etat == Etat.FLANEUR:
@@ -191,7 +188,7 @@ func observer(f: Foule, p: PassantFoule) -> void:
 		p.voir(ici - p.global_basis.z * 3 + p.global_basis.x * randf_range(-1.7, 1.7) + Vector3.UP * 1.35, 1.36)
 
 func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
-	if p.sans_but or g.sans_but or (g.lien.tache and g.etat!=Etat.VENDEUR) or g.lien.partenaire or g.s_ecarte() or g.lien.occupation > 0 or g.rentre or g.lien.suivi > 0:
+	if p.sortie.autre or g.sortie.autre or p.sans_but or g.sans_but or (g.lien.tache and g.etat!=Etat.VENDEUR) or g.lien.partenaire or g.s_ecarte() or g.lien.occupation > 0 or g.rentre or g.lien.suivi > 0:
 		return false
 	var etal := g.etat == Etat.VENDEUR
 	if not etal and g.etat != Etat.MARCHE and g.etat != Etat.PAUSE:
@@ -212,8 +209,8 @@ func _rencontre(f: Foule, p: PassantFoule, g: PassantFoule, d: float) -> bool:
 		scene = Rencontre.DUO
 	elif etal:
 		scene = Rencontre.MARCHANDER
-	elif g.geste._charge==&"panier":
-		scene = Rencontre.AIDER
+	elif g.geste._charge==&"panier" or p.geste._charge==&"panier":
+		scene = Rencontre.SALUER
 	elif randf()<0.27:
 		scene = Rencontre.MONTRER
 	if not duo:

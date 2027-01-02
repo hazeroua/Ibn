@@ -6,6 +6,7 @@ var index := -1
 var force := 0.
 var _reste := 0.
 var _attente := 0.
+var _appui := Vector3.ZERO
 var _cote := 1
 var _phase := 0
 var _en_cours := false
@@ -24,7 +25,7 @@ func _choix(p: PassantFoule) -> int:
 	var foule := p.get_parent() as Foule
 	if foule:
 		for autre in foule.gens:
-			if autre.visible and autre!=p and autre.geste.repos.index>=0 and autre.position.distance_squared_to(p.position)<25.:
+			if autre.visible and autre!=p and autre.geste.repos.index>=0 and autre.position.distance_squared_to(p.position)<36.:
 				pris |= 1<<autre.geste.repos.index
 	var preferer := (p.numero*3+_phase*5)%8
 	if _phase%3==0:
@@ -43,6 +44,7 @@ func _choix(p: PassantFoule) -> int:
 	return preferer
 
 func changer(p: PassantFoule,n: int,direct: bool) -> void:
+	_appui=p.position
 	_cote = -_cote if index>=0 else (1 if p.numero%2 else -1)
 	index=n
 	_phase+=1
@@ -64,7 +66,9 @@ func main_posee(_sens: int) -> int:
 
 func avancer(p: PassantFoule, libre: bool, dt: float) -> void:
 	var c := p.corps
-	var arret := c._avant<.12 or (p.etat==PassantFoule.Etat.MARCHE and p._coince>.32 and p.velocity.length_squared()<.04)
+	# Un corps lointain peut ne pas avoir relu son clip de marche.
+	var arret := (p.velocity*Vector3(1,0,1)).length_squared()<.0144 and (c._avant<.12 or p._coince>.32)
+	if index>=0 and _appui.distance_squared_to(p.position)>.25: annuler(c)
 	if libre and arret and not p.assis and not c.get_meta(&"accroupi",false) and not c.rang and c.equilibre._impact<=0 and c.equilibre._reprise<=0:
 		_attente += dt
 		_reste -= dt
