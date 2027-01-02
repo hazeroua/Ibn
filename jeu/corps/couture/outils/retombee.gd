@@ -4,14 +4,14 @@ const Couture := preload("res://corps/couture/personne.gd")
 const Plis := Couture.Plis
 const ATTENDUS := {
 	"ferme":["capuche","revers D","revers G"],"cavalier":["capuche","revers D","revers G"],
-	"ouvert":["revers D","revers G"],"rejete":["revers G"],
+	"ouvert":["revers D","revers G"],
 	"voile":["voile","retour"],"haik":["voile","retour"],"foulard":["voile","retour"],
 	"capuchon":["capuchon"],"tablier":["tablier"],"cuir":["tablier"],
 	"gilet":["gilet_dos","gilet_g","gilet_d"]
 }
 var foulees := "--foulees" in OS.get_cmdline_user_args()
 var dt := 1./60. if foulees else 1./30.
-const CAPES := ["cavalier","ouvert","ferme","rejete"]
+const CAPES := ["cavalier","ouvert","ferme"]
 const ETATS := ["repos","marche","course","arret","tour","saut","selle","banc","tailleur","regard"]
 var erreurs := {}
 var total := 0
@@ -47,7 +47,7 @@ func _jouer() -> void:
 	if not foulees and "--seul" not in OS.get_cmdline_user_args():
 		for nom in Couture._simples:
 			await _defiler(nom,true)
-		if profils<21: erreurs["tenues absentes"]=profils
+		if profils!=20: erreurs["tenues absentes"]=profils
 		_rue()
 	if not en_vol.is_empty(): erreurs["sans retour"]=en_vol
 	for e in erreurs:
@@ -69,13 +69,13 @@ func _rue() -> void:
 		var c := Couture.passant(i,options)
 		var coupe: String=c.get_meta("dessus")
 		var m := (c.get_node(^"Squelette/Chair") as MeshInstance3D).mesh
-		if m.get_surface_count()==0 or (m.get_meta(&"port") in CAPES)!=manteau:
+		if m.get_meta(&"port")=="rejete" or m.get_surface_count()==0 or (m.get_meta(&"port") in CAPES)!=manteau:
 			erreurs["tenue de rue "+str(i)]=coupe
 		if coupe!="":
 			if vus.has(coupe) or coupe=="heros": erreurs["doublon"]=coupe
 			vus[coupe]=true
 		c.free()
-	if vus.size()<4 or vus.size()*6>Foule.RESERVE: erreurs["fréquence"]=vus
+	if vus.size()!=3 or not vus.has_all(["ancien","marchand","paysan_berger"]): erreurs["fréquence"]=vus
 	print("TEST réserve ",Foule.RESERVE," ",vus)
 
 func _defiler(nom: String,simple := false,phase := .23) -> void:
@@ -88,6 +88,7 @@ func _defiler(nom: String,simple := false,phase := .23) -> void:
 	var s := c.squelette
 	var p := s.get_node(^"Pans") as Plis
 	var port: String=p.niveaux[0].get_meta("port")
+	if port=="rejete": erreurs["étole portée"]=nom
 	var lots := []
 	for i in 4:
 		var lot := _reperer(p.niveaux[2*i+1],port)

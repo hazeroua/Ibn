@@ -8,6 +8,9 @@ const DOSSIER := "res://corps/couture/"
 
 const SECONDE := {"marchand":"marchand_ville","porteur":"porteur_marche","porteuse":"porteuse_simple",
 		"paysan":"paysan_berger","apprenti":"apprenti_atelier"}
+# Garder les rangs de tirage des autres habits.
+const DESSUS_RUE := {&"ancien":0,&"marchand":2,&"paysan":3}
+const DESSUS_TIRAGE := {"marchand":0,"ancien":1,"paysan":3}
 const BAINS := ["924333","aa814a","794532","365773","67704c","bdab84","713945",
 		"bcb39e","345856","81533b","ab7859","496582","866440","828769","d3c4a4"]
 const CAPES := ["65392c","79433a","815432","544441","50593c","643540","9a744e","554436"]
@@ -49,7 +52,11 @@ static func precharger() -> void:
 			for autre: ArrayMesh in peau.get_meta(&"variantes"):
 				portraits.append(_sans_dessus(autre,robes))
 			ville.set_meta(&"variantes",portraits)
-			_simples[nom]=ville
+			# La robe seule devient la référence, même pour les costumes imposés.
+			if peau.get_meta(&"port")=="rejete":
+				_collection[nom]=ville
+			else:
+				_simples[nom]=ville
 			_valeur(robes[0])
 		var mat := (peau.get_meta(&"niveaux")[0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
 		mat.set_shader_parameter(&"armures",fils)
@@ -77,12 +84,12 @@ static func _sans_dessus(peau: ArrayMesh,robes: Array) -> ArrayMesh:
 	simple.set_meta(&"niveaux",suite)
 	return simple
 
-## Identités distinctes pour les quatre dessus de la réserve. Les orants
+## Identités distinctes pour les trois dessus de la réserve. Les orants
 ## supplémentaires portent la robe seule. Les costumes du récit sont imposés.
 static func tenue_de_rue(profils: Array,i: int,metiers: Array) -> Dictionary:
 	var profil: StringName=profils[i]
 	var variante := profils.slice(0,i).count(profil)
-	var dessus := variante==[&"ancien",&"lettre",&"marchand",&"paysan"].find(profil)
+	var dessus := variante==int(DESSUS_RUE.get(profil,-1))
 	var options := {"profil":profil,"variante":variante,"dessus":dessus}
 	if i<metiers.size():
 		options["metier"]=metiers[i]
@@ -93,7 +100,7 @@ static func _dessus(nom: String,graine: int,options: Dictionary) -> bool:
 	if options.has("tenue"):
 		return str(options.tenue)=="burnous" or options.has("manteau")
 	if options.has("age"): return false
-	var rang := ["marchand","ancien","lettre","paysan"].find(nom)
+	var rang := int(DESSUS_TIRAGE.get(nom,-1))
 	return rang>=0 and posmod(graine,6)==rang
 
 static func _coupe(nom: String,graine: int,options: Dictionary) -> String:
