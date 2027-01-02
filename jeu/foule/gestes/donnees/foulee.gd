@@ -15,7 +15,7 @@ static func _arbre(source: AnimationNodeBlendTree) -> AnimationNodeBlendTree:
 	var x := t.get_node(&"etat") as AnimationNodeTransition
 	assert(x!=source.get_node(&"etat"))
 	var debut := x.input_count
-	x.input_count=debut+ETATS.size()
+	x.input_count=debut+ETATS.size()+1
 	x.xfade_time=.32
 	for i in ETATS.size():
 		var n: StringName=ETATS[i]
@@ -28,6 +28,21 @@ static func _arbre(source: AnimationNodeBlendTree) -> AnimationNodeBlendTree:
 		x.set_input_name(debut+i,n)
 		x.set_input_reset(debut+i,true)
 		t.connect_node(&"etat",debut+i,n)
+	# Deux prises existantes. Seul le porteur règle la durée du fondu.
+	var halte:=AnimationNodeBlend2.new()
+	var debout:=AnimationNodeAnimation.new()
+	debout.animation=&"corps/attendre"
+	var bas:=AnimationNodeAnimation.new()
+	bas.animation=&"corps/bas"
+	t.add_node(&"halte",halte)
+	t.add_node(&"halte_debout",debout)
+	t.add_node(&"halte_bas",bas)
+	t.add_node(&"halte_prise",AnimationNodeTimeSeek.new())
+	t.connect_node(&"halte_prise",0,&"halte_bas")
+	t.connect_node(&"halte",0,&"halte_debout")
+	t.connect_node(&"halte",1,&"halte_prise")
+	x.set_input_name(x.input_count-1,&"halte")
+	t.connect_node(&"etat",x.input_count-1,&"halte")
 	arbres[source]=t
 	return t
 

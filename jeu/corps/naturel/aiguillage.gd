@@ -35,21 +35,33 @@ func _exercer() -> void:
 		if etat==&"assis_siege" and lu!=&"assis_siege": erreurs+=1
 		if etat in [&"parler",&"vendre"] and (lu in [&"parler",&"vendre"] or c.pose!=&"attendre"): erreurs+=1
 	p.etat=PassantFoule.Etat.PAUSE
-	p.poser(&"ecouter")
-	p.lien.tache=preload("res://foule/activites.gd").Poste.new()
-	p.lien.tache.seuil=true
+	p.poser(&"attendre")
+	var lieu:=PlaceFoule.new()
+	lieu.reserver_objet(self,&"porteur")
+	p.place=lieu
+	var sol:=StaticBody3D.new()
+	var forme:=CollisionShape3D.new()
+	forme.shape=WorldBoundaryShape3D.new()
+	sol.add_child(forme)
+	add_child(sol)
+	await get_tree().physics_frame
+	var solo:=p.lien.solo
+	solo.depot=lieu.depot
+	solo.objet=&"seau"
+	solo.phase=solo.BOUCLE
 	p.geste.equiper(&"",&"seau")
 	var depot := Vector3.ZERO
 	for k in 162:
-		p.lien.tache.seconde=k/30.
+		solo.temps=k/30.
+		solo.monter_film(p)
 		p.geste.avancer(1./30.)
 		p._immobile(1./30.)
 		await get_tree().process_frame
-		if k==123: depot=p.geste._objet.position
-		if k>123 and not p.geste._objet.position.is_equal_approx(depot): erreurs+=1
-	var fond := p.geste._objet.mesh.get_aabb().position.y
+		if k==123: depot=p.geste._objet.global_position
+		if k>123 and not p.geste._objet.global_position.is_equal_approx(depot): erreurs+=1
+	var fond := p.geste._objet.mesh.get_aabb().position.y*p.geste._objet.global_basis.y.length()
 	print("Seau au seuil, hauteur du fond ",depot.y+fond)
-	if absf(depot.y+fond)>.01: erreurs+=1
+	if not solo.au_sol or absf(depot.y+fond)>.01: erreurs+=1
 	print("Erreurs ",erreurs)
 	get_tree().quit(int(erreurs>0))
 

@@ -53,6 +53,7 @@ static func restaurer(pl: PlaceFoule, d: Dictionary) -> void:
 	pl.metier = d.metier
 
 func poser_ville(f: Foule) -> void:
+	var fontaines:=f.get_tree().get_nodes_in_group(&"fontaine")
 	f._hasard.state = hasard
 	for d in groupes:
 		if d.refusee:
@@ -61,13 +62,27 @@ func poser_ville(f: Foule) -> void:
 		restaurer(pl, d)
 		if not d.repere.is_empty():
 			pl.repere = f.get_parent().get_node_or_null(d.repere) as Node3D
+		if pl.spectateur and pl.postes.size()==1 and not pl.assis[0] and not pl.vendeur:
+			for repere: Node3D in fontaines:
+				var vers:=repere.global_position-pl.postes[0]
+				if vers.length_squared()<13. and vers.normalized().dot(Vector3.FORWARD.rotated(Vector3.UP,pl.caps[0]))>.8:
+					pl.repere=repere
+					pl.reserver_objet(f,&"buveur")
+					break
 		f.places.append(pl)
 	var q := f._quartiers
 	for i in range(q.foyers.size()-1,-1,-1):
 		if i >= voisins.size() or voisins[i].refusee or voisins[i].postes.size() != q.foyers[i].postes.size():
 			q.foyers.remove_at(i)
 		else:
-			restaurer(q.foyers[i], voisins[i])
+			var pl:=q.foyers[i]
+			restaurer(pl, voisins[i])
+			# Les seuils debout retenus pour une halte réservent tout le lieu.
+			if not pl.assis.has(true) and hash(pl.centre)%3==0:
+				pl.reserver_objet(f,&"porteur")
+				pl.postes.resize(1)
+				pl.caps.resize(1)
+				pl.assis.resize(1)
 	f._buts.assign(buts)
 	f._circulation.passages.assign(passages)
 	f._circulation.departs.assign(departs)

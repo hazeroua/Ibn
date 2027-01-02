@@ -183,7 +183,7 @@ func _physics_process(delta: float) -> void:
 			if p.attente <= 0.0:
 				var t := priere.rang_de(p)
 				p.aller_au_rang(t.origin, t.basis.get_euler().y)
-		if p.lien.tache and (_tour+i)%6==0 and p.corps.distance<38:
+		if p.lien.tache and not p.lien.solo.actif() and (_tour+i)%6==0 and p.corps.distance<38:
 			vie.avancer(p,delta*6)
 		p.vivre(delta+_ecoules[i])
 		_ecoules[i] = 0
@@ -402,7 +402,7 @@ func _retirer() -> void:
 	if p.etat == PassantFoule.Etat.FLANEUR and p.place:
 		partants.assign(p.place.gens)
 	for g in partants:
-		if g.protege():
+		if g.protege() or g.lien.solo.actif():
 			return
 		if protege(g.global_position):
 			if part_dehors() < 0.3 or (p.etat==PassantFoule.Etat.VENDEUR and _quota(VENDRE)==0):

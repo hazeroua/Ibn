@@ -73,7 +73,6 @@ func preparer(n: int, options: Dictionary) -> void:
 	corps = preload("res://corps/couture/personne.gd").passant(n, options) as CorpsAnime
 	preload("res://foule/gestes/donnees/foulee.gd").installer(corps)
 	add_child(corps)
-	# Les voisins d'un même groupe échantillonnent leur pose sur des pas différents.
 	corps._tour = n
 	profil = corps.get_meta(&"personne")
 	enfant = profil == &"garcon" or profil == &"fillette"
@@ -120,8 +119,8 @@ func _sur_vitesse_sure(v: Vector3) -> void:
 func protege() -> bool:
 	return appele or etat==Etat.VERS_RANG or etat==Etat.RANG or corps.pose==&"priere" or is_in_group(&"orant")
 func ranger() -> void:
+	lien.solo.interrompre(self)
 	geste.effacer()
-	# Une réapparition immédiate ne doit pas rejouer le geste qui vient de finir.
 	lien.oublier()
 	sortie.annuler()
 	tramer(0.0)
@@ -211,6 +210,7 @@ func _reprendre_pose() -> void:
 	else:
 		poser(&"attendre" if place.spectateur else &"ecouter")
 func marcher_vers(p: Vector3) -> void:
+	lien.solo.interrompre(self)
 	geste.partir()
 	lien.tache = null
 	lien.rompre(false)
@@ -230,6 +230,7 @@ func marcher_vers(p: Vector3) -> void:
 	sans_but = false
 	_partir(p)
 func recueillir() -> void:
+	lien.solo.interrompre(self)
 	_fuite_reste = 0
 	_retard = -1
 	_frein = 0
@@ -276,7 +277,6 @@ func se_mettre_en_rang() -> void:
 	velocity = Vector3.ZERO
 	corps.ne_plus_regarder()
 	poser(&"debout")
-	# Un orant se tait : il ne compte plus dans la rumeur de la foule.
 	remove_from_group(&"passant")
 func quitter_le_rang(p: Vector3) -> void:
 	var salle := salle_locale if local else (get_parent() as Foule).priere
@@ -299,7 +299,7 @@ func poser(nom: StringName) -> void:
 func tete() -> Vector3:
 	return global_position + Vector3.UP * (1.18 if assis else 1.58) * corps.echelle
 func au_loin() -> bool:
-	return not _proche and (etat==Etat.VENDEUR or etat==Etat.FLANEUR or ((etat==Etat.MARCHE or etat==Etat.PAUSE) and not local and corps.distance>18 and not agent.avoidance_enabled)) and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not sortie.autre and not corps.voisin
+	return not lien.solo.actif() and not _proche and (etat==Etat.VENDEUR or etat==Etat.FLANEUR or ((etat==Etat.MARCHE or etat==Etat.PAUSE) and not local and corps.distance>18 and not agent.avoidance_enabled)) and not appele and not _dechu and _fuite_reste<=0 and _retard<0 and corps.equilibre._impact<=0 and not lien.partenaire and not sortie.autre and not corps.voisin
 func vivre(delta: float) -> void:
 	pas_lateral = false
 	var reserve := protege()
@@ -314,6 +314,7 @@ func vivre(delta: float) -> void:
 			_regarde -= delta
 			if _regarde<=0 and not lien.voisin and not lien.partenaire:
 				corps.ne_plus_regarder()
+	if lien.solo.actif() and lien.solo.avancer(self,delta): return
 	lasse -= delta
 	match etat:
 		Etat.VENDEUR:
@@ -380,7 +381,6 @@ func _place_prise() -> bool:
 	return Monde.heros.global_position.distance_squared_to(poste) < 0.36 or (Monde.barq != null and Monde.barq.global_position.distance_squared_to(poste) < 5.0)
 func tramer(fondu: float) -> void:
 	corps._drape.tramer(fondu)
-	# Un outil ne reste pas suspendu quand son porteur masque la caméra.
 	geste._objet.transparency=fondu
 	if geste.pincee: geste.pincee.transparency=fondu
 	if corps._marteau: (corps._marteau.get_child(0) as MeshInstance3D).transparency=fondu
@@ -473,7 +473,6 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		var salle := salle_locale if local else (get_parent() as Foule).priere
 		if salle:
 			v = salle.freiner(global_position,v,6)
-	# Un contact avec le mur indique de quel côté repartir au pas suivant.
 	if is_on_wall() and not esquive:
 		var n := (get_wall_normal()*Cap.PLAN).normalized()
 		if v.dot(n)<0:
@@ -494,8 +493,6 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		corps.equilibre.contacts(corps,self,plan)
 	var reel := (global_position-avant)/delta
 	var trajet := reel*Cap.PLAN
-	# Sur un pavé en pente, la récupération latérale de Jolt peut
-	# dépasser le premier pas. Conserver son avance dans le cap.
 	if etat==Etat.MARCHE and not esquive and not is_on_wall() and is_on_floor() and corps.equilibre._impact<=0:
 		reel = lien.dans_le_cap(self,avant,reel,delta)
 		trajet = reel*Cap.PLAN

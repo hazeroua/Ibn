@@ -5,10 +5,10 @@ const B := preload("res://foule/donnees/boucles.gd")
 const Etat := PassantFoule.Etat
 const OUTILS := B.OUTILS
 const MANUELS := [&"balayer",&"marteler"]
-const SEUILS := [&"porter",&"trier",&"balai",&"boire",&"pain"]
+const SEUILS := [&"porter",&"trier",&"balai",&"pain"]
 const CAMPAGNE := {&"puits":&"eau",&"meules":&"porter",&"four":&"pain",&"banc":&"repos",
 	&"orge":&"trier",&"huile":&"trier",&"veille_four":&"pain",&"veille_cour":&"porter",
-	&"repos":&"boire",&"ombre":&"boire",&"veille_maison":&"porter",&"ruelle":&"porter",
+	&"repos":&"repos",&"ombre":&"repos",&"veille_maison":&"porter",&"ruelle":&"porter",
 	&"conversation":&"trier"}
 
 class Poste:
@@ -20,8 +20,6 @@ class Poste:
 	var fini := false
 	var cap := 0.0
 	var texte := ""
-	var seuil := false
-	var marche := false
 	var cadence := 1.0
 
 var foule: Foule
@@ -30,7 +28,7 @@ var postes: Dictionary[PlaceFoule,Array] = {}
 func disposer(f: Foule) -> void:
 	foule = f
 	for pl in f.places:
-		_inscrire(pl,pl.metier,false,f.attention.BASSIN)
+		_inscrire(pl,pl.metier)
 	for pl in f._quartiers.foyers:
 		_inscrire(pl,&"")
 	for lieu in f.hameaux.lieux:
@@ -38,18 +36,18 @@ func disposer(f: Foule) -> void:
 			if poste.chemin.is_empty():
 				_inscrire(poste.place,CAMPAGNE.get(poste.options[&"nom"],&"trier"),true)
 
-func _inscrire(pl: PlaceFoule, type: StringName, village := false, bassin := Vector3.INF) -> void:
+func _inscrire(pl: PlaceFoule, type: StringName, village := false) -> void:
 	var liste: Array[Poste] = []
 	var cle := hash(pl.centre)
 	var principal := type
-	if pl.vendeur:
+	if pl.role!=&"":
+		principal=pl.role
+	elif pl.vendeur:
 		principal = OUTILS.get(type,Corps.GESTES.get(type,&"trier"))
 		if principal==&"petrir" or (pl.assis[0] and principal in MANUELS):
 			principal = &"pain" if type==&"pain" else &"trier"
 	elif type==&"":
-		if pl.spectateur and pl.centre.distance_squared_to(bassin)<13:
-			principal = &"eau" if cle%2 else &"boire"
-		elif pl.spectateur and not pl.au_sol:
+		if pl.spectateur and not pl.au_sol:
 			principal = &"porter"
 			# Les places de client sont déjà orientées vers l'étal.
 			var vers := Vector3.FORWARD.rotated(Vector3.UP,pl.caps[0])
@@ -69,20 +67,25 @@ func _inscrire(pl: PlaceFoule, type: StringName, village := false, bassin := Vec
 		var role := principal
 		if pl.assis[i]:
 			if not pl.vendeur:
-				role = &"repos" if i%2==0 else &"boire"
+				role = &"repos"
 		elif i>0:
 			role = &"porter" if role!=&"porter" else &"pain"
-			a.marche = not village and not pl.assis[0]
 		a.boucle = role
-		a.lignes = B.PAS[role]
 		a.objet = B.ACCESSOIRES.get(role,role)
 		if role==&"porter":
-			a.seuil = not a.marche and (village or pl in foule._quartiers.foyers)
-			a.objet = &"seau" if a.seuil else B.MARCHANDISES[(cle+i)%B.MARCHANDISES.size()]
+			a.objet = &"seau" if village else B.MARCHANDISES[(cle+i)%B.MARCHANDISES.size()]
 		liste.append(a)
 	postes[pl] = liste
 
 func disponible(pl: PlaceFoule) -> bool:
+	if pl.depot:
+		# Hors de vue et loin, quelqu'un a ramassé l'objet abandonné.
+		if pl.depot.visible and Monde.heros.global_position.distance_squared_to(pl.centre)>900. and not foule.protege(pl.depot.global_position):
+			pl.depot.visible=false
+		if pl.depot.visible: return false
+		for g in foule.gens:
+			if g.lien.solo.actif() and g.place and g.place.role==pl.role and g.poste.distance_squared_to(pl.centre)<100.:
+				return false
 	if not postes.has(pl):
 		return true
 	var a: Poste = postes[pl][0]
@@ -101,22 +104,33 @@ func occuper(p: PassantFoule, pl: PlaceFoule, i: int, arrive := false) -> void:
 		return
 	var a: Poste = postes[pl][i]
 	var role := a.boucle
+	if pl.role!=&"":
+		if not arrive and (a.objet!=&"seau" or _disponible(p,a.objet)) and p.lien.solo.commencer(p,pl,a.objet):
+			p.lien.tache=a
+		else:
+			if not arrive: p.geste.equiper(&"",&"libre")
+			p.sans_but=true
+		return
 	if p.profil==&"apprenti" and not pl.vendeur and not p.assis and pl in foule._quartiers.foyers and i==0 and B.ouvert(Heure.heure,B.BALAI):
 		role = &"balai"
 	if role==&"balai" and (p.enfant or not B.ouvert(Heure.heure,B.BALAI)):
 		role = &"porter"
 	if role==&"eau" and not p.local and not B.ouvert(Heure.heure,B.EAU):
-		role = &"boire"
+		role = &"trier"
 	if p.enfant and role==&"porter":
-		role = &"boire"
+		role = &"trier"
 	var objet: StringName = a.objet if role==a.boucle else B.ACCESSOIRES[role]
 	if role==&"porter":
 		objet = choisir(p,objet)
-		if objet==&"libre":
-			role = &"trier" if not a.marche else &"boire"
-			objet = B.ACCESSOIRES[role]
+		# Un portage ordinaire rejoint la circulation, sans dépose mimée.
+		p.geste.equiper(&"",objet)
+		p.geste.amorcer()
+		a.fini=true
+		p.lien.tache=a
+		p.sans_but=not p.local
+		return
 	elif marchandise(objet) and not _disponible(p,objet):
-		role = &"boire" if role==&"eau" else &"trier"
+		role = &"trier"
 		objet = B.ACCESSOIRES[role]
 	a.lignes = B.PAS[role]
 	a.ligne = -1
@@ -124,7 +138,7 @@ func occuper(p: PassantFoule, pl: PlaceFoule, i: int, arrive := false) -> void:
 	a.cadence = randf_range(.91,1.08)
 	# Un arrivant commence au début. Hors champ on surprend la scène en cours.
 	a.seconde = 0 if arrive else randf_range(0.0, float(a.lignes[-1][0])*.94)
-	if a.marche or (Heure.heure>=19.2 and not p.local and not p.assis):
+	if Heure.heure>=19.2 and not p.local and not p.assis:
 		a.seconde = float(a.lignes[-1][0])-randf_range(.2,2.4)
 	if role==&"marteler":
 		p.corps.travail = role
@@ -145,7 +159,7 @@ func avancer(p: PassantFoule, dt: float) -> void:
 	var a: Poste = p.lien.tache
 	if p.corps._etat in MANUELS and not p.geste.importance and not p.protege():
 		p.poser(&"ecouter")
-	if a.fini or p.protege() or p.s_ecarte() or p.corps.equilibre._impact>0 or p.lien.partenaire or p.geste.importance>=4:
+	if p.lien.solo.actif() or a.fini or p.protege() or p.s_ecarte() or p.corps.equilibre._impact>0 or p.lien.partenaire or p.geste.importance>=4:
 		return
 	a.seconde += dt*a.cadence
 	if a.ligne>=0 and a.seconde < a.lignes[a.ligne+1][0]:

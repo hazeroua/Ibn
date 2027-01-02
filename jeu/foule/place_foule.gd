@@ -3,6 +3,9 @@ extends RefCounted
 ## Une place à occuper : un étal et son vendeur, un seuil, une halte ou un banc.
 
 var repere: Node3D
+var role: StringName
+var depot: MeshInstance3D
+var sonde: RayCast3D
 var vendeur := false
 var entree := false
 var spectateur := false
@@ -16,6 +19,22 @@ var gens: Array[PassantFoule] = []
 var distance := INF
 ## Aucune place saine ici : on n'y revient pas.
 var refusee := false
+
+func reserver_objet(parent: Node,qui: StringName) -> void:
+	role=qui
+	depot=MeshInstance3D.new()
+	depot.visible=false
+	parent.add_child(depot)
+	sonde=RayCast3D.new()
+	sonde.enabled=false
+	sonde.collision_mask=Monde.COUCHE_DECOR
+	sonde.target_position=Vector3.DOWN*1.1
+	parent.add_child(sonde)
+
+func hauteur(q: Vector3) -> float:
+	sonde.global_position=q+Vector3.UP*.46
+	sonde.force_raycast_update()
+	return sonde.get_collision_point().y if sonde.is_colliding() else INF
 
 static func etal(n: Node3D) -> PlaceFoule:
 	var p := PlaceFoule.new()

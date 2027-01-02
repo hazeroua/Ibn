@@ -43,9 +43,6 @@ func _lecture() -> void:
 	salut.appliquer(c,pans.niveau)
 	bas=c.get_meta(&"accroupi",false) and c.pose!=&"priere"
 	var p := pans.passant
-	if p and p.geste._charge==&"seau" and p.lien.tache and p.lien.tache.seuil and not p.assis and not c.rang and p.etat!=PassantFoule.Etat.MARCHE:
-		var sec: float=p.lien.tache.seconde
-		bas=bas or (sec>2.42 and sec<3.36) or (sec>16.53 and sec<17.52)
 	var etat := &"bas" if bas else c._etat
 	if c.pose==&"assis_siege" and pans.passant:
 		var g := pans.passant.geste
@@ -54,6 +51,7 @@ func _lecture() -> void:
 	if etat!=_precedent or (bas and c.arbre.get("parameters/etat/current_state")!=&"bas"):
 		if etat in [&"bas",&"dialogue_assis"] or _precedent in [&"bas",&"dialogue_assis"]: c.arbre.set(c.P_ETAT,etat)
 		_precedent=etat
+	if p and p.lien.solo.bas(): bas=true
 	if bas or (plie>.001 and c.pose not in [&"assis",&"priere",&"assis_siege"]):
 		# La trajectoire du talon décrit un arc pendant le fondu.
 		var s := c.squelette

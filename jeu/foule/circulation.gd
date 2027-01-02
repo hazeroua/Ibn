@@ -251,7 +251,7 @@ func arriver(f: Foule,p: PassantFoule) -> bool:
 		if p.position.distance_squared_to(pl.centre)>.86 or not f.vie.disponible(pl):
 			continue
 		var a: Object = f.vie.postes[pl][0]
-		if a.objet!=p.geste._charge:
+		if pl.depot or a.objet!=p.geste._charge:
 			continue
 		p.tenir(pl,p.position,pl.caps[0],false,true)
 		pl.gens.append(p)

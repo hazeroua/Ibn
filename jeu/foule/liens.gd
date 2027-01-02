@@ -4,6 +4,7 @@ const SALUT := [&"coeur", &"bonjour", &"oui"]
 const HEURT := [&"refuse", &"proteste", &"surpris"]
 enum Rencontre { SALUER, BAVARDER, RIRE, MARCHANDER, DUO, MONTRER }
 const Vie := preload("res://foule/activites.gd")
+var solo := preload("res://foule/solo.gd").new()
 var tache: Vie.Poste
 var scene := -1
 var precedent := -1

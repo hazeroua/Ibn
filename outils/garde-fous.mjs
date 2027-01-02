@@ -32,6 +32,7 @@ const executable = fs.existsSync(moteur) && fs.readdirSync(moteur).find(f => /^G
 const fichiers = [
   ['verifier', 'outils/verifier.gd', /verifier : [1-9]\d* fichiers, 0 erreurs/],
   ['balade', 'faune/outils/balade.tscn', /essai : tout passe/],
+  ['scenes', 'foule/outils/scenes.tscn', /VERDICT scènes OK/],
   ['gens', 'foule/outils/gens.tscn', /VERDICT gens OK/],
   ['aiguillage', 'corps/naturel/aiguillage.tscn', /Erreurs 0\b/],
   ['gestes', 'foule/outils/essai_gestes.tscn', /VERDICT essai_gestes .* 0 raté\(s\), 0 sans objet/],
@@ -125,9 +126,17 @@ async function lancer(programme,args,nom,secondes) {
   if (godot) args = ['--path',jeu,'--log-file',journal,...args]
   const env = {...process.env, APPDATA:dossier, LOCALAPPDATA:dossier, TEMP:dossier, TMP:dossier,
     XDG_DATA_HOME:dossier, XDG_CACHE_HOME:dossier, VUES:dossier}
-  const enfant = spawn(programme,args,{cwd:base,windowsHide:true,env,stdio:['ignore','pipe','pipe']})
+  // Sous Windows les tubes anonymes peuvent être refusés avant le lancement.
+  const sortie = path.join(dossier,'console.log')
+  const fd = process.platform==='win32' ? fs.openSync(sortie,'w') : null
+  let enfant
+  try {
+    enfant = spawn(programme,args,{cwd:base,windowsHide:true,env,stdio:['ignore',fd??'pipe',fd??'pipe']})
+  } finally {
+    if (fd!==null) fs.closeSync(fd)
+  }
   let texte = '', delai = false
-  for (const flux of [enfant.stdout,enfant.stderr]) {
+  for (const flux of [enfant.stdout,enfant.stderr].filter(Boolean)) {
     flux.setEncoding('utf8')
     flux.on('data',s => { texte += s })
   }
@@ -136,6 +145,7 @@ async function lancer(programme,args,nom,secondes) {
     enfant.on('error',non)
     enfant.on('close',ok)
   }).finally(() => clearTimeout(minuterie))
+  if (fd!==null) texte = lire(sortie)
   if (godot && existe(journal) && !texte.includes('Godot Engine')) texte += '\n'+lire(journal)
   const traces = path.join(revue,'controles')
   fs.mkdirSync(traces,{recursive:true})
@@ -273,7 +283,7 @@ async function verifier() {
   await essayer(parNom('verifier'))
   await groupe([
     ['balade','village','pieds'].filter(voulu).map(parNom),
-    ['gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
+    ['scenes','gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
     fichiers.slice(obligatoires).filter(f => voulu(f[0]))
   ])
   if (voulu('apparitions')) await essayer(parNom('apparitions'))

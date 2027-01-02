@@ -15,8 +15,8 @@ const FRAIS := [6.8,13,15,20.6]
 const JOUR := [6.4,20.2]
 const MARCHANDISES := [&"jarre",&"cabas",&"fagot",&"ballot",&"outre",&"tapis",&"seau",&"sac",&"paquet",&"pain"]
 const ACCESSOIRES := {
-	&"eau":&"seau", &"balai":&"balai", &"trier":&"legume", &"boire":&"gobelet",
-	&"repos":&"livre", &"drap":&"plier", &"porter":&"panier", &"pain":&"pain"}
+	&"eau":&"seau", &"balai":&"balai", &"trier":&"legume", &"buveur":&"gobelet",
+	&"repos":&"livre", &"drap":&"plier", &"porteur":&"seau", &"porter":&"panier", &"pain":&"pain"}
 const PAS := {
 	&"eau":[[0,&"puiser",5.2],[6,&"charger",2.5],[13,&"puiser",5.8],[20,&"charger",3.1],[25]],
 	&"balai":[[0,&"balayer",7.6],[8.6,&"front",2.2],[12,&"balayer",5.7],[19,&"souffler",2.1],[23,&"balayer",3.8],[29]],
@@ -26,8 +26,6 @@ const PAS := {
 	&"plier":[[0,&"plier",5.6],[6.2,&"examiner",1.8],[8.6,&"ranger",4.6],[14,&"plier",4.6],[19.4,&"ranger",4.1],[24]],
 	&"tisser":[[0,&"tisser",5.5],[7,&"examiner",2],[10,&"tisser",6],[17,&"ranger",3.7],[22]],
 	&"trier":[[0,&"nettoyer",4.3],[5,&"ranger",3.2],[9.8,&"nettoyer",5],[16,&"souffler",2.2],[20,&"charger",3],[24]],
-	&"porter":[[0,&"poser",4.4],[6,&"souffler",3.1],[11,&"examiner",2.7],[16,&"charger",3.6],[21]],
-	&"boire":[[0,&"boire",3.7],[5,&"souffler",2.3],[9,&"boire",4.4],[15,&"front",2.2],[20]],
 	&"repos":[[0,&"examiner",6],[7,&"ranger",3.4],[11,&"examiner",8],[21,&"souffler",3.2],[26]],
 	&"drap":[[0,&"examiner",3],[4,&"palper",4.4],[12,&"palper",3.9],[17,&"plier",3.5],[22]],
 	&"pain":[[0,&"ranger",4],[5,&"examiner",3],[9,&"ranger",4],[14,&"souffler",2.2],[18,&"charger",2.8],[22]],

@@ -299,7 +299,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		prise_vue = _corps.squelette.to_global(fixe.attache().origin)
 
 func _animer() -> void:
-	if _p.protege() or _corps._hors_champ: return
+	if _p.protege() or (_corps._hors_champ and not _p.lien.solo.actif()): return
 	if not importance and not _accessoire and _corps.equilibre._impact<=0 and _corps.equilibre._epaule==0: return
 	applique=serie
 	var ombre := _accessoire and _corps.distance<(8.5 if _ombre else 7.5) and Reglages.qualite>=1
