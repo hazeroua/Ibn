@@ -1,6 +1,7 @@
 extends SkeletonModifier3D
 ## Priorités sociales, objets et regard. Les poses viennent de l'arbre.
 const Actions := preload("res://corps/naturel/actions.gd")
+const Acteur := preload("res://corps/naturel/acteur.gd")
 const Relais := preload("res://corps/naturel/relais.gd")
 const Objets := preload("res://foule/gestes/objets.gd")
 const Style := preload("res://foule/gestes/maintien.gd")
@@ -300,6 +301,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 func _animer() -> void:
 	if _p.protege() or (_corps._hors_champ and not _p.lien.solo.actif()): return
+	if _corps._niveau==0 and _corps._marche>.01 and _corps.pose==&"debout" and _corps._vitesse<2. and not _p.lien.solo.actif():
+		for main: Actions.Prise in [fixe,libre]:
+			if _accessoire and (_deux or main==fixe): continue
+			Acteur.balancer(_corps.squelette,main.bras,main.cote,_corps._marche,style.ampleur)
 	if not importance and not _accessoire and _corps.equilibre._impact<=0 and _corps.equilibre._epaule==0: return
 	applique=serie
 	var ombre := _accessoire and _corps.distance<(8.5 if _ombre else 7.5) and Reglages.qualite>=1

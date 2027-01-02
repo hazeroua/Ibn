@@ -5,7 +5,6 @@ extends RefCounted
 const Locaux := preload("res://corps/naturel/locaux.res")
 const Limites := preload("res://corps/naturel/limites.gd")
 const Porter := preload("res://corps/naturel/charge.gd")
-const Gorgee := preload("res://corps/naturel/gorgee.gd")
 const Transport := &"Walk_Carry_Loop"
 const LEGERS := [&"legume",&"gobelet",&"livre",&"paquet",&"sacoche",&"chapelet",&"cabas",&"outre",&"seau"]
 const DEUX := [&"panier",&"enfant",&"plier",&"pain",&"balai",&"ballot"]
@@ -91,19 +90,8 @@ static func jouer(p: PassantFoule,proche: bool) -> void:
 	if g.retrait>0: poids*=smoothstep(0.,.3,g.retrait)
 	var solo:=p.lien.solo
 	var marche := p.etat==PassantFoule.Etat.MARCHE or solo.marche()
-	if solo.actif() and charge==&"seau":
-		_porteur(p,proche)
-		return
-	if solo.actif() and charge==&"gobelet":
-		appliquer(s,Locaux.get_animation(&"gobelet_"),0.,sens<0,1.,proche)
-		if solo.pas>0.:
-			appliquer(s,Locaux.get_animation(&"gobelet_pas"),c._cycle,sens<0,solo.pas,proche)
-		if not marche:
-			var u:=clampf((solo.temps-.5)/4.,0.,1.)
-			var film:=Locaux.get_animation(&"gobelet_boire")
-			var lever:=smoothstep(0.,.15,u)*smoothstep(1.,.85,u)
-			appliquer(s,film,u,sens<0,lever,proche)
-		Gorgee.placer(p)
+	if solo.actif():
+		solo.acteur.jouer(p)
 		return
 	var choc := maxf(c.equilibre.choc,absf(c.equilibre._epaule))
 	var signe := action in [&"oui",&"rire",&"ecoute",&"sourire"]
@@ -211,33 +199,3 @@ static func _placer(p: PassantFoule,nom: StringName,t: float,poids: float) -> vo
 		&"paquet":
 			b=main.basis*Basis.from_euler(Vector3(1.49,sens*.042,0)).transposed()
 	g._objet.transform=Transform3D(b,centre)
-
-static func _porteur(p: PassantFoule,proche: bool) -> void:
-	var solo:=p.lien.solo
-	var s:=p.corps.squelette
-	var miroir:=p.geste.fixe.cote<0
-	var sec:=solo.temps
-	var prise:=1.-smoothstep(solo.touche,solo.touche+.46,sec)+smoothstep(16.1,16.9,sec) if solo.au_sol else 1.
-	if prise>0.:
-		appliquer(s,Locaux.get_animation(&"seau_"),0.,miroir,prise,proche)
-		if solo.pas>0.: appliquer(s,Locaux.get_animation(&"seau_pas"),p.corps._cycle,miroir,solo.pas,proche)
-		if not solo.marche():
-			var baisse:=smoothstep(.65,2.4,sec)*smoothstep(19.5,17.55,sec)
-			appliquer(s,Locaux.get_animation(&"seau_puiser"),solo.film_anse(),miroir,prise*baisse,proche)
-	elif sec>5. and sec<8.:
-		var u:=(sec-5.)/3.
-		var souffle:=smoothstep(0.,.26,u)*smoothstep(1.,.64,u)
-		appliquer(s,Locaux.get_animation(&"_souffle"),u,not miroir,souffle,proche)
-		appliquer(s,Locaux.get_animation(&"_coeur"),u,not miroir,souffle,proche)
-	elif sec>9. and sec<12.:
-		var u:=(sec-9.)/3.
-		# La main ouverte du film de repos sur le lever du bras du buveur.
-		appliquer(s,Locaux.get_animation(&"_front"),u,not miroir,smoothstep(0.,.18,u)*smoothstep(1.,.82,u),proche)
-		var lever:=smoothstep(.1,.34,u)*smoothstep(.86,.64,u)
-		appliquer(s,Locaux.get_animation(&"_coeur"),u,not miroir,lever*smoothstep(.22,.62,u),proche)
-		appliquer(s,Locaux.get_animation(&"gobelet_boire"),lerpf(.28,.65,u),miroir,lever,proche,true)
-	if solo.au_sol:
-		solo.contact(p)
-		if solo.au_sol: return
-	_placer(p,&"seau",0.,1.)
-	if not solo.repris: solo.contact(p)

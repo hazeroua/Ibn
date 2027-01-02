@@ -51,7 +51,11 @@ func _lecture() -> void:
 	if etat!=_precedent or (bas and c.arbre.get("parameters/etat/current_state")!=&"bas"):
 		if etat in [&"bas",&"dialogue_assis"] or _precedent in [&"bas",&"dialogue_assis"]: c.arbre.set(c.P_ETAT,etat)
 		_precedent=etat
-	if p and p.lien.solo.bas(): bas=true
+	if p and p.lien.solo.actif() and not p.lien.solo.marche():
+		# L'acteur place lui-même ses semelles (naturel/acteur.gd).
+		c._pieds.active=false
+		c._jambes.active=false
+		c._redresser.active=false
 	if bas or (plie>.001 and c.pose not in [&"assis",&"priere",&"assis_siege"]):
 		# La trajectoire du talon décrit un arc pendant le fondu.
 		var s := c.squelette

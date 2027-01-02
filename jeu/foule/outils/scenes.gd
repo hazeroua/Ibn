@@ -1,6 +1,6 @@
 extends Node3D
 ## Traversée complète sur un sol connu, avec le corps habillé du jeu.
-const Gorgee := preload("res://corps/naturel/gorgee.gd")
+const Gorgee := preload("res://corps/naturel/acteur.gd")
 const Couture := preload("res://corps/couture/personne.gd")
 var dt := .05
 class Averse extends Node:
@@ -190,7 +190,7 @@ func _essai(objet: StringName,cause: int,en_main:=false) -> void:
 			p.corps.partage=false
 			camera.look_at_from_position(Vector3(.15,1.22,-3.6),Vector3.UP)
 			bien.visible=true
-		if cause>0 and cause<5 and not coupe and scene.phase==scene.BOUCLE and scene.temps>2. and (objet==&"gobelet" or en_main or scene.au_sol):
+		if cause>0 and cause<5 and not coupe and scene.phase==scene.BOUCLE and scene.temps>1.2 and (objet==&"gobelet" or en_main or scene.au_sol):
 			coupe=true
 			match cause:
 				1: p.corps.equilibre._impact=.25
@@ -243,10 +243,10 @@ func _essai(objet: StringName,cause: int,en_main:=false) -> void:
 		if objet==&"gobelet" and scene.actif():
 			# On boit par la bouche, et rien ne se renverse avant.
 			var t: float=0. if scene.marche() else scene.temps
-			if t>2.5 and t<2.8:
+			if t>3.3 and t<3.7:
 				ecart_levre=maxf(ecart_levre,levre)
 				if levre>.02 or pente<.6: erreurs+=1
-			elif (t<1.9 or t>3.4) and pente>.2: erreurs+=1
+			elif (t<1.5 or t>4.4) and pente>.2: erreurs+=1
 		if scene.phase==scene.BOUCLE and prise.y>1.41*p.corps.echelle: leve=true
 		if leve and scene.phase==scene.FIN and prise.y<1.17*p.corps.echelle: repose=true
 		if scene.phase==scene.LIBRE: break

@@ -2,7 +2,7 @@ extends RefCounted
 ## Une place déjà réservée par la foule, un seul figurant. L'horloge
 ## appartient au passant et continue quand la caméra tourne.
 enum { LIBRE, ENTREE, BOUCLE, FIN, SORTIE }
-const Films := preload("res://corps/naturel/locaux.res")
+const Partition := preload("res://corps/naturel/partitions.gd")
 const Objets := preload("res://foule/gestes/objets.gd")
 var phase := LIBRE
 var objet: StringName
@@ -14,12 +14,12 @@ var au_sol := false
 var anse:=Transform3D.IDENTITY
 var sol:=0.
 var repris:=false
-var instant:=0.
-var touche:=0.
+var acteur := preload("res://corps/naturel/acteur.gd").new()
 var depot: MeshInstance3D
 var pluie: Node
-const GOBELET := [&"gobelet_", &"gobelet_pas", &"gobelet_boire"]
-const SEAU := [&"seau_", &"seau_pas", &"seau_puiser", &"_souffle", &"_coeur", &"_front", &"gobelet_boire"]
+
+func duree() -> float:
+	return Partition.SEAU_FIN if objet==&"seau" else Partition.GOBELET_FIN
 
 func actif() -> bool:
 	return phase!=LIBRE
@@ -57,12 +57,10 @@ func commencer(p: PassantFoule,lieu: PlaceFoule,bien: StringName) -> bool:
 	if lieu.gens.size()!=1 or lieu.gens[0]!=p: return false
 	if bien!=&"gobelet" and bien!=&"seau": return false
 	if (bien==&"seau" and lieu.role!=&"porteur") or (bien==&"gobelet" and lieu.role!=&"buveur"): return false
-	for film: StringName in (SEAU if bien==&"seau" else GOBELET):
-		if not Films.has_animation(film): return false
 	sol=lieu.hauteur(p.poste)
 	if absf(sol-p.poste.y)>.12: return false
 	if bien==&"seau":
-		var support:=p.poste+p.basis*Vector3(.28*p.geste.style.cote,0.,.53)*p.corps.echelle
+		var support:=p.poste+p.basis*Vector3(Partition.DEPOT.x*p.geste.style.cote,0.,Partition.DEPOT.z)*p.corps.echelle
 		if absf(lieu.hauteur(support)-sol)>.009: return false
 	entree=p.poste+p.basis.z*1.35
 	if not _libre(p,entree): return false
@@ -75,8 +73,6 @@ func commencer(p: PassantFoule,lieu: PlaceFoule,bien: StringName) -> bool:
 	depot=lieu.depot
 	objet=bien
 	repris=false
-	touche=0.
-	instant=0.
 	p.position=entree
 	p.reset_physics_interpolation()
 	p.geste.equiper(&"",objet)
@@ -110,8 +106,6 @@ func interrompre(p: PassantFoule) -> void:
 	_terminer(p)
 
 func _terminer(p: PassantFoule) -> void:
-	if objet==&"seau" and not marche():
-		p.corps.arbre.set(p.corps.P_ETAT,p.corps._etat)
 	phase=LIBRE
 	p.lien.tache=null
 	p.sans_but=not p.appele
@@ -122,13 +116,9 @@ func avancer(p: PassantFoule,dt: float) -> bool:
 		interrompre(p)
 		return false
 	if objet==&"seau" and not marche():
-		if (temps>3.6 and not au_sol and not repris) or (temps>17.42 and au_sol):
+		if (temps>Partition.SEAU_LACHE and not au_sol and not repris) or (temps>Partition.SEAU_LEVE and au_sol):
 			interrompre(p)
 			return false
-		if temps<5. and temps+dt>=5.: p.voir(p.poste-p.basis.z*.95,2.)
-		if temps<9. and temps+dt>=9.: p.voir(p.poste-p.basis.z*.85-p.basis.x*p.geste.fixe.cote*.38,1.3)
-		if temps<10.3 and temps+dt>=10.3: p.voir(p.poste-p.basis.z*.85+p.basis.x*p.geste.fixe.cote*.34,1.)
-		if temps<13. and temps+dt>=13. and au_sol: p.voir(anse.origin,3.4)
 	temps+=dt
 	if not marche(): pas=move_toward(pas,0.,dt/.4)
 	if marche():
@@ -146,17 +136,12 @@ func avancer(p: PassantFoule,dt: float) -> bool:
 		phase=BOUCLE
 		temps=0.
 		p.poser(&"attendre")
-		var vers:=-p.basis.z
-		if objet==&"gobelet" and p.place.repere:
-			vers=p.poste.direction_to(p.place.repere.global_position)
-		p.voir(p.poste+vers*1.1+Vector3.UP*.67,1.3)
-	if phase==BOUCLE and temps>=(13. if objet==&"seau" else 3.):
+	if phase==BOUCLE and temps>=duree()*.68:
 		phase=FIN
-	if phase==FIN and temps>=(19.6 if objet==&"seau" else 5.):
+	if phase==FIN and temps>=duree():
 		phase=SORTIE
 		temps=0.
 		p.poser(&"debout")
-	if objet==&"seau": monter_film(p)
 	p._immobile(dt)
 	_hors_champ(p,dt)
 	return true
@@ -167,45 +152,25 @@ func _hors_champ(p: PassantFoule,dt: float) -> void:
 		p.corps.arbre.advance(dt)
 		if p.corps._manuel or p.corps._niveau==0: p.corps.squelette.advance(dt)
 
-func bas() -> bool:
-	return objet==&"seau" and not marche() and actif() and ((temps>1.86 and temps<4.64) or (temps>15.58 and temps<18.6))
-
-func monter_film(p: PassantFoule) -> void:
-	if marche(): return
-	var arbre:=p.corps.arbre
-	if arbre.get(&"parameters/etat/current_state")!=&"halte":
-		arbre.set(p.corps.P_ETAT,&"halte")
-	var t:=temps-13.75 if phase==FIN else temps
-	var poids:=smoothstep(1.86,2.91,t)*smoothstep(4.64,3.8,t)
-	arbre.set(&"parameters/halte/blend_amount",poids)
-	if poids>0.: arbre.set(&"parameters/halte_prise/seek_request",maxf(0.,t-2.66))
-
+## Le seau change de main : la sienne, puis le sol, puis la sienne. La
+## partition amène la main exactement sur l'anse, rien n'est rattrapé.
 func contact(p: PassantFoule) -> void:
+	if marche(): return
 	var bien:=p.geste._objet
 	if au_sol:
-		if temps>=16.99:
-			var main:=p.corps.squelette.to_global(p.geste.fixe.attache().origin)
-			if main.distance_squared_to(anse.origin)<.0001:
-				au_sol=false
-				repris=true
-				bien.top_level=false
+		if temps>=Partition.SEAU_REPRISE:
+			au_sol=false
+			repris=true
+			bien.top_level=false
 		return
-	if repris or temps<3.24 or temps>3.6: return
-	anse=bien.global_transform
-	var y:=p.place.hauteur(anse.origin)-bien.mesh.get_aabb().position.y*anse.basis.y.length()
-	if absf(anse.origin.y-y)>=.005: return
-	instant=film_anse()
-	touche=temps
-	anse.origin.y=y
+	if repris or temps<Partition.SEAU_POSE or temps>Partition.SEAU_LACHE: return
+	var tenu:=bien.global_transform
+	var y:=p.place.hauteur(tenu.origin)-bien.mesh.get_aabb().position.y*tenu.basis.y.length()
+	if absf(tenu.origin.y-y)>=.02: return
+	tenu.origin.y=y
+	anse=tenu
+	acteur.anse=p.corps.squelette.to_local(tenu.origin)
 	bien.top_level=true
 	bien.global_transform=anse
 	bien.reset_physics_interpolation()
 	au_sol=true
-
-# Le contact arrête le film de descente. Au retour, retrouver le même
-# photogramme, même si la main dominante ou la taille du figurant change.
-func film_anse() -> float:
-	if phase==BOUCLE:
-		if au_sol: return instant
-		return .12+.17*smoothstep(2.84,3.24,temps)+.12*smoothstep(3.24,3.58,temps)
-	return .12+(instant-.12)*smoothstep(16.66,16.98,temps)*smoothstep(17.64,17.1,temps)
