@@ -105,6 +105,7 @@ func _revoir() -> void:
 		if not rendu and "--cadence" in OS.get_cmdline_user_args():
 			for i in range(6,14): await _essai(objet,i)
 			continue
+		if not rendu: await _essai(objet,6) # Une mère voilée : refus attendu.
 		for cause in 6:
 			if rendu and cause>0: break
 			for i in (2 if rendu else 1):
@@ -131,6 +132,12 @@ func _essai(objet: StringName,cause: int,en_main:=false) -> void:
 	p.corps.voisin=cause!=5 and cause<10
 	lieu.gens.append(p)
 	var scene:=p.lien.solo
+	if not scene.convient(p):
+		# Voile cousu aux bras : aucune scène à main levée ne doit commencer.
+		print(objet," voile refusé ",cause)
+		if scene.commencer(p,lieu,objet) or scene.actif(): erreurs+=1
+		p.queue_free()
+		return
 	if cause==0 and not rendu:
 		# Aucun des deux côtés ne permet de repartir.
 		var murs:=StaticBody3D.new()

@@ -43,8 +43,15 @@ func _libre(p: PassantFoule,vers: Vector3) -> bool:
 			if g.lien.solo.actif() and g.lien.solo.sortie.distance_squared_to(vers)<.64: return false
 	return absf(p.place.hauteur(vers)-vers.y)<.12 and absf(p.place.hauteur(p.poste+trajet*.5)-vers.y)<.09
 
+## Un grand voile est cousu aux bras : lever la main à la bouche ou au front
+## le soulèverait tout entier. Ces habits gardent les gestes bas.
+static func convient(p: PassantFoule) -> bool:
+	var peau:=p.corps._source_proche
+	return not (peau and str(peau.get_meta(&"port","")) in ["voile","haik"])
+
 func commencer(p: PassantFoule,lieu: PlaceFoule,bien: StringName) -> bool:
 	pluie=p.get_node_or_null(^"../../Faune/Pluie")
+	if not convient(p): return false
 	if actif() or _coupe(p) or p.assis or p.enfant or not Objets.formes.has(bien): return false
 	if p.place!=lieu or not lieu.depot or lieu.depot.visible: return false
 	if lieu.gens.size()!=1 or lieu.gens[0]!=p: return false
