@@ -32,6 +32,8 @@ const executable = fs.existsSync(moteur) && fs.readdirSync(moteur).find(f => /^G
 const fichiers = [
   ['verifier', 'outils/verifier.gd', /verifier : [1-9]\d* fichiers, 0 erreurs/],
   ['balade', 'faune/outils/balade.tscn', /essai : tout passe/],
+  ['gens', 'foule/outils/gens.tscn', /VERDICT gens OK/],
+  ['aiguillage', 'corps/naturel/aiguillage.tscn', /Erreurs 0\b/],
   ['gestes', 'foule/outils/essai_gestes.tscn', /VERDICT essai_gestes .* 0 raté\(s\), 0 sans objet/],
   ['village', 'foule/outils/essai_village.tscn', /VERDICT village OK/],
   ['contacts', 'foule/outils/essai_contacts.tscn', /VERDICT essai_contacts .* 0 raté\(s\), 0 sans objet/],
@@ -53,6 +55,8 @@ const attendus = [
 const lire = f => fs.readFileSync(f, 'utf8')
 const existe = fs.existsSync
 const bilan = new Map()
+// Sans nom, tout est contrôlé. Avec des noms, seulement ceux-là.
+const demandes = process.argv.slice(2)
 const obligatoires = fichiers.length
 const memoire = os.freemem()/2**30
 const limites = Math.min(3, Math.max(1, Math.floor(os.availableParallelism()/3)), memoire<6 ? 1 : memoire<16 ? 2 : 3)
@@ -262,17 +266,24 @@ async function verifier() {
   if (!executable) throw Error('Godot manque dans .moteur')
   preparer()
   const parNom = nom => fichiers.find(f => f[0]===nom)
+  const voulu = nom => !demandes.length || demandes.includes(nom)
+  const inconnus = demandes.filter(nom => nom!=='volumes' && !parNom(nom))
+  if (inconnus.length) throw Error('contrôle inconnu : '+inconnus.join(', '))
+  // « verifier » importe aussi la copie : toujours en premier.
   await essayer(parNom('verifier'))
   await groupe([
-    ['balade','village','pieds'].map(parNom),
-    ['gestes','contacts','prière','silhouettes','pluie'].map(parNom),
-    fichiers.slice(obligatoires)
+    ['balade','village','pieds'].filter(voulu).map(parNom),
+    ['gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
+    fichiers.slice(obligatoires).filter(f => voulu(f[0]))
   ])
-  await essayer(parNom('apparitions'))
-  await essayer(parNom('intégrité'))
-  if (existe(path.join(jeu,'ville/outils/integrite_formes.mjs')))
+  if (voulu('apparitions')) await essayer(parNom('apparitions'))
+  if (voulu('intégrité') || voulu('volumes')) await essayer(parNom('intégrité'))
+  if (voulu('volumes') && existe(path.join(jeu,'ville/outils/integrite_formes.mjs')))
     await essayer(['volumes',...parNom('intégrité').slice(1)])
-  await essayer(parNom('démarrage'))
+  if (voulu('démarrage')) await essayer(parNom('démarrage'))
+  // Un contrôle inscrit mais jamais lancé donnait un tableau rassurant et faux.
+  for (const [nom] of fichiers)
+    if (voulu(nom) && !bilan.has(nom)) bilan.set(nom,['raté','inscrit mais jamais lancé'])
 }
 
 try {
