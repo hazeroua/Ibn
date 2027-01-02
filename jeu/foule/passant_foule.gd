@@ -502,7 +502,8 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 	var sort := trajet.length_squared()>.0001 and trajet.dot(-global_basis.z)<.968*trajet.length()
 	if (pas_lateral or sort) and corps.equilibre._impact<=0:
 		pas_lateral = (pas_lateral or trajet.length()>plan.length()+.01) and _ecart.court(delta,trajet.length()*delta)
-		if not pas_lateral:
+		# Décollé d'un mur ou d'un voisin : le remettre en place le figerait devant le cheval.
+		if not pas_lateral and not (esquive and trajet.length()>plan.length()+.01):
 			global_position = avant
 			velocity = Vector3.ZERO
 			reel = Vector3.ZERO
