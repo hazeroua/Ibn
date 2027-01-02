@@ -1,5 +1,7 @@
 # Tickets : les gens (habitants et héros)
 
+**Remplacé le 2 janvier 2027 par `METHODE-GENS.md` pour tout ce qui touche aux corps, aux mouvements et aux habits.** Les tickets restent comme liste de défauts à ne plus revoir.
+
 Ouvert le 1er janvier 2027, après la bande-annonce. **C'est la priorité n° 1, avant tout autre chantier.** À reprendre dès qu'il y a des tokens.
 
 Ce que dit l'auteur : le reste du jeu est bien, mais les habits défient la gravité, ils sont collés au corps au lieu d'être portés, les mains se tendent ou se lèvent sans rien tenir, les démarches sont bizarres, et les gens ne font rien. Ils n'ont pas d'âme. Le héros a les mêmes défauts.
