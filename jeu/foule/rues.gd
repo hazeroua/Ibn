@@ -134,17 +134,3 @@ func disponible(f: Foule, q: Vector3, nombre: int, groupe: PlaceFoule = null) ->
 			if nombre > limite:
 				return false
 	return true
-
-
-## Anticiper le bord dès l'approche. On garde le côté du passant, même
-## lorsque la caméra tourne ou qu'un voisin le repousse vers le milieu.
-func longer(q: Vector3, v: Vector3, cote: float) -> Vector3:
-	var r := ici(q)
-	if not r:
-		return v
-	var e := r.ecart(q)
-	var sens := signf(e) if absf(e) > 0.025 else cote
-	var dehors := r.travers * sens
-	var limite := clampf((absf(e) - BORD - 0.10) * 4.0, -1.45, 1.7)
-	var manque := -limite - v.dot(dehors)
-	return v + dehors * maxf(0, manque)

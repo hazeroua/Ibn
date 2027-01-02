@@ -5,8 +5,7 @@ enum Etat { RESERVE, VENDEUR, FLANEUR, MARCHE, PAUSE, VERS_RANG, RANG }
 const GRAVITE := 14.0
 const DECOR := Monde.COUCHE_PASSANTS | Monde.COUCHE_DECOR | Monde.COUCHE_OBJETS | Monde.COUCHE_HEROS | Monde.COUCHE_BETES
 const LOIN_SOUS_TERRE := Vector3(0.0, -300.0, 0.0)
-## Sans avancer pendant ce temps, il change d'idée (s).
-const PATIENCE := 2.5
+var trajet := preload("res://foule/trajet.gd").new()
 const Croisements := preload("res://foule/croisements.gd")
 const Rues := preload("res://foule/rues.gd")
 var _rues: Rues
@@ -18,13 +17,8 @@ var local := false
 var salle_locale: PriereFoule
 var _dernier_ecart := 0.0
 var _cote_fixe := Vector3.ZERO
-var _cap_marche := 0.0
 var sol_ecart := INF
-var _ancrage := Vector3.ZERO
 var _coince := 0.0
-var _tentatives := 0
-var _issue := Vector3.ZERO
-var _degagement := 0.0
 var coiffe: StringName
 const MARGE := 0.88
 var _frein := 0.0
@@ -62,7 +56,6 @@ var _retard := -1.0
 var _fuite_cote := 1.0
 var _dechu := false
 var retour_choc := false
-var _repere := Vector3.ZERO
 var _depuis := 0.0
 var _regarde := 0.0
 var lasse := 0.0
@@ -96,6 +89,7 @@ func preparer(n: int, options: Dictionary) -> void:
 	_forme.shape = c
 	_forme.position.y = c.height * 0.5
 	add_child(_forme)
+	trajet.preparer(self,c)
 	agent = NavigationAgent3D.new()
 	agent.radius = 0.36
 	agent.height = 1.8
@@ -164,12 +158,8 @@ func paraitre(p: Vector3, angle: float) -> void:
 	bloque = 0
 	appele = false
 	_sure = Vector3.ZERO
-	_cap_marche = angle
-	_ancrage = p
 	sol_ecart = INF
-	_tentatives = 0
 	_coince = 0
-	_degagement = 0
 	_regarde = 0
 	_dernier_ecart = 0
 	_cote_fixe = Vector3.ZERO
@@ -220,11 +210,7 @@ func marcher_vers(p: Vector3) -> void:
 	if place:
 		place.quitter(self)
 		place = null
-	if etat != Etat.MARCHE:
-		_ancrage = global_position
-		_tentatives = 0
-		_coince = 0
-		_degagement = 0
+	_coince = 0
 	etat = Etat.MARCHE
 	assis = false
 	sans_but = false
@@ -236,7 +222,6 @@ func recueillir() -> void:
 	_frein = 0
 	_dechu = false
 	retour_choc = false
-	_degagement = 0
 	_dernier_ecart = 0
 	_regarde = 0
 	_cote_fixe = Vector3.ZERO
@@ -258,10 +243,9 @@ func _partir(p: Vector3) -> void:
 	agent.avoidance_enabled = _proche
 	agent.avoidance_priority = 0.4 + 0.01 * (numero % Foule.RESERVE)
 	agent.target_position = p
-	_cap_marche = rotation.y
+	trajet.cible = Vector3.INF
 	lien.allure = randf_range(0.88, 1.16)
 	lien.repos = randf_range(2.5, 6.0)
-	_repere = global_position
 	_depuis = 0.0
 	poser(&"debout")
 func se_mettre_en_rang() -> void:
@@ -395,39 +379,20 @@ func proximite(distance2: float) -> void:
 	var fixe := _proche and not mobile
 	if _obstacle.avoidance_enabled!=fixe:
 		_obstacle.avoidance_enabled = fixe
-func _se_degager(delta: float) -> bool:
-	var avance := global_position - _ancrage
-	avance.y = 0
-	if avance.length_squared() > 0.0484:
-		_ancrage = global_position
-		_tentatives = 0
-		_coince = 0.0
-	else:
-		_coince += delta
-	if _coince > 1.12:
-		_coince = 0
-		_tentatives += 1
-		if lien.attendre_passage(self,delta): return true
-		_issue = lien.issue(self, _cap_marche, _issue)
-		if _issue != Vector3.ZERO:
-			_degagement = 1.06
-		sans_but = true
-	if _degagement <= 0:
-		return false
-	_degagement -= delta
-	_bouger(_issue * 1.23, delta, true)
-	return true
+func _renoncer(delta: float) -> void:
+	bloque += 1
+	etat = Etat.PAUSE
+	attente = .25
+	sans_but = false
+	lien.rompre()
+	poser(&"debout")
+	_immobile(delta)
+
 func _suivre_chemin(delta: float) -> void:
-	if etat == Etat.MARCHE and not appele and _se_degager(delta):
+	var rue := etat==Etat.MARCHE and not protege() and not local
+	if rue and trajet.cible!=agent.target_position and not trajet.construire(self):
+		_renoncer(delta)
 		return
-	_depuis += delta
-	if _depuis > PATIENCE:
-		var peu := Vector2(global_position.x - _repere.x, global_position.z - _repere.z).length() < 0.6
-		bloque = bloque + 1 if peu else 0
-		_repere = global_position
-		_depuis = 0.0
-		if peu and etat == Etat.MARCHE:
-			sans_but = true
 	var reste := Vector2(agent.target_position.x - global_position.x, agent.target_position.z - global_position.z)
 	if etat == Etat.VERS_RANG and reste.length() < (2.9 if local else 2.2):
 		# Les derniers pas entre les rangs se font droit, sans que les voisins le repoussent.
@@ -441,7 +406,8 @@ func _suivre_chemin(delta: float) -> void:
 	if local and etat == Etat.MARCHE and reste.length() < 1.25:
 		_bouger(Vector3(reste.x, 0, reste.y).limit_length(1.0), delta, reste.length() > 0.28)
 		return
-	if agent.is_navigation_finished():
+	if (reste.length()<.9 if rue else agent.is_navigation_finished()):
+		bloque = 0
 		if etat == Etat.MARCHE:
 			etat = Etat.PAUSE
 			attente = randf_range(.27, 1.24)
@@ -449,7 +415,7 @@ func _suivre_chemin(delta: float) -> void:
 			poser(&"attendre")
 		_immobile(delta)
 		return
-	var d := agent.get_next_path_position() - global_position
+	var d := trajet.suivre(global_position) if rue else agent.get_next_path_position() - global_position
 	d.y = 0.0
 	var direction := d.normalized()
 	if lien.repos <= 0 and not appele:
@@ -457,7 +423,12 @@ func _suivre_chemin(delta: float) -> void:
 		lien.allure = randf_range(0.98, 1.17)
 	var vitesse := 2.28 if lien.suivi > 0 else maxf(1.04,allure) * lien.allure
 	if not appele and lien.suivi<=0: vitesse *= float(geste.style.VITESSE[geste.style.demarche])
+	var avant := global_position
 	_bouger(lien.accorder(self,direction*vitesse),delta,true)
+	if rue:
+		_coince = _coince+delta if (global_position-avant).dot(direction)<.3*vitesse*delta else 0.
+		if _coince>=.7:
+			_renoncer(delta)
 func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 	var libre := not protege()
 	var esquive := not tourner and _fuite_reste>0 and _retard<0
@@ -465,10 +436,10 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		v *= 0 if _attendre else 0.75
 	if agent.avoidance_enabled:
 		agent.velocity = v
-		if not esquive and not _dechu and etat!=Etat.PAUSE and _degagement<=0:
+		if not esquive and not _dechu and etat!=Etat.PAUSE:
 			v = _sure if not _attendre or _frein<=0 else Vector3.ZERO
-	if _rues and not local and libre and _degagement<=0 and not esquive and etat==Etat.MARCHE:
-		v = _rues.longer(global_position,v,_fuite_cote)
+	if _rues and not local and libre and etat==Etat.MARCHE and (not esquive or _axe!=Vector3.ZERO):
+		v = trajet.guider(global_position,v)
 	if _rues and libre:
 		var salle := salle_locale if local else (get_parent() as Foule).priere
 		if salle:
@@ -481,7 +452,6 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		corps.anticiper(v.normalized(),delta)
 	pas_lateral = esquive and _petit_ecart
 	var plan := v*minf(1.,_fuite_reste/delta) if pas_lateral else Cap.avancer(self,v,delta,esquive)
-	_cap_marche = rotation.y
 	velocity = Vector3(plan.x, -1.0 if is_on_floor() else velocity.y - GRAVITE * delta, plan.z)
 	var avant := global_position
 	var pas := maxf(1,delta/get_physics_process_delta_time())
@@ -492,15 +462,15 @@ func _bouger(v: Vector3, delta: float, tourner: bool) -> void:
 		Croisements.retenir(self, avant, _fuite_reste > 0.0 or _dechu)
 		corps.equilibre.contacts(corps,self,plan)
 	var reel := (global_position-avant)/delta
-	var trajet := reel*Cap.PLAN
+	var deplacement := reel*Cap.PLAN
 	if etat==Etat.MARCHE and not esquive and not is_on_wall() and is_on_floor() and corps.equilibre._impact<=0:
 		reel = lien.dans_le_cap(self,avant,reel,delta)
-		trajet = reel*Cap.PLAN
-	var sort := trajet.length_squared()>.0001 and trajet.dot(-global_basis.z)<.968*trajet.length()
+		deplacement = reel*Cap.PLAN
+	var sort := deplacement.length_squared()>.0001 and deplacement.dot(-global_basis.z)<.968*deplacement.length()
 	if (pas_lateral or sort) and corps.equilibre._impact<=0:
-		pas_lateral = (pas_lateral or trajet.length()>plan.length()+.01) and _ecart.court(delta,trajet.length()*delta)
+		pas_lateral = (pas_lateral or deplacement.length()>plan.length()+.01) and _ecart.court(delta,deplacement.length()*delta)
 		# Décollé d'un mur ou d'un voisin : le remettre en place le figerait devant le cheval.
-		if not pas_lateral and not (esquive and trajet.length()>plan.length()+.01):
+		if not pas_lateral and not (esquive and deplacement.length()>plan.length()+.01):
 			global_position = avant
 			velocity = Vector3.ZERO
 			reel = Vector3.ZERO

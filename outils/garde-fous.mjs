@@ -9,7 +9,7 @@ const regles = [
   [5, 'Aucune frontière visible', 'apparitions', 'silhouettes', 'pluie', 'village'],
   [6, 'Pluie, lumière, vent et ciel progressifs', 'pluie'],
   [7, 'Sources de lumière et visages lisibles', 'pas encore contrôlé'],
-  [8, 'Direction et appui des pieds', 'démarches', 'pieds', 'balade'],
+  [8, 'Direction et appui des pieds', 'démarches', 'pieds', 'balade', 'murs'],
   [9, 'Poses justifiées', 'postures', 'prière'],
   [10, 'Mains occupées', 'gestes'],
   [11, 'Tissu et jambes', 'capes'],
@@ -33,6 +33,7 @@ const fichiers = [
   ['verifier', 'outils/verifier.gd', /verifier : [1-9]\d* fichiers, 0 erreurs/],
   ['balade', 'faune/outils/balade.tscn', /essai : tout passe/],
   ['scenes', 'foule/outils/scenes.tscn', /VERDICT scènes OK/],
+  ['murs', 'foule/outils/murs.tscn', /VERDICT murs OK/],
   ['gens', 'foule/outils/gens.tscn', /VERDICT gens OK/],
   ['aiguillage', 'corps/naturel/aiguillage.tscn', /Erreurs 0\b/],
   ['gestes', 'foule/outils/essai_gestes.tscn', /VERDICT essai_gestes .* 0 raté\(s\), 0 sans objet/],
@@ -282,6 +283,7 @@ async function verifier() {
   // « verifier » importe aussi la copie : toujours en premier.
   await essayer(parNom('verifier'))
   await groupe([
+    ['murs'].filter(voulu).map(parNom),
     ['balade','village','pieds'].filter(voulu).map(parNom),
     ['scenes','gens','aiguillage','gestes','contacts','prière','silhouettes','pluie'].filter(voulu).map(parNom),
     fichiers.slice(obligatoires).filter(f => voulu(f[0]))
