@@ -1,6 +1,7 @@
-"""Étape 1 de Docs/METHODE-GENS.md : un homme debout, une seule tenue.
+"""Notre homme (Docs/METHODE-GENS.md) : un corps, une tenue, une action filmée.
 
-blender -b --factory-startup -P outils/gens/homme.py -- corps.json capture.bvh sortie debut nombre [sans-toile]
+blender -b --factory-startup -P outils/gens/homme.py -- corps.json mouvements action sortie [apercu]
+L'aperçu remplace la robe par un habit ajusté, pour juger le geste sans calculer le tissu.
 Le corps nu ne sert qu'aux contacts du tissu : il n'est jamais rendu.
 """
 import json
@@ -13,11 +14,15 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import actions
+import contacts
 import mouvement
+import objets
 
 args = sys.argv[sys.argv.index("--") + 1:]
-CORPS, BVH, SORTIE, DEBUT, NOMBRE = args[0], args[1], args[2], int(args[3]), int(args[4])
-TOILE = "sans-toile" not in args
+CORPS, PRISES, ACTION, SORTIE = args[:4]
+TOILE = "apercu" not in args
+action = actions.ACTIONS[ACTION]
 ENCOLURE = Vector((0, -.25, 1)).normalized()
 POSE, CLIP = 45, 85  # bras en biais -> pose, tissu qui se pose, mouvement
 
@@ -197,10 +202,34 @@ def coudre(robe, corps):
     m.collision_settings.self_distance_min = .004
     m.point_cache.frame_start, m.point_cache.frame_end = 1, scene.frame_end
     d = robe.modifiers.new("Detente", "SMOOTH")
-    d.iterations, d.factor = 3, .5
+    d.iterations, d.factor = 8, .5
     s = robe.modifiers.new("Ourlet", "SOLIDIFY")
     s.thickness, s.offset = .004, 1
     robe.modifiers.new("Lisse", "SUBSURF").render_levels = 1
+
+
+def echancrer(o):
+    """Couper la babouche : bord bas au talon, puis le dessus des orteils ; le cou-de-pied reste nu."""
+    pli, bas = cheville.y - .035, .046
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    for normale, devant in ((Vector((0, 0, 1)), False), (Vector((0, .62, 1)).normalized(), True)):
+        v = [x for x in b.verts if (x.co.y < pli + .01) == devant]
+        geo = v + list({e for x in v for e in x.link_edges}) + list({f for x in v for f in x.link_faces})
+        bmesh.ops.bisect_plane(b, geom=geo, dist=.0008, plane_co=Vector((0, pli, bas)), plane_no=normale)
+    trop = [f for f in b.faces if (c := f.calc_center_median()).z > bas + max(0, .62 * (pli - c.y))]
+    bmesh.ops.delete(b, geom=trop, context="FACES")
+    for _ in range(12):
+        voisins = {}
+        for e in b.edges:
+            if e.is_boundary:
+                for u, w in ((e.verts[0], e.verts[1]), (e.verts[1], e.verts[0])):
+                    voisins.setdefault(u, []).append(w.co.copy())
+        for u, l in voisins.items():
+            if len(l) == 2:
+                u.co = u.co * .5 + (l[0] + l[1]) * .25
+    b.to_mesh(o.data)
+    b.free()
 
 
 def chausser(faces_pied, armature):
@@ -212,9 +241,12 @@ def chausser(faces_pied, armature):
         garder = sorted({i for x in f for i in x})
         rang = {v: i for i, v in enumerate(garder)}
         o = maille("Babouche" + c, [fiche["sommets"][i] for i in garder], [[rang[i] for i in x] for x in f])
-        appliquer(o, "SOLIDIFY", thickness=.012, offset=1)
-        appliquer(o, "REMESH", mode="VOXEL", voxel_size=.007)
-        appliquer(o, "SMOOTH", iterations=14, factor=.5)
+        echancrer(o)
+        appliquer(o, "SOLIDIFY", thickness=.009, offset=1)
+        appliquer(o, "REMESH", mode="VOXEL", voxel_size=.003)
+        appliquer(o, "SMOOTH", iterations=22, factor=.5)
+        appliquer(o, "DECIMATE", ratio=.2)
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
         for v in o.data.vertices:
             v.co.z = max(v.co.z, .0)
         g = o.vertex_groups.new(name="foot." + c)
@@ -239,7 +271,9 @@ for f in fiche["faces"]["body"]:
     z = min(P[i][2] for i in f)
     if z > cou.z - .14 and max(abs(P[i][0]) for i in f) < .13 or any(i in mains or i in bras_bas for i in f):
         visible.append(f)
-    if max(P[i][2] for i in f) < cheville.z + .01:
+    elif max(P[i][2] for i in f) < .42:
+        visible.append(f)  # jambes, chevilles et pieds : la robe ne descend pas jusqu'au sol
+    if max(P[i][2] for i in f) < cheville.z + .03:
         pieds.append(f)
 chair = piece("Chair", visible, armature)
 chair.data.materials.append(matiere("Peau", (.39, .215, .135), .52, .12))
@@ -272,37 +306,45 @@ m.thickness, m.offset = .009, 1
 calotte.modifiers.new("Lisse", "SUBSURF").render_levels = 2
 calotte.data.materials.append(matiere("Feutre", (.25, .035, .03), .95))
 cuir = matiere("Cuir", (.33, .17, .07), .6)
-for o in chausser(pieds, armature):
+for o in [] if action.get("pieds_nus") else chausser(pieds, armature):
     o.data.materials.append(cuir)
 
+if not TOILE:
+    cache = [f for f in fiche["faces"]["body"] if f not in visible]
+    habit = piece("Habit", cache, armature)
+    m = habit.modifiers.new("Epais", "SOLIDIFY")
+    m.thickness, m.offset = .014, 1
+    habit.data.materials.append(matiere("Coton", (.20, .22, .24), .9))
+
 scene.render.fps = 30
-scene.frame_start, scene.frame_end = 1, CLIP + NOMBRE - 1
+scene.frame_start = 1
 robe = jebba(corps, armature) if TOILE else None
 for b in armature.pose.bones:
     b.rotation_mode = "QUATERNION"
     b.keyframe_insert("rotation_quaternion", frame=1)
 armature.pose.bones["root"].keyframe_insert("location", frame=1)
-capture = mouvement.Capture(BVH)
-print("CAPTURE", len(capture.images), "images, pas", capture.pas, "échelle", mouvement.poser(capture, armature, DEBUT, NOMBRE, 30, CLIP))
-mouvement.detendre_doigts(armature, POSE)
+nombre, animes = mouvement.poser([(os.path.join(PRISES, f), d, a) for f, d, a in action["extraits"]], armature, CLIP,
+                                contacts.TOUCHES.get(ACTION), ACTION == "sauter", action.get("ecart", 0), action.get("lisse", 3))
+scene.frame_end = CLIP + nombre - 1
+mouvement.poser_doigts(armature, POSE, action.get("mains", ("repos", "repos")))
 # La première pose tient pendant que le tissu se pose.
 scene.frame_set(CLIP)
-for b in armature.pose.bones:
-    if b.name in {n for _, l in mouvement.DOS for n in l} | {n for _, l, _ in mouvement.MEMBRES for n in l}:
-        b.keyframe_insert("rotation_quaternion", frame=POSE)
+for n in animes:
+    armature.pose.bones[n].keyframe_insert("rotation_quaternion", frame=POSE)
 armature.pose.bones["root"].keyframe_insert("location", frame=POSE)
-# Appui : le plus bas des deux pieds touche le sol, une seule hauteur pour tout le clip.
-bpy.context.view_layer.update()
-pied = min((armature.pose.bones["foot." + c].head.z for c in "LR"))
-armature.location.z = cheville.z - pied
-print("HAUTEUR corrigée de", round(armature.location.z, 4))
+print("IMAGES", nombre)
+durs = objets.ajouter(action.get("objet"), armature, CLIP, scene.frame_end, matiere)
 if robe:
     robe.data.materials.append(laine())
     appui = piece("Appui", [f for f in fiche["faces"]["body"] if not any(i in doigts for i in f)], armature)
     appui.hide_render = True
     coudre(robe, appui)
+    for o in durs:
+        o.modifiers.new("Contact", "COLLISION")
+        o.collision.thickness_outer = .006
+        o.collision.cloth_friction = 15
     with bpy.context.temp_override(scene=scene, active_object=robe, point_cache=robe.modifiers["Toile"].point_cache):
         bpy.ops.ptcache.bake(bake=True)
     print("TOILE", len(robe.data.vertices), "sommets")
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(SORTIE + ".blend"))
-print("FINI")
+print("FINI", ACTION)
